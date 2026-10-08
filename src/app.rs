@@ -41,27 +41,35 @@ pub fn App() -> impl IntoView {
 
     view! {
         <main class="container">
-            <h1>"Welcome to Tauri + Leptos"</h1>
-
-            <div class="row">
-                <a href="https://tauri.app" target="_blank">
-                    <img src="public/tauri.svg" class="logo tauri" alt="Tauri logo"/>
-                </a>
-                <a href="https://docs.rs/leptos/" target="_blank">
-                    <img src="public/leptos.svg" class="logo leptos" alt="Leptos logo"/>
-                </a>
-            </div>
-            <p>"Click on the Tauri and Leptos logos to learn more."</p>
-
+            <header class="brand">
+                <img src="public/prism-symbol.svg" class="brand-mark" alt="Prism"/>
+                <span class="brand-name">"Prism"</span>
+            </header>
+            <section class="welcome-card">
+                <div class="welcome-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                        <path d="M12 3.5 21 19H3L12 3.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                        <path d="m12 3.5 5.2 15.5M3 19l14.2-3.1" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <p class="eyebrow">"PRISM WORKSPACE"</p>
+                <h1>"반가워요"</h1>
+                <p class="description">"이름을 입력하고 Prism을 시작해 보세요."</p>
             <form class="row" on:submit=greet>
                 <input
                     id="greet-input"
-                    placeholder="Enter a name..."
+                    placeholder="이름을 입력하세요"
                     on:input=update_name
                 />
-                <button type="submit">"Greet"</button>
+                <button type="submit">
+                    <span>"시작하기"</span>
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
             </form>
-            <p>{ move || greet_msg.get() }</p>
+            <p class="greet-message">{ move || greet_msg.get() }</p>
+            </section>
         </main>
     }
 }
