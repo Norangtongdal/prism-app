@@ -1,75 +1,131 @@
-use leptos::task::spawn_local;
-use leptos::{ev::SubmitEvent, prelude::*};
-use serde::{Deserialize, Serialize};
-use wasm_bindgen::prelude::*;
-
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_namespace = ["window", "__TAURI__", "core"])]
-    async fn invoke(cmd: &str, args: JsValue) -> JsValue;
-}
-
-#[derive(Serialize, Deserialize)]
-struct GreetArgs<'a> {
-    name: &'a str,
-}
+//! Entry composition for the Prism screen flows.
+use crate::records::Records;
+use crate::screens::*;
+use crate::{
+    api, core,
+    types::{Article, Items, Screen},
+};
+use leptos::{prelude::*, task::spawn_local};
+use wasm_bindgen::{closure::Closure, JsCast};
 
 #[component]
 pub fn App() -> impl IntoView {
-    let (name, set_name) = signal(String::new());
-    let (greet_msg, set_greet_msg) = signal(String::new());
+    let onboarded = web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|storage| storage.get_item(onboarding::ONBOARDED_KEY).ok().flatten())
+        .is_some();
+    let screen = RwSignal::new(Screen::Splash);
+    let token = RwSignal::new(None::<String>);
+    let articles = RwSignal::new(Vec::<Article>::new());
+    let selected = RwSignal::new(None::<Article>);
+    let category = RwSignal::new(String::new());
+    let query = RwSignal::new(String::new());
+    let sort = RwSignal::new(String::from("newest"));
+    let loading = RwSignal::new(false);
+    let error = RwSignal::new(String::new());
+    let refresh = RwSignal::new(0_u32);
+    let request_epoch = RwSignal::new(core::RequestEpoch::default());
 
-    let update_name = move |ev| {
-        let v = event_target_value(&ev);
-        set_name.set(v);
+    let destination = if onboarded {
+        Screen::Home
+    } else {
+        Screen::Onboarding(1)
     };
+    if let Some(window) = web_sys::window() {
+        let callback = Closure::once(move || screen.set(destination));
+        if window
+            .set_timeout_with_callback_and_timeout_and_arguments_0(
+                callback.as_ref().unchecked_ref(),
+                1200,
+            )
+            .is_ok()
+        {
+            callback.forget();
+        } else {
+            screen.set(destination);
+        }
+    } else {
+        screen.set(destination);
+    }
 
-    let greet = move |ev: SubmitEvent| {
-        ev.prevent_default();
+    Effect::new(move |_| {
+        let page = screen.get();
+        let filter = category.get();
+        let search = query.get();
+        let order = sort.get();
+        let _generation = refresh.get();
+        request_epoch.update(|epoch| {
+            epoch.next();
+        });
+        let generation = request_epoch.get_untracked().current();
+        if !matches!(page, Screen::Home | Screen::Search)
+            || (page == Screen::Search && search.is_empty() && filter.is_empty())
+        {
+            loading.set(false);
+            return;
+        }
+        loading.set(true);
+        error.set(String::new());
+        let path = format!(
+            "/v1/articles?category={}&q={}&sort={}",
+            js_sys::encode_uri_component(&filter),
+            js_sys::encode_uri_component(&search),
+            order
+        );
         spawn_local(async move {
-            let name = name.get_untracked();
-            if name.is_empty() {
+            let result = api::request::<Items<Article>>("GET", &path, None, None::<&()>).await;
+            if !request_epoch.get_untracked().accepts(generation) {
                 return;
             }
-
-            let args = serde_wasm_bindgen::to_value(&GreetArgs { name: &name }).unwrap();
-            // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-            let new_msg = invoke("greet", args).await.as_string().unwrap();
-            set_greet_msg.set(new_msg);
+            match result {
+                Ok(data) => articles.set(data.items),
+                Err(message) => {
+                    articles.set(Vec::new());
+                    error.set(message);
+                }
+            }
+            loading.set(false);
         });
-    };
+    });
 
     view! {
-        <main class="container">
-            <header class="brand">
-                <img src="public/prism-symbol.svg" class="brand-mark" alt="Prism"/>
-                <span class="brand-name">"Prism"</span>
-            </header>
-            <section class="welcome-card">
-                <div class="welcome-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none">
-                        <path d="M12 3.5 21 19H3L12 3.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-                        <path d="m12 3.5 5.2 15.5M3 19l14.2-3.1" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-                    </svg>
-                </div>
-                <p class="eyebrow">"PRISM WORKSPACE"</p>
-                <h1>"반가워요"</h1>
-                <p class="description">"이름을 입력하고 Prism을 시작해 보세요."</p>
-            <form class="row" on:submit=greet>
-                <input
-                    id="greet-input"
-                    placeholder="이름을 입력하세요"
-                    on:input=update_name
-                />
-                <button type="submit">
-                    <span>"시작하기"</span>
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                </button>
-            </form>
-            <p class="greet-message">{ move || greet_msg.get() }</p>
-            </section>
+        <main class=move || if matches!(screen.get(), Screen::Splash | Screen::Onboarding(_)) {
+            "container immersive"
+        } else { "container" }>
+            {move || if matches!(screen.get(), Screen::Splash | Screen::Onboarding(_)) {
+                view! { <span></span> }.into_any()
+            } else {
+                view! { <header class="brand"><img src="public/brand/prism-lockup.png" class="brand-lockup" alt="Prism"/></header> }.into_any()
+            }}
+            {move || match screen.get() {
+                Screen::Splash => view! { <Splash/> }.into_any(),
+                Screen::Onboarding(step) => view! { <Onboarding screen=screen step=step/> }.into_any(),
+                Screen::Home => view! {
+                    <Home screen=screen token=token articles=articles selected=selected category=category
+                        query=query sort=sort loading=loading error=error refresh=refresh/>
+                }.into_any(),
+                Screen::Search => view! {
+                    <Explore screen=screen articles=articles selected=selected category=category
+                        query=query sort=sort loading=loading error=error refresh=refresh/>
+                }.into_any(),
+                Screen::Briefing => view! { <Briefing screen=screen token=token selected=selected/> }.into_any(),
+                Screen::Login | Screen::Register => view! { <Account screen=screen token=token/> }.into_any(),
+                Screen::Terms => view! { <Terms screen=screen/> }.into_any(),
+                Screen::Interests => view! { <Interests screen=screen token=token/> }.into_any(),
+                Screen::Saved => view! { <Saved screen=screen token=token selected=selected/> }.into_any(),
+                Screen::Comments => view! { <Records screen=screen token=token selected=selected thoughts=false/> }.into_any(),
+                Screen::Thoughts => view! { <Records screen=screen token=token selected=selected thoughts=true/> }.into_any(),
+                Screen::Notifications => view! { <Mock screen=screen title="알림"/> }.into_any(),
+                Screen::Rewards => view! { <Mock screen=screen title="보상"/> }.into_any(),
+            }}
+            {move || if !matches!(screen.get(), Screen::Splash | Screen::Onboarding(_) | Screen::Login | Screen::Register | Screen::Terms | Screen::Interests) {
+                view! { <nav class="tab-bar" aria-label="주요 메뉴">
+                    <button on:click=move |_| { query.set(String::new()); screen.set(Screen::Home); }>"홈"</button>
+                    <button on:click=move |_| screen.set(Screen::Search)>"탐색"</button>
+                    <button on:click=move |_| screen.set(core::require_account(token.get().is_some(), Screen::Saved))>"저장"</button>
+                    <button on:click=move |_| screen.set(core::require_account(token.get().is_some(), Screen::Thoughts))>"기록"</button>
+                </nav> }.into_any()
+            } else { view! { <span></span> }.into_any() }}
         </main>
     }
 }

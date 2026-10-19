@@ -1,37 +1,53 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-10-08
-decision_count: 0
-decisions: []
+updated: 2026-10-19
+decision_count: 2
+decisions: [DEC-002, DEC-001]
 ---
 
 # Decisions
 
-<!--
-새 결정은 맨 위에 추가 (최신순, PROGRESS.md와 일관).
-ID는 `DEC-NNN` 3자리 zero-pad.
-MADR-lite 4섹션 포맷 준수: Context / Decision / Consequences / Alternatives.
-Status: `Active` | `Superseded by DEC-NNN` | `Deprecated`.
--->
+## DEC-002 — 연구용 기사 링크 메타데이터와 로컬 API 경계
 
-## DEC-NNN — {짧은 제목}
-
-- **Date**: YYYY-MM-DD
+- **Date**: 2026-10-19
 - **Status**: Active
 
-### Context (배경)
+### Context
 
-<!-- 사실 기반으로 배경과 제약을 기술. [Fact] / [Assumption] / [Risk] 태그 활용 -->
+[Fact] 사용자는 01~07 전체 구현, `../prism-api`의 Docker 백엔드/DB, 네이버 뉴스·다음 뉴스 수집을 요청하고, 수집 범위를 “메타데이터·링크만”, 다음 검색 방식을 “공식 웹 검색 활용”, 관점을 “출처별 기사 비교”로 결정했다. 이메일 가입에는 소유 확인과 복구를 제외하고 SSO 버튼, 약관·알림·보상은 MockUp으로 지정했다.
 
-### Decision (결정사항)
+### Decision
 
-<!-- 결정 내용을 단정적으로 기술 -->
+앱은 타입이 지정된 화면 상태와 HTTP 어댑터를 통해 형제 디렉터리의 단일 Python 표준 라이브러리 API에 연결한다. API는 Docker 내부 SQLite에 사용자·세션·기사 메타데이터·관심사·저장·댓글·생각 기록을 저장하고, 공식 Naver Search 뉴스와 Kakao Daum 웹 검색에서 허용 호스트의 HTTPS 기사 링크·제목·출처·날짜만 수집한다. 관점 화면은 같은 분야의 출처 링크를 비교하며 대립 관계·요약을 생성하지 않는다. 구독형 클라이언트-only Mock 방식은 요청된 백엔드/DB/실데이터 계약을 만족하지 못하므로 기각한다.
 
-### Consequences (영향)
+### Consequences
 
-<!-- trade-off, 후속 작업, 롤백 비용 또는 해당 없음 -->
+[Risk] 실제 키와 네트워크 실행 검증 전에는 기사 표시를 보장할 수 없다. 웹 검색은 다음 뉴스 전용 API가 아니므로 결과 누락·오분류 가능성이 있다. 로그인은 비밀번호를 사용하지만 이메일 소유 확인과 복구가 없어 연구 외 공개 운영에 적합하지 않다. 브라우저의 토큰은 메모리에만 보관되며 재실행하면 재로그인이 필요하다. 01~07 디자인 전체의 개별 상태 및 iOS 검증은 남아 있다.
 
-### Alternatives (대안)
+### Alternatives
 
-<!-- 검토한 대안과 기각 이유 또는 해당 없음 -->
+- 클라이언트 전용 가상 기사·로그인: 백엔드/출처 요구를 충족하지 못한다.
+- 기사 본문 수집·생성 요약: 사용자가 제한한 메타데이터·링크 범위를 위반한다.
+
+## DEC-001 — 최종 디자인 전달 파일을 브랜드·자산 기준으로 사용
+
+- **Date**: 2026-10-19
+- **Status**: Active
+
+### Context
+
+[Fact] 사용자가 새 [Prism 디자인 전달용 Figma](https://www.figma.com/design/kJ0dQTLBozbP1P5T2S0FQo/Prism-%EB%94%94%EC%9E%90%EC%9D%B8_%EC%A0%84%EB%8B%AC%EC%9A%A9)를 갱신 기준으로 지정했다. 파일에는 Handoff, component, Prism UI 3개 페이지가 있으며 Handoff `36:4403`에 블루/그레이 토큰, component `7:2`에 새 `Logo/*`와 `Character/*`, `6:2`에 `Icon/*`이 있다. 기존 환영 화면은 이전 brand-kit의 세 색 삼각형을 사용했다.
+
+### Decision
+
+새 Figma 파일을 브랜드와 자산의 단일 디자인 기준으로 사용한다. 로고를 임의로 다시 그리지 않고 Figma 컴포넌트를 직접 추출한다. 기존 화면의 브랜드, 번들 아이콘, 프로젝트 문서를 동기화한다. **전체 제품 화면 구현은 별도 후속 작업**으로 구분한다.
+
+### Consequences
+
+[Fact] 로고가 세 색 삼각형에서 파란 그라디언트 방사형 심볼/워드마크로 바뀌고, 앱 번들 아이콘도 이를 사용한다. [Risk] 로고 원본은 흰 배경의 래스터여서 투명 배경과 무한 확대를 지원하지 않는다. [Risk] 디자인의 예시 콘텐츠/미완성 인증·알림·보상 흐름과 외부 이미지 사용권은 별도 확정이 필요하다. iOS 실화면 및 01~07 화면·상태 구현은 후속 검증 대상으로 남는다.
+
+### Alternatives
+
+- 기존 삼각형 SVG의 색만 바꾸기: 새 원본의 형태와 그라디언트를 보존하지 못하므로 기각.
+- 임의로 벡터 경로를 추정해 재제작하기: 원본과의 시각적 편차, 출처 혼동의 위험이 있어 기각. 디자이너가 벡터 마스터를 제공하면 추후 대체한다.
