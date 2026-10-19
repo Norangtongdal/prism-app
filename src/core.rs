@@ -1,0 +1,60 @@
+//! Pure navigation and input validation; I/O belongs to the adapter layer.
+use crate::types::Screen;
+
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub struct RequestEpoch(u64);
+
+impl RequestEpoch {
+    pub fn next(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(1);
+        self.0
+    }
+
+    pub fn accepts(self, candidate: u64) -> bool {
+        self.0 == candidate
+    }
+
+    pub fn current(self) -> u64 {
+        self.0
+    }
+}
+
+pub fn require_account(authenticated: bool, requested: Screen) -> Screen {
+    if authenticated {
+        requested
+    } else {
+        Screen::Login
+    }
+}
+
+pub fn valid_credentials(email: &str, password: &str) -> bool {
+    let email = email.trim();
+    let mut parts = email.split('@');
+    matches!((parts.next(), parts.next(), parts.next()), (Some(user), Some(host), None)
+        if !user.is_empty() && host.contains('.') && email.len() <= 254)
+        && (12..=128).contains(&password.len())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn guest_gate_and_input_failure() {
+        assert_eq!(require_account(false, Screen::Saved), Screen::Login);
+        assert_eq!(require_account(true, Screen::Saved), Screen::Saved);
+        assert!(!valid_credentials("invalid", "short"));
+        assert!(valid_credentials("reader@example.com", "long-password"));
+    }
+
+    #[test]
+    fn newer_search_result_rejects_stale_success_and_failure() {
+        let mut epoch = RequestEpoch::default();
+        let stale = epoch.next();
+        let current = epoch.next();
+        assert!(!epoch.accepts(stale));
+        assert!(epoch.accepts(current));
+        let _left_screen = epoch.next();
+        assert!(!epoch.accepts(current));
+    }
+}

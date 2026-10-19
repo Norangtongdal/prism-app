@@ -1,4 +1,9 @@
+mod api;
 mod app;
+mod core;
+mod records;
+mod screens;
+mod types;
 
 use app::*;
 use leptos::prelude::*;
