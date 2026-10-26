@@ -3,8 +3,8 @@ use gloo_net::http::Request;
 use serde::{de::DeserializeOwned, Serialize};
 
 fn endpoint(path: &str) -> Result<String, String> {
-    let base = option_env!("PRISM_API_URL").unwrap_or("http://127.0.0.1:8000");
-    if !base.starts_with("https://") && base != "http://127.0.0.1:8000" {
+    let base = option_env!("PRISM_API_URL").unwrap_or("https://prism.bdev.io");
+    if !base.starts_with("https://") && base != "http://127.0.0.1:8787" {
         return Err("HTTPS API 주소가 필요합니다.".into());
     }
     Ok(format!("{base}{path}"))
