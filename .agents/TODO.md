@@ -23,7 +23,8 @@ TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `A
 - [ ] 소셜 브랜드 심볼과 예시 사진의 사용 권한·실제 콘텐츠 출처를 확인한다 — 서비스 데이터 및 배포 권리 확인 / DEC-001.
 - [ ] TODO↔Issue `balanced` 정책을 프로젝트 규칙에 기록하고 결정 문서 동기화 워크플로를 확인한다 — 루트 규칙 문서 또는 팀 정책에 명시 / DEC-001.
 - [x] 2026-10-26 — Worker 운영 origin `https://prism.bdev.io`, Tauri production/dev CSP, Worker CORS origin을 구성했다. 실제 기기 검증은 별도 / DEC-003.
-- [ ] Figma 관심 분야 8개와 현 API 5개 간 계약을 결정한다 — 표기·검색/저장 범위를 하나의 목록으로 일치시킴 / DEC-002.
+- [x] 2026-10-26 — Figma 8개 관심 분야를 API와 동일한 순서(정치·경제·사회·국제·IT과학·문화·생활·스포츠)로 확정하고 앱 taxonomy를 갱신했다 / DEC-006.
+- [ ] 기존 API/D1의 `기술` 데이터 migration을 로컬에서 검증하고, 원격 migration은 별도 승인 후 수행한다 — articles/interests에서 `IT과학`으로 이전 확인 / DEC-006.
 - [ ] 다이얼로그 종료 후 포커스 복귀·배경 스크롤 차단과 새 이슈 개수 표시 계약을 보강한다 — 키보드/모바일 접근성 검증과 알림 API 범위 확정 / DEC-002.
 
 ## Low Priority

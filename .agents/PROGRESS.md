@@ -6,6 +6,27 @@ updated: 2026-10-26
 
 # Progress
 
+## 2026-10-26 — 8개 공통 카테고리 계약 (DEC-006)
+
+### Completed
+
+- API와 앱의 카테고리를 정치·경제·사회·국제·IT과학·문화·생활·스포츠 순으로 통일하고 `src/types.rs` 계약 테스트를 추가했다.
+- 부모 `.agents/HANDOFF.md`에 제품 방향/구현 단계/위험을 기록했다. API 쪽에서는 legacy `기술` rows를 옮기는 신규 migration을 작성하고 로컬 test DB에서 articles/interests 및 중복 관심사 병합을 검증했다.
+- 검증: API Vitest 30개와 TypeScript typecheck 통과, workspace Rust tests 18개 통과.
+
+### Blockers
+
+- API의 `0002_eight_categories.sql`은 운영 D1에 적용하지 않았다. 원격 migration은 별도 승인 전 금지한다.
+- 직접 크롤러·본문 저장·clustering·OpenRouter summaries는 다음 구현 단계다. 크롤링 권리/robots/약관도 미확정이다.
+
+### Notes
+
+- API Git 저장소는 이미 독립 `.git`과 기존 commit/`origin` remote가 확인되어 재초기화 또는 원격 작업하지 않았다.
+
+### Next
+
+- `.agents/HANDOFF.md`의 P1에서 법적/robots/host allowlist 조건을 확인한 후 크롤러를 구현한다.
+
 ## 2026-10-26 — 공개 샘플 피드 및 iOS 0.1.1 업로드
 
 ### Completed

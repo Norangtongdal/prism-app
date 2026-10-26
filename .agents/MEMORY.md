@@ -8,6 +8,8 @@ updated: 2026-10-26
 
 ## Patterns
 
+- API와 앱은 카테고리 taxonomy를 동일한 순서로 유지한다: 정치, 경제, 사회, 국제, IT과학, 문화, 생활, 스포츠 (DEC-006).
+- 기사 본문 수집·D1 저장 및 OpenRouter 기사/이슈 요약은 확정된 목표지만 아직 구현되지 않았다. 현재 API runtime은 migration 전 metadata-only 상태다 (`../.agents/HANDOFF.md`).
 - 최종 전달용 Figma 파일 ID는 `kJ0dQTLBozbP1P5T2S0FQo`; 최상위 페이지는 Handoff `38:4393`, component `38:4392`, Prism UI `3:311`이다. 화면 섹션 노드 `01`~`07`은 README 표에 정리한다.
 - 컴포넌트의 `Logo/*` 이미지, `Character/*` 이미지, `Icon/*` SVG를 `public/brand/`에 보관한다. Tauri 번들 아이콘은 동일한 심볼에서 여러 크기로 만든다.
 - CSS 기본 서체는 로컬 Pretendard 가변 WOFF2다. 디자인 원본에서 임시 서체가 보이면 크기/줄높이를 유지하고 서체만 Pretendard로 맞춘다.

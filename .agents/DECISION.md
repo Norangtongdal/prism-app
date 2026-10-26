@@ -2,11 +2,34 @@
 project: prism-ui
 created: 2026-10-08
 updated: 2026-10-26
-decision_count: 5
-decisions: [DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
+decision_count: 6
+decisions: [DEC-006, DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
 ---
 
 # Decisions
+
+## DEC-006 — 본문 수집·OpenRouter 요약 및 공통 8개 카테고리
+
+- **Date**: 2026-10-26
+- **Status**: Active
+
+### Context
+
+사용자가 기존 metadata-only 제품 범위를 확장하고 기사 본문을 수집한 뒤 기사와 이슈 단위 요약을 원한다고 확정했다. Figma는 다섯 개가 아닌 여덟 개 분야를 정의한다.
+
+### Decision
+
+직접 Naver News/Daum News 페이지를 크롤링해 목록과 본문을 수집하고 본문은 D1에 저장한다. OpenRouter를 통해 기사 및 이슈 요약을 제공하며 월 비용 상한 `$20` 도달 시 생성을 중단하고 기존 요약/metadata는 유지한다. 카테고리는 정치, 경제, 사회, 국제, IT과학, 문화, 생활, 스포츠 순서로 앱/API에서 동일하게 사용한다. `기술` articles/interests는 신규 migration에서 `IT과학`으로 변환한다.
+
+### Consequences
+
+DEC-002의 metadata-only/5-category 결정은 이 결정으로 대체된다. 크롤링 적법성·robots·prompt injection 및 예산의 동시성 안전성은 구현 전 검증한다. 구현 상태와 단계별 기준은 부모 `.agents/HANDOFF.md`에 기록한다.
+
+### Alternatives
+
+- Metadata-only contract 유지: 새 확정 제품 범위와 충돌하므로 제외.
+- 같은 category를 같은 issue로 간주: clustering 없이 이슈 요약이 성립하지 않으므로 제외.
+- `$20` 도달 시 기존 요약도 숨김: 사용자 결정에 반하므로 제외.
 
 ## DEC-005 — Native scrypt 전환과 운영 CPU 비용 확인
 
@@ -67,6 +90,8 @@ decisions: [DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
 
 유일한 API 구현은 D1을 사용하는 TypeScript Cloudflare Worker로 운영하고, 매시간 Cron 수집과 Wrangler/D1 로컬 개발을 사용한다. 앱 기본 주소를 `https://prism.bdev.io`로 바꾸되 컴파일 시 `PRISM_API_URL` 재정의는 유지한다. 운영 CSP와 로컬 전용 `devCsp`를 분리하고 기사 메타데이터 전용 계약을 유지한다. 별도 승인 없이 제공자 비밀값을 설정하지 않는다.
 
+> DEC-006은 본문의 저장 범위에 관한 이 결정 일부(metadata-only)를 대체한다. Worker/D1, API origin, CSP 및 secret 승인 경계는 계속 유효하다.
+
 ### Consequences
 
 [Fact] Python 및 Docker API 원본은 외부 백업을 만든 뒤 삭제했다. [Risk] Naver/Kakao 비밀값을 설정하기 전까지 뉴스 피드는 비어 있다. [Risk] 이번 변경은 이메일 소유 확인·복구나 기기 수용 테스트를 추가하지 않으며 기존 8개 대 5개 분야 불일치도 해결하지 않는다.
@@ -79,7 +104,7 @@ decisions: [DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
 ## DEC-002 — 연구용 기사 링크 메타데이터와 로컬 API 경계
 
 - **Date**: 2026-10-19
-- **Status**: Superseded by DEC-003
+- **Status**: Superseded by DEC-006
 
 ### Context
 

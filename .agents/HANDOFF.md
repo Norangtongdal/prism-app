@@ -58,7 +58,7 @@ updated: 2026-10-26
 - **미완료 — 수용된 위험:** 중복 가입 응답 409는 email enumeration을 허용한다(기존 계약과의 parity를 위해 유지).
 - **해결:** deprecated Vitest pool에서 나타나던 `compatibility_date` fallback warning은 `@cloudflare/vitest-plugin` 교체 후 테스트에서 재현되지 않았다.
 - **미완료:** iOS 또는 desktop 실제 기기 검증이 없다.
-- **미완료:** 디자인 category 8개와 API category 5개 간 불일치가 남아 있다.
+- **완료 (P0 slice):** 앱/API category는 DEC-006에 따라 정치·경제·사회·국제·IT과학·문화·생활·스포츠로 통일했다. API legacy `기술` rows는 새 migration으로 이전해야 하며 원격 D1에는 적용하지 않았다.
 - **미완료:** Python/Docker backup이 임시 디렉터리에 있다.
 
 ## Read this first
@@ -72,7 +72,7 @@ Follow the current global `AGENTS.md` issue-driven workflow: work on a branch in
 - Design source: [Prism design handoff](https://www.figma.com/design/kJ0dQTLBozbP1P5T2S0FQo/Prism-%EB%94%94%EC%9E%90%EC%9D%B8_%EC%A0%84%EB%8B%AC%EC%9A%A9), file key `kJ0dQTLBozbP1P5T2S0FQo`; pages `Handoff` `38:4393`, `component` `38:4392`, and `Prism UI` `3:311`. See `README.md:15-25` for section-to-node mapping. Inspect actual nodes; labels and prototype links do not specify backend behavior.
 - Sections: 01 splash/onboarding `41:4346`; 02 home `13:186`; 03 categories/search `14:670`; 04 briefing/sources `18:1707`; 05 account/interests/terms `25:2206`; 06 saved/comments/thought records `31:2858`; 07 loading/errors/empty/dialogs `35:3639`.
 - Baseline: iPhone 393×852, safe areas, Pretendard, `#6478FF` and `#DCEBFF`, 20px horizontal spacing, minimum 44px touch targets, 52px buttons. Figma's sample people, counts, media, and links are fictional.
-- `DEC-001`은 Figma 자산, `DEC-002`는 대체된 연구 API 계약, `DEC-003`은 Worker/D1 배포 결정을 기록한다. 기사 제목·매체·분야·URL·발행일만 저장·표시하며 본문, 생성 요약, 검증된 대립 관점 주장은 다루지 않는다. Naver 뉴스 검색과 Daum 링크용 Kakao 웹 검색에는 제공자 자격증명이 필요하다. 약관·알림·보상은 MockUp이며 SSO는 버튼만 제공한다. 제품 결정에 따라 이메일 확인·복구는 지원하지 않는다.
+- `DEC-001`은 Figma 자산, `DEC-002`는 DEC-006으로 대체된 metadata-only 연구 API 계약, `DEC-003`은 Worker/D1 배포, `DEC-006`은 새 본문·OpenRouter 요약·8-category 제품 방향을 기록한다. 현재 배포 코드는 아직 metadata-only이며 새 방향의 구현/원격 migration은 진행하지 않았다. 약관·알림·보상은 MockUp이며 SSO는 버튼만 제공한다. 제품 결정에 따라 이메일 확인·복구는 지원하지 않는다.
 
 ## Current implementation
 
@@ -88,5 +88,5 @@ Follow the current global `AGENTS.md` issue-driven workflow: work on a branch in
 2. **미완료 — workflow:** migration 변경은 아직 commit하지 않았다. 이후 `/commit`을 수행한다면 migration 변경과 사용자의 `src/screens/account.rs`, `tests/test_brand_assets.py` 변경을 분리하고 사용자 파일을 보존한다.
 3. **미완료:** Python/Docker backup archive를 임시 디렉터리에서 영구 위치로 옮긴다.
 4. **미완료:** 별도 승인 후 provider keys를 Worker secrets로 설정하고 실제 ingestion 및 provider 실패 경로를 검증한다.
-5. **미완료:** iOS simulator/device에서 화면·safe area·아이콘·접근성 및 성공/실패 경로를 검증한다. 8-design/5-API category mismatch와 남은 dialog/new-issue behavior를 확인한다.
+5. **미완료:** iOS simulator/device에서 화면·safe area·아이콘·접근성 및 성공/실패 경로를 검증한다. DEC-006 후속으로 직접 크롤링, clustering, summaries, pagination/session 상태를 구현한다.
 6. **완료 — Worker 검증:** `npm ci`, `npx wrangler types --check`, `npm run typecheck`, `npm test` (23/23), `npm audit`, `npm audit --omit=dev`, deploy 및 production smoke/GraphQL CPU 측정을 통과했다. 앱 쪽은 이번 round에 source 변경이 없어 cargo/Trunk 검사를 다시 실행하지 않았다. 이후 앱 source 변경 시 아래 기존 명령을 실행한다: `CARGO_INCREMENTAL=0 cargo clippy -p prism-ui --all-targets --target wasm32-unknown-unknown -- -D warnings`, `CARGO_INCREMENTAL=0 cargo test -p prism-ui`, `CARGO_INCREMENTAL=0 trunk build`, `git diff --check`.

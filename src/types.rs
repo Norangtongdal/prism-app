@@ -39,4 +39,17 @@ pub struct Auth {
     pub token: String,
 }
 
-pub const CATEGORIES: [&str; 5] = ["정치", "경제", "사회", "기술", "문화"];
+pub const CATEGORIES: [&str; 8] = ["정치", "경제", "사회", "국제", "IT과학", "문화", "생활", "스포츠"];
+
+#[cfg(test)]
+mod tests {
+    use super::CATEGORIES;
+
+    #[test]
+    fn categories_match_the_shared_eight_category_contract() {
+        assert_eq!(
+            CATEGORIES,
+            ["정치", "경제", "사회", "국제", "IT과학", "문화", "생활", "스포츠"]
+        );
+    }
+}
