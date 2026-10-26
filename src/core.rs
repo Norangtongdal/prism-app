@@ -19,6 +19,22 @@ impl RequestEpoch {
     }
 }
 
+/// Only the marker written by onboarding counts as a completed first run.
+pub fn onboarding_complete(value: Option<&str>) -> bool {
+    value == Some("yes")
+}
+
+/// Splash destination from the persisted onboarding marker and active session.
+pub fn initial_screen(onboarded: bool, authenticated: bool) -> Screen {
+    if authenticated {
+        Screen::Home
+    } else if onboarded {
+        Screen::Login
+    } else {
+        Screen::Onboarding(1)
+    }
+}
+
 pub fn require_account(authenticated: bool, requested: Screen) -> Screen {
     if authenticated {
         requested
@@ -38,6 +54,17 @@ pub fn valid_credentials(email: &str, password: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn splash_destination_covers_first_run_return_and_active_session() {
+        assert!(!onboarding_complete(None));
+        assert!(!onboarding_complete(Some("false")));
+        assert!(onboarding_complete(Some("yes")));
+        assert_eq!(initial_screen(false, false), Screen::Onboarding(1));
+        assert_eq!(initial_screen(true, false), Screen::Login);
+        assert_eq!(initial_screen(false, true), Screen::Home);
+        assert_eq!(initial_screen(true, true), Screen::Home);
+    }
 
     #[test]
     fn guest_gate_and_input_failure() {
