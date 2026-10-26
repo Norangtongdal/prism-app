@@ -1,12 +1,16 @@
 //! Entry composition for the Prism screen flows.
-use crate::records::Records;
-use crate::screens::*;
-use crate::{
-    api, core,
-    types::{Article, Items, Screen},
+use {
+    crate::{
+        api, core,
+        pagination::{self, Pagination},
+        records::Records,
+        screens::*,
+        session,
+        types::{Article, Items, Screen},
+    },
+    leptos::{prelude::*, task::spawn_local},
+    wasm_bindgen::{JsCast, closure::Closure},
 };
-use leptos::{prelude::*, task::spawn_local};
-use wasm_bindgen::{closure::Closure, JsCast};
 
 #[component]
 pub fn App() -> impl IntoView {
@@ -24,50 +28,98 @@ pub fn App() -> impl IntoView {
     let sort = RwSignal::new(String::from("newest"));
     let loading = RwSignal::new(false);
     let error = RwSignal::new(String::new());
+    let restore_error = RwSignal::new(String::new());
     let refresh = RwSignal::new(0_u32);
     let request_epoch = RwSignal::new(core::RequestEpoch::default());
+    let offset = RwSignal::new(Pagination::default());
+    let previous_feed = RwSignal::new(None::<(Screen, String, String, String)>);
 
-    let destination = core::initial_screen(onboarded, token.get_untracked().is_some());
-    if let Some(window) = web_sys::window() {
-        let callback = Closure::once(move || screen.set(destination));
-        if window
-            .set_timeout_with_callback_and_timeout_and_arguments_0(
-                callback.as_ref().unchecked_ref(),
-                1200,
-            )
-            .is_ok()
-        {
-            callback.forget();
+    spawn_local(async move {
+        let restored = match session::load().await {
+            Ok(value) => value,
+            Err(message) => {
+                restore_error.set(message);
+                None
+            },
+        };
+        let restored = restored.filter(|value| !value.trim().is_empty() && value.len() <= 512);
+        if restored.is_some() {
+            session::advance_generation();
+        }
+        token.set(restored.clone());
+        let destination = core::session_restore_screen(onboarded, restored.as_deref());
+        if let Some(window) = web_sys::window() {
+            let callback = Closure::once(move || screen.set(destination));
+            if window
+                .set_timeout_with_callback_and_timeout_and_arguments_0(callback.as_ref().unchecked_ref(), 1200)
+                .is_ok()
+            {
+                callback.forget();
+            } else {
+                screen.set(destination);
+            }
         } else {
             screen.set(destination);
         }
-    } else {
-        screen.set(destination);
-    }
+    });
+
+    session::register_expiry_handler(move |generation, request_token| {
+            let active_token = token.get_untracked();
+            if generation != session::generation() || active_token.as_deref() != Some(request_token.as_str()) {
+                return;
+            }
+            let Some(expired_token) = active_token else {
+                return;
+            };
+            session::advance_generation();
+            token.set(None);
+            screen.set(Screen::Login);
+            articles.set(Vec::new());
+            selected.set(None);
+            offset.set(Pagination::default());
+            spawn_local(async move {
+                if let Err(message) = session::delete(Some(&expired_token)).await {
+                    leptos::logging::error!("session expired but keychain cleanup failed: {message}");
+                }
+            });
+        });
 
     Effect::new(move |_| {
-        let page = screen.get();
+        let screen_page = screen.get();
         let filter = category.get();
         let search = query.get();
         let order = sort.get();
+        let page_state = offset.get();
         let _generation = refresh.get();
         request_epoch.update(|epoch| {
             epoch.next();
         });
         let generation = request_epoch.get_untracked().current();
-        if !matches!(page, Screen::Home | Screen::Search)
-            || (page == Screen::Search && search.is_empty() && filter.is_empty())
+        if !matches!(screen_page, Screen::Home | Screen::Search)
+            || (screen_page == Screen::Search && search.is_empty() && filter.is_empty())
         {
             loading.set(false);
             return;
         }
+        let key = (screen_page, filter.clone(), search.clone(), order.clone());
+        if previous_feed.get_untracked().as_ref() != Some(&key) {
+            previous_feed.set(Some(key));
+            articles.set(Vec::new());
+            if page_state.offset() != 0 {
+                offset.set(Pagination::default());
+                loading.set(false);
+                return;
+            }
+            offset.set(Pagination::default());
+        }
         loading.set(true);
         error.set(String::new());
         let path = format!(
-            "/v1/articles?category={}&q={}&sort={}",
+            "/v1/articles?category={}&q={}&sort={}&offset={}",
             js_sys::encode_uri_component(&filter),
             js_sys::encode_uri_component(&search),
-            order
+            order,
+            page_state.offset()
         );
         spawn_local(async move {
             let result = api::request::<Items<Article>>("GET", &path, None, None::<&()>).await;
@@ -75,11 +127,17 @@ pub fn App() -> impl IntoView {
                 return;
             }
             match result {
-                Ok(data) => articles.set(data.items),
+                Ok(data) => {
+                    let count = data.items.len();
+                    pagination::merge_page(&mut *articles.write(), data.items, page_state.offset());
+                    offset.update(|state| state.accept_page(count));
+                },
                 Err(message) => {
-                    articles.set(Vec::new());
+                    if page_state.offset() == 0 {
+                        articles.set(Vec::new());
+                    }
                     error.set(message);
-                }
+                },
             }
             loading.set(false);
         });
@@ -101,14 +159,15 @@ pub fn App() -> impl IntoView {
                 Screen::Onboarding(step) => view! { <Onboarding screen=screen step=step/> }.into_any(),
                 Screen::Home => view! {
                     <Home screen=screen token=token articles=articles selected=selected category=category
-                        query=query sort=sort loading=loading error=error refresh=refresh/>
+                        query=query sort=sort loading=loading error=error refresh=refresh pagination=offset/>
                 }.into_any(),
                 Screen::Search => view! {
                     <Explore screen=screen articles=articles selected=selected category=category recent=recent
-                        query=query sort=sort loading=loading error=error refresh=refresh/>
+                          query=query sort=sort loading=loading error=error refresh=refresh pagination=offset/>
                 }.into_any(),
+                Screen::Issues => view! { <Issues screen=screen/> }.into_any(),
                 Screen::Briefing => view! { <Briefing screen=screen token=token selected=selected/> }.into_any(),
-                Screen::Login | Screen::Register => view! { <Account screen=screen token=token/> }.into_any(),
+                Screen::Login | Screen::Register => view! { <Account screen=screen token=token restore_error=restore_error/> }.into_any(),
                 Screen::Terms => view! { <Terms screen=screen/> }.into_any(),
                 Screen::Interests => view! { <Interests screen=screen token=token/> }.into_any(),
                 Screen::Saved => view! { <Saved screen=screen token=token selected=selected/> }.into_any(),

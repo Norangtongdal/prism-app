@@ -1,10 +1,15 @@
-//! Section 04 (Figma 18:1707): metadata-only briefing, related sources and save state.
-//! Shows provider metadata and outbound links only; never synthesizes summaries,
-//! facts, scores or opposing arguments.
-use super::states::{ConfirmDialog, DialogTone, InlineAlert, SectionError, SkeletonList};
-use crate::{
-    api, core,
-    types::{Article, Items, Screen},
+//! Section 04 (Figma 18:1707): article summaries, related sources and save
+//! state. API summary text remains plain text; source bodies and generated
+//! claims are not inferred.
+use {
+    super::{
+        states::{ConfirmDialog, DialogTone, InlineAlert, SectionError, SkeletonList},
+        summaries::{ArticleSummary, safe_source},
+    },
+    crate::{
+        api, core,
+        types::{Article, Items, Screen},
+    },
 };
 
 const SOURCE_SKELETON_ROWS: usize = 2;
@@ -26,15 +31,9 @@ enum SaveState {
     NotSaved,
 }
 
-/// Allows only absolute https links without whitespace/control characters or quotes.
-fn safe_link(url: &str) -> Option<String> {
-    let rest = url.strip_prefix("https://")?;
-    let host = rest.split(['/', '?', '#']).next().unwrap_or_default();
-    let clean = !url
-        .chars()
-        .any(|c| c.is_whitespace() || c.is_control() || matches!(c, '"' | '\'' | '<' | '>' | '\\'));
-    (clean && !host.is_empty() && !host.contains('@')).then(|| url.to_string())
-}
+/// Allows only absolute https links without whitespace/control characters or
+/// quotes.
+fn safe_link(url: &str) -> Option<String> { safe_source(url) }
 
 fn contains(items: &[Article], id: i64) -> SaveState {
     if items.iter().any(|item| item.id == id) {
@@ -57,10 +56,12 @@ pub fn Briefing(
     let save_busy = RwSignal::new(false);
     let save_error = RwSignal::new(String::new());
     let save_epoch = RwSignal::new(core::RequestEpoch::default());
-    // M11: guests confirm before leaving the briefing for login; cancel keeps them here.
+    // M11: guests confirm before leaving the briefing for login; cancel keeps
+    // them here.
     let login_prompt = RwSignal::new(false);
 
-    // Related sources: re-run on article change or retry; stale responses are dropped.
+    // Related sources: re-run on article change or retry; stale responses are
+    // dropped.
     Effect::new(move |_| {
         let _attempt = retry.get();
         let Some(article) = selected.get() else {
@@ -84,7 +85,8 @@ pub fn Briefing(
         });
     });
 
-    // Initial save state comes from the server list; guests stay `NotSaved` (gated on click).
+    // Initial save state comes from the server list; guests stay `NotSaved`
+    // (gated on click).
     Effect::new(move |_| {
         let key = token.get();
         let Some(id) = selected.get().map(|article| article.id) else {
@@ -102,9 +104,7 @@ pub fn Briefing(
         };
         save.set(SaveState::Unknown);
         spawn_local(async move {
-            let result =
-                api::request::<Items<Article>>("GET", "/v1/me/saved", Some(&key), None::<&()>)
-                    .await;
+            let result = api::request::<Items<Article>>("GET", "/v1/me/saved", Some(&key), None::<&()>).await;
             if !save_epoch.get_untracked().accepts(generation) {
                 return;
             }
@@ -139,8 +139,7 @@ pub fn Briefing(
         save_error.set(String::new());
         spawn_local(async move {
             let path = format!("/v1/me/saved/{id}");
-            let result =
-                api::request::<Items<Article>>(method, &path, Some(&key), None::<&()>).await;
+            let result = api::request::<Items<Article>>(method, &path, Some(&key), None::<&()>).await;
             if !save_epoch.get_untracked().accepts(generation) {
                 return;
             }
@@ -152,10 +151,7 @@ pub fn Briefing(
         });
     };
 
-    let gate = move |target: Screen| match core::require_account(
-        token.get_untracked().is_some(),
-        target,
-    ) {
+    let gate = move |target: Screen| match core::require_account(token.get_untracked().is_some(), target) {
         Screen::Login if target != Screen::Login => login_prompt.set(true),
         next => screen.set(next),
     };
@@ -215,10 +211,11 @@ pub fn Briefing(
 fn ArticleMeta(article: Article) -> impl IntoView {
     let link = safe_link(&article.url);
     view! { <article class="briefing-head">
-        <p class="eyebrow">{article.category} " · " {article.provider}</p>
-        <h1>{article.title}</h1>
-        <p class="meta">"발행 " {article.published_at}</p>
-        <p class="notice">"제목과 출처 정보만 제공합니다. 기사 본문과 요약은 원문에서 확인해 주세요."</p>
+        <p class="eyebrow">{article.category.clone()} " · " {article.provider.clone()}</p>
+        <h1>{article.title.clone()}</h1>
+        <p class="meta">"발행 " {article.published_at.clone()}</p>
+        <ArticleSummary article=article.clone()/>
+        <p class="notice">"요약이 없는 경우 제목·출처 정보와 원문 링크를 제공합니다."</p>
         {match link {
             Some(href) => view! { <a class="primary-link" href=href target="_blank" rel="noopener noreferrer">"원문 기사 열기 ↗"</a> }.into_any(),
             None => view! { <p class="state error">"안전한(HTTPS) 원문 링크가 없어 열 수 없습니다."</p> }.into_any(),
@@ -228,13 +225,13 @@ fn ArticleMeta(article: Article) -> impl IntoView {
 
 #[component]
 fn SourceCard(item: Article) -> impl IntoView {
-    let body = view! {
-        <small class="source-meta">{item.provider} " · " {item.published_at}</small>
-        <strong>{item.title}</strong>
+    let source = view! {
+        <small class="source-meta">{item.provider.clone()} " · " {item.published_at.clone()}</small>
+        <strong>{item.title.clone()}</strong>
     };
     match safe_link(&item.url) {
-        Some(href) => view! { <a class="source-card" href=href target="_blank" rel="noopener noreferrer">{body}<span>"원문 보기 ↗"</span></a> }.into_any(),
-        None => view! { <div class="source-card disabled">{body}<span>"링크를 열 수 없습니다"</span></div> }.into_any(),
+        Some(href) => view! { <div><a class="source-card" href=href target="_blank" rel="noopener noreferrer">{source}<span>"원문 보기 ↗"</span></a><ArticleSummary article=item/></div> }.into_any(),
+        None => view! { <div><div class="source-card disabled">{source}<span>"링크를 열 수 없습니다"</span></div><ArticleSummary article=item/></div> }.into_any(),
     }
 }
 

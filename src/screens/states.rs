@@ -1,12 +1,18 @@
-//! Figma section 07 (node 35:3639) reusable state views: loading, error, empty and dialogs.
+//! Figma section 07 (node 35:3639) reusable state views: loading, error, empty
+//! and dialogs.
 //!
-//! Pure presentation: no network calls, no generated copy. Callers own the state machine and
-//! must render `ErrorState` for failures so an error never masquerades as an empty list.
-use leptos::{ev::KeyboardEvent, html, prelude::*};
+//! Pure presentation: no network calls, no generated copy. Callers own the
+//! state machine and must render `ErrorState` for failures so an error never
+//! masquerades as an empty list.
+use {
+    leptos::{ev::KeyboardEvent, html, prelude::*},
+    wasm_bindgen::JsCast,
+};
 
 const SPINNER: &str = "public/brand/spinner.png";
 
-/// A-S01 initial/extra loading. `label` is announced politely to screen readers.
+/// A-S01 initial/extra loading. `label` is announced politely to screen
+/// readers.
 #[component]
 pub fn LoadingState(#[prop(into)] label: String) -> impl IntoView {
     view! {
@@ -17,7 +23,8 @@ pub fn LoadingState(#[prop(into)] label: String) -> impl IntoView {
     }
 }
 
-/// A-S01 skeleton placeholder rows (`Skeleton/Post`); hidden from assistive technology.
+/// A-S01 skeleton placeholder rows (`Skeleton/Post`); hidden from assistive
+/// technology.
 #[component]
 pub fn SkeletonList(rows: usize) -> impl IntoView {
     view! {
@@ -40,7 +47,8 @@ pub fn ErrorState(
     #[prop(into)] message: String,
     #[prop(into)] retry_label: String,
     #[prop(into)] on_retry: Callback<()>,
-    /// Disables retry while the caller re-requests (prevents duplicate presses).
+    /// Disables retry while the caller re-requests (prevents duplicate
+    /// presses).
     #[prop(optional, into)]
     retrying: Signal<bool>,
 ) -> impl IntoView {
@@ -55,7 +63,8 @@ pub fn ErrorState(
     }
 }
 
-/// A-S02 partial failure inside one section (`SectionError`); the rest of the screen stays.
+/// A-S02 partial failure inside one section (`SectionError`); the rest of the
+/// screen stays.
 #[component]
 pub fn SectionError(
     #[prop(into)] message: String,
@@ -72,7 +81,8 @@ pub fn SectionError(
     }
 }
 
-/// A-S03/A-S04 empty or unavailable content. The action is optional and caller-defined.
+/// A-S03/A-S04 empty or unavailable content. The action is optional and
+/// caller-defined.
 #[component]
 pub fn EmptyState(
     #[prop(into)] title: String,
@@ -96,7 +106,8 @@ pub fn EmptyState(
     }
 }
 
-/// A-S06 save failure banner (`InlineAlert`); caller keeps the user's input intact.
+/// A-S06 save failure banner (`InlineAlert`); caller keeps the user's input
+/// intact.
 #[component]
 pub fn InlineAlert(#[prop(into)] message: String) -> impl IntoView {
     view! { <p class="inline-alert" role="alert">{message}</p> }
@@ -110,10 +121,12 @@ pub enum DialogTone {
     Danger,
 }
 
-/// M11 / A-D01 / M12 modal confirmation. Cancel and confirm are separate callbacks.
+/// M11 / A-D01 / M12 modal confirmation. Cancel and confirm are separate
+/// callbacks.
 ///
-/// Keyboard: focus starts on cancel (safe default), Tab/Shift+Tab cycle inside the dialog,
-/// Escape cancels. `pending` disables both actions while the caller performs the work.
+/// Keyboard: focus starts on cancel (safe default), Tab/Shift+Tab cycle inside
+/// the dialog, Escape cancels. `pending` disables both actions while the caller
+/// performs the work.
 #[component]
 pub fn ConfirmDialog(
     #[prop(into)] open: Signal<bool>,
@@ -130,10 +143,45 @@ pub fn ConfirmDialog(
 ) -> impl IntoView {
     let cancel_ref = NodeRef::<html::Button>::new();
     let confirm_ref = NodeRef::<html::Button>::new();
+    let opened = RwSignal::new(false);
+    let opener = RwSignal::new(None::<web_sys::Element>);
+    let prior_overflow = RwSignal::new(None::<String>);
+    on_cleanup(move || {
+        if !opened.get_untracked() {
+            return;
+        }
+        if let Some(body) = document().body() {
+            let old = prior_overflow.get_untracked().unwrap_or_default();
+            let _ = body.style().set_property("overflow", &old);
+        }
+        if let Some(element) = opener.get_untracked() {
+            if let Ok(button) = element.dyn_into::<web_sys::HtmlElement>() {
+                let _ = button.focus();
+            }
+        }
+    });
     Effect::new(move |_| {
-        if open.get() {
+        let is_open = open.get();
+        if is_open && !opened.get_untracked() {
+            opened.set(true);
+            opener.set(document().active_element());
+            if let Some(body) = document().body() {
+                prior_overflow.set(body.style().get_property_value("overflow").ok());
+                let _ = body.style().set_property("overflow", "hidden");
+            }
             if let Some(button) = cancel_ref.get() {
                 let _ = button.focus();
+            }
+        } else if !is_open && opened.get_untracked() {
+            opened.set(false);
+            if let Some(body) = document().body() {
+                let old = prior_overflow.get_untracked().unwrap_or_default();
+                let _ = body.style().set_property("overflow", &old);
+            }
+            if let Some(element) = opener.get_untracked() {
+                if let Ok(button) = element.dyn_into::<web_sys::HtmlElement>() {
+                    let _ = button.focus();
+                }
             }
         }
     });
@@ -141,7 +189,7 @@ pub fn ConfirmDialog(
         "Escape" if !pending.get_untracked() => {
             ev.prevent_default();
             on_cancel.run(());
-        }
+        },
         "Tab" => {
             ev.prevent_default();
             let on_confirm_button = confirm_ref
@@ -156,8 +204,8 @@ pub fn ConfirmDialog(
             if let Some(button) = next {
                 let _ = button.focus();
             }
-        }
-        _ => {}
+        },
+        _ => {},
     };
     let title_id = format!("{id}-title");
     let message_id = format!("{id}-message");

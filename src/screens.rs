@@ -1,23 +1,30 @@
 //! Screen layer: Leptos views and boundary interaction, no domain ownership.
 pub mod account;
+mod account_data;
 pub mod briefing;
 pub mod explore;
+mod explore_logic;
 pub mod home;
+pub mod issues;
 pub mod logout;
 pub mod onboarding;
 pub mod saved;
 pub mod states;
+mod summaries;
+pub mod terms;
 
-pub use account::{Account, Interests, Terms};
-pub use briefing::Briefing;
-pub use explore::Explore;
-pub use home::Home;
-pub use logout::{Logout, LogoutContext};
-pub use onboarding::{Onboarding, Splash};
-pub use saved::Saved;
-
-use crate::types::Screen;
-use leptos::prelude::*;
+use {crate::types::Screen, leptos::prelude::*};
+pub use {
+    account::{Account, Interests},
+    briefing::Briefing,
+    explore::Explore,
+    home::Home,
+    issues::Issues,
+    logout::{Logout, LogoutContext},
+    onboarding::{Onboarding, Splash},
+    saved::Saved,
+    terms::Terms,
+};
 
 /// Clearly labeled research-only screens without a live service.
 #[component]

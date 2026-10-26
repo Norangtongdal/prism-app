@@ -1,11 +1,18 @@
-//! Figma section 02 (node 13:186, IA04): Home feed for signed-in and guest readers.
+//! Figma section 02 (node 13:186, IA04): Home feed for signed-in and guest
+//! readers.
 //!
-//! NOTE: Live data only carries article title/provider/url/category/date. Figma sample
-//! summaries, perspective chips, source/comment counts, images, nickname, attendance
-//! streak and recommendation reasons are intentionally not rendered (see handoff memo 13:679).
-use super::states::{EmptyState, ErrorState, LoadingState, SkeletonList};
-use crate::types::{Article, Screen, CATEGORIES};
-use leptos::prelude::*;
+//! Additive AI summaries are rendered as plain text with explicit attribution.
+use {
+    super::{
+        states::{EmptyState, ErrorState, LoadingState, SkeletonList},
+        summaries::ArticleSummary,
+    },
+    crate::{
+        pagination::Pagination,
+        types::{Article, CATEGORIES, Screen},
+    },
+    leptos::prelude::*,
+};
 
 const FEED_SKELETON_ROWS: usize = 3;
 
@@ -16,7 +23,8 @@ enum EmptyAction {
     Reload,
 }
 
-/// A filtered empty feed offers clearing the filter; an unfiltered one offers a reload.
+/// A filtered empty feed offers clearing the filter; an unfiltered one offers a
+/// reload.
 fn empty_action(filtered: bool) -> (&'static str, EmptyAction) {
     if filtered {
         ("전체 분야 보기", EmptyAction::ShowAllCategories)
@@ -25,10 +33,9 @@ fn empty_action(filtered: bool) -> (&'static str, EmptyAction) {
     }
 }
 
-/// Returns the calendar date portion of an ISO-like timestamp, or the raw value when shorter.
-fn date_label(published_at: &str) -> String {
-    published_at.get(..10).unwrap_or(published_at).to_string()
-}
+/// Returns the calendar date portion of an ISO-like timestamp, or the raw value
+/// when shorter.
+fn date_label(published_at: &str) -> String { published_at.get(..10).unwrap_or(published_at).to_string() }
 
 #[component]
 pub fn Home(
@@ -42,6 +49,7 @@ pub fn Home(
     loading: RwSignal<bool>,
     error: RwSignal<String>,
     refresh: RwSignal<u32>,
+    pagination: RwSignal<Pagination>,
 ) -> impl IntoView {
     // NOTE: `query` is owned by Search (section 03); Home only routes there.
     let _ = query;
@@ -49,6 +57,9 @@ pub fn Home(
     view! {
         <section class="page home" aria-labelledby="home-greeting">
             <div class="home-topbar">
+                <button type="button" class="text-button issue-shortcut" on:click=move |_| screen.set(Screen::Issues)>
+                    "이슈 비교"
+                </button>
                 <button class="icon-button" aria-label="검색" on:click=move |_| screen.set(Screen::Search)>
                     <img src="public/brand/icons/search.svg" alt=""/>
                 </button>
@@ -73,7 +84,7 @@ pub fn Home(
                 </select>
             </div>
             <FeedBody screen=screen articles=articles selected=selected category=category
-                loading=loading error=error refresh=refresh/>
+                loading=loading error=error refresh=refresh pagination=pagination/>
         </section>
     }
 }
@@ -128,11 +139,14 @@ fn FeedBody(
     loading: RwSignal<bool>,
     error: RwSignal<String>,
     refresh: RwSignal<u32>,
+    pagination: RwSignal<Pagination>,
 ) -> impl IntoView {
     let reload = Callback::new(move |()| refresh.update(|n| *n = n.wrapping_add(1)));
     move || {
-        if loading.get() {
-            // A-S01: skeleton rows keep the list layout; LoadingState announces the fetch.
+        let current_items = articles.get();
+        if loading.get() && current_items.is_empty() {
+            // A-S01: skeleton rows keep the list layout; LoadingState announces
+            // the fetch.
             return view! {
                 <LoadingState label="이슈를 불러오는 중…"/>
                 <SkeletonList rows=FEED_SKELETON_ROWS/>
@@ -147,7 +161,7 @@ fn FeedBody(
             }
             .into_any();
         }
-        let items = articles.get();
+        let items = current_items;
         if items.is_empty() {
             let (label, action) = empty_action(!category.get().is_empty());
             let on_action = Callback::new(move |()| match action {
@@ -161,26 +175,38 @@ fn FeedBody(
             }
             .into_any();
         }
+        let load_more = move |_| {
+            pagination.update(|state| {
+                state.next_page();
+            });
+        };
         view! {
             <ul class="article-list issue-list" aria-label="이슈 목록">
                 {items.into_iter().map(|article| {
                     let label = format!("{} · {}", article.category, article.provider);
                     let date = date_label(&article.published_at);
                     let title = article.title.clone();
+                    let selected_article = article.clone();
                     view! {
                         <li>
                             <button class="article-card issue-post" on:click=move |_| {
-                                selected.set(Some(article.clone()));
+                                selected.set(Some(selected_article.clone()));
                                 screen.set(Screen::Briefing);
                             }>
                                 <small class="issue-category">{label}</small>
                                 <strong>{title}</strong>
                                 <span>{date} " · 브리핑과 출처 보기 →"</span>
                             </button>
+                            <ArticleSummary article=article.clone()/>
                         </li>
                     }
                 }).collect_view()}
             </ul>
+            {move || if pagination.with(Pagination::can_load_more) {
+                view! { <button type="button" class="load-more" disabled=move || loading.get()
+                    on:click=load_more>{if loading.get() { "불러오는 중…" } else { "더 불러오기" }}</button> }.into_any()
+            } else { view! { <p class="end-of-feed" role="status">"마지막 기사입니다."</p> }.into_any() }}
+            {move || (loading.get()).then(|| view! { <p role="status" class="page-loading">"다음 기사를 불러오는 중…"</p> })}
         }
         .into_any()
     }
@@ -188,7 +214,7 @@ fn FeedBody(
 
 #[cfg(test)]
 mod tests {
-    use super::{date_label, empty_action, EmptyAction};
+    use super::{EmptyAction, date_label, empty_action};
 
     #[test]
     fn empty_feed_action_depends_on_filter() {

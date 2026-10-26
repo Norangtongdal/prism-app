@@ -1,26 +1,22 @@
-//! Account exit boundary: revoke the server session before dropping local state.
-use crate::{
-    api, core,
-    types::{Article, Screen},
+//! Account exit boundary: revoke the server session before dropping local
+//! state.
+use {
+    crate::{
+        api, core, session,
+        types::{Article, Screen},
+    },
+    leptos::{prelude::*, task::spawn_local},
+    serde::Deserialize,
 };
-use leptos::{prelude::*, task::spawn_local};
-use serde::Deserialize;
 
 #[derive(Deserialize)]
 struct LogoutReply {
     status: String,
 }
 
-fn confirmed(reply: &LogoutReply) -> bool {
-    reply.status == "ok"
-}
+fn confirmed(reply: &LogoutReply) -> bool { reply.status == "ok" }
 
-fn current_response(
-    epoch: core::RequestEpoch,
-    generation: u64,
-    active: Option<&str>,
-    sent: &str,
-) -> bool {
+fn current_response(epoch: core::RequestEpoch, generation: u64, active: Option<&str>, sent: &str) -> bool {
     epoch.accepts(generation) && active == Some(sent)
 }
 
@@ -28,19 +24,16 @@ fn current_response(
 pub struct LogoutContext {
     pub selected: RwSignal<Option<Article>>,
     pub articles: RwSignal<Vec<Article>>,
-    pub recent: RwSignal<Vec<String>>,
-    pub query: RwSignal<String>,
+    pub recent:   RwSignal<Vec<String>>,
+    pub query:    RwSignal<String>,
     pub category: RwSignal<String>,
 }
 
 #[component]
-pub fn Logout(
-    screen: RwSignal<Screen>,
-    token: RwSignal<Option<String>>,
-    context: LogoutContext,
-) -> impl IntoView {
+pub fn Logout(screen: RwSignal<Screen>, token: RwSignal<Option<String>>, context: LogoutContext) -> impl IntoView {
     let pending = RwSignal::new(false);
     let error = RwSignal::new(String::new());
+    let cleanup_error = RwSignal::new(String::new());
     let epoch = RwSignal::new(core::RequestEpoch::default());
     Effect::new(move |_| {
         let _active = token.get();
@@ -51,6 +44,8 @@ pub fn Logout(
         error.set(String::new());
     });
     let clear = move || {
+        let key_to_delete = token.get_untracked();
+        session::advance_generation();
         token.set(None);
         context.selected.set(None);
         context.articles.set(Vec::new());
@@ -59,6 +54,14 @@ pub fn Logout(
         context.category.set(String::new());
         screen.set(Screen::Login);
         error.set(String::new());
+        cleanup_error.set(String::new());
+        spawn_local(async move {
+            if let Err(message) = session::delete(key_to_delete.as_deref()).await {
+                cleanup_error.set(format!(
+                    "세션은 종료했지만 기기 키체인에서 지우지 못했습니다. {message}"
+                ));
+            }
+        });
     };
     let submit = move |_| {
         if pending.get_untracked() {
@@ -74,9 +77,7 @@ pub fn Logout(
         });
         let generation = epoch.get_untracked().current();
         spawn_local(async move {
-            let response =
-                api::request::<LogoutReply>("POST", "/v1/auth/logout", Some(&key), None::<&()>)
-                    .await;
+            let response = api::request::<LogoutReply>("POST", "/v1/auth/logout", Some(&key), None::<&()>).await;
             if !current_response(
                 epoch.get_untracked(),
                 generation,
@@ -106,6 +107,9 @@ pub fn Logout(
                 </Show>
             </div>
         </Show>
+        <Show when=move || !cleanup_error.get().is_empty()>
+            <p role="alert" class="session-error">{move || cleanup_error.get()}</p>
+        </Show>
     }
 }
 
@@ -116,10 +120,10 @@ mod tests {
     #[test]
     fn only_confirmed_server_reply_completes_logout() {
         assert!(confirmed(&LogoutReply {
-            status: "ok".into()
+            status: "ok".into(),
         }));
         assert!(!confirmed(&LogoutReply {
-            status: "pending".into()
+            status: "pending".into(),
         }));
     }
 

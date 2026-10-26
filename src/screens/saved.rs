@@ -9,6 +9,10 @@ use leptos::{prelude::*, task::spawn_local};
 
 const SAVED_SKELETON_ROWS: usize = 3;
 
+fn current_request(run: u64, generation: u64, active: Option<&str>, sent: &str) -> bool {
+    run == generation && active == Some(sent)
+}
+
 /// M12 removal request awaiting explicit confirmation; nothing is deleted until `confirm`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct RemovalPrompt(Option<Article>);
@@ -54,6 +58,8 @@ pub fn Saved(
         let run = generation.get_untracked();
         // Never keep another account's list on screen across token changes.
         state.set(Load::Loading);
+        busy.set(None);
+        action_error.set(String::new());
         undo.set(None);
         notice.set(String::new());
         removal.update(RemovalPrompt::cancel);
@@ -64,7 +70,12 @@ pub fn Saved(
             let result =
                 api::request::<Items<Article>>("GET", "/v1/me/saved", Some(&key), None::<&()>)
                     .await;
-            if generation.get_untracked() == run {
+            if current_request(
+                run,
+                generation.get_untracked(),
+                token.get_untracked().as_deref(),
+                &key,
+            ) {
                 state.set(
                     result
                         .map(|d| d.items)
@@ -88,10 +99,15 @@ pub fn Saved(
         spawn_local(async move {
             let result =
                 api::request::<Items<Article>>(method, &uri, Some(&key), None::<&()>).await;
-            busy.set(None);
-            if generation.get_untracked() != run {
+            if !current_request(
+                run,
+                generation.get_untracked(),
+                token.get_untracked().as_deref(),
+                &key,
+            ) {
                 return;
             }
+            busy.set(None);
             if remove {
                 removal.update(RemovalPrompt::cancel);
             }
@@ -208,7 +224,17 @@ mod tests {
             provider: "언론사".into(),
             category: "사회".into(),
             published_at: "2026-10-19".into(),
+            summary: None,
+            ai_generated: false,
+            summary_model: None,
         }
+    }
+
+    #[test]
+    fn saved_responses_require_current_generation_and_session_token() {
+        assert!(current_request(4, 4, Some("account-a"), "account-a"));
+        assert!(!current_request(3, 4, Some("account-b"), "account-a"));
+        assert!(!current_request(4, 4, Some("account-b"), "account-a"));
     }
 
     #[test]

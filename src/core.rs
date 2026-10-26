@@ -10,19 +10,13 @@ impl RequestEpoch {
         self.0
     }
 
-    pub fn accepts(self, candidate: u64) -> bool {
-        self.0 == candidate
-    }
+    pub fn accepts(self, candidate: u64) -> bool { self.0 == candidate }
 
-    pub fn current(self) -> u64 {
-        self.0
-    }
+    pub fn current(self) -> u64 { self.0 }
 }
 
 /// Only the marker written by onboarding counts as a completed first run.
-pub fn onboarding_complete(value: Option<&str>) -> bool {
-    value == Some("yes")
-}
+pub fn onboarding_complete(value: Option<&str>) -> bool { value == Some("yes") }
 
 /// Splash destination from the persisted onboarding marker and active session.
 pub fn initial_screen(onboarded: bool, authenticated: bool) -> Screen {
@@ -33,6 +27,15 @@ pub fn initial_screen(onboarded: bool, authenticated: bool) -> Screen {
     } else {
         Screen::Onboarding(1)
     }
+}
+
+/// Restores a nonblank secure-store token; absent or blank values route through
+/// onboarding/login.
+pub fn session_restore_screen(onboarded: bool, token: Option<&str>) -> Screen {
+    initial_screen(
+        onboarded,
+        token.is_some_and(|value| !value.trim().is_empty()),
+    )
 }
 
 pub fn require_account(authenticated: bool, requested: Screen) -> Screen {
@@ -64,6 +67,16 @@ mod tests {
         assert_eq!(initial_screen(true, false), Screen::Login);
         assert_eq!(initial_screen(false, true), Screen::Home);
         assert_eq!(initial_screen(true, true), Screen::Home);
+    }
+
+    #[test]
+    fn secure_session_restore_ignores_absent_and_blank_tokens() {
+        assert_eq!(session_restore_screen(true, None), Screen::Login);
+        assert_eq!(
+            session_restore_screen(false, Some("  ")),
+            Screen::Onboarding(1)
+        );
+        assert_eq!(session_restore_screen(true, Some("token")), Screen::Home);
     }
 
     #[test]
