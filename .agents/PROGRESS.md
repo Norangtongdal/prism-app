@@ -11,6 +11,7 @@ updated: 2026-10-27
 ### Completed
 
 - 기존 0.1.1보다 높은 앱 버전/`CFBundleVersion` 0.1.2를 설정하고 `b3c6088 chore<app>: bump iOS release to 0.1.2`로 커밋했다.
+- 기존 `origin/feat/basic`의 `77af374`에서 앱 업로드 기록 `1042e1d`까지 push했다. API `main`도 `d692824..ff747da`로 기존 origin에 push됐다.
 - `cargo check --workspace`, `cargo test --workspace` (26 tests), `git diff --check`를 통과했다. `cargo tauri ios build --ci --archive-only --export-method app-store-connect`로 0.1.2 archive를 생성하고 `xcodebuild -exportArchive`의 App Store Connect 업로드가 `Upload succeeded` / `** EXPORT SUCCEEDED **`를 보고했다.
 
 ### Blockers
