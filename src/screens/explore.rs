@@ -68,14 +68,13 @@ pub fn Explore(
     selected: RwSignal<Option<Article>>,
     category: RwSignal<String>,
     query: RwSignal<String>,
+    recent: RwSignal<Vec<String>>,
     sort: RwSignal<String>,
     loading: RwSignal<bool>,
     error: RwSignal<String>,
     refresh: RwSignal<u32>,
 ) -> impl IntoView {
     let draft = RwSignal::new(query.get_untracked());
-    // NOTE: Session-only history; it is not persisted and resets when this screen unmounts.
-    let recent = RwSignal::new(Vec::<String>::new());
     let category_open = RwSignal::new(false);
     let sort_open = RwSignal::new(false);
     let input_ref = NodeRef::<html::Input>::new();
@@ -175,7 +174,7 @@ pub fn Explore(
                 ExploreState::Initial => view! {
                     <div class="recent" aria-labelledby="recent-title">
                         <h2 id="recent-title">"최근 검색어"</h2>
-                        <p class="description">"이번 화면에서 검색한 기록만 표시하며 기기에 저장하지 않습니다."</p>
+                         <p class="description">"이번 앱 실행 동안의 최근 검색어이며 기기에 저장하지 않습니다."</p>
                         {move || if recent.with(Vec::is_empty) {
                             view! { <p class="state">"최근 검색한 이슈가 없어요"</p> }.into_any()
                         } else {

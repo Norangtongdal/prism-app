@@ -10,27 +10,24 @@ use wasm_bindgen::{closure::Closure, JsCast};
 
 #[component]
 pub fn App() -> impl IntoView {
-    let onboarded = web_sys::window()
+    let onboarded_marker = web_sys::window()
         .and_then(|w| w.local_storage().ok().flatten())
-        .and_then(|storage| storage.get_item(onboarding::ONBOARDED_KEY).ok().flatten())
-        .is_some();
+        .and_then(|storage| storage.get_item(onboarding::ONBOARDED_KEY).ok().flatten());
+    let onboarded = core::onboarding_complete(onboarded_marker.as_deref());
     let screen = RwSignal::new(Screen::Splash);
     let token = RwSignal::new(None::<String>);
     let articles = RwSignal::new(Vec::<Article>::new());
     let selected = RwSignal::new(None::<Article>);
     let category = RwSignal::new(String::new());
     let query = RwSignal::new(String::new());
+    let recent = RwSignal::new(Vec::<String>::new());
     let sort = RwSignal::new(String::from("newest"));
     let loading = RwSignal::new(false);
     let error = RwSignal::new(String::new());
     let refresh = RwSignal::new(0_u32);
     let request_epoch = RwSignal::new(core::RequestEpoch::default());
 
-    let destination = if onboarded {
-        Screen::Home
-    } else {
-        Screen::Onboarding(1)
-    };
+    let destination = core::initial_screen(onboarded, token.get_untracked().is_some());
     if let Some(window) = web_sys::window() {
         let callback = Closure::once(move || screen.set(destination));
         if window
@@ -92,11 +89,13 @@ pub fn App() -> impl IntoView {
         <main class=move || if matches!(screen.get(), Screen::Splash | Screen::Onboarding(_)) {
             "container immersive"
         } else { "container" }>
-            {move || if matches!(screen.get(), Screen::Splash | Screen::Onboarding(_)) {
-                view! { <span></span> }.into_any()
-            } else {
-                view! { <header class="brand"><img src="public/brand/prism-lockup.png" class="brand-lockup" alt="Prism"/></header> }.into_any()
-            }}
+            <Show when=move || !matches!(screen.get(), Screen::Splash | Screen::Onboarding(_))>
+                <header class="brand"><img src="public/brand/prism-lockup.png" class="brand-lockup" alt="Prism"/>
+                    <Logout screen=screen token=token context=LogoutContext {
+                        selected, articles, recent, query, category
+                    }/>
+                </header>
+            </Show>
             {move || match screen.get() {
                 Screen::Splash => view! { <Splash/> }.into_any(),
                 Screen::Onboarding(step) => view! { <Onboarding screen=screen step=step/> }.into_any(),
@@ -105,7 +104,7 @@ pub fn App() -> impl IntoView {
                         query=query sort=sort loading=loading error=error refresh=refresh/>
                 }.into_any(),
                 Screen::Search => view! {
-                    <Explore screen=screen articles=articles selected=selected category=category
+                    <Explore screen=screen articles=articles selected=selected category=category recent=recent
                         query=query sort=sort loading=loading error=error refresh=refresh/>
                 }.into_any(),
                 Screen::Briefing => view! { <Briefing screen=screen token=token selected=selected/> }.into_any(),

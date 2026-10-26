@@ -3,6 +3,7 @@ pub mod account;
 pub mod briefing;
 pub mod explore;
 pub mod home;
+pub mod logout;
 pub mod onboarding;
 pub mod saved;
 pub mod states;
@@ -11,6 +12,7 @@ pub use account::{Account, Interests, Terms};
 pub use briefing::Briefing;
 pub use explore::Explore;
 pub use home::Home;
+pub use logout::{Logout, LogoutContext};
 pub use onboarding::{Onboarding, Splash};
 pub use saved::Saved;
 
