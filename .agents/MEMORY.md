@@ -38,6 +38,7 @@ updated: 2026-10-27
 
 - Tauri 2 + Leptos CSR + Trunk, Rust wasm32 대상. `cargo check --target wasm32-unknown-unknown`, `cargo test`로 정적 검사한다.
 - API는 형제 디렉터리 `../prism-api`의 Cloudflare Worker + D1이다. 운영 origin은 `https://prism.bdev.io`, 로컬은 `wrangler dev --port 8787`이며 API 제공자 자격증명이 없으면 기사 목록은 비어 있다.
-- 비밀번호 해시는 `node:crypto` scrypt `N=2^15,r=8,p=3`, keylen 32, salt 16 bytes, maxmem 64 MiB를 쓴다. 배포 후 smoke window CPU P99는 235,184µs였다(8개 요청 중 1개 unknown-email login). hash 전에 D1 IP 제한 후 고정 키 `password-hash-executions`의 `PASSWORD_HASH_LIMITER`(location당 30회/60초)를 통과해야 한다. Cloudflare binding은 근사·eventually consistent하므로 공격 중 정상 사용자도 잠시 429를 받을 수 있다.
+- 비밀번호 해시는 `node:crypto` scrypt `N=2^15,r=8,p=3`, keylen 32, salt 16 bytes, maxmem 64 MiB를 쓴다. KDF limiter는 정규화된 이메일 SHA-256 digest별 key를 쓰고, 기존 D1 IP 제한을 유지한다. limiter 실패는 fail-closed다; 분산된 계정/IP의 aggregate KDF 공격 부하는 잔여 위험이며 Cloudflare binding은 근사·eventually consistent하다.
+- Release profile은 workspace root `Cargo.toml`에 둔다. CI에서 action은 major tag로 고정하고 native credentials 없이 Rust/WASM/Python 검사를 수행한다.
 - `src-tauri/tauri.conf.json`의 데스크톱 아이콘 경로와 `src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/Contents.json`의 iOS 슬롯을 함께 갱신한다.
 - TODO↔Issue 모드 `balanced`는 사용자 결정이다. 루트 `AGENTS.md`는 현재 없다.

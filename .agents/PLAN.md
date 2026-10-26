@@ -26,6 +26,8 @@ current_phase: 4
 3. **완료 — 앱/API P4 구현**: plain-text AI 기사·이슈 요약, `GET /v1/issues` 비교 화면, 20개 단위 pagination, Keychain session restore/401 처리, API error mapping, 다이얼로그 focus/scroll 처리를 구현했다(DEC-007). 자동 테스트와 WASM 검사 통과.
 4. **진행 — 기기 검증**: iOS/macOS의 실제 Keychain 저장·복원·삭제, VoiceOver/키보드 focus, 배경 scroll lock, 성공·실패 사용자 흐름을 시뮬레이터/기기에서 확인한다.
 
+5. **완료 — P5 운영 자동화**: Actions CI에서 workspace test, wasm check, wasm Clippy와 Python unittest를 실행하고, release profile을 Cargo workspace root로 옮겼다. 이는 기기 수용 검증을 대체하지 않는다.
+
 ## Milestones
 
 | Milestone | Target | Status |
@@ -34,3 +36,4 @@ current_phase: 4
 | 로고/캐릭터/아이콘과 문서 동기화 | 2026-10-19 | done; iOS device verification remains |
 | P4 앱/API 계약 구현 | 2026-10-27 | 완료; 자동화 검증 통과 |
 | iOS/macOS 실제 화면·Keychain 검증 | 미정 | pending; 기기 테스트 제외 |
+| P5 CI 및 Cargo workspace 경고 제거 | 2026-10-27 | 완료; 자동 검증 통과 |

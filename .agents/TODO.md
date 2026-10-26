@@ -34,6 +34,7 @@ TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `A
 
 ## Completed
 
+- [x] 2026-10-27 — P5 앱 CI workflow를 추가하고 release profile을 workspace root로 옮겼다. workspace 26 tests, wasm check/Clippy 및 Python 8 tests 통과; 기기 수용 검증은 별도 잔여.
 - [x] 2026-10-27 — P4 앱 요약/이슈 비교, 20개 단위 피드 pagination, Keychain session restore/401 처리, API 오류 매핑을 구현하고 workspace/WASM/Python 검증과 보안 재리뷰를 통과했다. iOS/macOS 기기·시뮬레이터 Keychain 및 접근성 수용 검증은 잔여 / DEC-007.
 
 - [x] 2026-10-26 — 승인된 가상 샘플 기사 6개를 production D1에 넣고 `https://prism.bdev.io` API에서 확인했다. 별도 승인 전까지 공개 샘플을 유지한다.

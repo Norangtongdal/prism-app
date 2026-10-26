@@ -6,6 +6,26 @@ updated: 2026-10-27
 
 # Progress
 
+## 2026-10-27 — P5 운영 검증 및 CI
+
+### Completed
+
+- 앱 GitHub Actions에서 workspace 테스트, wasm32 check, `prism-ui` wasm Clippy deny warnings, Python unittest를 실행하도록 구성했다. CI에는 secret을 사용하지 않는다.
+- 변경 없이 release profile 설정을 non-root `src-tauri/Cargo.toml`에서 workspace root `Cargo.toml`로 옮겼다. `cargo test --workspace`에서 무시되는 profile 경고가 사라졌다.
+- 검증: workspace tests 26개, wasm check, wasm Clippy `-D warnings`, Python tests 8개, `git diff --check` 통과.
+
+### Blockers
+
+- CI/profile 차단 사항은 없다. iOS/macOS 기기의 Keychain·접근성 수용 검증은 P4 잔여다.
+
+### Notes
+
+- API 소유 session cleanup, database index, auth limiter, cron metrics는 부모 handoff와 API 저장소에 기록한다. 앱 commit에는 앱 소유 파일만 포함한다.
+
+### Next
+
+- 배포 전 simulator/device에서 iOS/macOS Keychain 복원, 만료 세션 로그인 라우팅, modal focus/scroll 동작을 확인한다.
+
 ## 2026-10-27 — P4 앱 요약·이슈·세션·접근성
 
 ### Completed
