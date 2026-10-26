@@ -1,17 +1,85 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-10-19
-decision_count: 2
-decisions: [DEC-002, DEC-001]
+updated: 2026-10-26
+decision_count: 5
+decisions: [DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
 ---
 
 # Decisions
 
+## DEC-005 — Native scrypt 전환과 운영 CPU 비용 확인
+
+- **Date**: 2026-10-26
+- **Status**: Active
+
+### Context
+
+[Fact] 기존 Argon2id 설정의 운영 로그인 smoke에서 `workersInvocationsAdaptive` CPU P99가 1,460,756 µs, wall P99가 약 1.89 s였다. workerd test benchmark는 약 93 ms여서 운영 CPU를 약 15배 낮게 나타냈다. 사용자는 “네이티브 scrypt로 교체 (Recommended)”를 선택했다. 배포 직전 D1 `SELECT COUNT(*) FROM users`는 0이었다.
+
+### Decision
+
+`node:crypto` 네이티브 scrypt를 OWASP 동등 방어 설정 `N=2^15, r=8, p=3`, key length 32 bytes, 16-byte random salt로 사용한다. Node 기본 32 MiB `maxmem`은 `128*N*r`와 같으므로 명시적으로 64 MiB를 전달한다. 해시 형식은 `scrypt$ln=15,r=8,p=3$<salt>$<key>`이며 strict parser는 현재 프로파일과 승인된 OWASP fallback `N=2^14,r=8,p=5`만 허용한다. Workerd의 `DEFAULT_MAX_SCRYPT_COST=2^20`에서 현재 프로파일 cost `786432`는 한도 이하다. D1에 기존 사용자가 없으므로 Argon2id legacy verifier와 `@noble/hashes` 의존성은 제거한다. 기존 전역 `PASSWORD_HASH_LIMITER` 30회/60초/location 설정 및 per-IP D1 제한은 변경하지 않는다.
+
+### Consequences
+
+[Fact] 배포 후 운영 smoke window의 8개 요청 중 nonexistent-email dummy scrypt login 1건을 포함해 CPU P50 746 µs, CPU P99 235,184 µs, wall P99 481,220 µs를 측정했고 login curl `time_total`은 0.971196 s였다. [Fact] 이전 Argon2id CPU P99 대비 약 6.2배 낮은 관측치다. [Risk] p99는 혼합 요청 window의 production proxy이며 개별 KDF CPU span은 제공되지 않았다. 설정 rate cap 기준 계산은 약 7.06 CPU seconds/minute/location이나 Rate Limiting binding은 approximate/eventually consistent여서 초과 가능하다. provider secrets는 여전히 미설정이라 뉴스 feed는 비어 있다.
+
+### Alternatives
+
+- OWASP fallback `N=2^14,r=8,p=5`: workerd가 선택한 `N=2^15,r=8,p=3`을 실행해 사용하지 않았다.
+- Argon2id 유지 또는 비용을 낮춘 해시로 대체: 운영 CPU 비용이 높았지만 동등 방어 native scrypt가 실행되어 둘 다 제외했다.
+- 기존 Argon2id hashes를 scrypt로 로그인 시 전환: production user count가 0이어서 migration/legacy code를 둘 이유가 없다.
+
+## DEC-004 — 비밀번호 해시 전역 rate limit 및 계정 열거 위험 수용
+
+- **Date**: 2026-10-26
+- **Status**: Superseded by DEC-005
+
+### Context
+
+[Fact] API 계정 보안을 위해 IP별 D1 제한에 더해 Argon2id 실행 전체를 제한하라는 사용자 결정이 있었다: “전역 rate limit 추가 (Recommended)”. 과거 workerd 벤치마크는 해시당 약 93ms였으나 배포 version `f8df1efe-26e7-4e92-9b08-6b0f746d9d9c`의 production GraphQL은 CPU P99 1,460,756µs, wall P99 약 1.89s를 보였다. 따라서 과거 벤치마크는 실제 Argon2id 비용을 약 15배 낮게 나타냈다. [Fact] Cloudflare Rate Limiting binding은 location별로 근사 적용되며 eventual consistency 때문에 설정 임계값을 초과할 수 있다 ([Cloudflare docs](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)).
+
+### Decision
+
+고정 키 `password-hash-executions`에 `limit=30`, `period=60`인 `PASSWORD_HASH_LIMITER` Workers binding을 추가한다. D1의 IP 제한을 통과한 뒤 각 Argon2id 실행 직전에 binding을 확인하고 초과 시 기존 `429 {"error":"rate_limited"}` 응답을 사용한다. 사용자 승인에 따라 대규모 공격 시 정상 로그인도 잠시 429를 받을 수 있는 trade-off를 수용한다. 중복 가입은 Python과 같이 한 번 해시한 뒤 409를 반환하며 두 번째 login hash는 수행하지 않는다.
+
+### Consequences
+
+[Fact] 확인한 계정의 10개 기존 Worker 최신 버전 중 `ratelimit` binding은 없었다. namespace ID `2414291535942553`은 양의 고유 정수로 설정했다. [Fact] 과거 Argon2id production CPU P99 1.46s라면 30회 제한에서 약 43.82 CPU seconds/minute/location에 해당했으며, 이는 해시 전환의 동기였다. DEC-005는 native scrypt의 production 결과로 이 추정치를 대체한다. [Risk] 제한은 전 세계 단일 엄격 한도가 아니며 Cloudflare location별 근사치다. [Risk] 중복 이메일의 409는 계정 등록 여부를 드러내는 enumeration 위험이며, 원본 Python 동작 및 사용자 승인에 따라 유지한다.
+
+### Alternatives
+
+- IP별 D1 limiter만 유지: 여러 IP를 사용하는 공격에서 해시 총량을 제한하지 못하므로 제외했다.
+- 강한 해시 설정을 낮춰 처리량을 확보: 현재 OWASP Argon2id가 동작하므로 제외했다.
+- 전 세계 엄격 한도 저장소를 추가: 새 지출과 강한 일관성 저장소가 필요해 제외했다.
+
+## DEC-003 — Cloudflare Worker 및 D1 API 배포
+
+- **Date**: 2026-10-26
+- **Status**: Active
+
+### Context
+
+[Fact] API를 Python/Docker에서 TypeScript Worker와 D1으로 바꾸고 기존 HTTP 동작·보안 계약을 유지해 `https://prism.bdev.io`에 배포한다는 요구사항이 있다. API 프로젝트는 이 앱 Git 저장소 밖에 있다. 사용자는 D1과 이번 배포를 명시적으로 승인했다. 새 데이터베이스로 이전할 기존 데이터는 없다. 제공자 비밀값은 배포 범위에서 제외하기로 했다.
+
+### Decision
+
+유일한 API 구현은 D1을 사용하는 TypeScript Cloudflare Worker로 운영하고, 매시간 Cron 수집과 Wrangler/D1 로컬 개발을 사용한다. 앱 기본 주소를 `https://prism.bdev.io`로 바꾸되 컴파일 시 `PRISM_API_URL` 재정의는 유지한다. 운영 CSP와 로컬 전용 `devCsp`를 분리하고 기사 메타데이터 전용 계약을 유지한다. 별도 승인 없이 제공자 비밀값을 설정하지 않는다.
+
+### Consequences
+
+[Fact] Python 및 Docker API 원본은 외부 백업을 만든 뒤 삭제했다. [Risk] Naver/Kakao 비밀값을 설정하기 전까지 뉴스 피드는 비어 있다. [Risk] 이번 변경은 이메일 소유 확인·복구나 기기 수용 테스트를 추가하지 않으며 기존 8개 대 5개 분야 불일치도 해결하지 않는다.
+
+### Alternatives
+
+- Python/Docker를 유지해 컨테이너로 배포: 목표 실행 환경이 Workers이고 D1 사용도 승인되어 제외했다.
+- Workers 지원을 단순화하려 비밀번호 해시를 약화하거나 무거운 의존성을 추가: OWASP 강도의 Argon2id 매개변수를 유지하기로 해 제외했다.
+
 ## DEC-002 — 연구용 기사 링크 메타데이터와 로컬 API 경계
 
 - **Date**: 2026-10-19
-- **Status**: Active
+- **Status**: Superseded by DEC-003
 
 ### Context
 

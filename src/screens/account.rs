@@ -79,7 +79,7 @@ pub fn Account(screen: RwSignal<Screen>, token: RwSignal<Option<String>>) -> imp
     };
     view! { <section class="page account" aria-labelledby="account-title">
         <button class="back" on:click=move |_| screen.set(Screen::Home)>"← 게스트로 둘러보기"</button>
-        <img class="account-symbol" src="/brand/prism-symbol.png" alt="" width="48" height="48"/>
+        <img class="account-symbol" src="public/brand/prism-symbol.png" alt="" width="48" height="48"/>
         <h1 id="account-title">{move || if register() { "이메일로 가입하기" } else { "로그인하고 시작해요" }}</h1>
         <p class="description">"로그인하면 이슈 저장과 생각 기록을 연결된 Prism 서버의 내 계정에 남길 수 있어요."</p>
         <p class="state">"이메일 소유 확인과 비밀번호 찾기는 제공되지 않아요. 비밀번호를 잊으면 계정을 복구할 수 없어요."</p>

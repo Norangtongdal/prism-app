@@ -1,7 +1,7 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-10-19
+updated: 2026-10-26
 ---
 
 # TODO
@@ -10,9 +10,11 @@ TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `A
 
 ## High Priority
 
+- [ ] App Store Connect의 0.1.1 processing 및 Export Compliance 상태를 확인하고 TestFlight 접근 가능 여부를 확인한다 — ASC 처리/준수 상태와 빌드 접근을 기록.
+- [ ] iPhone TestFlight에서 0.1.1 설치 후 `https://prism.bdev.io` 피드 성공·네트워크 실패 경로를 smoke-test한다 — 0.1.1 기기 결과 기록(0.1.0 로그인 성공은 사용자 확인, 0.1.1은 미확인).
 - [ ] Figma `Prism UI`의 01~07 개별 상태·성공/실패 흐름을 완성한다 — 섹션별 화면·공통 상태·다이얼로그는 연결; 실제 기기에서 화면별 재시도·출처 비교·탐색 맥락과 접근성 확인 / DEC-002.
 - [ ] 활동/기록의 미지원 계약을 결정하고 구현한다 — 전체 이슈의 내 댓글 목록, 생각 기록 수정·삭제, 답글·좋아요의 API/소유권 테스트와 500자 제한 조정; 요약·검증된 주장 비교는 현재 메타데이터 전용 계약과 양립 여부를 먼저 결정 / DEC-002.
-- [ ] 네이버·카카오 API 자격증명과 개발 환경 네트워크를 확인한다 — 실제 제공자 메타데이터 적재, Docker 구동, 데스크톱·iOS HTTPS 접속 확인 / DEC-002.
+- [ ] 네이버·카카오 API 자격증명을 별도 승인 후 설정한다 — 실제 제공자 메타데이터 적재 및 네트워크 실패 검증 / DEC-003.
 - [ ] iOS 시뮬레이터/기기에서 번들 아이콘·Pretendard·안전 영역과 44px 터치 타깃을 검증한다 — 성공·실패 화면 포함 증거 확보 / DEC-001.
 
 ## Medium Priority
@@ -20,7 +22,7 @@ TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `A
 - [ ] 래스터 로고의 벡터 원본과 배경 없는 심볼 제공 여부를 디자이너에게 확인한다 — 원본을 확보하거나 래스터 사용을 승인받음 / DEC-001.
 - [ ] 소셜 브랜드 심볼과 예시 사진의 사용 권한·실제 콘텐츠 출처를 확인한다 — 서비스 데이터 및 배포 권리 확인 / DEC-001.
 - [ ] TODO↔Issue `balanced` 정책을 프로젝트 규칙에 기록하고 결정 문서 동기화 워크플로를 확인한다 — 루트 규칙 문서 또는 팀 정책에 명시 / DEC-001.
-- [ ] 운영 API HTTPS origin에 맞춰 Tauri CSP와 CORS를 검증한다 — 현재 정책은 localhost 개발용이며 실제 기기·운영 주소는 확정되지 않음 / DEC-002.
+- [x] 2026-10-26 — Worker 운영 origin `https://prism.bdev.io`, Tauri production/dev CSP, Worker CORS origin을 구성했다. 실제 기기 검증은 별도 / DEC-003.
 - [ ] Figma 관심 분야 8개와 현 API 5개 간 계약을 결정한다 — 표기·검색/저장 범위를 하나의 목록으로 일치시킴 / DEC-002.
 - [ ] 다이얼로그 종료 후 포커스 복귀·배경 스크롤 차단과 새 이슈 개수 표시 계약을 보강한다 — 키보드/모바일 접근성 검증과 알림 API 범위 확정 / DEC-002.
 
@@ -30,6 +32,9 @@ TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `A
 
 ## Completed
 
+- [x] 2026-10-26 — 승인된 가상 샘플 기사 6개를 production D1에 넣고 `https://prism.bdev.io` API에서 확인했다. 별도 승인 전까지 공개 샘플을 유지한다.
+- [x] 2026-10-26 — 0.1.1 Apple Distribution archive를 App Store Connect로 전송했다(Team `SVRJUE76G4`, UUID `299e0b39-5334-4812-8ee6-17eebf17c559`); ASC processing/TestFlight 접근은 별도 확인.
+- [x] 2026-10-26 — 전역 hash-execution rate limit을 유지하고 Argon2id를 OWASP 동등 설정 native scrypt로 교체했다. 운영 CPU telemetry와 location별 제한 trade-off를 기록했다 / DEC-005.
 - [x] 2026-10-19 — 01~07 화면을 각각 서브에이전트가 작성한 컴포넌트로 연결하고 공통 로딩·오류·빈 상태·다이얼로그, 분야 단독 탐색·검색 길이 계약·관심사 요청 경합을 점검했다 / DEC-002.
 - [x] 2026-10-19 — 이메일/비밀번호 가입·로그인(이메일 인증·복구 제외), 네이버 뉴스·카카오 웹 검색 기반 다음 링크 메타데이터, 출처별 링크 비교, 약관·알림·보상 MockUp의 계약을 사용자와 확정했다 / DEC-002.
 - [x] 2026-10-19 — 01~07의 기초 화면/API, 로컬 SQLite·Docker 구성을 추가하고 Rust/백엔드 단위·HTTP 테스트를 실행했다(기기·실제 공급자 실행은 별도) / DEC-002.

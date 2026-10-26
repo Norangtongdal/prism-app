@@ -6,6 +6,97 @@ updated: 2026-10-26
 
 # Progress
 
+## 2026-10-26 — 공개 샘플 피드 및 iOS 0.1.1 업로드
+
+### Completed
+
+- Production D1에 승인된 가상 샘플 기사 6개(id 1–6)를 넣었고 `https://prism.bdev.io` API에서 확인했다. 공개 클라이언트에도 보인다. 별도 승인이 있기 전까지 유지하며 삭제하거나 재시드하지 않는다.
+- `src-tauri/tauri.conf.json`의 0.1.1 설정으로 Apple Distribution 서명 Team `SVRJUE76G4`의 archive를 App Store Connect 전송 단계까지 업로드했다(업로드 UUID `299e0b39-5334-4812-8ee6-17eebf17c559`).
+- 앱 검증: Rust 테스트 17개 및 wasm Clippy 통과. API 검증: 테스트 29개 통과. iPhone 0.1.0 로그인이 사용자 확인으로 성공했다.
+
+### Blockers
+
+- App Store Connect의 처리 완료, TestFlight 제공 여부/접근 및 Export Compliance 상태는 확인되지 않았다. 업로드 성공은 처리 완료나 배포 가능 상태를 뜻하지 않는다.
+- iPhone에서 0.1.1 설치 및 운영 API 피드 smoke는 아직 확인되지 않았다. 사용자 확인은 0.1.0 로그인에 한정된다.
+
+### Notes
+
+- 앱의 기본 API host는 이미 `https://prism.bdev.io`이며 Tauri production CSP도 이를 허용한다. 이전 네트워크 실패 원인은 확인되지 않았으므로 추측성 API 변경은 하지 않았다.
+- `cargo audit`의 Tokio 경고가 현재 코드에서 도달 가능한 경로인지 검증되지 않았다.
+
+### Next
+
+- App Store Connect processing 상태와 Export Compliance를 확인하고, TestFlight에서 0.1.1 설치 후 iPhone 피드/API 성공 및 실패 경로를 smoke-test한다.
+
+## 2026-10-26 — production native scrypt 교체
+
+### Completed
+
+- Production D1에서 deploy 직전 사용자 수 0을 확인했다. `node:crypto` scrypt `N=2^15,r=8,p=3`, key 32 bytes, salt 16 bytes, `maxmem=64 MiB`로 바꾸고 Argon2id legacy code 및 `@noble/hashes`를 제거했다. hash format은 `scrypt$ln=15,r=8,p=3$...`이며 입력 파라미터는 승인된 OWASP 프로파일만 허용한다.
+- Vitest workerd에서 scrypt hash는 98ms wall time으로 성공했다. `npm run typecheck`, 전체 테스트 23개, `npm audit`, `npm audit --omit=dev`가 통과했다.
+- Worker version `91d64e39-0202-4936-b8fb-c8182e2ae638`를 기존 D1·Rate Limit binding·`prism.bdev.io`·cron 설정으로 재배포했다.
+- Production GraphQL window `2026-10-26T06:31:00Z`–`06:32:00Z`: requests 8, CPU P50 746µs, CPU P99 235,184µs, wall P99 481,220µs. Nonexistent-email login 401, curl total 0.971196s. Window에는 그 login 한 건과 일반 smoke 요청 7건이 있었다.
+
+### Blockers
+
+- GraphQL P99는 혼합된 8개 production requests의 percentile이며 KDF 단일 span은 제공하지 않는다. 따라서 235,184µs는 dummy scrypt login의 production CPU proxy다.
+- Rate Limit binding은 location별 approximate/eventually consistent이다. Provider keys는 미설정이며 실제 ingestion은 확인하지 않았다.
+
+### Notes
+
+- 93ms/hash 기존 Argon2id test benchmark는 production CPU P99 1,460,756µs를 약 15배 과소평가했다. Current scrypt limiter 30/min을 production P99 proxy로 계산하면 약 7.06 CPU seconds/minute/location이다.
+- Test runtime의 예전 `2025-09-02` compatibility fallback warning은 Vitest plugin upgrade 이후 재현되지 않았다.
+
+### Next
+
+- Provider secrets는 별도 승인 후 설정한다. 만료된 session row 정리 및 실제 기기 흐름은 별도 범위다.
+
+## 2026-10-26 — Worker 보안 검토 후속 및 전역 해시 제한
+
+### Completed
+
+- 리뷰·보안 지적을 반영해 interests 교체를 D1 batch transaction으로 묶고, 요청 body를 Content-Length 없이 스트리밍 제한하며, Bearer token 형식을 엄격히 검증했다. Python `html.unescape`와 일치하도록 HTML5 named/numeric entity decoding을 추가했다. 중복 가입은 Python과 같이 409를 반환하되 해시는 한 번만 수행한다.
+- D1 IP 제한 뒤 고정 키 Workers Rate Limiting binding(`PASSWORD_HASH_LIMITER`, namespace `2414291535942553`, 30회/60초/location)을 추가했다. 사용자 승인 trade-off: 대규모 공격 중 정상 사용도 잠시 429를 받을 수 있다.
+- Vitest plugin을 `@cloudflare/vitest-plugin` 1.4.7 / Vitest 5.0.5로 올리고 의존성 보안 업데이트를 적용했다. Vitest 22개, typecheck 및 npm audit 모두 통과했다.
+- Worker version `f8df1efe-26e7-4e92-9b08-6b0f746d9d9c`를 `prism.bdev.io`에 재배포했다. Production smoke: health 200 + 보안 헤더, saved 401, Tauri preflight 204, evil origin 403, categories 200, 존재하지 않는 계정 login 401 (`time_total=2.135820s`), 잘못된 Bearer 401.
+
+### Blockers
+
+- Cloudflare Rate Limiting은 location별 근사·eventually consistent 제한이므로 임계값을 넘길 수 있다. 별도 KDF CPU span은 없고 GraphQL 결과는 혼합 요청 percentile이다.
+- 제공자 키는 여전히 승인 범위 밖이며 live ingestion은 확인하지 않았다.
+
+### Notes
+
+- 10개 기존 Worker의 최신 version bindings를 Cloudflare API로 read-only 확인했고 `ratelimit` binding은 발견하지 않았다. 이전 Argon2id production CPU P99는 약 1.46s/hash였고, scrypt 교체 결과 및 현재 rate cap 추정치는 이 파일 상단의 최신 entry를 따른다.
+- duplicate registration은 HTTP 409로 이메일 등록 여부를 노출한다. Python API와 동작 일치를 유지하기 위해 이 enumeration risk를 수용했다.
+- npm 보안 검사는 `npm audit` 및 `npm audit --omit=dev` 모두 취약점 0건. 현재 vitest 실행에서 compatibility-date fallback warning은 재현되지 않았다.
+
+### Next
+
+- 제공자 secret은 별도 승인 후 설정한다. iOS/실기기 앱 흐름은 별도 검증한다.
+
+## 2026-10-26 — Cloudflare Worker API 전환
+
+### Completed
+
+- 형제 프로젝트의 Python/Docker API를 TypeScript Cloudflare Worker, D1 스키마, 매시간 Cron Trigger 및 Worker API 테스트로 대체했다. 앱 기본 API는 `https://prism.bdev.io`이며 운영·개발 CSP에서 배포 API와 로컬 Wrangler 주소를 분리했다.
+- 제공자 자격증명은 명시된 범위에 따라 배포하지 않았다. 키를 설정할 때까지 API는 빈 피드를 반환한다.
+
+### Blockers
+
+- 실제 자격증명을 통한 제공자 수집은 검증하지 않았다. 승인된 범위에서 키를 설정하지 않았다.
+- 당시 workerd test benchmark의 Argon2id wall time은 약 92ms였으나 이후 production GraphQL CPU P99는 약 1.46s였고, 해당 test benchmark는 운영 비용을 과소평가했다. 당시 테스트에서 보인 `2025-09-02` compatibility-date fallback은 Vitest plugin upgrade 후 해소됐다.
+
+### Notes
+
+- API 원본은 `/private/var/folders/dc/jl2vnvjx7wg294hnm6lfxj7c0000gn/T/opencode/prism-api-python-backup.tgz`에 백업했다.
+- D1 `prism-api` (`151a6c19-76ee-4203-bf0c-7ca23c2eb26d`)와 Worker 버전 `ee160ed7-8b6c-46f9-8245-65be8a12a893`를 사용자 지정 도메인 `prism.bdev.io`, cron `0 * * * *`로 배포했다. Smoke test: health 200 + 보안 헤더, 비인증 저장 목록 401, 허용 preflight 204, 거부 preflight 403, categories 200.
+- 검증 당시: `npm ci`, `npx tsc --noEmit`, `npx vitest run`(10개), 앱 `cargo check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`(17개), `trunk build`, 앱 Python 테스트(8개)가 통과했다. Argon2id의 92ms workerd 결과는 이후 production 측정으로 대체되었다.
+
+### Next
+
+- 제공자 키는 별도 사용자 승인을 받은 뒤 Worker secret으로 설정하고 실제 데스크톱/iOS 사용자 흐름을 별도로 확인한다.
+
 ## 2026-10-26 — 앱·API 경계 점검 및 로그아웃 연결
 
 ### Completed

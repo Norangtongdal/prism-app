@@ -1,7 +1,7 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-10-19
+updated: 2026-10-26
 ---
 
 # Memory
@@ -28,10 +28,12 @@ updated: 2026-10-19
 - Figma `Logo/Symbol`은 흰색에 가까운 불투명 배경을 포함한다. 어두운 배경의 투명 자산으로 그대로 사용하면 사각 배경이 보인다.
 - UI 텍스트 스타일의 일부는 원본에서 임시 Noto Sans KR이다. 현재 코드에 번들된 Pretendard와 파일 내부 서체를 구분한다.
 - 이전 앱 환영/인사 명령은 Figma 제품 흐름이 아니라 초기 프로토타입이다.
+- Vitest/workerd의 Argon2id wall benchmark(~93ms)는 production GraphQL CPU P99(~1.46s)보다 약 15배 낮았다. 암호화 비용 판단에는 `workersInvocationsAdaptive`의 `cpuTimeP99`를 사용하고, smoke window 안에 dummy-login 요청을 포함한다.
 
 ## Environment Notes
 
 - Tauri 2 + Leptos CSR + Trunk, Rust wasm32 대상. `cargo check --target wasm32-unknown-unknown`, `cargo test`로 정적 검사한다.
-- 로컬 연구 API는 형제 디렉터리 `../prism-api`의 Python 표준 라이브러리 + SQLite다. API 키가 없으면 기사 목록은 비어 있으며, Docker 엔진이 실행되지 않으면 compose 구성 검사만 가능하다.
+- API는 형제 디렉터리 `../prism-api`의 Cloudflare Worker + D1이다. 운영 origin은 `https://prism.bdev.io`, 로컬은 `wrangler dev --port 8787`이며 API 제공자 자격증명이 없으면 기사 목록은 비어 있다.
+- 비밀번호 해시는 `node:crypto` scrypt `N=2^15,r=8,p=3`, keylen 32, salt 16 bytes, maxmem 64 MiB를 쓴다. 배포 후 smoke window CPU P99는 235,184µs였다(8개 요청 중 1개 unknown-email login). hash 전에 D1 IP 제한 후 고정 키 `password-hash-executions`의 `PASSWORD_HASH_LIMITER`(location당 30회/60초)를 통과해야 한다. Cloudflare binding은 근사·eventually consistent하므로 공격 중 정상 사용자도 잠시 429를 받을 수 있다.
 - `src-tauri/tauri.conf.json`의 데스크톱 아이콘 경로와 `src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/Contents.json`의 iOS 슬롯을 함께 갱신한다.
 - TODO↔Issue 모드 `balanced`는 사용자 결정이다. 루트 `AGENTS.md`는 현재 없다.
