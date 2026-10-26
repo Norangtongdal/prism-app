@@ -10,6 +10,7 @@ TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `A
 
 ## High Priority
 
+- [ ] App Store Connect 0.1.2 processing·Export Compliance와 TestFlight 접근 상태를 확인한다 — 업로드 성공과 처리·배포 가능 여부를 별도로 기록.
 - [ ] App Store Connect의 0.1.1 processing 및 Export Compliance 상태를 확인하고 TestFlight 접근 가능 여부를 확인한다 — ASC 처리/준수 상태와 빌드 접근을 기록.
 - [ ] iPhone TestFlight에서 0.1.1 설치 후 `https://prism.bdev.io` 피드 성공·네트워크 실패 경로를 smoke-test한다 — 0.1.1 기기 결과 기록(0.1.0 로그인 성공은 사용자 확인, 0.1.1은 미확인).
 - [ ] Figma `Prism UI`의 01~07 개별 상태·성공/실패 흐름을 완성한다 — 섹션별 화면·공통 상태·다이얼로그는 연결; 실제 기기에서 화면별 재시도·출처 비교·탐색 맥락과 접근성 확인 / DEC-002.
@@ -34,6 +35,7 @@ TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `A
 
 ## Completed
 
+- [x] 2026-10-27 — 앱 0.1.2 / iOS `CFBundleVersion` 0.1.2로 archive를 생성하고 기존 Xcode 인증으로 App Store Connect에 업로드했다(`Upload succeeded`); processing/기기 확인은 별도.
 - [x] 2026-10-27 — P5 앱 CI workflow를 추가하고 release profile을 workspace root로 옮겼다. workspace 26 tests, wasm check/Clippy 및 Python 8 tests 통과; 기기 수용 검증은 별도 잔여.
 - [x] 2026-10-27 — P4 앱 요약/이슈 비교, 20개 단위 피드 pagination, Keychain session restore/401 처리, API 오류 매핑을 구현하고 workspace/WASM/Python 검증과 보안 재리뷰를 통과했다. iOS/macOS 기기·시뮬레이터 Keychain 및 접근성 수용 검증은 잔여 / DEC-007.
 

@@ -6,6 +6,26 @@ updated: 2026-10-27
 
 # Progress
 
+## 2026-10-27 — 0.1.2 iOS archive 및 App Store Connect 업로드
+
+### Completed
+
+- 기존 0.1.1보다 높은 앱 버전/`CFBundleVersion` 0.1.2를 설정하고 `b3c6088 chore<app>: bump iOS release to 0.1.2`로 커밋했다.
+- `cargo check --workspace`, `cargo test --workspace` (26 tests), `git diff --check`를 통과했다. `cargo tauri ios build --ci --archive-only --export-method app-store-connect`로 0.1.2 archive를 생성하고 `xcodebuild -exportArchive`의 App Store Connect 업로드가 `Upload succeeded` / `** EXPORT SUCCEEDED **`를 보고했다.
+
+### Blockers
+
+- App Store Connect processing 완료, Export Compliance, TestFlight 설치·기기 수용 검증은 확인하지 않았다. 업로드 성공만 확인했다.
+
+### Notes
+
+- Trunk `wasm-opt` 123/126이 Rust 출력의 `memory.copy`를 기본 설정에서 거부했다. Archive 시에만 `index.html`에 `data-wasm-opt-params="--enable-bulk-memory-opt"`를 임시 지정해 최적화를 유지했고, 성공 후 원본으로 복원했다. 현재 저장소 기본 설정으로 같은 archive를 재생성하면 오류가 재현될 수 있다.
+- 첫 export는 `rsync`의 서로 다른 버전(`/usr/bin/rsync`와 Homebrew 3.5.1)이 충돌해 `Copy failed`였다. 재시도에서 system binaries가 먼저 선택되도록 `PATH`를 설정해 업로드했다. 새 인증정보를 생성하거나 읽지 않았다.
+
+### Next
+
+- App Store Connect의 0.1.2 processing·준수 상태를 확인하고 publisher 권리 재확인 및 iOS 기기 수용 검증을 마친 뒤 배포 범위를 결정한다.
+
 ## 2026-10-27 — P5 운영 검증 및 CI
 
 ### Completed
