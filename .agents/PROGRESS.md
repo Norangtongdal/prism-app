@@ -1,10 +1,35 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-10-26
+updated: 2026-10-27
 ---
 
 # Progress
+
+## 2026-10-27 — P4 앱 요약·이슈·세션·접근성
+
+### Completed
+
+- Article and issue summaries now render only when text is present and `ai_generated` is true; text is ordinary escaped Leptos text, with explicit AI labels, safe source links, and metadata fallback. Added the public multi-outlet issue comparison screen using `GET /v1/issues`.
+- Added 20-item home/explore pagination with a 1000-item cap, load-more/end states, page replacement on retry, and `RequestEpoch` stale-response protection.
+- Added iOS/macOS Keychain token persistence through exact-pinned `keyring = 3.6.3` (`apple-native`), launch restore, compensating logout if storage fails, generation-bound 401 handling, and token-matched Keychain deletion. No token enters localStorage. DEC-007 records the user's choice.
+- Mapped API error codes to distinct Korean copy, added pure tests for error mapping, summary visibility, pagination, and session restore/expiry. Confirmed `greet` had no remaining references and removed it.
+- Added dialog focus restoration to opener and body scroll lock/unlock including component cleanup. Added progress and decision records; parent P4 status is coordinated in `../.agents/HANDOFF.md`.
+- Automated verification: workspace Rust tests, wasm target check, prism-ui wasm Clippy with `-D warnings`, Python tests and `git diff --check` passed. Device/simulator accessibility and Keychain tests were not run.
+
+### Blockers
+
+- No code blocker. iOS/macOS Keychain behavior and visual/keyboard/VoiceOver accessibility still require a device or simulator acceptance check.
+
+### Notes
+
+- Browser-only Trunk preview explicitly reports that its session lasts only for that run; no browser storage fallback is used. Native iOS/macOS Tauri mode requires the Keychain command to succeed before accepting the session.
+- Reviews found and the implementation fixed stale 401/session-generation, browser-preview persistence ambiguity, server-session compensation after Keychain write failure, saved-list account-generation checks, URL authority validation, same-process Keychain deletion races, and a forgeable page-event session-expiry boundary. Final focused security re-review found no remaining Critical/High/Medium finding. Process-local serialization does not claim cross-process atomicity.
+- Exact verification output is in the P4 completion report; the non-root Cargo profile warning remains pre-existing.
+
+### Next
+
+- Verify iOS/macOS Keychain persistence, expired-session route to login, and modal focus/scroll behavior on simulator/device before distribution.
 
 ## 2026-10-26 — 8개 공통 카테고리 계약 (DEC-006)
 

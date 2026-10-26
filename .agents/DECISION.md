@@ -1,12 +1,35 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-10-26
-decision_count: 6
-decisions: [DEC-006, DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
+updated: 2026-10-27
+decision_count: 7
+decisions: [DEC-007, DEC-006, DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
 ---
 
 # Decisions
+
+## DEC-007 — iOS/macOS Keychain 세션 복원
+
+- **Date**: 2026-10-27
+- **Status**: Active
+
+### Context
+
+P4 requires restoring authenticated sessions after app restart without placing the token in web storage. The user chose verbatim: “iOS 키체인 직접 저장 (Recommended)”. No secure-store Tauri plugin was already wired.
+
+### Decision
+
+Use the Rust `keyring` crate pinned to exact version `=3.6.3` with its `apple-native` backend, compiled only for macOS/iOS. Narrow Tauri commands store, load, and delete the session token in the platform Keychain. The app restores at launch without a password prompt; tokens are never persisted in localStorage.
+
+### Consequences
+
+The OS Keychain protects the persisted token and the API remains the authority for session expiry. Keychain access failures are surfaced to the user; an invalid API session clears in-memory state and attempts token-matched Keychain deletion. Native store/load/delete calls are serialized within the app process. Browser-only preview explicitly remains memory-only and explains that persistence limit. The keyring dependency is target-specific and its exact version is noted here and in `src-tauri/Cargo.toml`.
+
+### Alternatives
+
+- Tauri Stronghold: not selected because vault access requires a password/key lifecycle and conflicts with automatic no-password restore.
+- localStorage or a webview file: excluded because these are not platform secure stores.
+- Keep memory-only sessions: excluded by the restart-restore requirement.
 
 ## DEC-006 — 본문 수집·OpenRouter 요약 및 공통 8개 카테고리
 

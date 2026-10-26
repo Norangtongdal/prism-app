@@ -1,12 +1,13 @@
 mod api;
 mod app;
 mod core;
+mod pagination;
 mod records;
 mod screens;
+mod session;
 mod types;
 
-use app::*;
-use leptos::prelude::*;
+use {app::*, leptos::prelude::*};
 
 fn main() {
     console_error_panic_hook::set_once();

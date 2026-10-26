@@ -1,7 +1,7 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-10-26
+updated: 2026-10-27
 ---
 
 # Memory
@@ -12,12 +12,14 @@ updated: 2026-10-26
 - 기사 본문 수집·D1 저장 및 OpenRouter 기사/이슈 요약은 확정된 목표지만 아직 구현되지 않았다. 현재 API runtime은 migration 전 metadata-only 상태다 (`../.agents/HANDOFF.md`).
 - 최종 전달용 Figma 파일 ID는 `kJ0dQTLBozbP1P5T2S0FQo`; 최상위 페이지는 Handoff `38:4393`, component `38:4392`, Prism UI `3:311`이다. 화면 섹션 노드 `01`~`07`은 README 표에 정리한다.
 - 컴포넌트의 `Logo/*` 이미지, `Character/*` 이미지, `Icon/*` SVG를 `public/brand/`에 보관한다. Tauri 번들 아이콘은 동일한 심볼에서 여러 크기로 만든다.
+- iOS/macOS session token은 `keyring` Apple-native Keychain backend의 exact pin `=3.6.3`을 사용한다. 토큰 저장 외의 Web Storage 사용을 피하고, logout/401 삭제 시 기대 토큰과 현재 Keychain 값이 같은지 비교해 새 세션의 키를 지우지 않도록 한다 (DEC-007).
 - CSS 기본 서체는 로컬 Pretendard 가변 WOFF2다. 디자인 원본에서 임시 서체가 보이면 크기/줄높이를 유지하고 서체만 Pretendard로 맞춘다.
 
 ## Heuristics
 
 - 브랜드 갱신 시 헤더 이미지, 버튼 아이콘, 앱 번들 아이콘, iOS asset catalog까지 함께 확인한다.
 - 디자인 예시 숫자·사람·이미지는 실제 데이터 모델·계약으로 승격하지 않는다.
+- 세션별 API 응답과 Keychain 삭제는 요청 시작 시점의 세션 generation/token을 검증한다. 늦게 도착한 401이나 logout 작업이 교체된 계정을 종료하지 않도록 한다.
 
 ## Anti-patterns
 

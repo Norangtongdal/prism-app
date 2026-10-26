@@ -1,65 +1,18 @@
-//! Section 03 (Figma 14:670): category filter, sort menu and search states (IA05–IA07, M02).
-//! Network I/O stays in the parent; this component only edits shared filter signals.
-use super::states::{EmptyState, ErrorState, LoadingState};
-use crate::types::{Article, Screen, CATEGORIES};
-use leptos::{ev::SubmitEvent, html, prelude::*};
-
-const MAX_QUERY_CHARS: usize = 80;
-const MAX_RECENT: usize = 10;
-const SORTS: [(&str, &str); 2] = [
-    ("recommended", "추천순 (최근 등록 기준)"),
-    ("newest", "최신순"),
-];
-
-/// Visible state of the search screen, derived from pure inputs.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ExploreState {
-    Initial,
-    Typing,
-    Loading,
-    Failed,
-    NoResults,
-    Results,
-}
-
-pub fn classify(
-    draft: &str,
-    committed: &str,
-    has_category: bool,
-    loading: bool,
-    failed: bool,
-    count: usize,
-) -> ExploreState {
-    let draft = draft.trim();
-    match () {
-        _ if draft.is_empty() && !has_category => ExploreState::Initial,
-        _ if draft != committed => ExploreState::Typing,
-        _ if loading => ExploreState::Loading,
-        _ if failed => ExploreState::Failed,
-        _ if count == 0 => ExploreState::NoResults,
-        _ => ExploreState::Results,
-    }
-}
-
-/// Trims and bounds a search term; returns `None` for blank input.
-pub fn normalize_query(raw: &str) -> Option<String> {
-    let term: String = raw.trim().chars().take(MAX_QUERY_CHARS).collect();
-    (!term.is_empty()).then_some(term)
-}
-
-/// Moves `term` to the front of the in-memory history without duplicates.
-pub fn remember(recent: &mut Vec<String>, term: &str) {
-    recent.retain(|item| item != term);
-    recent.insert(0, term.to_string());
-    recent.truncate(MAX_RECENT);
-}
-
-fn sort_label(value: &str) -> &'static str {
-    SORTS
-        .iter()
-        .find(|(key, _)| *key == value)
-        .map_or("정렬", |(_, label)| label)
-}
+//! Section 03 (Figma 14:670): category filter, sort menu and search states
+//! (IA05–IA07, M02). Network I/O stays in the parent; this component only edits
+//! shared filter signals.
+use {
+    super::{
+        explore_logic::{ExploreState, MAX_QUERY_CHARS, SORTS, classify, normalize_query, remember, sort_label},
+        states::{EmptyState, ErrorState, LoadingState},
+        summaries::ArticleSummary,
+    },
+    crate::{
+        pagination::Pagination,
+        types::{Article, CATEGORIES, Screen},
+    },
+    leptos::{ev::SubmitEvent, html, prelude::*},
+};
 
 #[component]
 pub fn Explore(
@@ -73,6 +26,7 @@ pub fn Explore(
     loading: RwSignal<bool>,
     error: RwSignal<String>,
     refresh: RwSignal<u32>,
+    pagination: RwSignal<Pagination>,
 ) -> impl IntoView {
     let draft = RwSignal::new(query.get_untracked());
     let category_open = RwSignal::new(false);
@@ -192,7 +146,10 @@ pub fn Explore(
                 ExploreState::Typing => view! {
                     <p class="state" role="status">"검색 버튼이나 Enter를 누르면 결과를 보여드려요."</p>
                 }.into_any(),
-                ExploreState::Loading => view! { <LoadingState label="검색 중…"/> }.into_any(),
+                ExploreState::Loading if articles.with(Vec::is_empty) => view! { <LoadingState label="검색 중…"/> }.into_any(),
+                ExploreState::Loading => view! {
+                    <ResultList screen=screen articles=articles selected=selected loading=loading pagination=pagination/>
+                }.into_any(),
                 ExploreState::Failed => view! {
                     <ErrorState title="검색하지 못했어요" message=error.get()
                         retry_label="다시 시도" retrying=loading
@@ -204,95 +161,44 @@ pub fn Explore(
                         action_label="검색어 바꾸기" on_action=move |()| focus_input()/>
                 }.into_any(),
                 ExploreState::Results => view! {
-                    <p class="result-count" role="status">{move || format!("검색 결과 {}", articles.with(Vec::len))}</p>
-                    <div class="article-list">{move || articles.get().into_iter().map(|article| {
-                        let label = format!("{} · {}", article.category, article.provider);
-                        let title = article.title.clone();
-                        view! { <button type="button" class="article-card"
-                            on:click=move |_| { selected.set(Some(article.clone())); screen.set(Screen::Briefing); }>
-                            <small>{label}</small><strong>{title}</strong><span>"브리핑과 출처 보기 →"</span>
-                        </button> }
-                    }).collect_view()}</div>
+                    <ResultList screen=screen articles=articles selected=selected loading=loading pagination=pagination/>
                 }.into_any(),
             }}
         </section>
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn states_cover_success_empty_failure_and_typing() {
-        assert_eq!(
-            classify("", "", false, false, false, 3),
-            ExploreState::Initial
-        );
-        assert_eq!(
-            classify("", "", true, true, false, 0),
-            ExploreState::Loading
-        );
-        assert_eq!(classify("", "", true, false, true, 0), ExploreState::Failed);
-        assert_eq!(
-            classify("", "", true, false, false, 0),
-            ExploreState::NoResults
-        );
-        assert_eq!(
-            classify("", "", true, false, false, 2),
-            ExploreState::Results
-        );
-        assert_eq!(
-            classify("통행", "", false, false, false, 0),
-            ExploreState::Typing
-        );
-        assert_eq!(
-            classify("통행", "통행", false, true, false, 0),
-            ExploreState::Loading
-        );
-        assert_eq!(
-            classify("통행", "통행", false, false, true, 0),
-            ExploreState::Failed
-        );
-        assert_eq!(
-            classify("우주", "우주", false, false, false, 0),
-            ExploreState::NoResults
-        );
-        assert_eq!(
-            classify(" 환경 ", "환경", false, false, false, 2),
-            ExploreState::Results
-        );
-    }
-
-    #[test]
-    fn query_normalization_rejects_blank_and_bounds_length() {
-        assert_eq!(normalize_query("   "), None);
-        assert_eq!(normalize_query(" 대기질 ").as_deref(), Some("대기질"));
-        let long = "가".repeat(MAX_QUERY_CHARS + 5);
-        assert_eq!(
-            normalize_query(&long).map(|t| t.chars().count()),
-            Some(MAX_QUERY_CHARS)
-        );
-        assert_eq!(
-            normalize_query(&"가".repeat(80)).unwrap().chars().count(),
-            80
-        );
-        assert_eq!(
-            normalize_query(&"가".repeat(81)).unwrap().chars().count(),
-            80
-        );
-    }
-
-    #[test]
-    fn recent_history_dedupes_and_caps() {
-        let mut recent = Vec::new();
-        for n in 0..(MAX_RECENT + 2) {
-            remember(&mut recent, &n.to_string());
-        }
-        remember(&mut recent, "5");
-        assert_eq!(recent.len(), MAX_RECENT);
-        assert_eq!(recent[0], "5");
-        assert_eq!(recent.iter().filter(|t| *t == "5").count(), 1);
-        assert_eq!(sort_label("recommended"), "추천순 (최근 등록 기준)");
+#[component]
+fn ResultList(
+    screen: RwSignal<Screen>,
+    articles: RwSignal<Vec<Article>>,
+    selected: RwSignal<Option<Article>>,
+    loading: RwSignal<bool>,
+    pagination: RwSignal<Pagination>,
+) -> impl IntoView {
+    let load_more = move |_| {
+        pagination.update(|state| {
+            state.next_page();
+        });
+    };
+    view! {
+        <p class="result-count" role="status">{move || format!("검색 결과 {}", articles.with(Vec::len))}</p>
+        <div class="article-list">{move || articles.get().into_iter().map(|article| {
+            let label = format!("{} · {}", article.category, article.provider);
+            let title = article.title.clone();
+            let selected_article = article.clone();
+            view! { <div class="explore-result">
+                <button type="button" class="article-card"
+                    on:click=move |_| { selected.set(Some(selected_article.clone())); screen.set(Screen::Briefing); }>
+                    <small>{label}</small><strong>{title}</strong><span>"브리핑과 출처 보기 →"</span>
+                </button>
+                <ArticleSummary article=article/>
+            </div> }
+        }).collect_view()}</div>
+        {move || if pagination.with(Pagination::can_load_more) {
+            view! { <button type="button" class="load-more" disabled=move || loading.get()
+                on:click=load_more>{if loading.get() { "불러오는 중…" } else { "더 불러오기" }}</button> }.into_any()
+        } else { view! { <p class="end-of-feed" role="status">"마지막 기사입니다."</p> }.into_any() }}
+        {move || loading.get().then(|| view! { <p role="status" class="page-loading">"다음 기사를 불러오는 중…"</p> })}
     }
 }

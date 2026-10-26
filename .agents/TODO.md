@@ -1,7 +1,7 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-10-26
+updated: 2026-10-27
 ---
 
 # TODO
@@ -25,13 +25,16 @@ TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `A
 - [x] 2026-10-26 — Worker 운영 origin `https://prism.bdev.io`, Tauri production/dev CSP, Worker CORS origin을 구성했다. 실제 기기 검증은 별도 / DEC-003.
 - [x] 2026-10-26 — Figma 8개 관심 분야를 API와 동일한 순서(정치·경제·사회·국제·IT과학·문화·생활·스포츠)로 확정하고 앱 taxonomy를 갱신했다 / DEC-006.
 - [ ] 기존 API/D1의 `기술` 데이터 migration을 로컬에서 검증하고, 원격 migration은 별도 승인 후 수행한다 — articles/interests에서 `IT과학`으로 이전 확인 / DEC-006.
-- [ ] 다이얼로그 종료 후 포커스 복귀·배경 스크롤 차단과 새 이슈 개수 표시 계약을 보강한다 — 키보드/모바일 접근성 검증과 알림 API 범위 확정 / DEC-002.
+- [ ] 새 이슈 개수 표시 계약을 확정한다 — 알림 API 범위 및 읽음 상태를 결정 / DEC-002.
+- [x] 2026-10-27 — 공통 확인 다이얼로그에 닫힘 시 opener 포커스 복귀와 열린 동안 body 스크롤 잠금을 구현했다 — 실기기 키보드/모바일 검증은 미완료.
 
 ## Low Priority
 
 - [ ] 사용하지 않는 Tauri/Leptos 템플릿 SVG의 참조를 확인하고 별도 정리한다 — 참조 없음 검증 후 제거 / DEC-001.
 
 ## Completed
+
+- [x] 2026-10-27 — P4 앱 요약/이슈 비교, 20개 단위 피드 pagination, Keychain session restore/401 처리, API 오류 매핑을 구현하고 workspace/WASM/Python 검증과 보안 재리뷰를 통과했다. iOS/macOS 기기·시뮬레이터 Keychain 및 접근성 수용 검증은 잔여 / DEC-007.
 
 - [x] 2026-10-26 — 승인된 가상 샘플 기사 6개를 production D1에 넣고 `https://prism.bdev.io` API에서 확인했다. 별도 승인 전까지 공개 샘플을 유지한다.
 - [x] 2026-10-26 — 0.1.1 Apple Distribution archive를 App Store Connect로 전송했다(Team `SVRJUE76G4`, UUID `299e0b39-5334-4812-8ee6-17eebf17c559`); ASC processing/TestFlight 접근은 별도 확인.

@@ -1,21 +1,39 @@
 //! Figma section 05 (IA02 login, IA02-1 mock terms, IA03 interests).
-//! Email accounts have no ownership verification or password recovery; SSO is display-only.
-use crate::{
-    api, core,
-    types::{Auth, Items, Screen, CATEGORIES},
+//! Email accounts have no ownership verification or password recovery; SSO is
+//! display-only.
+use {
+    super::account_data::SSO_PROVIDERS,
+    crate::{
+        api, core, session,
+        types::{Auth, CATEGORIES, Items, Screen},
+    },
+    leptos::{ev::SubmitEvent, prelude::*, task::spawn_local},
+    serde::Deserialize,
+    serde_json::json,
 };
-use leptos::{ev::SubmitEvent, prelude::*, task::spawn_local};
-use serde_json::json;
 
-const SSO_PROVIDERS: [&str; 3] = ["카카오", "구글", "애플"];
-const MOCK_TERMS: [(&str, bool); 4] = [
-    ("[필수] 서비스 이용약관 동의", true),
-    ("[필수] 개인정보 수집·이용 동의", true),
-    ("[필수] 만 14세 이상이에요", true),
-    ("[선택] 마케팅 정보 수신 동의", false),
-];
+#[derive(Deserialize)]
+struct SessionRevocation {
+    status: String,
+}
 
-/// Routes a signed-in user by whether interests exist; errors are surfaced, never defaulted.
+async fn persist_session(token: &str) -> Result<bool, String> {
+    match session::store(token).await {
+        Ok(persisted) => Ok(persisted),
+        Err(storage_error) => {
+            let revoke = api::request::<SessionRevocation>("POST", "/v1/auth/logout", Some(token), None::<&()>).await;
+            match revoke {
+                Ok(reply) if reply.status == "ok" => Err(storage_error),
+                _ => Err(format!(
+                    "{storage_error} 서버 세션을 해제하지 못했을 수 있습니다. 다시 로그인해 주세요."
+                )),
+            }
+        },
+    }
+}
+
+/// Routes a signed-in user by whether interests exist; errors are surfaced,
+/// never defaulted.
 async fn route_after_login(key: String, screen: RwSignal<Screen>, error: RwSignal<String>) {
     match api::request::<Items<String>>("GET", "/v1/me/interests", Some(&key), None::<&()>).await {
         Ok(data) if data.items.is_empty() => screen.set(Screen::Interests),
@@ -27,10 +45,15 @@ async fn route_after_login(key: String, screen: RwSignal<Screen>, error: RwSigna
 }
 
 #[component]
-pub fn Account(screen: RwSignal<Screen>, token: RwSignal<Option<String>>) -> impl IntoView {
+pub fn Account(
+    screen: RwSignal<Screen>,
+    token: RwSignal<Option<String>>,
+    restore_error: RwSignal<String>,
+) -> impl IntoView {
     let email = RwSignal::new(String::new());
     let password = RwSignal::new(String::new());
     let error = RwSignal::new(String::new());
+    let session_notice = RwSignal::new(String::new());
     let route_error = RwSignal::new(String::new());
     let submitting = RwSignal::new(false);
     let register = move || screen.get() == Screen::Register;
@@ -47,6 +70,7 @@ pub fn Account(screen: RwSignal<Screen>, token: RwSignal<Option<String>>) -> imp
         let is_register = screen.get_untracked() == Screen::Register;
         submitting.set(true);
         error.set(String::new());
+        session_notice.set(String::new());
         route_error.set(String::new());
         spawn_local(async move {
             let path = if is_register {
@@ -57,14 +81,27 @@ pub fn Account(screen: RwSignal<Screen>, token: RwSignal<Option<String>>) -> imp
             let body = json!({"email": email_value.trim(), "password": password_value});
             match api::request::<Auth>("POST", path, None, Some(&body)).await {
                 Ok(auth) => {
+                    let persisted = match persist_session(&auth.token).await {
+                        Ok(persisted) => persisted,
+                        Err(message) => {
+                            error.set(message);
+                            submitting.set(false);
+                            return;
+                        },
+                    };
                     password.set(String::new());
+                    session::advance_generation();
                     token.set(Some(auth.token.clone()));
+                    if !persisted {
+                        session_notice.set("웹 미리보기에서는 로그인 정보를 이 실행 동안만 보관합니다.".into());
+                    }
+                    restore_error.set(String::new());
                     if is_register {
                         screen.set(Screen::Terms);
                     } else {
                         route_after_login(auth.token, screen, route_error).await;
                     }
-                }
+                },
                 Err(message) => error.set(message),
             }
             submitting.set(false);
@@ -83,6 +120,12 @@ pub fn Account(screen: RwSignal<Screen>, token: RwSignal<Option<String>>) -> imp
         <h1 id="account-title">{move || if register() { "이메일로 가입하기" } else { "로그인하고 시작해요" }}</h1>
         <p class="description">"로그인하면 이슈 저장과 생각 기록을 연결된 Prism 서버의 내 계정에 남길 수 있어요."</p>
         <p class="state">"이메일 소유 확인과 비밀번호 찾기는 제공되지 않아요. 비밀번호를 잊으면 계정을 복구할 수 없어요."</p>
+        <Show when=move || !restore_error.get().is_empty()>
+            <p class="inline-alert" role="alert">{move || restore_error.get()}</p>
+        </Show>
+        <Show when=move || !session_notice.get().is_empty()>
+            <p class="state" role="status">{move || session_notice.get()}</p>
+        </Show>
         <form on:submit=submit novalidate>
             <label for="email">"이메일"</label>
             <input id="email" type="email" required maxlength="254" autocomplete="email" placeholder="이메일 주소"
@@ -127,42 +170,6 @@ pub fn Account(screen: RwSignal<Screen>, token: RwSignal<Option<String>>) -> imp
     </section> }
 }
 
-#[component]
-pub fn Terms(screen: RwSignal<Screen>) -> impl IntoView {
-    // Local UI state only: nothing is sent to the server or persisted as legal consent.
-    let checked = RwSignal::new([false; MOCK_TERMS.len()]);
-    let all_checked = move || checked.get().iter().all(|c| *c);
-    let required_ok = move || {
-        let state = checked.get();
-        MOCK_TERMS
-            .iter()
-            .zip(state)
-            .all(|((_, required), on)| !required || on)
-    };
-    view! { <section class="page terms" aria-labelledby="terms-title">
-        <h1 id="terms-title">"서비스 이용을 위해 약관에 동의해 주세요"</h1>
-        <p class="description">"필수 항목에 동의하면 Prism을 시작할 수 있어요."</p>
-        <p class="state" role="note">"연구용 약관 MockUp입니다. 실제 이용약관·개인정보 처리방침이 아니며, 동의 여부는 저장되지 않습니다."</p>
-        <label class="check all">
-            <input type="checkbox" prop:checked=all_checked
-                on:change=move |ev| checked.set([event_target_checked(&ev); MOCK_TERMS.len()])/>
-            "약관 전체 동의"
-        </label>
-        <ul class="agreement-list">
-            {MOCK_TERMS.into_iter().enumerate().map(|(index, (label, _))| view! {
-                <li><label class="check">
-                    <input type="checkbox" prop:checked=move || checked.get()[index]
-                        on:change=move |ev| checked.update(|state| state[index] = event_target_checked(&ev))/>
-                    {label}
-                </label></li>
-            }).collect_view()}
-        </ul>
-        <p class="description">"약관 전문은 연구용 MockUp 범위에서 제공되지 않습니다."</p>
-        <button disabled=move || !required_ok() on:click=move |_| screen.set(Screen::Interests)>"동의하고 시작하기"</button>
-        <button class="text-button" on:click=move |_| screen.set(Screen::Home)>"나중에 하고 둘러보기"</button>
-    </section> }
-}
-
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Load {
     Loading,
@@ -198,11 +205,8 @@ pub fn Interests(screen: RwSignal<Screen>, token: RwSignal<Option<String>>) -> i
         };
         load.set(Load::Loading);
         spawn_local(async move {
-            let result =
-                api::request::<Items<String>>("GET", "/v1/me/interests", Some(&key), None::<&()>)
-                    .await;
-            if !load_epoch.get_untracked().accepts(generation)
-                || token.get_untracked().as_deref() != Some(key.as_str())
+            let result = api::request::<Items<String>>("GET", "/v1/me/interests", Some(&key), None::<&()>).await;
+            if !load_epoch.get_untracked().accepts(generation) || token.get_untracked().as_deref() != Some(key.as_str())
             {
                 return;
             }
@@ -210,11 +214,11 @@ pub fn Interests(screen: RwSignal<Screen>, token: RwSignal<Option<String>>) -> i
                 Ok(data) => {
                     choices.set(data.items);
                     load.set(Load::Ready);
-                }
+                },
                 Err(message) => {
                     load_error.set(message);
                     load.set(Load::Failed);
-                }
+                },
             }
         });
     });
@@ -238,11 +242,8 @@ pub fn Interests(screen: RwSignal<Screen>, token: RwSignal<Option<String>>) -> i
         save_error.set(String::new());
         spawn_local(async move {
             let body = json!({"items": items});
-            let result =
-                api::request::<Items<String>>("PUT", "/v1/me/interests", Some(&key), Some(&body))
-                    .await;
-            if !save_epoch.get_untracked().accepts(generation)
-                || token.get_untracked().as_deref() != Some(key.as_str())
+            let result = api::request::<Items<String>>("PUT", "/v1/me/interests", Some(&key), Some(&body)).await;
+            if !save_epoch.get_untracked().accepts(generation) || token.get_untracked().as_deref() != Some(key.as_str())
             {
                 return;
             }
@@ -254,14 +255,17 @@ pub fn Interests(screen: RwSignal<Screen>, token: RwSignal<Option<String>>) -> i
         });
     };
     let chips = move || {
-        CATEGORIES.into_iter().map(|name| {
+        CATEGORIES
+      .into_iter()
+      .map(|name| {
         let selected = move || choices.get().iter().any(|c| c == name);
         view! { <button class="interest-chip" class:active=selected aria-pressed=move || selected().to_string()
-            disabled=move || saving.get()
-            on:click=move |_| choices.update(|items| {
-                if items.iter().any(|c| c == name) { items.retain(|c| c != name); } else { items.push(name.to_owned()); }
-            })>{name}</button> }
-    }).collect_view()
+        disabled=move || saving.get()
+        on:click=move |_| choices.update(|items| {
+            if items.iter().any(|c| c == name) { items.retain(|c| c != name); } else { items.push(name.to_owned()); }
+        })>{name}</button> }
+      })
+      .collect_view()
     };
     view! { <section class="page interests" aria-labelledby="interests-title">
         <button class="back" on:click=move |_| screen.set(Screen::Home)>"← 둘러보기"</button>
