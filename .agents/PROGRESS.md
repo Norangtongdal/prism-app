@@ -45,7 +45,7 @@ updated: 2026-10-27
 
 - Browser-only Trunk preview explicitly reports that its session lasts only for that run; no browser storage fallback is used. Native iOS/macOS Tauri mode requires the Keychain command to succeed before accepting the session.
 - Reviews found and the implementation fixed stale 401/session-generation, browser-preview persistence ambiguity, server-session compensation after Keychain write failure, saved-list account-generation checks, URL authority validation, same-process Keychain deletion races, and a forgeable page-event session-expiry boundary. Final focused security re-review found no remaining Critical/High/Medium finding. Process-local serialization does not claim cross-process atomicity.
-- Exact verification output is in the P4 completion report; the non-root Cargo profile warning remains pre-existing.
+- P4 당시 non-root Cargo profile 경고는 P5에서 workspace root로 옮겨 해결했다.
 
 ### Next
 

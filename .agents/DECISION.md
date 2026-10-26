@@ -71,6 +71,8 @@ DEC-002의 metadata-only/5-category 결정은 이 결정으로 대체된다. 크
 
 [Fact] 배포 후 운영 smoke window의 8개 요청 중 nonexistent-email dummy scrypt login 1건을 포함해 CPU P50 746 µs, CPU P99 235,184 µs, wall P99 481,220 µs를 측정했고 login curl `time_total`은 0.971196 s였다. [Fact] 이전 Argon2id CPU P99 대비 약 6.2배 낮은 관측치다. [Risk] p99는 혼합 요청 window의 production proxy이며 개별 KDF CPU span은 제공되지 않았다. 설정 rate cap 기준 계산은 약 7.06 CPU seconds/minute/location이나 Rate Limiting binding은 approximate/eventually consistent여서 초과 가능하다. provider secrets는 여전히 미설정이라 뉴스 feed는 비어 있다.
 
+P5에서 limiter key를 account digest별로 분리하고 per-IP 제한을 유지했다. 현재 결정은 부모 `.agents/DECISION.md`의 DEC-008을 따른다.
+
 ### Alternatives
 
 - OWASP fallback `N=2^14,r=8,p=5`: workerd가 선택한 `N=2^15,r=8,p=3`을 실행해 사용하지 않았다.
