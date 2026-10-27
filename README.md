@@ -1,6 +1,6 @@
 # Prism
 
-Prism is an iOS-oriented Tauri 2 + Leptos application. Screens are split into components under `src/screens/` and use the sibling `../prism-api` where available. Phase 1 implements the final Figma start/login journey; Phase 2 home is next, with the account/guest last-view contract recorded in `.agents/DECISION.md` DEC-012. Sections 03–09 and device screenshot acceptance remain follow-up work.
+Prism is an iOS-oriented Tauri 2 + Leptos application. Screens are split into components under `src/screens/` and use the sibling `../prism-api` where available. Phase 1 implements the final Figma start/login journey. Phase 2 Home is implemented from Figma section `4091:13920`; its member cursor, guest device timestamp, all-issue count, update timing, and recommendation contract are in `.agents/DECISION.md` DEC-012. Sections 03–09 and device screenshot acceptance remain follow-up work.
 
 ## Design source
 
@@ -31,6 +31,25 @@ Prism UI section map (the source of truth for subsequent implementation):
 Run `trunk serve`, then append `?prism-frame=<id>` to the local URL. The `debug` module is compiled only with Rust `debug_assertions`; release builds ignore these fixture routes. All query-selected fixtures bypass auth/session/interest API calls; normal navigation from the app start screen uses the real API.
 
 The IA02 email-only Figma view advances to an extra password-entry screen that uses the existing email/password API. The Kakao, Google, and Apple buttons are intentionally nonfunctional and only show `준비 중` (DEC-011). Terms use the existing Figma/repository labels only; no legal body copy is fabricated.
+
+### Phase 2 Home debug fixtures (debug builds only)
+
+Section `4091:13920` frames are available with the same `?prism-frame=<id>` route; sample issue titles, comment/source counts, attendance streak, and sample member copy are debug-only and are absent from release WASM. Live Home uses `/v1/home`; authenticated cursors use `/v1/me/home-view`, while guests persist their timestamp locally.
+
+| Figma frame | Query |
+| --- | --- |
+| `13:187` member Home | `home-member` |
+| `13:422` guest Home | `home-guest` |
+| `14:802` environment selected | `home-environment` |
+| `35:3640` initial skeleton loading | `home-loading` |
+| `35:3879` load more + new issue pill | `home-more-loading` |
+| `35:3933` network error | `home-network-error` |
+| `35:4139` education category empty | `home-empty-education` |
+| `16:1673` category sheet | `home-category-sheet` |
+| `16:1739` sort dropdown | `home-sort-sheet` |
+| `19:1885` recommendation reason | `home-recommendation` |
+
+The Figma handoff leaves notification behavior and attendance-reward policy undecided; those controls are inert in live Home. Issue save/comment/opinion-map actions route to separate product sections/contracts and remain noninteractive from this Home implementation.
 
 | Frame/state | Query value |
 | --- | --- |

@@ -1,231 +1,263 @@
-//! Figma section 02 (node 13:186, IA04): Home feed for signed-in and guest
-//! readers.
-//!
-//! Additive AI summaries are rendered as plain text with explicit attribution.
+//! Figma Home section `4091:13920`: layout and presentation only; request and
+//! cursor side effects stay in `home_feed`.
 use {
-    super::{
-        states::{EmptyState, ErrorState, LoadingState, SkeletonList},
-        summaries::ArticleSummary,
-    },
-    crate::{
-        pagination::Pagination,
-        types::{Article, CATEGORIES, Screen},
-    },
-    leptos::prelude::*,
+  crate::{
+    pagination::Pagination,
+    types::{Article, Issue, Screen},
+  },
+  leptos::{html, prelude::*},
 };
 
-const FEED_SKELETON_ROWS: usize = 3;
-
-/// Single recovery action offered by the empty feed (A-S03).
+#[allow(dead_code)] // Home frames are constructed exclusively by debug-only URL fixtures.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum EmptyAction {
-    ShowAllCategories,
-    Reload,
+pub enum HomeFixture {
+  Member,
+  Guest,
+  Environment,
+  InitialLoading,
+  LoadMoreNewIssues,
+  NetworkError,
+  EmptyEducation,
+  CategorySheet,
+  SortSheet,
+  RecommendationReason,
 }
 
-/// A filtered empty feed offers clearing the filter; an unfiltered one offers a
-/// reload.
-fn empty_action(filtered: bool) -> (&'static str, EmptyAction) {
-    if filtered {
-        ("전체 분야 보기", EmptyAction::ShowAllCategories)
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum HomeOverlay {
+  #[default]
+  None,
+  Category,
+  Sort,
+  Recommendation,
+}
+
+#[derive(Clone, Copy)]
+pub struct HomeState {
+  pub issues:          RwSignal<Vec<Issue>>,
+  pub new_issue_count: RwSignal<usize>,
+  pub interests:       RwSignal<Vec<String>>,
+  pub loading:         RwSignal<bool>,
+  pub loading_more:    RwSignal<bool>,
+  pub error:           RwSignal<String>,
+  pub cursor_error:    RwSignal<String>,
+  pub pagination:      RwSignal<Pagination>,
+  pub refresh:         RwSignal<u32>,
+  pub request_epoch:   RwSignal<crate::core::RequestEpoch>,
+  pub overlay:         RwSignal<HomeOverlay>,
+  pub reason_issue:    RwSignal<Option<Issue>>,
+  pub snapshot_at:     RwSignal<i64>,
+  pub scroll_top:      RwSignal<i32>,
+  pub fixture:         Option<HomeFixture>,
+}
+
+impl HomeState {
+  pub fn new(fixture: Option<HomeFixture>) -> Self {
+    let state = Self {
+      issues: RwSignal::new(Vec::new()),
+      new_issue_count: RwSignal::new(0),
+      interests: RwSignal::new(Vec::new()),
+      loading: RwSignal::new(true),
+      loading_more: RwSignal::new(false),
+      error: RwSignal::new(String::new()),
+      cursor_error: RwSignal::new(String::new()),
+      pagination: RwSignal::new(Pagination::default()),
+      refresh: RwSignal::new(0),
+      request_epoch: RwSignal::new(crate::core::RequestEpoch::default()),
+      overlay: RwSignal::new(HomeOverlay::None),
+      reason_issue: RwSignal::new(None),
+      snapshot_at: RwSignal::new(0),
+      scroll_top: RwSignal::new(0),
+      fixture,
+    };
+    #[cfg(debug_assertions)]
+    if let Some(fixture) = fixture {
+      super::home_fixtures::populate(state, fixture);
+    }
+    state
+  }
+
+  pub fn clear(&self) {
+    self.request_epoch.update(|epoch| {
+      epoch.next();
+    });
+    self.issues.set(Vec::new());
+    self.new_issue_count.set(0);
+    self.interests.set(Vec::new());
+    self.loading.set(false);
+    self.loading_more.set(false);
+    self.error.set(String::new());
+    self.cursor_error.set(String::new());
+    self.pagination.set(Pagination::default());
+    self.overlay.set(HomeOverlay::None);
+    self.reason_issue.set(None);
+    self.snapshot_at.set(0);
+    self.scroll_top.set(0);
+  }
+}
+
+#[derive(Clone, Copy)]
+pub struct HomeContext {
+  pub screen:             RwSignal<Screen>,
+  pub token:              RwSignal<Option<String>>,
+  pub selected_article:   RwSignal<Option<Article>>,
+  pub category:           RwSignal<String>,
+  pub sort:               RwSignal<String>,
+  pub interest_return_to: RwSignal<Screen>,
+  pub state:              HomeState,
+}
+
+#[component]
+pub fn Home(context: HomeContext) -> impl IntoView {
+  let scroll_ref = NodeRef::<html::Div>::new();
+  Effect::new(move |_| {
+    let position = context.state.scroll_top.get();
+    if let Some(element) = scroll_ref.get() {
+      element.set_scroll_top(position);
+    }
+  });
+  view! {
+      <section class="home-screen" aria-label="홈 피드">
+          <div class="home-scroll" node_ref=scroll_ref
+              on:scroll=move |_| {
+                  if let Some(element) = scroll_ref.get() {
+                      context.state.scroll_top.set(element.scroll_top());
+                  }
+              }>
+              <div class="home-statusbar-space" aria-hidden="true"></div>
+              <header class="home-topbar">
+                  <img class="home-logo" src="public/brand/prism-lockup.png" alt="Prism"/>
+                  // TODO: Enable notification navigation after the behavior in Figma memo is approved.
+                  <button type="button" class="home-bell" aria-label="알림 동작 확인 필요" aria-disabled="true">
+                      <img src="public/brand/icons/bell.svg" alt=""/>
+                  </button>
+              </header>
+              <Greeting context=context/>
+              {fixture_attendance_banner(context)}
+              <HomeFilters context=context/>
+              <super::home_feed::HomeFeedBody context=context/>
+          </div>
+          <HomeBottomNav context=context/>
+          <super::home_sheet::HomeSheet context=context/>
+          {move || if context.state.new_issue_count.get() > 0 {
+              view! { <button type="button" class="home-new-issues-pill" aria-label="새 이슈 목록 맨 위로"
+                  on:click=move |_| {
+                      context.state.scroll_top.set(0);
+                      context.state.pagination.set(Pagination::default());
+                      context.state.refresh.update(|value| *value = value.wrapping_add(1));
+                  }>
+                  <img src="public/brand/icons/arrow-left.svg" alt=""/>
+                  <span>{format!("새 이슈 {}개", context.state.new_issue_count.get())}</span>
+              </button> }.into_any()
+          } else { view! { <span></span> }.into_any() }}
+      </section>
+  }
+}
+
+#[component]
+fn Greeting(context: HomeContext) -> impl IntoView {
+  let signed_in = move || context.token.get().is_some() || fixture_member(context.state.fixture);
+  view! {
+      <div class="home-greeting">
+          <img src="public/brand/character-wave.png" class="home-character" alt=""/>
+          <div class="home-greeting-copy">
+              {move || if signed_in() {
+                  view! { <>
+                      // NOTE: The API has no nickname field; do not substitute the user's email.
+                      <h1>"반가워요!"</h1>
+                      <p>"오늘도 새로운 관점을 만나볼까요?"</p>
+                  </> }.into_any()
+              } else {
+                  view! { <>
+                      <h1>"반가워요!"</h1>
+                      <p>"로그인하면 관심 분야에 맞춘"<br/>"이슈를 먼저 볼 수 있어요"</p>
+                  </> }.into_any()
+              }}
+          </div>
+      </div>
+  }
+}
+
+fn fixture_member(fixture: Option<HomeFixture>) -> bool {
+  matches!(
+    fixture,
+    Some(
+      HomeFixture::Member
+        | HomeFixture::Environment
+        | HomeFixture::InitialLoading
+        | HomeFixture::LoadMoreNewIssues
+        | HomeFixture::NetworkError
+        | HomeFixture::EmptyEducation
+        | HomeFixture::CategorySheet
+        | HomeFixture::SortSheet
+        | HomeFixture::RecommendationReason
+    )
+  )
+}
+
+fn fixture_attendance_banner(_context: HomeContext) -> AnyView {
+  #[cfg(debug_assertions)]
+  if _context.state.fixture.is_some() {
+    if let Some(fixture) = _context.state.fixture {
+      return super::home_fixtures::attendance_banner(fixture, _context.screen);
+    }
+  }
+  view! { <span></span> }.into_any()
+}
+
+#[component]
+fn HomeFilters(context: HomeContext) -> impl IntoView {
+  let category_label = move || {
+    let selected = context.category.get();
+    if selected.is_empty() {
+      "전체 분야".to_owned()
     } else {
-        ("새로고침", EmptyAction::Reload)
+      selected
     }
+  };
+  let sort_label = move || {
+    if context.sort.get() == "newest" {
+      "최신순"
+    } else {
+      "추천순"
+    }
+  };
+  view! {
+      <div class="home-filters" role="group" aria-label="피드 필터">
+          <button type="button" class="filter-trigger primary"
+              aria-haspopup="dialog" aria-expanded=move || (context.state.overlay.get() == HomeOverlay::Category).to_string()
+              on:click=move |_| context.state.overlay.set(HomeOverlay::Category)>
+              <span>{category_label}</span><img src="public/brand/icons/chevron-down.svg" alt=""/>
+          </button>
+          <div class="home-sort-anchor">
+              <button type="button" class="filter-trigger secondary"
+                  aria-haspopup="menu" aria-expanded=move || (context.state.overlay.get() == HomeOverlay::Sort).to_string()
+                  on:click=move |_| super::home_sheet::toggle_sort(context.state)>
+                  <span>{sort_label}</span><img src="public/brand/icons/chevron-down.svg" alt=""/>
+              </button>
+              <super::home_sheet::SortMenu context=context/>
+          </div>
+      </div>
+  }
 }
-
-/// Returns the calendar date portion of an ISO-like timestamp, or the raw value
-/// when shorter.
-fn date_label(published_at: &str) -> String { published_at.get(..10).unwrap_or(published_at).to_string() }
 
 #[component]
-pub fn Home(
-    screen: RwSignal<Screen>,
-    token: RwSignal<Option<String>>,
-    articles: RwSignal<Vec<Article>>,
-    selected: RwSignal<Option<Article>>,
-    category: RwSignal<String>,
-    query: RwSignal<String>,
-    sort: RwSignal<String>,
-    loading: RwSignal<bool>,
-    error: RwSignal<String>,
-    refresh: RwSignal<u32>,
-    pagination: RwSignal<Pagination>,
-) -> impl IntoView {
-    // NOTE: `query` is owned by Search (section 03); Home only routes there.
-    let _ = query;
-    let signed_in = move || token.get().is_some();
-    view! {
-        <section class="page home" aria-labelledby="home-greeting">
-            <div class="home-topbar">
-                <button type="button" class="text-button issue-shortcut" on:click=move |_| screen.set(Screen::Issues)>
-                    "이슈 비교"
-                </button>
-                <button class="icon-button" aria-label="검색" on:click=move |_| screen.set(Screen::Search)>
-                    <img src="public/brand/icons/search.svg" alt=""/>
-                </button>
-                <button class="icon-button" aria-label="알림 (준비 중)"
-                    on:click=move |_| screen.set(if signed_in() { Screen::Notifications } else { Screen::Login })>
-                    <img src="public/brand/icons/bell.svg" alt=""/>
-                </button>
-            </div>
-            <Greeting screen=screen signed_in=Signal::derive(signed_in)/>
-            <div class="home-filters" role="group" aria-label="피드 필터">
-                <label class="visually-hidden" for="home-category">"분야"</label>
-                <select id="home-category" class="filter-trigger primary" prop:value=move || category.get()
-                    on:change=move |ev| category.set(event_target_value(&ev))>
-                    <option value="">"전체 분야"</option>
-                    {CATEGORIES.into_iter().map(|name| view! { <option value=name>{name}</option> }).collect_view()}
-                </select>
-                <label class="visually-hidden" for="home-sort">"정렬"</label>
-                <select id="home-sort" class="filter-trigger secondary" prop:value=move || sort.get()
-                    on:change=move |ev| sort.set(event_target_value(&ev))>
-                    <option value="newest">"최신순"</option>
-                    <option value="recommended">"추천순 (최근 등록 기준)"</option>
-                </select>
-            </div>
-            <FeedBody screen=screen articles=articles selected=selected category=category
-                loading=loading error=error refresh=refresh pagination=pagination/>
-        </section>
-    }
-}
-
-/// Greeting banner: member vs guest copy from frames 13:187 and 13:422.
-#[component]
-fn Greeting(screen: RwSignal<Screen>, signed_in: Signal<bool>) -> impl IntoView {
-    move || {
-        if signed_in.get() {
-            view! {
-                <div class="home-greeting">
-                    <img src="public/brand/character-wave.png" class="home-character" alt=""/>
-                    <div>
-                        // NOTE: nickname is not provided by the API, so the generic greeting is used.
-                        <h1 id="home-greeting">"반가워요!"</h1>
-                        <p class="description">"오늘도 새로운 관점을 만나볼까요?"</p>
-                    </div>
-                </div>
-                <div class="home-banner">
-                    // NOTE: attendance streak/reward policy is undecided (Figma memo); routes to mock Rewards.
-                    <p>"출석 보상은 연구용 예시 화면이며 실제 보상은 지급되지 않아요"</p>
-                    <button class="pill-button" on:click=move |_| screen.set(Screen::Rewards)>"예시 화면 보기"</button>
-                </div>
-            }
-            .into_any()
-        } else {
-            view! {
-                <div class="home-greeting">
-                    <img src="public/brand/character-wave.png" class="home-character" alt=""/>
-                    <div>
-                        <h1 id="home-greeting">"반가워요!"</h1>
-                        <p class="description">"로그인하면 저장한 이슈와 생각 기록을 내 계정에 모아 둘 수 있어요"</p>
-                    </div>
-                </div>
-                <div class="home-banner">
-                    <p>"출석 보상은 연구용 예시 화면이며 실제 보상은 지급되지 않아요"</p>
-                    <button class="pill-button" on:click=move |_| screen.set(Screen::Login)>"로그인"</button>
-                </div>
-            }
-            .into_any()
-        }
-    }
-}
-
-/// Loading / error+retry / empty / list branches for the live article feed.
-#[component]
-fn FeedBody(
-    screen: RwSignal<Screen>,
-    articles: RwSignal<Vec<Article>>,
-    selected: RwSignal<Option<Article>>,
-    category: RwSignal<String>,
-    loading: RwSignal<bool>,
-    error: RwSignal<String>,
-    refresh: RwSignal<u32>,
-    pagination: RwSignal<Pagination>,
-) -> impl IntoView {
-    let reload = Callback::new(move |()| refresh.update(|n| *n = n.wrapping_add(1)));
-    move || {
-        let current_items = articles.get();
-        if loading.get() && current_items.is_empty() {
-            // A-S01: skeleton rows keep the list layout; LoadingState announces
-            // the fetch.
-            return view! {
-                <LoadingState label="이슈를 불러오는 중…"/>
-                <SkeletonList rows=FEED_SKELETON_ROWS/>
-            }
-            .into_any();
-        }
-        let message = error.get();
-        if !message.is_empty() {
-            return view! {
-                <ErrorState title="이슈를 불러오지 못했어요" message=message
-                    retry_label="다시 시도" on_retry=reload/>
-            }
-            .into_any();
-        }
-        let items = current_items;
-        if items.is_empty() {
-            let (label, action) = empty_action(!category.get().is_empty());
-            let on_action = Callback::new(move |()| match action {
-                EmptyAction::ShowAllCategories => category.set(String::new()),
-                EmptyAction::Reload => reload.run(()),
-            });
-            return view! {
-                <EmptyState title="아직 표시할 이슈가 없어요"
-                    message="새 이슈가 등록되면 여기에 보여드릴게요."
-                    action_label=label.to_string() on_action=on_action/>
-            }
-            .into_any();
-        }
-        let load_more = move |_| {
-            pagination.update(|state| {
-                state.next_page();
-            });
-        };
-        view! {
-            <ul class="article-list issue-list" aria-label="이슈 목록">
-                {items.into_iter().map(|article| {
-                    let label = format!("{} · {}", article.category, article.provider);
-                    let date = date_label(&article.published_at);
-                    let title = article.title.clone();
-                    let selected_article = article.clone();
-                    view! {
-                        <li>
-                            <button class="article-card issue-post" on:click=move |_| {
-                                selected.set(Some(selected_article.clone()));
-                                screen.set(Screen::Briefing);
-                            }>
-                                <small class="issue-category">{label}</small>
-                                <strong>{title}</strong>
-                                <span>{date} " · 브리핑과 출처 보기 →"</span>
-                            </button>
-                            <ArticleSummary article=article.clone()/>
-                        </li>
-                    }
-                }).collect_view()}
-            </ul>
-            {move || if pagination.with(Pagination::can_load_more) {
-                view! { <button type="button" class="load-more" disabled=move || loading.get()
-                    on:click=load_more>{if loading.get() { "불러오는 중…" } else { "더 불러오기" }}</button> }.into_any()
-            } else { view! { <p class="end-of-feed" role="status">"마지막 기사입니다."</p> }.into_any() }}
-            {move || (loading.get()).then(|| view! { <p role="status" class="page-loading">"다음 기사를 불러오는 중…"</p> })}
-        }
-        .into_any()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{EmptyAction, date_label, empty_action};
-
-    #[test]
-    fn empty_feed_action_depends_on_filter() {
-        assert_eq!(empty_action(true).1, EmptyAction::ShowAllCategories);
-        assert_eq!(empty_action(false).1, EmptyAction::Reload);
-    }
-
-    #[test]
-    fn date_label_trims_iso_and_keeps_short_input() {
-        assert_eq!(date_label("2026-10-19T09:00:00Z"), "2026-10-19");
-        assert_eq!(date_label("today"), "today");
-        assert_eq!(date_label(""), "");
-    }
+fn HomeBottomNav(context: HomeContext) -> impl IntoView {
+  view! {
+      <nav class="home-bottom-nav" aria-label="주요 메뉴">
+          <button type="button" class="home-nav-item is-selected" aria-current="page" on:click=move |_| context.screen.set(Screen::Home)>
+              <img src="public/brand/icons/house-filled.svg" alt=""/><span>"피드"</span>
+          </button>
+          <button type="button" class="home-nav-item" on:click=move |_| context.screen.set(Screen::Search)>
+              <img src="public/brand/icons/search.svg" alt=""/><span>"검색"</span>
+          </button>
+          <button type="button" class="home-nav-item" on:click=move |_| context.screen.set(crate::core::require_account(context.token.get().is_some(), Screen::Saved))>
+              <img src="public/brand/icons/bookmark.svg" alt=""/><span>"내 활동"</span>
+          </button>
+          // TODO: Route to Settings when section 08 is in scope.
+          <button type="button" class="home-nav-item" aria-disabled="true">
+              <img src="public/brand/icons/settings.svg" alt=""/><span>"설정"</span>
+          </button>
+      </nav>
+  }
 }
