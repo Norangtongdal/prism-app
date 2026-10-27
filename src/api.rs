@@ -100,6 +100,11 @@ pub async fn fetch_comments(
     request("GET", &path, token, None::<&()>).await
 }
 
+/// Fetch issue metadata for the issue that owns a selected article.
+pub async fn fetch_issues(token: Option<&str>) -> Result<crate::types::Items<crate::types::Issue>, String> {
+    request("GET", "/v1/issues", token, None::<&()>).await
+}
+
 /// Post a new comment or reply.
 pub async fn post_comment(
     article_id: i64,
@@ -114,23 +119,23 @@ pub async fn post_comment(
 
 /// Edit an existing comment body.
 pub async fn edit_comment(
-    article_id: i64,
+    _article_id: i64,
     comment_id: i64,
     body: &str,
     token: &str,
 ) -> Result<crate::types::Comment, String> {
     let payload = serde_json::json!({ "body": body });
-    let path = format!("/v1/articles/{article_id}/comments/{comment_id}");
+    let path = format!("/v1/comments/{comment_id}");
     request("PATCH", &path, Some(token), Some(&payload)).await
 }
 
 /// Delete a comment (own only).
 pub async fn delete_comment(
-    article_id: i64,
+    _article_id: i64,
     comment_id: i64,
     token: &str,
 ) -> Result<(), String> {
-    let path = format!("/v1/articles/{article_id}/comments/{comment_id}");
+    let path = format!("/v1/comments/{comment_id}");
     let result: Result<serde_json::Value, String> = request("DELETE", &path, Some(token), None::<&()>).await;
     result.map(|_| ())
 }
@@ -167,17 +172,17 @@ pub async fn fetch_author_profile(
 
 /// Toggle reaction (lightbulb) on a comment.
 pub async fn toggle_reaction(
-    article_id: i64,
+    _article_id: i64,
     comment_id: i64,
     token: &str,
 ) -> Result<crate::types::CommentReaction, String> {
-    let path = format!("/v1/articles/{article_id}/comments/{comment_id}/reactions");
+    let path = format!("/v1/comments/{comment_id}/reactions");
     request("POST", &path, Some(token), None::<&()>).await
 }
 
 /// Report a comment.
 pub async fn report_comment(
-    article_id: i64,
+    _article_id: i64,
     comment_id: i64,
     reason: &crate::types::ReportReason,
     note: Option<&str>,
@@ -185,7 +190,7 @@ pub async fn report_comment(
     token: &str,
 ) -> Result<(), String> {
     let payload = serde_json::json!({ "reason": reason, "note": note, "block_user": block_user });
-    let path = format!("/v1/articles/{article_id}/comments/{comment_id}/report");
+    let path = format!("/v1/comments/{comment_id}/report");
     let result: Result<serde_json::Value, String> = request("POST", &path, Some(token), Some(&payload)).await;
     result.map(|_| ())
 }

@@ -22,6 +22,7 @@ pub(super) enum ActiveSheet {
 /// All ephemeral signals owned by the Comments screen.
 pub(super) struct CommentsUiState {
     pub(super) comments: leptos::prelude::RwSignal<CommentsState>,
+    pub(super) issue_header: leptos::prelude::RwSignal<Option<(String, String)>>,
     pub(super) sort: leptos::prelude::RwSignal<crate::types::CommentSort>,
     pub(super) sort_menu_open: leptos::prelude::RwSignal<bool>,
     pub(super) tone_filter: leptos::prelude::RwSignal<bool>,
@@ -61,6 +62,7 @@ impl CommentsUiState {
         use leptos::prelude::RwSignal;
         Self {
             comments: RwSignal::new(CommentsState::Loading),
+            issue_header: RwSignal::new(None),
             sort: RwSignal::new(crate::types::CommentSort::Newest),
             sort_menu_open: RwSignal::new(false),
             tone_filter: RwSignal::new(true),
@@ -125,6 +127,7 @@ pub(super) struct LoadContext {
     pub(super) selected: Option<leptos::prelude::RwSignal<Option<crate::types::Article>>>,
     pub(super) token: Option<leptos::prelude::RwSignal<Option<String>>>,
     pub(super) comments: leptos::prelude::RwSignal<CommentsState>,
+    pub(super) issue_header: leptos::prelude::RwSignal<Option<(String, String)>>,
     pub(super) sort: leptos::prelude::RwSignal<crate::types::CommentSort>,
     pub(super) tone_filter: leptos::prelude::RwSignal<bool>,
     pub(super) block_count: leptos::prelude::RwSignal<u32>,
@@ -147,6 +150,17 @@ pub(super) fn load_comments(context: LoadContext) -> leptos::prelude::Callback<(
         context.comments.set(CommentsState::Loading);
         let sort = context.sort.get_untracked();
         let tone_filter = context.tone_filter.get_untracked();
+        let header = context.issue_header;
+        let header_token = token.clone();
+        spawn_local(async move {
+            match crate::api::fetch_issues(header_token.as_deref()).await {
+                Ok(feed) => {
+                    let issue = feed.items.into_iter().find(|issue| issue.articles.iter().any(|article| article.id == article_id));
+                    header.set(issue.map(|issue| (issue.category, issue.title)));
+                }
+                Err(_) => header.set(None),
+            }
+        });
         spawn_local(async move {
             match crate::api::fetch_comments(article_id, token.as_deref(), &sort, tone_filter).await {
                 Ok(result) if context.generation.get_untracked() == run => context.comments.set(CommentsState::Ready(result.items)),
