@@ -12,6 +12,7 @@ pub(super) fn overlay(frame: F) -> Option<AnyView> {
         F::RepliesUnavailable => view! { <section class="comments-sheet fixture-sheet"><h2>"답글"</h2><p>"볼 수 없는 댓글이에요"</p><p>"삭제되었거나 신고·차단으로 숨겨진 댓글이에요"</p><button>"댓글 목록으로"</button></section> }.into_any(),
         F::ComposeToneSuggestion => view! { <section class="comments-sheet fixture-sheet tone-suggestion"><h2>"이렇게 바꿔 볼까요?"</h2><p>"뜻은 그대로 두고, 공격적으로 읽힐 수 있는 표현만 다듬었어요."</p><h3>"내가 쓴 문장"</h3><p>"찬성하는 사람들은 현장 상황을 하나도 모르는 것 같아요."</p><h3>"제안"</h3><p>"찬성하시는 분들이 현장 상황도 함께 고려해 주셨으면 해요."</p><p>"그대로 올리면 AI 톤 필터를 켠 사람에게는 가려질 수 있어요."</p><button>"내 문장 유지"</button><button>"제안 적용"</button></section> }.into_any(),
         F::ComposeSuggestionApplied => view! { <div class="feedback-banner">"제안한 문장으로 바꿨어요. 확인하고 보내 주세요"</div> }.into_any(),
+        F::ComposePhraseApplied => view! { <div class="feedback-banner">"문구를 입력했어요. 내용을 확인하고 보내 주세요"</div> }.into_any(),
         F::ComposePosting => view! { <div class="composer-posting" role="status">"게시 중…"</div> }.into_any(),
         F::ComposeFailed => view! { <div class="comments-error" role="alert"><p>"게시하지 못했어요. 작성한 내용은 그대로 있어요"</p><button>"다시 시도"</button></div> }.into_any(),
         F::ComposePosted | F::UrlPosted | F::EditDone | F::DeleteDone | F::BlockDone => view! { <div class="feedback-banner" role="status">{match frame { F::EditDone => "댓글을 수정했어요", F::DeleteDone => "댓글을 삭제했어요", F::BlockDone => "도심출근러 님을 차단했어요", _ => "의견을 남겼어요" }}</div> }.into_any(),

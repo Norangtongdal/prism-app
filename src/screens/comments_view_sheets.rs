@@ -88,3 +88,21 @@ pub(super) fn render(state: OverlayState, actions: OverlayActions) -> AnyView {
             } else { view! { <span></span> }.into_any() }}
     </> }.into_any()
 }
+
+pub(super) fn phrase_sheet(open: RwSignal<bool>, phrases: RwSignal<Vec<crate::types::SuggestionPhrase>>, text: RwSignal<String>) -> AnyView {
+    view! { {move || if open.get() {
+        view! { <div class="comments-sheet-overlay" role="presentation" on:click=move |_| open.set(false)>
+            <section class="comments-sheet" role="dialog" aria-modal="true" aria-label="추천 문구" on:click=|ev| ev.stop_propagation()>
+                <header><h2>"추천 문구"</h2><button type="button" aria-label="닫기" on:click=move |_| open.set(false)>"×"</button></header>
+                <p>"누르면 입력창에 들어가요. 자유롭게 고쳐 쓸 수 있어요."</p>
+                {move || phrases.get().into_iter().map(|phrase| {
+                    let insertion = phrase.text.clone();
+                    view! { <button type="button" class="phrase-option" on:click=move |_| {
+                        text.update(|body| { if !body.ends_with(' ') { body.push(' '); } body.push_str(&insertion); body.push(' '); });
+                        open.set(false);
+                    }><strong>{phrase.label}</strong><span>{phrase.text}</span></button> }
+                }).collect_view()}
+            </section>
+        </div> }.into_any()
+    } else { view! { <span></span> }.into_any() }} }.into_any()
+}
