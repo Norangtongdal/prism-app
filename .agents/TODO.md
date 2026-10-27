@@ -1,7 +1,7 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-10-27
+updated: 2026-10-28
 ---
 
 # TODO
@@ -11,7 +11,7 @@ updated: 2026-10-27
 - [x] 2026-10-27 — Phase 2 Home Figma states, account/guest cursors, server-wide issue count, successful-load cursor update, interest-match reasons, API/app tests, and local-only migration complete; merged to develop / DEC-012.
 - [x] 2026-10-27 — Phase 3 Search section 4091:13925 implemented: recent/empty/typing/results/no-results frames, Home IssuePost card reuse, 5 debug fixtures, API q tests; clippy warning-free follow-up (SORTS/sort_label/pagination dead code removed) on develop.
 - [x] 2026-10-27 — Phase 4 Briefing section 4091:13928 implemented: collapsed/expanded/loading/related-error/unavailable/sources-sheet frames, tabs, perspectives, related cards, sources sheet; 6 debug fixtures; clippy warning-free.
-- [x] 2026-10-27 — Phase 5 Comments section 4091:13932 implemented: 38 debug fixtures, issue-level comments API (threads/reactions/sort/filter/report/block/profile/AI fallback), comments screen wired to Briefing tab.
+- [x] 2026-10-28 — Phase 5 Comments live screen, API integration, AI budget/fallback, `edited_at`, draft flow, and 38 debug fixtures implemented on `feat/comments-live`; local migration only. Local develop fast-forward is part of this documentation rollout.
 - [x] 2026-10-27 — Complete Phase 0 shared UI foundation on `feat/design-system`, run all five app checks, merge to `develop`, and return checkout to `develop`.
 - [x] 2026-10-27 — Replace app/API category contract with Figma taxonomy, validate local migration, and merge both repos; no remote D1 migration / DEC-010.
 - [x] 2026-10-27 — Implemented 13 Phase 1 frame states and debug fixtures on `feat/onboarding-auth`; feature commit `386beac` and aspect-ratio fix `eecb4d7` fast-forward merged, all five app checks pass on `develop` / DEC-011.
@@ -19,6 +19,12 @@ updated: 2026-10-27
 TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `AGENTS.md`에는 기록하지 않음). 새 이슈 생성은 승인받고, 여기에는 기존 이슈 번호를 추측해 붙이지 않는다.
 
 ## High Priority
+
+- [ ] Apply D1 migrations `0009_home_view_cursors.sql`–`0012_comments_edited_at.sql` remotely only after separate approval, verified backup, and rehearsed data checks; none are applied remotely.
+- [ ] Decide unsafe-link allowed domains, accumulated-report auto-hide criteria, and report-result notifications; current Figma policy is unspecified.
+- [ ] Add Settings block-list navigation after the Settings phase; the Comments M06 count row is present but intentionally has a `TODO` to navigate.
+- [ ] Implement Opinion Map group generation/contract in Phase 6; diverse-comment sort currently falls back to latest order when no groups exist.
+- [ ] Review Comments README's frame table against simulator screenshots; no simulator/device visual acceptance was run.
 
 - [ ] App Store Connect 0.1.3 processing·Export Compliance·TestFlight availability를 확인한다 — upload 성공과 실제 테스트 배포 가능 상태를 구분해 기록.
 - [ ] App Store Connect 0.1.2 processing·Export Compliance와 TestFlight 접근 상태를 확인한다 — 업로드 성공과 처리·배포 가능 여부를 별도로 기록.

@@ -1,10 +1,34 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-10-27
+updated: 2026-10-28
 ---
 
 # Progress
+
+## 2026-10-28 — Phase 5 Comments completion on `feat/comments-live`
+
+### Completed
+
+- Replaced the comments placeholder with an API-backed Comments tab: issue-resolved list, threaded replies, lightbulb reactions, edit/delete, report/block, profile stats, tone filter/reveal, AI tone/rewrite/SuggestBar, caret insertion, leave guard, and in-memory M01 draft handoff.
+- Added all 38 `?prism-frame=` query mappings and the frame→fixture→renderer table in `README.md`; fixture sample data is debug-only.
+- App commits on `feat/comments-live`: `8b0517c`, `53afe74`, `828b2ce`, `4137ae3`, `6ea80de`, `d43a2a1`, `f99af90`, `3a7305b`, `a34c4a3`, `6d7788e`, `7b95f53`. API contract/edited timestamp commits are listed in sibling `../prism-api/.agents/PROGRESS.md`.
+- Verification on the current feature tree: `cargo check --target wasm32-unknown-unknown`, `cargo clippy --target wasm32-unknown-unknown -- -D warnings`, 44 Rust tests, `trunk build`, and 8 Python tests passed. Local D1 migration `0012_comments_edited_at.sql` was applied; remote migration/deploy was not.
+
+### Blockers
+
+- Remote D1 migrations `0009`–`0012` remain unapplied.
+- Unsafe-link allowed-domain policy, accumulated-report auto-hide criteria, and report-result notification behavior are undecided in the Figma/product contract.
+- Settings block-list navigation remains deferred. Diverse-opinion groups are an Opinion Map Phase 6 dependency and sort falls back to latest order without groups.
+- Pixel-perfect simulator acceptance was not run.
+
+### Notes
+
+- Parent commit `8dfbe8c` had described the earlier placeholder as complete; the parent history is corrected by a later documentation commit without rewriting that commit.
+
+### Next
+
+- Add the documentation commits, run the required feature-branch checks, then fast-forward-only merge to local `develop`; no push or remote migration.
 
 ## 2026-10-27 — Phase 2 Figma Home 구현
 
@@ -477,4 +501,3 @@ updated: 2026-10-27
 ### 다음
 
 - Redesign Phase 6 Opinion Map.
-

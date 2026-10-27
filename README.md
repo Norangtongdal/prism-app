@@ -1,6 +1,6 @@
 # Prism
 
-Prism is an iOS-oriented Tauri 2 + Leptos application. Screens are split into components under `src/screens/` and use the sibling `../prism-api` where available. Phase 1 implements the final Figma start/login journey. Phase 2 Home is implemented from Figma section `4091:13920`; its member cursor, guest device timestamp, all-issue count, update timing, and recommendation contract are in `.agents/DECISION.md` DEC-012. Phase 3 Search is implemented from Figma section `4091:13925` and reuses the Home IssuePost card. Phase 4 Briefing is implemented from Figma section `4091:13928` (IA08–10, M04 sources sheet). Phase 5 Comments is implemented from Figma section `4091:13932` (38 frames). Sections 06–09 remain follow-up work.
+Prism is an iOS-oriented Tauri 2 + Leptos application. Screens are split into components under `src/screens/` and use the sibling `../prism-api` where available. Phase 1 implements the final Figma start/login journey. Phase 2 Home is implemented from Figma section `4091:13920`; its member cursor, guest device timestamp, all-issue count, update timing, and recommendation contract are in `.agents/DECISION.md` DEC-012. Phase 3 Search is implemented from Figma section `4091:13925` and reuses the Home IssuePost card. Phase 4 Briefing is implemented from Figma section `4091:13928` (IA08–10, M04 sources sheet). Phase 5 Comments is implemented from Figma section `4091:13932` with 38 debug fixtures and live API-backed flows; the frame map and remaining product-policy gaps are recorded below and in `.agents/TODO.md`. Sections 06–09 remain follow-up work.
 
 ## Design source
 
@@ -74,50 +74,54 @@ Section `4091:13928` frames are available with the same `?prism-frame=<id>` rout
 | `35:4491` unavailable | `briefing-unavailable` |
 | `19:1944` + `19:1991` sources sheet | `briefing-sources-sheet` |
 
-### Phase 5 Comments debug fixtures (debug builds only)
+### Phase 5 Comments fixtures and render paths (debug builds only)
 
-Section `4091:13932` frames are available with the same `?prism-frame=<id>` route; sample thread copy is debug-only and absent from release WASM. Live Comments use `/v1/issues/:id/comments`.
+The 38 frame queries parse in `src/debug.rs:125-162`; screen dispatch is `src/screens/comments.rs:13-24`. Fixture-only copy/data are compiled under debug assertions. Shared live/debug empty, loading and error state components are `src/components/comments_states.rs:5-27`.
 
-| Figma frame | Query |
-| --- | --- |
-| `4010:4448` default | `comments-default` |
-| `4011:4707` hidden expanded | `comments-hidden-expanded` |
-| `4011:5082` guest | `comments-guest` |
-| `4011:5281` empty | `comments-empty` |
-| `4011:5478` loading | `comments-loading` |
-| `4011:5718` error | `comments-error` |
-| `4072:13346` deleted placeholder | `comments-deleted-placeholder` |
-| `4038:10084` url posted | `comments-url-posted` |
-| `4011:4977` sort menu | `comments-sort-menu` |
-| `4046:12532` sort diverse | `comments-sort-diverse` |
-| `4011:5021` filter sheet | `comments-filter-sheet` |
-| `4015:5788` profile | `comments-profile` |
-| `4020:5875` replies default | `replies-default` |
-| `4072:13572` replies original deleted | `replies-original-deleted` |
-| `4072:13770` replies unavailable | `replies-unavailable` |
-| `4028:8359` compose empty | `compose-empty` |
-| `4028:8437` compose typing | `compose-typing` |
-| `4028:8515` compose phrase applied | `compose-phrase-applied` |
-| `4029:10536` compose tone suggestion | `compose-tone-suggestion` |
-| `4028:8593` compose suggestion applied | `compose-suggestion-applied` |
-| `4028:8677` compose posting | `compose-posting` |
-| `4028:8756` compose failed | `compose-failed` |
-| `4028:8843` compose posted | `compose-posted` |
-| `4028:8275` compose m01 draft | `compose-m01-draft` |
-| `4072:13722` compose leave | `compose-leave` |
-| `4029:10616` m07 phrases | `m07-phrases` |
-| `4023:7673` reply empty | `reply-empty` |
-| `4023:7998` reply phrase applied | `reply-phrase-applied` |
-| `4041:9711` menu others | `menu-others` |
-| `4041:9752` menu mine | `menu-mine` |
-| `4041:9821` edit active | `edit-active` |
-| `4041:10105` edit done | `edit-done` |
-| `4041:10386` delete confirm | `delete-confirm` |
-| `4041:10459` delete done | `delete-done` |
-| `4042:11032` report reasons | `report-reasons` |
-| `4042:11127` report done | `report-done` |
-| `4042:11357` block confirm | `block-confirm` |
-| `4042:11399` block done | `block-done` |
+| Figma frame | Fixture query | Fixture / live render path |
+| --- | --- | --- |
+| `4010:4448` | `comments-default` | `debug.rs:125`; `comments_fixture_data.rs:137-162`; `comments_fixtures.rs:65-207` |
+| `4011:4707` | `comments-hidden-expanded` | `debug.rs:126`; `comments_fixture_data.rs:7-15`; `components/comments.rs:134-151` |
+| `4011:5082` | `comments-guest` | `debug.rs:127`; `comments_fixture_data.rs:17-21`; `comments_fixtures.rs:177-202` |
+| `4011:5281` | `comments-empty` | `debug.rs:128`; `components/comments_states.rs:5-12` (also live `comments_view.rs:180-185`) |
+| `4011:5478` | `comments-loading` | `debug.rs:129`; `components/comments_states.rs:14-19` (also live `comments_view.rs:163-167`) |
+| `4011:5718` | `comments-error` | `debug.rs:130`; `comments_fixtures.rs:217-246`; shared `components/comments_states.rs:21-27` |
+| `4072:13346` | `comments-deleted-placeholder` | `debug.rs:131`; `comments_fixture_data.rs:70-79`; `components/comments.rs:111-118` |
+| `4038:10084` | `comments-url-posted` | `debug.rs:132`; `comments_fixture_data.rs:90-100`; `comments_fixture_states.rs:16` |
+| `4011:4977` | `comments-sort-menu` | `debug.rs:133`; `comments_fixture_states.rs:7`; live `comments_controls.rs:15-39` |
+| `4046:12532` | `comments-sort-diverse` | `debug.rs:134`; `comments_fixture_states.rs:8`; live fallback `comments_controls.rs:15-39` |
+| `4011:5021` | `comments-filter-sheet` | `debug.rs:135`; `comments_fixture_states.rs:9`; live `comments_controls.rs:21-62` |
+| `4015:5788` | `comments-profile` | `debug.rs:136`; `comments_fixture_data.rs:80-89`; `comments_fixture_states.rs:10` |
+| `4020:5875` | `replies-default` | `debug.rs:137`; `comments_fixture_data.rs:22-26`; `comments_fixtures.rs:21-25,86-93` |
+| `4072:13572` | `replies-original-deleted` | `debug.rs:138`; `comments_fixture_data.rs:27-32`; `components/comments.rs:111-118` |
+| `4072:13770` | `replies-unavailable` | `debug.rs:139`; `comments_fixtures.rs:10,191-197`; live `comments_view.rs:176-185` |
+| `4028:8359` | `compose-empty` | `debug.rs:140`; `comments_fixtures.rs:14-50`; `components/comments_interactions.rs:30-107` |
+| `4028:8437` | `compose-typing` | `debug.rs:141`; `comments_fixtures.rs:14-50`; `components/comments_interactions.rs:30-107` |
+| `4028:8515` | `compose-phrase-applied` | `debug.rs:142`; `comments_fixtures.rs:14-50`; `comments_fixture_states.rs:13` |
+| `4029:10536` | `compose-tone-suggestion` | `debug.rs:143`; `comments_fixtures.rs:14-50`; `comments_fixture_states.rs:11` |
+| `4028:8593` | `compose-suggestion-applied` | `debug.rs:144`; `comments_fixtures.rs:14-50`; `comments_fixture_states.rs:12` |
+| `4028:8677` | `compose-posting` | `debug.rs:145`; `comments_fixtures.rs:14-50`; `comments_fixture_states.rs:14` |
+| `4028:8756` | `compose-failed` | `debug.rs:146`; `comments_fixtures.rs:14-50`; `comments_fixture_states.rs:15` |
+| `4028:8843` | `compose-posted` | `debug.rs:147`; `comments_fixture_data.rs:90-100`; `comments_fixture_states.rs:16` |
+| `4028:8275` | `compose-m01-draft` | `debug.rs:148`; `comments_fixtures.rs:14-50`; live thought draft `comments_state.rs:235-241`, `records.rs:41-43,80-88` |
+| `4072:13722` | `compose-leave` | `debug.rs:149`; `comments_fixtures.rs:14-50`; `comments_fixture_states.rs:18`; live guard `comments_view_sheets.rs:70-87` |
+| `4029:10616` | `m07-phrases` | `debug.rs:150`; `comments_fixture_states.rs:19`; live sheet `comments_view_sheets.rs:104-124` |
+| `4023:7673` | `reply-empty` | `debug.rs:151`; `comments_fixtures.rs:14-50`; live reply routing `comments.rs:200-221` |
+| `4023:7998` | `reply-phrase-applied` | `debug.rs:152`; `comments_fixtures.rs:14-50`; live insertion `comments_view.rs:120-130` |
+| `4041:9711` | `menu-others` | `debug.rs:153`; `comments_fixture_states.rs:21`; live `components/comments_interactions.rs:111-141` |
+| `4041:9752` | `menu-mine` | `debug.rs:154`; `comments_fixture_states.rs:22`; live `components/comments_interactions.rs:111-141` |
+| `4041:9821` | `edit-active` | `debug.rs:155`; `comments_fixture_data.rs:54-61`; live `comments_render.rs:34-83` |
+| `4041:10105` | `edit-done` | `debug.rs:156`; `comments_fixture_data.rs:61-68`; live `components/comments.rs:130-139` |
+| `4041:10386` | `delete-confirm` | `debug.rs:157`; `comments_fixture_states.rs:24`; live `comments_view.rs:229-238` |
+| `4041:10459` | `delete-done` | `debug.rs:158`; `comments_fixture_states.rs:16`; live `comments_view.rs:135-145` |
+| `4042:11032` | `report-reasons` | `debug.rs:159`; `comments_fixture_states.rs:25-58`; live `components/comments_interactions.rs:150-195` |
+| `4042:11127` | `report-done` | `debug.rs:160`; `comments_fixture_states.rs:26`; live `comments_render.rs:26-32` |
+| `4042:11357` | `block-confirm` | `debug.rs:161`; `comments_fixture_states.rs:27`; live `comments_view.rs:240-250` |
+| `4042:11399` | `block-done` | `debug.rs:162`; `comments_fixture_states.rs:16`; live `comments.rs:165-180` |
+
+The Comments renderer column names the debug fixture path; the live path is `src/screens/comments.rs` → `src/screens/comments_state.rs` / `src/screens/comments_view.rs` and `src/api.rs`. The Error fixture retries a real API fetch. Fixture sample content remains debug-only. Migrations `0009`–`0012` are local/test-only and none has been applied remotely.
+
+Phase 5 policy gaps remain: allowed/blocked link domains, accumulated-report auto-hide thresholds, and report-result notifications are undecided; diverse sort uses latest order until Phase 6 provides Opinion Map groups. The Settings block-list route is deferred. No simulator screenshot acceptance has been run.
 
 The Figma handoff leaves notification behavior and attendance-reward policy undecided; those controls are inert in live Home. Issue save/comment/opinion-map actions route to separate product sections/contracts and remain noninteractive from this Home implementation.
 
