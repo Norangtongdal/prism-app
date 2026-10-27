@@ -22,6 +22,7 @@ pub fn Composer(
     #[prop(default = None)] on_refresh: Option<Callback<()>>,
     #[prop(default = None)] on_focus: Option<Callback<()>>,
     #[prop(default = None)] on_more: Option<Callback<()>>,
+    #[prop(default = None)] on_thought: Option<Callback<()>>,
 ) -> impl IntoView {
     let ph = if is_reply { "답글을 입력해 주세요…" } else { "이 이슈에 대한 의견을 남겨 보세요…" };
     view! {
@@ -68,6 +69,7 @@ pub fn Composer(
             </small>
             <p id="composer-error" role="alert" class="form-error">{move || error.get()}</p>
             <div class="composer-actions">
+                {on_thought.map(|callback| view! { <button type="button" class="composer-thought" aria-label="내 생각 정리" on:click=move |_| callback.run(())>"💡"</button> })}
                 <button type="submit" disabled=move || posting.get() || text.get().trim().is_empty() || is_link_only(&text.get())
                     class="prism-button prism-button--primary">
                     {move || if posting.get() { "등록 중…" } else { if is_reply { "답글 등록" } else { "댓글 등록" } }}

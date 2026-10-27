@@ -9,21 +9,14 @@ use {
     leptos::{prelude::*, task::spawn_local},
 };
 use super::{comments_render::{find_comment, find_comment_mut, update_comment_reaction}, comments_state::{ActiveSheet, CommentsState, CommentsUiState}};
-/// Comments tab shown inside the Briefing screen.
 #[component]
-pub fn Comments(
-    screen: RwSignal<Screen>,
-    #[prop(optional)]
-    token: Option<RwSignal<Option<String>>>,
-    #[prop(optional)]
-    selected: Option<RwSignal<Option<crate::types::Article>>>,
-) -> impl IntoView {
+pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSignal<Option<String>>>, #[prop(optional)] selected: Option<RwSignal<Option<crate::types::Article>>>) -> impl IntoView {
     let CommentsUiState {
         comments, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error,
         tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open,
         posting, generation, retry, login_prompt,
         active_sheet, reply_parent_id, reply_text, reply_error, editing_id, editing_text,
-        editing_error, delete_completed, report_done, block_done, hidden_reported, profile_data,
+        editing_error, delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id,
     } = CommentsUiState::new();
     #[cfg(debug_assertions)]
     let fixture = crate::debug::frame_from_query()
@@ -46,7 +39,6 @@ pub fn Comments(
         let _ = tone_filter.get();
         load_comments.run(());
     });
-
     let submit_comment = move || {
         let Some(article_id) = get_article_id() else { return; };
         let Some(tok) = require_token() else { return; };
@@ -87,7 +79,6 @@ pub fn Comments(
             }
         });
     };
-
     let submit_reply = move || {
         let Some(parent) = reply_parent_id.get_untracked() else { return; };
         let Some(article_id) = get_article_id() else { return; };
@@ -113,7 +104,6 @@ pub fn Comments(
             }
         });
     };
-
     let submit_edit = move |comment_id: i64| {
         let Some(article_id) = get_article_id() else { return; };
         let Some(tok) = require_token() else { return; };
@@ -138,7 +128,6 @@ pub fn Comments(
             }
         });
     };
-
     let confirm_delete = move |comment_id: i64| {
         let Some(article_id) = get_article_id() else { return; };
         let Some(tok) = require_token() else { return; };
@@ -153,7 +142,6 @@ pub fn Comments(
             }
         });
     };
-
     let toggle_react = move |comment_id: i64| {
         let Some(article_id) = get_article_id() else { return; };
         let Some(tok) = require_token() else { login_prompt.set(true); return; };
@@ -161,7 +149,6 @@ pub fn Comments(
         spawn_local(async move {
             if let Ok(reaction) = api::toggle_reaction(article_id, comment_id, &tok).await {
                 if generation.get_untracked() != run { return; }
-                // Update local state optimistically
                 comments.update(|state| {
                     if let CommentsState::Ready(items) = state {
                         update_comment_reaction(items, comment_id, reaction.reacted, reaction.count);
@@ -170,7 +157,6 @@ pub fn Comments(
             }
         });
     };
-
     let submit_report = move |comment_id: i64, reason: ReportReason, note: String, block_user: bool| {
         let Some(article_id) = get_article_id() else { return; };
         let Some(tok) = require_token() else { return; };
@@ -186,7 +172,6 @@ pub fn Comments(
             }
         });
     };
-
     let confirm_block = move |author_id: i64| {
         let Some(tok) = require_token() else { return; };
         active_sheet.set(ActiveSheet::None);
@@ -200,7 +185,6 @@ pub fn Comments(
             }
         });
     };
-
     let load_all_replies = move |comment_id: i64| {
         let Some(article_id) = get_article_id() else { return; };
         let tok = get_token();
@@ -216,9 +200,12 @@ pub fn Comments(
             }
         });
     };
-
     let unhide_reported = move |comment_id: i64| hidden_reported.update(|ids| ids.retain(|id| *id != comment_id));
-
+    let block_profile = move |author_id: i64| {
+        let nickname = profile_data.get_untracked().and_then(|data| data.get("nickname").and_then(serde_json::Value::as_str).map(str::to_owned)).unwrap_or_else(|| "이 사용자".into());
+        profile_data.set(None);
+        active_sheet.set(ActiveSheet::BlockConfirm(nickname, author_id));
+    };
     let begin_reply = move |comment_id: i64| {
         if get_token().is_none() { login_prompt.set(true); return; }
         let target = comments.with(|state| match state {
@@ -231,22 +218,33 @@ pub fn Comments(
             reply_error.set(String::new());
         }
     };
-
+    let refresh_suggestions = move || {
+        let (Some(article_id), Some(tok)) = (get_article_id(), get_token()) else { return; };
+        spawn_local(async move {
+            if let Ok(data) = api::comment_suggestions(article_id, &tok).await {
+                if let Some(question) = data.get("questions").and_then(serde_json::Value::as_array).and_then(|items| items.first()).and_then(|value| value.as_str()) {
+                    suggestion_question.set(question.to_owned());
+                }
+            }
+        });
+    };
+    let open_thought = move || {
+        if get_token().is_none() { login_prompt.set(true); } else { screen.set(Screen::Thoughts); }
+    };
     let open_profile = move |author_id: i64| {
         let Some(article_id) = get_article_id() else { return; };
         let Some(tok) = require_token() else { return; };
         spawn_local(async move {
             if let Ok(profile) = api::fetch_author_profile(author_id, article_id, Some(&tok)).await {
+                profile_author_id.set(Some(author_id));
                 profile_data.set(Some(profile));
             }
         });
     };
-
     let handle_menu = move |comment_id: i64, action: MenuAction| {
         active_sheet.set(ActiveSheet::None);
         match action {
             MenuAction::Edit => {
-                // Populate edit text from current comment body
                 let text = comments.with(|state| {
                     if let CommentsState::Ready(items) = state {
                         find_comment(items, comment_id).map(|c| c.body.clone())
@@ -276,12 +274,11 @@ pub fn Comments(
             MenuAction::Cancel => {},
         }
     };
-
     super::comments_view::view(
         super::comments_view::ViewState {
             screen, token, selected, comments, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, posting, login_prompt,
             active_sheet, reply_parent_id, reply_text, reply_error, editing_id, editing_text, editing_error,
-            delete_completed, report_done, block_done, hidden_reported, profile_data, tone_suggestion, tone_bypass,
+            delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id, tone_suggestion, tone_bypass,
             suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open,
         },
         super::comments_view::ViewActions {
@@ -292,7 +289,7 @@ pub fn Comments(
             submit_report: Callback::new(move |(id, reason, note, block): (i64, ReportReason, String, bool)| submit_report(id, reason, note, block)),
             confirm_delete: Callback::new(confirm_delete), confirm_block: Callback::new(confirm_block),
             toggle_react: Callback::new(toggle_react), load_replies: Callback::new(load_all_replies),
-            open_profile: Callback::new(open_profile), unhide_reported: Callback::new(unhide_reported), begin_reply: Callback::new(begin_reply),
+            open_profile: Callback::new(open_profile), refresh_suggestions: Callback::new(move |()| refresh_suggestions()), open_thought: Callback::new(move |()| open_thought()), block_profile: Callback::new(block_profile), unhide_reported: Callback::new(unhide_reported), begin_reply: Callback::new(begin_reply),
             retry: Callback::new(move |()| retry.update(|n| *n += 1)),
         },
     )

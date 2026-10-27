@@ -51,6 +51,7 @@ pub(super) struct CommentsUiState {
     pub(super) block_done: leptos::prelude::RwSignal<bool>,
     pub(super) hidden_reported: leptos::prelude::RwSignal<Vec<i64>>,
     pub(super) profile_data: leptos::prelude::RwSignal<Option<serde_json::Value>>,
+    pub(super) profile_author_id: leptos::prelude::RwSignal<Option<i64>>,
 }
 
 impl CommentsUiState {
@@ -94,6 +95,7 @@ impl CommentsUiState {
             block_done: RwSignal::new(false),
             hidden_reported: RwSignal::new(Vec::new()),
             profile_data: RwSignal::new(None),
+            profile_author_id: RwSignal::new(None),
         }
     }
 }
