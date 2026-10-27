@@ -175,6 +175,10 @@ pub fn Briefing(
     token: RwSignal<Option<String>>,
     selected: RwSignal<Option<Article>>,
 ) -> impl IntoView {
+    #[cfg(debug_assertions)]
+    if crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::comments_fixture).is_some() {
+        return view! { <super::comments::Comments screen=screen/> }.into_any();
+    }
     let login_prompt = RwSignal::new(false);
     let save = RwSignal::new(false);
     let sources_sheet = RwSignal::new(false);
@@ -407,7 +411,7 @@ pub fn Briefing(
             confirm_label="로그인하기" cancel_label="취소"
             on_confirm=move |()| { login_prompt.set(false); screen.set(Screen::Login); }
             on_cancel=move |()| login_prompt.set(false)/>
-    </section> }}
+    </section> }.into_any() }
 
 #[cfg(test)]
 mod tests {
