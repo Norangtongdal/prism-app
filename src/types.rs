@@ -9,6 +9,7 @@ pub enum Screen {
   Home,
   Search,
   Briefing,
+  OpinionMap,
   #[allow(dead_code)] // Reserved for deferred issue-detail navigation.
   Issues,
   Login,
@@ -69,6 +70,59 @@ pub struct HomeFeed {
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct HomeViewUpdated {
   pub last_home_view_at: i64,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct IssueHeader {
+    pub title: String,
+    pub category: String,
+    pub updated_at: i64,
+    pub source_count: u32,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct OpinionMapGroup {
+    pub id: String,
+    pub name: String,
+    pub count: u32,
+    pub percent: u32,
+    pub core_claim: String,
+    pub reasons: Vec<String>,
+    pub comment_ids: Vec<i64>,
+    pub mine: bool,
+    #[serde(default)]
+    pub my_comment: Option<OpinionMapComment>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct OpinionMapComment {
+    pub id: i64,
+    pub body: String,
+    pub mine: bool,
+    pub created_at: i64,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct OpinionMapResponse {
+    pub state: String,
+    pub header: IssueHeader,
+    pub public_comment_count: u32,
+    pub analyzed_at: Option<i64>,
+    pub groups: Vec<OpinionMapGroup>,
+    pub comments: Vec<OpinionMapComment>,
+    pub has_more_comments: bool,
+    pub cached: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct OpinionMapIntersection {
+    pub group_a: String,
+    pub group_b: String,
+    pub common_points: Vec<String>,
+    pub divergence: String,
+    pub page: u32,
+    pub pages: u32,
+    pub none: bool,
 }
 
 // ── Comment types (Figma Comments section 4091:13932) ──────────────

@@ -105,6 +105,27 @@ pub async fn fetch_issues(token: Option<&str>) -> Result<crate::types::Items<cra
     request("GET", "/v1/issues", token, None::<&()>).await
 }
 
+pub async fn fetch_opinion_map(article_id: i64, token: Option<&str>, offset: usize) -> Result<crate::types::OpinionMapResponse, String> {
+    let path = format!("/v1/articles/{article_id}/opinion-map?comments_offset={offset}");
+    request("GET", &path, token, None::<&()>).await
+}
+
+pub async fn fetch_opinion_intersection(
+    article_id: i64, group_a: &str, group_b: &str, page: u32, token: Option<&str>,
+) -> Result<crate::types::OpinionMapIntersection, String> {
+    let a = js_sys::encode_uri_component(group_a);
+    let b = js_sys::encode_uri_component(group_b);
+    let path = format!("/v1/articles/{article_id}/opinion-map/intersection?group_a={a}&group_b={b}&page={page}");
+    request("GET", &path, token, None::<&()>).await
+}
+
+pub async fn request_opinion_correction(comment_id: i64, requested_group: Option<&str>, token: &str) -> Result<(), String> {
+    let payload = serde_json::json!({ "requested_group": requested_group });
+    let path = format!("/v1/comments/{comment_id}/opinion-map-correction");
+    let result: Result<serde_json::Value, String> = request("POST", &path, Some(token), Some(&payload)).await;
+    result.map(|_| ())
+}
+
 /// Post a new comment or reply.
 pub async fn post_comment(
     article_id: i64,

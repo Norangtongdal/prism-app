@@ -26,8 +26,6 @@ pub fn App() -> impl IntoView {
   let home_fixture = None;
   #[cfg(debug_assertions)]
   let search_fixture = debug_frame.and_then(crate::debug::DebugFrame::search_fixture);
-  #[cfg(not(debug_assertions))]
-  let search_fixture = None;
   #[cfg(debug_assertions)]
   let initial_home_category = debug_frame
     .and_then(crate::debug::DebugFrame::home_category)
@@ -44,6 +42,7 @@ pub fn App() -> impl IntoView {
   let comments_draft_dirty = RwSignal::new(false);
   let comments_leave_destination = RwSignal::new(None::<Screen>);
   let thought_draft = RwSignal::new(None::<String>);
+  let opinion_group_filter = RwSignal::new(None::<String>);
   let account_email = RwSignal::new(String::new());
   let account_password = RwSignal::new(String::new());
   let articles = RwSignal::new(Vec::<Article>::new());
@@ -231,7 +230,8 @@ pub fn App() -> impl IntoView {
               Screen::Terms => view! { <Terms screen=screen/> }.into_any(),
               Screen::Interests => view! { <Interests screen=screen token=token return_to=interest_return_to/> }.into_any(),
               Screen::Saved => view! { <Saved screen=screen token=token selected=selected/> }.into_any(),
-              Screen::Comments => view! { <crate::screens::comments::Comments screen=screen token=token selected=selected login_return_to=comments_login_return draft_dirty=comments_draft_dirty leave_to=comments_leave_destination thought_draft=thought_draft/> }.into_any(),
+               Screen::Comments => view! { <crate::screens::comments::Comments screen=screen token=token selected=selected login_return_to=comments_login_return draft_dirty=comments_draft_dirty leave_to=comments_leave_destination thought_draft=thought_draft cluster_filter=opinion_group_filter/> }.into_any(),
+               Screen::OpinionMap => view! { <crate::screens::opinion_map::OpinionMap screen=screen token=token selected=selected group_filter=opinion_group_filter/> }.into_any(),
               Screen::Thoughts => view! { <Records screen=screen token=token selected=selected thoughts=true draft=thought_draft/> }.into_any(),
               Screen::Notifications => view! { <Mock screen=screen title="알림"/> }.into_any(),
               Screen::Rewards => view! { <Mock screen=screen title="보상"/> }.into_any(),

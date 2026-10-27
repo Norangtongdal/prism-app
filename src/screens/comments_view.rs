@@ -9,7 +9,9 @@ pub(super) struct ViewState {
     pub leave_to: Option<RwSignal<Option<Screen>>>,
     pub selected: Option<RwSignal<Option<crate::types::Article>>>,
     pub comments: RwSignal<CommentsState>,
-    pub issue_header: RwSignal<Option<(String, String)>>,
+    pub issue_header: RwSignal<Option<crate::types::IssueHeader>>,
+    pub tab_navigation: Callback<Screen>,
+    pub cluster_filter: Option<RwSignal<Option<String>>>,
     pub sort: RwSignal<CommentSort>,
     pub sort_menu_open: RwSignal<bool>,
     pub tone_filter: RwSignal<bool>,
@@ -58,7 +60,7 @@ pub(super) struct ViewActions {
     pub discard_leave: Callback<()>,
 }
 pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
-    let ViewState { screen, token, login_return_to, leave_to, selected, comments, issue_header, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, composer_retryable, posting, comment_posted,
+    let ViewState { screen, token, login_return_to, leave_to, selected, comments, issue_header, tab_navigation, cluster_filter, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, composer_retryable, posting, comment_posted,
         login_prompt, active_sheet, reply_parent_id, reply_text, reply_error, editing_id,
         editing_text, editing_error, delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id,
         tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open } = state;
@@ -69,8 +71,8 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
         open_profile: on_profile, block_profile: on_block_profile, unhide_reported, begin_reply, back_from_replies, refresh_suggestions, open_thought, retry: on_retry, discard_leave } = actions;
     view! {
         <section class="comments-section" aria-label="댓글">
-            {move || if let Some((category, title)) = issue_header.get() {
-                view! { <header class="comments-issue-header"><p class="eyebrow">{category}</p><h1>{title}</h1></header> }.into_any()
+            {move || if let Some(header) = issue_header.get() {
+                view! { <crate::components::issue_header::IssueHeaderView header=header/> }.into_any()
             } else { selected.and_then(|state| state.get().map(|article| view! {
                 <header class="comments-issue-header"><p class="eyebrow">{article.category}</p><h1>{article.title}</h1></header>
             }.into_any())).unwrap_or_else(|| view! { <span></span> }.into_any()) }}
@@ -81,6 +83,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                 </header> }.into_any()
             } else {
                 view! { <>
+            <crate::screens::issue_tabs::IssueTabs active=Screen::Comments on_navigate=tab_navigation/>
             {super::comments_controls::render(super::comments_controls::ControlsState {
                 sort, sort_menu_open, tone_filter, filter_sheet_open, block_count,
             })}
@@ -169,8 +172,12 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                 CommentsState::Ready(items) if items.is_empty() => view! { <CommentsEmptyState/> }.into_any(),
                 CommentsState::Ready(items) => {
                     let reply_root = reply_parent_id.get();
-                    let items = items.iter().filter(|item| reply_root.is_none_or(|id| item.id == id)).cloned().collect::<Vec<_>>();
-                    view! {
+                    let cluster = cluster_filter.and_then(|filter| filter.get());
+                    let items = items.iter().filter(|item| {
+                        reply_root.is_none_or(|id| item.id == id)
+                            && cluster.as_ref().is_none_or(|name| item.cluster.as_ref() == Some(name))
+                    }).cloned().collect::<Vec<_>>();
+                    if items.is_empty() { view! { <CommentsEmptyState/> }.into_any() } else { view! {
                         <div class="comments-list">
                             {items.into_iter().map(|comment| {
                                 super::comments_render::render_comment(
@@ -182,7 +189,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                                 )
                             }).collect_view()}
                         </div>
-                    }
+                    }.into_any() }
                 }.into_any(),
             }}
             {move || match active_sheet.get() {
