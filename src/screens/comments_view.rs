@@ -21,6 +21,7 @@ pub(super) struct ViewState {
     pub reply_text: RwSignal<String>,
     pub reply_error: RwSignal<String>,
     pub editing_id: RwSignal<Option<i64>>,
+    pub edited_comment_id: RwSignal<Option<i64>>,
     pub editing_text: RwSignal<String>,
     pub editing_error: RwSignal<String>,
     pub delete_completed: RwSignal<bool>,
@@ -57,7 +58,7 @@ pub(super) struct ViewActions {
 }
 pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
     let ViewState { screen, token, selected, comments, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, posting,
-        login_prompt, active_sheet, reply_parent_id, reply_text, reply_error, editing_id,
+        login_prompt, active_sheet, reply_parent_id, reply_text, reply_error, editing_id, edited_comment_id,
         editing_text, editing_error, delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id,
         tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open } = state;
     let ViewActions { submit_comment: on_submit_comment, submit_reply: on_submit_reply,
@@ -160,7 +161,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                                 </button>
                                 <button type="submit" class="prism-button prism-button--primary"
                                     disabled=move || posting.get() || editing_text.get().trim().is_empty()>
-                                    "수정 완료"
+                                    "✓"
                                 </button>
                             </div>
                         </form>
@@ -170,7 +171,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
             {move || if delete_completed.get() {
                 view! {
                     <div class="feedback-banner" role="status">
-                        <span>"댓글이 삭제되었어요"</span>
+                        <span>"댓글을 삭제했어요"</span>
                         <button type="button" class="feedback-dismiss"
                             on:click=move |_| delete_completed.set(false)>"×"</button>
                     </div>
@@ -220,7 +221,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                             {items.into_iter().map(|comment| {
                                 super::comments_render::render_comment(
                                     comment, super::comments_render::ThreadContext {
-                                        active_sheet,
+                                        active_sheet, editing_id, edited_comment_id,
                                         toggle_react: on_toggle_react, load_all_replies: on_load_replies,
                                         on_profile, hidden_reported, unhide_reported, begin_reply,
                                     },
@@ -244,8 +245,13 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                     }.into_any()
                 },
                 ActiveSheet::Report(comment_id) => {
+                    let nickname = comments.with(|state| match state {
+                        CommentsState::Ready(items) => super::comments_render::find_comment(items, comment_id).map(|comment| comment.author.clone()).unwrap_or_default(),
+                        _ => String::new(),
+                    });
                     view! {
                         <ReportSheet
+                            nickname=nickname
                             on_submit=Callback::new(move |(reason, note, block_user)| on_submit_report.run((comment_id, reason, note, block_user)))
                             on_close=Callback::new(move |()| active_sheet.set(ActiveSheet::None))/>
                     }.into_any()

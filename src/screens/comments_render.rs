@@ -7,6 +7,8 @@ use super::comments_state::ActiveSheet;
 
 pub(super) struct ThreadContext {
     pub(super) active_sheet: RwSignal<ActiveSheet>,
+    pub(super) editing_id: RwSignal<Option<i64>>,
+    pub(super) edited_comment_id: RwSignal<Option<i64>>,
     pub(super) toggle_react: Callback<i64>,
     pub(super) load_all_replies: Callback<i64>,
     pub(super) on_profile: Callback<i64>,
@@ -16,7 +18,7 @@ pub(super) struct ThreadContext {
 }
 
 pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyView {
-    let ThreadContext { active_sheet, toggle_react, load_all_replies, on_profile, hidden_reported, unhide_reported, begin_reply } = context;
+    let ThreadContext { active_sheet, editing_id, edited_comment_id, toggle_react, load_all_replies, on_profile, hidden_reported, unhide_reported, begin_reply } = context;
     if hidden_reported.get().contains(&comment.id) {
         let id = comment.id;
         return view! { <article class="comment-reported-hidden" role="status">
@@ -40,6 +42,8 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
                     reply_count: c.reply_count,
                     reacted: c.reacted,
                     mine: c.mine,
+                    editing: editing_id.get() == Some(c.id),
+                    edited: edited_comment_id.get() == Some(c.id),
                     toned: c.toned,
                     deleted: c.deleted,
                     tone_flagged: c.tone_flagged,

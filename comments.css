@@ -43,3 +43,5 @@
 .comment-tone-controls button { border: 0; padding: 6px 0; background: transparent; color: var(--prism-color-brand); }
 .comment-reported-hidden, .reply-reported-hidden { padding: 12px 0; color: var(--prism-color-text-secondary); }
 .comment-reported-hidden button, .reply-reported-hidden button { min-height: 36px; border: 0; padding: 0; background: transparent; color: var(--prism-color-brand); }
+.comment-card.is-editing { border-radius: var(--prism-radius-lg); padding: 12px; background: var(--prism-color-brand-subtle); }
+.comment-card.is-editing .comment-time { color: var(--prism-color-brand); }

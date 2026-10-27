@@ -66,6 +66,8 @@ pub struct CommentCardData {
     pub reply_count: u32,
     pub reacted: bool,
     pub mine: bool,
+    pub editing: bool,
+    pub edited: bool,
     pub toned: bool,
     pub tone_flagged: bool,
     pub toned_body: Option<String>,
@@ -82,7 +84,9 @@ pub fn CommentCard(
     on_more: Callback<()>,
     #[prop(default = None)] on_profile: Option<Callback<i64>>,
 ) -> impl IntoView {
-    let class = if props.deleted {
+    let class = if props.editing {
+        "comment-card is-editing"
+    } else if props.deleted {
         "comment-card is-deleted"
     } else if props.toned {
         "comment-card is-toned"
@@ -123,7 +127,7 @@ pub fn CommentCard(
                 {profile_button}
                 {static_author}
                 {props.mine.then(|| view! { <span class="comment-mine">"내 댓글"</span> })}
-                <time class="comment-time">{props.time}</time>
+                <time class="comment-time">{if props.editing { "수정 중".to_owned() } else if props.edited { "방금 · 수정됨".to_owned() } else { props.time.clone() }}</time>
                 <button type="button" class="comment-more" aria-label="댓글 메뉴" on:click=move |_| on_more.run(())>"⋯"</button>
             </header>
             {props.toned.then(|| view! {
