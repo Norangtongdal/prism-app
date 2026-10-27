@@ -466,3 +466,15 @@ updated: 2026-10-27
 
 - Redesign Phase 5 Comments.
 
+## 2026-10-27 — Phase 5 Figma Comments 구현
+
+### 완료
+
+- Figma section `4091:13932` 38개 debug fixture 구현 및 파싱 테스트.
+- issue-level 댓글 API (threads/reactions/sort/filter/report/block/profile/AI tone-check fallback) 백엔드 완료.
+- Comments 화면 Briefing 탭에 연결.
+
+### 다음
+
+- Redesign Phase 6 Opinion Map.
+
