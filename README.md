@@ -1,6 +1,6 @@
 # Prism
 
-Prism is an iOS-oriented Tauri 2 + Leptos application. Screens are split into components under `src/screens/` and use the sibling `../prism-api` where available. Phase 1 implements the final Figma start/login journey. Phase 2 Home is implemented from Figma section `4091:13920`; its member cursor, guest device timestamp, all-issue count, update timing, and recommendation contract are in `.agents/DECISION.md` DEC-012. Phase 3 Search is implemented from Figma section `4091:13925` and reuses the Home IssuePost card. Phase 4 Briefing is implemented from Figma section `4091:13928` (IA08–10, M04 sources sheet). Sections 05–09 and device screenshot acceptance remain follow-up work.
+Prism is an iOS-oriented Tauri 2 + Leptos application. Screens are split into components under `src/screens/` and use the sibling `../prism-api` where available. Phase 1 implements the final Figma start/login journey. Phase 2 Home is implemented from Figma section `4091:13920`; its member cursor, guest device timestamp, all-issue count, update timing, and recommendation contract are in `.agents/DECISION.md` DEC-012. Phase 3 Search is implemented from Figma section `4091:13925` and reuses the Home IssuePost card. Phase 4 Briefing is implemented from Figma section `4091:13928` (IA08–10, M04 sources sheet). Phase 5 Comments is implemented from Figma section `4091:13932` (38 frames). Sections 06–09 remain follow-up work.
 
 ## Design source
 
@@ -73,6 +73,51 @@ Section `4091:13928` frames are available with the same `?prism-frame=<id>` rout
 | `35:4385` related error | `briefing-related-error` |
 | `35:4491` unavailable | `briefing-unavailable` |
 | `19:1944` + `19:1991` sources sheet | `briefing-sources-sheet` |
+
+### Phase 5 Comments debug fixtures (debug builds only)
+
+Section `4091:13932` frames are available with the same `?prism-frame=<id>` route; sample thread copy is debug-only and absent from release WASM. Live Comments use `/v1/issues/:id/comments`.
+
+| Figma frame | Query |
+| --- | --- |
+| `4010:4448` default | `comments-default` |
+| `4011:4707` hidden expanded | `comments-hidden-expanded` |
+| `4011:5082` guest | `comments-guest` |
+| `4011:5281` empty | `comments-empty` |
+| `4011:5478` loading | `comments-loading` |
+| `4011:5718` error | `comments-error` |
+| `4072:13346` deleted placeholder | `comments-deleted-placeholder` |
+| `4038:10084` url posted | `comments-url-posted` |
+| `4011:4977` sort menu | `comments-sort-menu` |
+| `4046:12532` sort diverse | `comments-sort-diverse` |
+| `4011:5021` filter sheet | `comments-filter-sheet` |
+| `4015:5788` profile | `comments-profile` |
+| `4020:5875` replies default | `replies-default` |
+| `4072:13572` replies original deleted | `replies-original-deleted` |
+| `4072:13770` replies unavailable | `replies-unavailable` |
+| `4028:8359` compose empty | `compose-empty` |
+| `4028:8437` compose typing | `compose-typing` |
+| `4028:8515` compose phrase applied | `compose-phrase-applied` |
+| `4029:10536` compose tone suggestion | `compose-tone-suggestion` |
+| `4028:8593` compose suggestion applied | `compose-suggestion-applied` |
+| `4028:8677` compose posting | `compose-posting` |
+| `4028:8756` compose failed | `compose-failed` |
+| `4028:8843` compose posted | `compose-posted` |
+| `4028:8275` compose m01 draft | `compose-m01-draft` |
+| `4072:13722` compose leave | `compose-leave` |
+| `4029:10616` m07 phrases | `m07-phrases` |
+| `4023:7673` reply empty | `reply-empty` |
+| `4023:7998` reply phrase applied | `reply-phrase-applied` |
+| `4041:9711` menu others | `menu-others` |
+| `4041:9752` menu mine | `menu-mine` |
+| `4041:9821` edit active | `edit-active` |
+| `4041:10105` edit done | `edit-done` |
+| `4041:10386` delete confirm | `delete-confirm` |
+| `4041:10459` delete done | `delete-done` |
+| `4042:11032` report reasons | `report-reasons` |
+| `4042:11127` report done | `report-done` |
+| `4042:11357` block confirm | `block-confirm` |
+| `4042:11399` block done | `block-done` |
 
 The Figma handoff leaves notification behavior and attendance-reward policy undecided; those controls are inert in live Home. Issue save/comment/opinion-map actions route to separate product sections/contracts and remain noninteractive from this Home implementation.
 

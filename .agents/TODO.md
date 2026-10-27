@@ -11,6 +11,7 @@ updated: 2026-10-27
 - [x] 2026-10-27 — Phase 2 Home Figma states, account/guest cursors, server-wide issue count, successful-load cursor update, interest-match reasons, API/app tests, and local-only migration complete; merged to develop / DEC-012.
 - [x] 2026-10-27 — Phase 3 Search section 4091:13925 implemented: recent/empty/typing/results/no-results frames, Home IssuePost card reuse, 5 debug fixtures, API q tests; clippy warning-free follow-up (SORTS/sort_label/pagination dead code removed) on develop.
 - [x] 2026-10-27 — Phase 4 Briefing section 4091:13928 implemented: collapsed/expanded/loading/related-error/unavailable/sources-sheet frames, tabs, perspectives, related cards, sources sheet; 6 debug fixtures; clippy warning-free.
+- [x] 2026-10-27 — Phase 5 Comments section 4091:13932 implemented: 38 debug fixtures, issue-level comments API (threads/reactions/sort/filter/report/block/profile/AI fallback), comments screen wired to Briefing tab.
 - [x] 2026-10-27 — Complete Phase 0 shared UI foundation on `feat/design-system`, run all five app checks, merge to `develop`, and return checkout to `develop`.
 - [x] 2026-10-27 — Replace app/API category contract with Figma taxonomy, validate local migration, and merge both repos; no remote D1 migration / DEC-010.
 - [x] 2026-10-27 — Implemented 13 Phase 1 frame states and debug fixtures on `feat/onboarding-auth`; feature commit `386beac` and aspect-ratio fix `eecb4d7` fast-forward merged, all five app checks pass on `develop` / DEC-011.
