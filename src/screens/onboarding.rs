@@ -187,23 +187,18 @@ fn dot(left: u16, top: u16, size: u16) -> impl IntoView {
     view! { <span class="onboard-bubble-dot" style=format!("{};height:{size}px", place(left, top, size))></span> }
 }
 
-fn character(
-    name: &'static str,
-    left: u16,
-    top: u16,
-    size: u16,
-    extra: &'static str,
-) -> impl IntoView {
+fn character(name: &'static str, position: (u16, u16), size: (f32, f32), extra: &'static str) -> impl IntoView {
+    let style = format!("left:{}px;top:{}px;width:{}px;height:{}px", position.0, position.1, size.0, size.1);
     view! {
         <img class=format!("onboard-character {extra}") src=format!("{BRAND}/character-{name}.png")
-            alt="" style=place(left, top, size)/>
+            alt="" style=style/>
     }
 }
 
 fn illustration(step: u8) -> AnyView {
     match clamp_step(step) {
         1 => view! {
-            {character("confident", 153, 162, 210, "")}
+            {character("confident", (153, 162), (210.0, 262.5), "")}
             {dot(135, 248, 10)}
             {dot(107, 218, 16)}
             {bubble("globe", 102, 106, 68)}
@@ -217,13 +212,13 @@ fn illustration(step: u8) -> AnyView {
         }
         .into_any(),
         2 => view! {
-            {character("stand", 5, 167, 170, "is-faded")}
-            {character("stand", 223, 167, 170, "is-faded")}
-            {character("ox", 88, 273, 210, "")}
+            {character("stand", (5, 167), (170.0, 212.5), "is-faded")}
+            {character("stand", (223, 167), (170.0, 212.5), "is-faded")}
+            {character("ox", (88, 273), (210.0, 210.0), "")}
         }
         .into_any(),
         _ => view! {
-            {character("thinking", 143, 264, 230, "")}
+            {character("thinking", (143, 264), (230.0, 230.0), "")}
             <div class="onboard-note" style="left:32px;top:130px;width:158px">
                 <span class="onboard-note-head">
                     <img src=format!("{ICONS}/notebook-pen.svg") alt=""/>"내 생각"
