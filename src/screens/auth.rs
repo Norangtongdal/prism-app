@@ -12,6 +12,7 @@ enum AuthFixture {
     None,
     PasswordStep,
     Processing,
+    #[cfg(debug_assertions)]
     Failure,
 }
 
@@ -67,6 +68,7 @@ pub fn Account(
         route_error: RwSignal::new(String::new()),
         debug_fixture: debug_mode(),
     };
+    #[cfg(debug_assertions)]
     if fixture == AuthFixture::Failure {
         email.set("nayeon@example".into());
         context
