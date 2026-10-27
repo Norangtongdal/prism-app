@@ -21,6 +21,48 @@ pub enum BriefingFixture {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CommentsFixture {
+  Default,
+  HiddenExpanded,
+  Guest,
+  Empty,
+  Loading,
+  Error,
+  DeletedPlaceholder,
+  UrlPosted,
+  SortMenu,
+  SortDiverse,
+  FilterSheet,
+  Profile,
+  RepliesDefault,
+  RepliesOriginalDeleted,
+  RepliesUnavailable,
+  ComposeEmpty,
+  ComposeTyping,
+  ComposePhraseApplied,
+  ComposeToneSuggestion,
+  ComposeSuggestionApplied,
+  ComposePosting,
+  ComposeFailed,
+  ComposePosted,
+  ComposeM01Draft,
+  ComposeLeave,
+  M07Phrases,
+  ReplyEmpty,
+  ReplyPhraseApplied,
+  MenuOthers,
+  MenuMine,
+  EditActive,
+  EditDone,
+  DeleteConfirm,
+  DeleteDone,
+  ReportReasons,
+  ReportDone,
+  BlockConfirm,
+  BlockDone,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DebugFrame {
   Splash,
   Onboarding(u8),
@@ -38,6 +80,7 @@ pub enum DebugFrame {
   Home(HomeFixture),
   Search(SearchFixture),
   Briefing(BriefingFixture),
+  Comments(CommentsFixture),
 }
 
 impl DebugFrame {
@@ -79,6 +122,44 @@ impl DebugFrame {
       "briefing-related-error" => Some(Self::Briefing(BriefingFixture::RelatedError)),
       "briefing-unavailable" => Some(Self::Briefing(BriefingFixture::Unavailable)),
       "briefing-sources-sheet" => Some(Self::Briefing(BriefingFixture::SourcesSheet)),
+      "comments-default" => Some(Self::Comments(CommentsFixture::Default)),
+      "comments-hidden-expanded" => Some(Self::Comments(CommentsFixture::HiddenExpanded)),
+      "comments-guest" => Some(Self::Comments(CommentsFixture::Guest)),
+      "comments-empty" => Some(Self::Comments(CommentsFixture::Empty)),
+      "comments-loading" => Some(Self::Comments(CommentsFixture::Loading)),
+      "comments-error" => Some(Self::Comments(CommentsFixture::Error)),
+      "comments-deleted-placeholder" => Some(Self::Comments(CommentsFixture::DeletedPlaceholder)),
+      "comments-url-posted" => Some(Self::Comments(CommentsFixture::UrlPosted)),
+      "comments-sort-menu" => Some(Self::Comments(CommentsFixture::SortMenu)),
+      "comments-sort-diverse" => Some(Self::Comments(CommentsFixture::SortDiverse)),
+      "comments-filter-sheet" => Some(Self::Comments(CommentsFixture::FilterSheet)),
+      "comments-profile" => Some(Self::Comments(CommentsFixture::Profile)),
+      "replies-default" => Some(Self::Comments(CommentsFixture::RepliesDefault)),
+      "replies-original-deleted" => Some(Self::Comments(CommentsFixture::RepliesOriginalDeleted)),
+      "replies-unavailable" => Some(Self::Comments(CommentsFixture::RepliesUnavailable)),
+      "compose-empty" => Some(Self::Comments(CommentsFixture::ComposeEmpty)),
+      "compose-typing" => Some(Self::Comments(CommentsFixture::ComposeTyping)),
+      "compose-phrase-applied" => Some(Self::Comments(CommentsFixture::ComposePhraseApplied)),
+      "compose-tone-suggestion" => Some(Self::Comments(CommentsFixture::ComposeToneSuggestion)),
+      "compose-suggestion-applied" => Some(Self::Comments(CommentsFixture::ComposeSuggestionApplied)),
+      "compose-posting" => Some(Self::Comments(CommentsFixture::ComposePosting)),
+      "compose-failed" => Some(Self::Comments(CommentsFixture::ComposeFailed)),
+      "compose-posted" => Some(Self::Comments(CommentsFixture::ComposePosted)),
+      "compose-m01-draft" => Some(Self::Comments(CommentsFixture::ComposeM01Draft)),
+      "compose-leave" => Some(Self::Comments(CommentsFixture::ComposeLeave)),
+      "m07-phrases" => Some(Self::Comments(CommentsFixture::M07Phrases)),
+      "reply-empty" => Some(Self::Comments(CommentsFixture::ReplyEmpty)),
+      "reply-phrase-applied" => Some(Self::Comments(CommentsFixture::ReplyPhraseApplied)),
+      "menu-others" => Some(Self::Comments(CommentsFixture::MenuOthers)),
+      "menu-mine" => Some(Self::Comments(CommentsFixture::MenuMine)),
+      "edit-active" => Some(Self::Comments(CommentsFixture::EditActive)),
+      "edit-done" => Some(Self::Comments(CommentsFixture::EditDone)),
+      "delete-confirm" => Some(Self::Comments(CommentsFixture::DeleteConfirm)),
+      "delete-done" => Some(Self::Comments(CommentsFixture::DeleteDone)),
+      "report-reasons" => Some(Self::Comments(CommentsFixture::ReportReasons)),
+      "report-done" => Some(Self::Comments(CommentsFixture::ReportDone)),
+      "block-confirm" => Some(Self::Comments(CommentsFixture::BlockConfirm)),
+      "block-done" => Some(Self::Comments(CommentsFixture::BlockDone)),
       _ => None,
     }
   }
@@ -95,6 +176,7 @@ impl DebugFrame {
       Self::Home(_) => Screen::Home,
       Self::Search(_) => Screen::Search,
       Self::Briefing(_) => Screen::Briefing,
+      Self::Comments(_) => Screen::Briefing,
     }
   }
 
@@ -115,6 +197,13 @@ impl DebugFrame {
   pub fn briefing_fixture(self) -> Option<BriefingFixture> {
     match self {
       Self::Briefing(fixture) => Some(fixture),
+      _ => None,
+    }
+  }
+
+  pub fn comments_fixture(self) -> Option<CommentsFixture> {
+    match self {
+      Self::Comments(fixture) => Some(fixture),
       _ => None,
     }
   }
@@ -234,6 +323,23 @@ mod tests {
       DebugFrame::parse("home-empty-education").and_then(DebugFrame::home_category),
       Some("교육")
     );
+  }
+
+  #[test]
+  fn all_comments_frame_fixtures_are_debug_only() {
+    let frames = [
+      "comments-default", "comments-hidden-expanded", "comments-guest", "comments-empty",
+      "comments-loading", "comments-error", "comments-deleted-placeholder", "comments-url-posted",
+      "comments-sort-menu", "comments-sort-diverse", "comments-filter-sheet", "comments-profile",
+      "replies-default", "replies-original-deleted", "replies-unavailable",
+      "compose-empty", "compose-typing", "compose-phrase-applied", "compose-tone-suggestion",
+      "compose-suggestion-applied", "compose-posting", "compose-failed", "compose-posted",
+      "compose-m01-draft", "compose-leave", "m07-phrases", "reply-empty", "reply-phrase-applied",
+      "menu-others", "menu-mine", "edit-active", "edit-done", "delete-confirm", "delete-done",
+      "report-reasons", "report-done", "block-confirm", "block-done",
+    ];
+    assert!(frames.iter().all(|f| DebugFrame::parse(f).is_some()));
+    assert_eq!(DebugFrame::parse("comments-default").map(DebugFrame::screen), Some(Screen::Briefing));
   }
 
   #[test]

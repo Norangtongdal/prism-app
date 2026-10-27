@@ -2,6 +2,7 @@
 mod account;
 mod account_data;
 mod auth;
+mod comments;
 pub mod briefing;
 pub mod explore;
 mod explore_logic;
