@@ -438,3 +438,17 @@ updated: 2026-10-27
 ### Blockers
 
 - 최초 작업 당시 iOS 실화면은 검증하지 않았다.
+
+## 2026-10-27 — Phase 3 Search clippy warning cleanup
+
+### 완료
+
+- `cargo clippy` 경고 3종 제거: `SORTS` 상수, `sort_label` 함수 및 테스트 단언 삭제; `Explore`에서 미사용 `pagination` 파라미터 제거(app.rs 호출부 동시 갱신).
+- `README.md`에 Phase 3 Search 디버그 fixture 5종 표 추가; 상단 요약에 Phase 3 반영.
+- `.agents/TODO.md`에 Phase 3 Search 완료 항목 추가.
+- app 5개 checks 통과, `cargo clippy` 경고 0.
+
+### 다음
+
+- Redesign Phase 4 Briefing (`4091:13930`).
+

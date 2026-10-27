@@ -1,6 +1,6 @@
 # Prism
 
-Prism is an iOS-oriented Tauri 2 + Leptos application. Screens are split into components under `src/screens/` and use the sibling `../prism-api` where available. Phase 1 implements the final Figma start/login journey. Phase 2 Home is implemented from Figma section `4091:13920`; its member cursor, guest device timestamp, all-issue count, update timing, and recommendation contract are in `.agents/DECISION.md` DEC-012. Sections 03–09 and device screenshot acceptance remain follow-up work.
+Prism is an iOS-oriented Tauri 2 + Leptos application. Screens are split into components under `src/screens/` and use the sibling `../prism-api` where available. Phase 1 implements the final Figma start/login journey. Phase 2 Home is implemented from Figma section `4091:13920`; its member cursor, guest device timestamp, all-issue count, update timing, and recommendation contract are in `.agents/DECISION.md` DEC-012. Phase 3 Search is implemented from Figma section `4091:13925` and reuses the Home IssuePost card; Sections 04–09 and device screenshot acceptance remain follow-up work.
 
 ## Design source
 
@@ -48,6 +48,18 @@ Section `4091:13920` frames are available with the same `?prism-frame=<id>` rout
 | `16:1673` category sheet | `home-category-sheet` |
 | `16:1739` sort dropdown | `home-sort-sheet` |
 | `19:1885` recommendation reason | `home-recommendation` |
+
+### Phase 3 Search debug fixtures (debug builds only)
+
+Section `4091:13925` frames are available with the same `?prism-frame=<id>` route; sample issue titles and search terms are debug-only and are absent from release WASM. Live Search uses `/v1/articles?q=...`; recent terms are kept in memory only.
+
+| Figma frame | Query |
+| --- | --- |
+| `15:1281` recent terms | `search-recent` |
+| `15:1381` no recent terms | `search-empty-recent` |
+| `15:1437` typing | `search-typing` |
+| `15:1505` results | `search-results` |
+| `15:1650` no results | `search-no-results` |
 
 The Figma handoff leaves notification behavior and attendance-reward policy undecided; those controls are inert in live Home. Issue save/comment/opinion-map actions route to separate product sections/contracts and remain noninteractive from this Home implementation.
 
