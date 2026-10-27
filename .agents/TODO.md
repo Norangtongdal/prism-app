@@ -17,6 +17,7 @@ TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `A
 
 ## High Priority
 
+- [ ] App Store Connect 0.1.3 processing·Export Compliance·TestFlight availability를 확인한다 — upload 성공과 실제 테스트 배포 가능 상태를 구분해 기록.
 - [ ] App Store Connect 0.1.2 processing·Export Compliance와 TestFlight 접근 상태를 확인한다 — 업로드 성공과 처리·배포 가능 여부를 별도로 기록.
 - [ ] App Store Connect의 0.1.1 processing 및 Export Compliance 상태를 확인하고 TestFlight 접근 가능 여부를 확인한다 — ASC 처리/준수 상태와 빌드 접근을 기록.
 - [ ] iPhone TestFlight에서 0.1.1 설치 후 `https://prism.bdev.io` 피드 성공·네트워크 실패 경로를 smoke-test한다 — 0.1.1 기기 결과 기록(0.1.0 로그인 성공은 사용자 확인, 0.1.1은 미확인).

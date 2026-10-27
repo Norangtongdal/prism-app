@@ -13,19 +13,21 @@ updated: 2026-10-27
 - Set app package, Tauri config, generated iOS Info.plist and XcodeGen project version/build metadata to `0.1.3`.
 - Pre-commit validation passed: `cargo check --target wasm32-unknown-unknown`, `cargo clippy`, `cargo test` (31), `trunk build`, Python tests (8), `cargo check --workspace`, `cargo test --workspace` and `git diff --check`.
 - The approved API category migration and Worker deployment are recorded in sibling `../prism-api/.agents/PROGRESS.md`.
+- The first archive attempt hit the documented `memory.copy` wasm-opt limitation. For the retry, temporarily added `data-wasm-opt-params="--enable-bulk-memory-opt"` to the Rust link in `index.html`; the archive succeeded and the original file was restored.
+- Archive: `src-tauri/gen/apple/build/prism_iOS.xcarchive`; bundle ID `com.norangtongdal.prism`; `CFBundleShortVersionString=0.1.3`, `CFBundleVersion=0.1.3`. `codesign --verify --deep --strict` reported the app valid on disk and satisfying its designated requirement.
+- `xcodebuild -exportArchive` completed the App Store Connect upload: `Upload succeeded` / `** EXPORT SUCCEEDED **`. The final upload output said `Uploaded package is processing.`
 
 ### Blockers
 
-- The requested iOS archive attempt stopped before archive creation: `cargo tauri ios build --ci --archive-only --export-method app-store-connect` failed in `trunk build --release` because pinned wasm-opt rejected Rust WASM `memory.copy` instructions without `--enable-bulk-memory-opt`. No upload was attempted. The known archive-only workaround is documented in the 0.1.2 entry below; it was not retried in this run because the release handoff requires stopping after a build failure.
-- App Store Connect processing/TestFlight status was not queried; do not infer it from the prior 0.1.2 upload.
+- App Store Connect processing completion, Export Compliance, and TestFlight availability have not been independently confirmed. Upload acceptance alone does not establish release availability.
 
 ### Notes
 
-- App version metadata is aligned at `0.1.3` and pushed, but this is not an App Store release. API migration/deployment completed separately.
+- App version metadata is aligned at `0.1.3` and pushed. The temporary `index.html` parameter was restored; no persistent source/version change was made for the wasm-opt workaround. API migration/deployment completed separately.
 
 ### Next
 
-- In a separately authorized continuation, use the previously documented temporary archive-only bulk-memory wasm-opt setting, restore source configuration afterward, rebuild and verify the archive bundle versions before upload. Then record upload output and independently check ASC processing/availability.
+- Check App Store Connect for 0.1.3 processing completion, Export Compliance, and TestFlight availability; then perform device acceptance before claiming the release is available.
 
 ## 2026-10-27 — Phase 2 홈 결정 및 준비
 
