@@ -30,6 +30,7 @@ pub(super) struct CommentsUiState {
     pub(super) block_count: leptos::prelude::RwSignal<u32>,
     pub(super) composer_text: leptos::prelude::RwSignal<String>,
     pub(super) composer_error: leptos::prelude::RwSignal<String>,
+    pub(super) composer_retryable: leptos::prelude::RwSignal<bool>,
     pub(super) tone_suggestion: leptos::prelude::RwSignal<Option<(String, String)>>,
     pub(super) tone_bypass: leptos::prelude::RwSignal<bool>,
     pub(super) suggestion_question: leptos::prelude::RwSignal<String>,
@@ -37,6 +38,7 @@ pub(super) struct CommentsUiState {
     pub(super) m07_phrases: leptos::prelude::RwSignal<Vec<crate::types::SuggestionPhrase>>,
     pub(super) phrase_sheet_open: leptos::prelude::RwSignal<bool>,
     pub(super) posting: leptos::prelude::RwSignal<bool>,
+    pub(super) comment_posted: leptos::prelude::RwSignal<bool>,
     pub(super) generation: leptos::prelude::RwSignal<u64>,
     pub(super) retry: leptos::prelude::RwSignal<u32>,
     pub(super) login_prompt: leptos::prelude::RwSignal<bool>,
@@ -46,7 +48,6 @@ pub(super) struct CommentsUiState {
     pub(super) reply_text: leptos::prelude::RwSignal<String>,
     pub(super) reply_error: leptos::prelude::RwSignal<String>,
     pub(super) editing_id: leptos::prelude::RwSignal<Option<i64>>,
-    pub(super) edited_comment_id: leptos::prelude::RwSignal<Option<i64>>,
     pub(super) editing_text: leptos::prelude::RwSignal<String>,
     pub(super) editing_error: leptos::prelude::RwSignal<String>,
     pub(super) delete_completed: leptos::prelude::RwSignal<bool>,
@@ -70,6 +71,7 @@ impl CommentsUiState {
             block_count: RwSignal::new(0),
             composer_text: RwSignal::new(String::new()),
             composer_error: RwSignal::new(String::new()),
+            composer_retryable: RwSignal::new(false),
             tone_suggestion: RwSignal::new(None),
             tone_bypass: RwSignal::new(false),
             suggestion_question: RwSignal::new("통행 제한, 누구에게 어떤 변화가 생길까요?".to_owned()),
@@ -84,6 +86,7 @@ impl CommentsUiState {
             ]),
             phrase_sheet_open: RwSignal::new(false),
             posting: RwSignal::new(false),
+            comment_posted: RwSignal::new(false),
             generation: RwSignal::new(0),
             retry: RwSignal::new(0),
             login_prompt: RwSignal::new(false),
@@ -93,7 +96,6 @@ impl CommentsUiState {
             reply_text: RwSignal::new(String::new()),
             reply_error: RwSignal::new(String::new()),
             editing_id: RwSignal::new(None),
-            edited_comment_id: RwSignal::new(None),
             editing_text: RwSignal::new(String::new()),
             editing_error: RwSignal::new(String::new()),
             delete_completed: RwSignal::new(false),
@@ -192,4 +194,69 @@ pub(super) fn load_comments(context: LoadContext) -> leptos::prelude::Callback<(
             });
         }
     })
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct NavigationContext {
+    pub screen: leptos::prelude::RwSignal<crate::types::Screen>,
+    pub token: Option<leptos::prelude::RwSignal<Option<String>>>,
+    pub selected: Option<leptos::prelude::RwSignal<Option<crate::types::Article>>>,
+    pub draft_dirty: Option<leptos::prelude::RwSignal<bool>>,
+    pub leave_to: Option<leptos::prelude::RwSignal<Option<crate::types::Screen>>>,
+    pub composer_text: leptos::prelude::RwSignal<String>,
+    pub reply_text: leptos::prelude::RwSignal<String>,
+    pub editing_text: leptos::prelude::RwSignal<String>,
+    pub reply_parent_id: leptos::prelude::RwSignal<Option<i64>>,
+    pub reply_scroll_y: leptos::prelude::RwSignal<f64>,
+    pub editing_id: leptos::prelude::RwSignal<Option<i64>>,
+    pub login_prompt: leptos::prelude::RwSignal<bool>,
+    pub question: leptos::prelude::RwSignal<String>,
+}
+
+pub(super) struct NavigationCallbacks {
+    pub refresh_suggestions: leptos::prelude::Callback<()>,
+    pub open_thought: leptos::prelude::Callback<()>,
+    pub discard_leave: leptos::prelude::Callback<()>,
+    pub back_from_replies: leptos::prelude::Callback<()>,
+}
+
+pub(super) fn navigation_callbacks(context: NavigationContext) -> NavigationCallbacks {
+    use leptos::{prelude::Callback, task::spawn_local};
+    let refresh_suggestions = Callback::new(move |()| {
+        let (Some(article), Some(token)) = (selected_article_id(context.selected), current_token(context.token)) else { return; };
+        spawn_local(async move {
+            if let Ok(data) = crate::api::comment_suggestions(article, &token).await {
+                if let Some(question) = data.get("questions").and_then(|value| value.as_array()).and_then(|items| items.first()).and_then(|value| value.as_str()) {
+                    context.question.set(question.to_owned());
+                }
+            }
+        });
+    });
+    let open_thought = Callback::new(move |()| {
+        if current_token(context.token).is_none() { context.login_prompt.set(true); }
+        else if context.draft_dirty.is_some_and(|dirty| dirty.get_untracked()) {
+            if let Some(destination) = context.leave_to { destination.set(Some(crate::types::Screen::Thoughts)); }
+        } else { context.screen.set(crate::types::Screen::Thoughts); }
+    });
+    let discard_leave = Callback::new(move |()| {
+        context.composer_text.set(String::new()); context.reply_text.set(String::new()); context.editing_text.set(String::new());
+        context.reply_parent_id.set(None); context.editing_id.set(None);
+        if let Some(dirty) = context.draft_dirty { dirty.set(false); }
+        if let Some(destination) = context.leave_to {
+            if let Some(target) = destination.get_untracked() {
+                destination.set(None);
+                if target != crate::types::Screen::Comments { context.screen.set(target); }
+                else if let Some(window) = web_sys::window() { window.scroll_to_with_x_and_y(0.0, context.reply_scroll_y.get_untracked()); }
+            }
+        }
+    });
+    let back_from_replies = Callback::new(move |()| {
+        if crate::components::comments::has_reply_content(&context.reply_text.get_untracked()) {
+            if let Some(destination) = context.leave_to { destination.set(Some(crate::types::Screen::Comments)); }
+        } else {
+            context.reply_parent_id.set(None);
+            if let Some(window) = web_sys::window() { window.scroll_to_with_x_and_y(0.0, context.reply_scroll_y.get_untracked()); }
+        }
+    });
+    NavigationCallbacks { refresh_suggestions, open_thought, discard_leave, back_from_replies }
 }

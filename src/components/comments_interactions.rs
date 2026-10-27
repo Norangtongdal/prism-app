@@ -1,6 +1,21 @@
 //! Composer and moderation interaction components for Comments.
 use leptos::prelude::*;
-use super::{MAX_COMMENT_LENGTH, is_link_only};
+use super::{MAX_COMMENT_LENGTH, has_reply_content, is_link_only};
+
+/// Replace the active textarea selection with text and sync the reactive draft.
+pub fn insert_at_caret(draft: RwSignal<String>, insertion: &str, element_id: &str) {
+    use wasm_bindgen::JsCast;
+    let element = web_sys::window().and_then(|window| window.document())
+        .and_then(|document| document.get_element_by_id(element_id));
+    let inserted = element.and_then(|element| {
+        let method = js_sys::Reflect::get(&element, &"setRangeText".into()).ok()?.dyn_into::<js_sys::Function>().ok()?;
+        let start = js_sys::Reflect::get(&element, &"selectionStart".into()).ok()?.as_f64()?;
+        let end = js_sys::Reflect::get(&element, &"selectionEnd".into()).ok()?.as_f64()?;
+        method.call4(&element, &insertion.into(), &start.into(), &end.into(), &"end".into()).ok()?;
+        js_sys::Reflect::get(&element, &"value".into()).ok()?.as_string()
+    });
+    if let Some(updated) = inserted { draft.set(updated); } else { draft.update(|body| body.push_str(insertion)); }
+}
 
 // ── Composer ──────────────────────────────────────────────────────
 
@@ -23,6 +38,8 @@ pub fn Composer(
     #[prop(default = None)] on_focus: Option<Callback<()>>,
     #[prop(default = None)] on_more: Option<Callback<()>>,
     #[prop(default = None)] on_thought: Option<Callback<()>>,
+    #[prop(default = None)] on_retry: Option<Callback<()>>,
+    #[prop(default = None)] retryable: Option<RwSignal<bool>>,
 ) -> impl IntoView {
     let expected_mention = reply_target.as_ref().map(|nickname| format!("@{nickname} "));
     let ph = reply_target.as_ref().map(|nickname| format!("{nickname} 님에게 답글 남기기"))
@@ -59,7 +76,7 @@ pub fn Composer(
                     })}
                 </div>
             })}
-            <textarea id="composer-textarea" maxlength=MAX_COMMENT_LENGTH
+                <textarea id=if is_reply { "reply-composer-textarea" } else { "composer-textarea" } maxlength=MAX_COMMENT_LENGTH
                 prop:value=move || text.get()
                 aria-describedby="composer-count composer-error"
                 placeholder=ph
@@ -75,13 +92,23 @@ pub fn Composer(
             <small id="composer-count" class="counter">
                 {move || format!("{} / {MAX_COMMENT_LENGTH}", text.get().trim().chars().count())}
             </small>
-            <p id="composer-error" role="alert" class="form-error">{move || error.get()}</p>
+            <p id="composer-error" role=move || if error.get().starts_with("제안한 문장") { "status" } else { "alert" }
+                class=move || if error.get().starts_with("제안한 문장") { "composer-toast" } else { "form-error" }>
+                {move || error.get()}
+            </p>
+            {move || if !error.get().is_empty() && retryable.map(|state| state.get()).unwrap_or(false) {
+                on_retry.map(|callback| view! { <button type="button" class="composer-retry" on:click=move |_| callback.run(())>"다시 시도"</button> })
+            } else { None }}
             <div class="composer-actions">
                 {on_thought.map(|callback| view! { <button type="button" class="composer-thought" aria-label="내 생각 정리" on:click=move |_| callback.run(())>"💡"</button> })}
-                <button type="submit" disabled=move || posting.get() || text.get().trim().is_empty() || is_link_only(&text.get())
-                    class="prism-button prism-button--primary">
-                    {move || if posting.get() { "등록 중…" } else { if is_reply { "답글 등록" } else { "댓글 등록" } }}
-                </button>
+                {move || if posting.get() {
+                    view! { <span class="composer-spinner" role="status" aria-label="게시 중"><span aria-hidden="true">"◌"</span></span> }.into_any()
+                } else {
+                    view! { <button type="submit" disabled=text.get().trim().is_empty() || is_link_only(&text.get()) || (is_reply && !has_reply_content(&text.get()))
+                        class="prism-button prism-button--primary">
+                        {if is_reply { "답글 등록" } else { "댓글 등록" }}
+                    </button> }.into_any()
+                }}
             </div>
         </form>
     }

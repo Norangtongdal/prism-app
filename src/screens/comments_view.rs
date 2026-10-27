@@ -1,11 +1,12 @@
 //! Presentation-only Comments screen view; state and network effects stay in comments.rs.
-use crate::{components::comments::{self as ui, ActionConfirm, CommentMenu, Composer, ReportSheet, MenuAction}, types::{CommentSort, ReportReason, Screen}};
+use crate::{components::comments::{ActionConfirm, CommentMenu, Composer, ReportSheet, MenuAction}, types::{CommentSort, ReportReason, Screen}};
 use leptos::prelude::*;
 use super::comments_state::{ActiveSheet, CommentsState};
 pub(super) struct ViewState {
     pub screen: RwSignal<Screen>,
     pub token: Option<RwSignal<Option<String>>>,
     pub login_return_to: Option<RwSignal<Option<Screen>>>,
+    pub leave_to: Option<RwSignal<Option<Screen>>>,
     pub selected: Option<RwSignal<Option<crate::types::Article>>>,
     pub comments: RwSignal<CommentsState>,
     pub issue_header: RwSignal<Option<(String, String)>>,
@@ -16,24 +17,21 @@ pub(super) struct ViewState {
     pub block_count: RwSignal<u32>,
     pub composer_text: RwSignal<String>,
     pub composer_error: RwSignal<String>,
+    pub composer_retryable: RwSignal<bool>,
     pub posting: RwSignal<bool>,
+    pub comment_posted: RwSignal<bool>,
     pub login_prompt: RwSignal<bool>,
     pub active_sheet: RwSignal<ActiveSheet>,
     pub reply_parent_id: RwSignal<Option<i64>>,
     pub reply_text: RwSignal<String>,
     pub reply_error: RwSignal<String>,
     pub editing_id: RwSignal<Option<i64>>,
-    pub edited_comment_id: RwSignal<Option<i64>>,
     pub editing_text: RwSignal<String>,
     pub editing_error: RwSignal<String>,
-    pub delete_completed: RwSignal<bool>,
-    pub report_done: RwSignal<bool>,
-    pub block_done: RwSignal<bool>,
+    pub delete_completed: RwSignal<bool>, pub report_done: RwSignal<bool>, pub block_done: RwSignal<bool>,
     pub hidden_reported: RwSignal<Vec<i64>>,
-    pub profile_data: RwSignal<Option<serde_json::Value>>,
-    pub profile_author_id: RwSignal<Option<i64>>,
-    pub tone_suggestion: RwSignal<Option<(String, String)>>,
-    pub tone_bypass: RwSignal<bool>,
+    pub profile_data: RwSignal<Option<serde_json::Value>>, pub profile_author_id: RwSignal<Option<i64>>,
+    pub tone_suggestion: RwSignal<Option<(String, String)>>, pub tone_bypass: RwSignal<bool>,
     pub suggestion_question: RwSignal<String>,
     pub phrase_suggestions: RwSignal<Vec<String>>,
     pub m07_phrases: RwSignal<Vec<crate::types::SuggestionPhrase>>,
@@ -57,17 +55,18 @@ pub(super) struct ViewActions {
     pub refresh_suggestions: Callback<()>,
     pub open_thought: Callback<()>,
     pub retry: Callback<()>,
+    pub discard_leave: Callback<()>,
 }
 pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
-    let ViewState { screen, token, login_return_to, selected, comments, issue_header, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, posting,
-        login_prompt, active_sheet, reply_parent_id, reply_text, reply_error, editing_id, edited_comment_id,
+    let ViewState { screen, token, login_return_to, leave_to, selected, comments, issue_header, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, composer_retryable, posting, comment_posted,
+        login_prompt, active_sheet, reply_parent_id, reply_text, reply_error, editing_id,
         editing_text, editing_error, delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id,
         tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open } = state;
     let ViewActions { submit_comment: on_submit_comment, submit_reply: on_submit_reply,
         submit_edit: on_submit_edit, handle_menu: on_handle_menu, submit_report: on_submit_report,
         confirm_delete: on_confirm_delete, confirm_block: on_confirm_block,
         toggle_react: on_toggle_react, load_replies: on_load_replies,
-        open_profile: on_profile, block_profile: on_block_profile, unhide_reported, begin_reply, back_from_replies, refresh_suggestions, open_thought, retry: on_retry } = actions;
+        open_profile: on_profile, block_profile: on_block_profile, unhide_reported, begin_reply, back_from_replies, refresh_suggestions, open_thought, retry: on_retry, discard_leave } = actions;
     view! {
         <section class="comments-section" aria-label="댓글">
             {move || if let Some((category, title)) = issue_header.get() {
@@ -94,14 +93,11 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                 on_focus=Some(Callback::new(move |()| if token.and_then(|state| state.get_untracked()).is_none() { login_prompt.set(true); }))
                 question=Some(suggestion_question)
                 suggestions=Some(phrase_suggestions)
-                on_suggestion=Some(Callback::new(move |phrase: String| composer_text.update(|text| {
-                    if !text.ends_with(' ') { text.push(' '); }
-                    text.push_str(&phrase);
-                    text.push(' ');
-                })))
+                on_suggestion=Some(Callback::new(move |phrase: String| crate::components::comments::insert_at_caret(composer_text, &format!("{phrase} "), "composer-textarea")))
                 on_more=Some(Callback::new(move |()| phrase_sheet_open.set(true)))
                 on_refresh=Some(refresh_suggestions)
                 on_thought=Some(open_thought)
+                on_retry=Some(Callback::new(move |()| if composer_retryable.get() { on_submit_comment.run(()); }))
             />
                 </> }.into_any()
             }}
@@ -128,11 +124,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                             on_focus=Some(Callback::new(move |()| if token.and_then(|state| state.get_untracked()).is_none() { login_prompt.set(true); }))
                             question=Some(suggestion_question)
                             suggestions=Some(phrase_suggestions)
-                            on_suggestion=Some(Callback::new(move |phrase: String| reply_text.update(|text| {
-                                if !text.ends_with(' ') { text.push(' '); }
-                                text.push_str(&phrase);
-                                text.push(' ');
-                            })))
+                            on_suggestion=Some(Callback::new(move |phrase: String| crate::components::comments::insert_at_caret(reply_text, &format!("{phrase} "), "reply-composer-textarea")))
                             on_more=Some(Callback::new(move |()| phrase_sheet_open.set(true)))
                             on_refresh=Some(refresh_suggestions)
                             on_thought=Some(open_thought)
@@ -140,36 +132,9 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                     </div>
                 }
             })}
-            {move || editing_id.get().map(|edit_id| {
-                view! {
-                    <div class="edit-inline-wrapper">
-                        <form on:submit=move |ev| {
-                            ev.prevent_default();
-                            on_submit_edit.run(edit_id);
-                        }>
-                            <textarea maxlength=ui::MAX_COMMENT_LENGTH
-                                prop:value=move || editing_text.get()
-                                placeholder="댓글을 수정해 주세요…"
-                                on:input=move |ev| editing_text.set(event_target_value(&ev))></textarea>
-                            <small class="counter">
-                                {move || format!("{} / {}", editing_text.get().trim().chars().count(), ui::MAX_COMMENT_LENGTH)}
-                            </small>
-                            <p role="alert" class="form-error">{move || editing_error.get()}</p>
-                            <div class="edit-actions">
-                                <button type="button" class="prism-button prism-button--ghost"
-                                    on:click=move |_| editing_id.set(None)>
-                                    "취소"
-                                </button>
-                                <button type="submit" class="prism-button prism-button--primary"
-                                    disabled=move || posting.get() || editing_text.get().trim().is_empty()>
-                                    "✓"
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                }
-            })}
-            {move || if delete_completed.get() {
+            {move || if comment_posted.get() {
+                super::comments_view_sheets::posted_notice(comment_posted)
+            } else if delete_completed.get() {
                 view! {
                     <div class="feedback-banner" role="status">
                         <span>"댓글을 삭제했어요"</span>
@@ -208,6 +173,10 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                         </button>
                     </div>
                 }.into_any(),
+                CommentsState::Ready(items) if reply_parent_id.get().is_some_and(|id| {
+                    hidden_reported.get().contains(&id)
+                        || super::comments_render::find_comment(&items, id).is_none_or(|comment| comment.deleted)
+                }) => super::comments_view_sheets::reply_unavailable(back_from_replies),
                 CommentsState::Ready(items) if items.is_empty() => view! {
                     <div class="comments-empty" role="status">
                         <p>"아직 댓글이 없어요"</p>
@@ -222,8 +191,8 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                             {items.into_iter().map(|comment| {
                                 super::comments_render::render_comment(
                                     comment, super::comments_render::ThreadContext {
-                                        active_sheet, editing_id, edited_comment_id,
-                                        toggle_react: on_toggle_react, load_all_replies: on_load_replies,
+                                        active_sheet, editing_id, editing_text, editing_error, posting,
+                                        submit_edit: on_submit_edit, toggle_react: on_toggle_react, load_all_replies: on_load_replies,
                                         on_profile, hidden_reported, unhide_reported, begin_reply,
                                     },
                                 )
@@ -281,12 +250,12 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                 },
                 ActiveSheet::None => view! { <span></span> }.into_any(),
             }}
-            {super::comments_view_sheets::phrase_sheet(phrase_sheet_open, m07_phrases, composer_text)}
+            {super::comments_view_sheets::phrase_sheet(phrase_sheet_open, m07_phrases, composer_text, reply_text, reply_parent_id)}
             {super::comments_view_sheets::render(
                 super::comments_view_sheets::OverlayState {
-                    screen, login_prompt, login_return_to, profile_data, profile_author_id, tone_suggestion, tone_bypass, composer_text, composer_error,
+                    screen, login_prompt, login_return_to, leave_to, profile_data, profile_author_id, tone_suggestion, tone_bypass, composer_text, composer_error,
                 },
-                super::comments_view_sheets::OverlayActions { submit_comment: on_submit_comment, block_profile: on_block_profile },
+                super::comments_view_sheets::OverlayActions { submit_comment: on_submit_comment, block_profile: on_block_profile, discard_leave },
             )}
         </section>
     }.into_any()

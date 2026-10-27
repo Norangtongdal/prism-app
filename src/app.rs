@@ -41,6 +41,8 @@ pub fn App() -> impl IntoView {
   let screen = RwSignal::new(Screen::Splash);
   let token = RwSignal::new(None::<String>);
   let comments_login_return = RwSignal::new(None::<Screen>);
+  let comments_draft_dirty = RwSignal::new(false);
+  let comments_leave_destination = RwSignal::new(None::<Screen>);
   let account_email = RwSignal::new(String::new());
   let account_password = RwSignal::new(String::new());
   let articles = RwSignal::new(Vec::<Article>::new());
@@ -60,6 +62,11 @@ pub fn App() -> impl IntoView {
   let request_epoch = RwSignal::new(core::RequestEpoch::default());
   let offset = RwSignal::new(Pagination::default());
   let previous_feed = RwSignal::new(None::<(Screen, String, String, String)>);
+  let request_navigation = move |target: Screen| {
+    if screen.get_untracked() == Screen::Comments && comments_draft_dirty.get_untracked() {
+      comments_leave_destination.set(Some(target));
+    } else { screen.set(target); }
+  };
 
   Effect::new(move |_| {
     if token.get().is_some() && !matches!(screen.get(), Screen::Login | Screen::Register) {
@@ -223,17 +230,17 @@ pub fn App() -> impl IntoView {
               Screen::Terms => view! { <Terms screen=screen/> }.into_any(),
               Screen::Interests => view! { <Interests screen=screen token=token return_to=interest_return_to/> }.into_any(),
               Screen::Saved => view! { <Saved screen=screen token=token selected=selected/> }.into_any(),
-              Screen::Comments => view! { <crate::screens::comments::Comments screen=screen token=token selected=selected login_return_to=comments_login_return/> }.into_any(),
+              Screen::Comments => view! { <crate::screens::comments::Comments screen=screen token=token selected=selected login_return_to=comments_login_return draft_dirty=comments_draft_dirty leave_to=comments_leave_destination/> }.into_any(),
               Screen::Thoughts => view! { <Records screen=screen token=token selected=selected thoughts=true/> }.into_any(),
               Screen::Notifications => view! { <Mock screen=screen title="알림"/> }.into_any(),
               Screen::Rewards => view! { <Mock screen=screen title="보상"/> }.into_any(),
           }}
           {move || if !matches!(screen.get(), Screen::Splash | Screen::Onboarding(_) | Screen::Start | Screen::Login | Screen::Register | Screen::Terms | Screen::Interests | Screen::Home) {
               view! { <nav class="tab-bar" aria-label="주요 메뉴">
-                  <button on:click=move |_| { query.set(String::new()); screen.set(Screen::Home); }>"홈"</button>
-                  <button on:click=move |_| screen.set(Screen::Search)>"탐색"</button>
-                  <button on:click=move |_| screen.set(core::require_account(token.get().is_some(), Screen::Saved))>"저장"</button>
-                  <button on:click=move |_| screen.set(core::require_account(token.get().is_some(), Screen::Thoughts))>"기록"</button>
+                  <button on:click=move |_| { query.set(String::new()); request_navigation(Screen::Home); }>"홈"</button>
+                  <button on:click=move |_| request_navigation(Screen::Search)>"탐색"</button>
+                  <button on:click=move |_| request_navigation(core::require_account(token.get().is_some(), Screen::Saved))>"저장"</button>
+                  <button on:click=move |_| request_navigation(core::require_account(token.get().is_some(), Screen::Thoughts))>"기록"</button>
               </nav> }.into_any()
           } else { view! { <span></span> }.into_any() }}
       </main>

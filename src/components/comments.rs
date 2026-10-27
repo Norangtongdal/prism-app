@@ -21,6 +21,10 @@ pub fn is_link_only(text: &str) -> bool {
     !words.is_empty() && words.iter().all(|word| is_url_token(word))
 }
 
+pub fn has_reply_content(text: &str) -> bool {
+    text.split_whitespace().any(|word| !word.starts_with('@'))
+}
+
 fn is_url_token(word: &str) -> bool {
     let value = word.trim_matches(|ch: char| matches!(ch, '(' | ')' | '[' | ']' | ',' | '.' | '!' | '?'));
     value.starts_with("https://") || value.starts_with("http://") ||
@@ -67,7 +71,6 @@ pub struct CommentCardData {
     pub reacted: bool,
     pub mine: bool,
     pub editing: bool,
-    pub edited: bool,
     pub toned: bool,
     pub tone_flagged: bool,
     pub toned_body: Option<String>,
@@ -127,7 +130,7 @@ pub fn CommentCard(
                 {profile_button}
                 {static_author}
                 {props.mine.then(|| view! { <span class="comment-mine">"내 댓글"</span> })}
-                <time class="comment-time">{if props.editing { "수정 중".to_owned() } else if props.edited { "방금 · 수정됨".to_owned() } else { props.time.clone() }}</time>
+                <time class="comment-time">{if props.editing { "수정 중".to_owned() } else { props.time.clone() }}</time>
                 <button type="button" class="comment-more" aria-label="댓글 메뉴" on:click=move |_| on_more.run(())>"⋯"</button>
             </header>
             {props.toned.then(|| view! {
@@ -256,4 +259,22 @@ pub fn ActivityCard(
 
 #[path = "comments_interactions.rs"]
 mod interactions;
-pub use interactions::{ActionConfirm, CommentMenu, Composer, MenuAction, ReportSheet};
+pub use interactions::{insert_at_caret, ActionConfirm, CommentMenu, Composer, MenuAction, ReportSheet};
+
+#[cfg(test)]
+mod tests {
+    use super::{has_reply_content, is_link_only};
+
+    #[test]
+    fn link_only_draft_is_disabled_but_comment_text_is_valid() {
+        assert!(is_link_only("https://news.example.kr/story"));
+        assert!(is_link_only("news.example.kr/story"));
+        assert!(!is_link_only("다른 도시 사례를 확인해 주세요 news.example.kr/story"));
+    }
+
+    #[test]
+    fn reply_mention_alone_is_not_reply_content() {
+        assert!(!has_reply_content("@도심출근러 "));
+        assert!(has_reply_content("@도심출근러 저도 그렇게 생각해요."));
+    }
+}
