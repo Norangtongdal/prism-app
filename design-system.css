@@ -7,6 +7,13 @@
   --prism-muted: var(--prism-color-text-secondary);
   --prism-border: var(--prism-color-border-subtle);
   --prism-color-canvas: #f5f5f7;
+  --prism-color-bg-default: #ffffff;
+  --prism-color-bg-subtle: #f2f2f3;
+  --prism-color-bg-brand: #6478ff;
+  --prism-color-bg-brand-subtle: #dcebff;
+  --prism-color-bg-disabled: #e6e6e9;
+  --prism-color-bg-overlay: rgb(0 0 0 / 40%);
+  --prism-color-bg-inverse: #262626;
   --prism-color-surface: #ffffff;
   --prism-color-surface-subtle: #f2f2f3;
   --prism-color-overlay: rgb(0 0 0 / 40%);
@@ -14,14 +21,20 @@
   --prism-color-brand: #6478ff;
   --prism-color-brand-subtle: #dcebff;
   --prism-color-disabled: #e6e6e9;
+  --prism-color-border-default: #dadada;
+  --prism-color-border-brand: #6478ff;
+  --prism-color-border-danger: #e5484d;
   --prism-color-border: #dadada;
   --prism-color-border-subtle: #e6e6e9;
   --prism-color-text-primary: #262626;
   --prism-color-text-strong: #454342;
   --prism-color-text-secondary: #73717c;
   --prism-color-text-tertiary: #a9a7b1;
+  --prism-color-text-brand: #6478ff;
+  --prism-color-text-danger: #e5484d;
   --prism-color-text-on-brand: #ffffff;
   --prism-color-danger: #e5484d;
+  --prism-color-status-danger: #e5484d;
   --prism-color-status-badge: #ff3333;
   --prism-color-social-kakao: #fee500;
   --prism-color-icon-default: #262626;
@@ -64,6 +77,9 @@
   --prism-font-button-16: 16px;
   --prism-font-button-14: 14px;
   --prism-font-button-12: 12px;
+  --prism-font-weight-regular: 400;
+  --prism-font-weight-medium: 500;
+  --prism-font-weight-bold: 700;
 
   --prism-line-display-24: 32px;
   --prism-line-title-20: 28px;
