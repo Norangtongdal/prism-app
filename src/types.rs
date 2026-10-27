@@ -86,6 +86,8 @@ pub struct Comment {
     #[serde(default, alias = "user_id")]
     pub author_id: Option<i64>,
     pub body: String,
+    #[serde(default)]
+    pub toned_body: Option<String>,
     pub created_at: i64,
     #[serde(default)]
     pub deleted: bool,
@@ -99,6 +101,8 @@ pub struct Comment {
     pub mine: bool,
     #[serde(default)]
     pub toned: bool,
+    #[serde(default)]
+    pub tone_flagged: bool,
     #[serde(default)]
     pub cluster: Option<String>,
     #[serde(default)]

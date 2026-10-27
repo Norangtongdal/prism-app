@@ -36,6 +36,8 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
                     mine: c.mine,
                     toned: c.toned,
                     deleted: c.deleted,
+                    tone_flagged: c.tone_flagged,
+                    toned_body: c.toned_body.clone(),
                     cluster: c.cluster.clone(),
                 }
                 on_react=Callback::new({

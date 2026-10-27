@@ -35,6 +35,8 @@ pub struct CommentCardData {
     pub reacted: bool,
     pub mine: bool,
     pub toned: bool,
+    pub tone_flagged: bool,
+    pub toned_body: Option<String>,
     pub deleted: bool,
     pub cluster: Option<String>,
 }
@@ -72,6 +74,7 @@ pub fn CommentCard(
         <><span class="comment-avatar" aria-hidden="true">{author_initial.to_string()}</span><strong>{props.author.clone()}</strong></>
     });
     let reply_label = if props.reply_count == 0 { "답글".to_owned() } else { format!("답글 {}", props.reply_count) };
+    let revealed = RwSignal::new(false);
 
     if props.deleted {
         return view! {
@@ -96,7 +99,21 @@ pub fn CommentCard(
                     <span>"다른 시각을 고려해 톤다운된 댓글이에요"</span>
                 </div>
             })}
-            <p class="comment-body">{props.body}</p>
+            <p class="comment-body">{move || if props.tone_flagged && !revealed.get() {
+                "공격적인 표현이 포함되어 숨겨졌어요.".to_owned()
+            } else if props.tone_flagged {
+                props.toned_body.clone().unwrap_or_default()
+            } else { props.body.clone() }}</p>
+            {props.tone_flagged.then(|| view! {
+                <div class="comment-tone-controls">
+                    {move || if revealed.get() {
+                        view! { <><span>"AI가 표현을 다듬어 보여주고 있어요"</span>
+                            <button type="button" on:click=move |_| revealed.set(false)>"다시 숨기기"</button></> }.into_any()
+                    } else {
+                        view! { <button type="button" on:click=move |_| revealed.set(true)>"허용 범위 내 보기"</button> }.into_any()
+                    }}
+                </div>
+            })}
             <footer class="comment-footer">
                 <ReactionChip count=props.reaction_count selected=props.reacted on_toggle=on_react/>
                 <button type="button" class="comment-reply" on:click=move |_| on_reply.run(())>{reply_label}</button>

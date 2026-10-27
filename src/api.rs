@@ -89,15 +89,14 @@ pub async fn fetch_comments(
     article_id: i64,
     token: Option<&str>,
     sort: &crate::types::CommentSort,
-    offset: usize,
+    tone_filter: bool,
 ) -> Result<crate::types::Items<crate::types::Comment>, String> {
     let sort_str = match sort {
         crate::types::CommentSort::Newest => "latest",
         crate::types::CommentSort::Reactions => "reactions",
         crate::types::CommentSort::Diverse => "diverse",
     };
-    let _ = offset;
-    let path = format!("/v1/articles/{article_id}/comments?sort={sort_str}");
+    let path = format!("/v1/articles/{article_id}/comments?sort={sort_str}&tone_filter={tone_filter}");
     request("GET", &path, token, None::<&()>).await
 }
 
@@ -207,6 +206,11 @@ pub async fn comment_toned_rewrite(body: &str, token: &str) -> Result<serde_json
 pub async fn comment_suggestions(issue_id: i64, token: &str) -> Result<serde_json::Value, String> {
     let payload = serde_json::json!({ "article_id": issue_id });
     request("POST", "/v1/ai/suggestions", Some(token), Some(&payload)).await
+}
+
+/// Fetch the number of accounts blocked by the viewer.
+pub async fn fetch_block_count(token: &str) -> Result<serde_json::Value, String> {
+    request("GET", "/v1/me/blocks", Some(token), None::<&()>).await
 }
 
 #[cfg(test)]
