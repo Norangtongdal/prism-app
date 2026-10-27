@@ -1,15 +1,16 @@
 //! Debug-only Comments frame fixtures; never used in release builds.
-use crate::{components::comments::{CommentCard, CommentCardData, ReplyCard, ReplyCardData, Composer, format_time}, types::{Comment, CommentSort, Screen}};
-use leptos::prelude::*;
+use crate::{api, components::comments::{CommentCard, CommentCardData, ReplyCard, ReplyCardData, Composer, format_time}, types::{Article, Comment, CommentSort, Screen}};
+use leptos::{prelude::*, task::spawn_local};
 
 // ── Debug fixture views ──────────────────────────────────────────
 
 #[cfg(debug_assertions)]
-pub(super) fn fixture_view(fixture: crate::debug::CommentsFixture, screen: RwSignal<Screen>) -> AnyView {
+pub(super) fn fixture_view(fixture: crate::debug::CommentsFixture, screen: RwSignal<Screen>, token: Option<RwSignal<Option<String>>>, selected: Option<RwSignal<Option<Article>>>) -> AnyView {
     // ComposerState was moved; not needed here
 
     let _ = screen;
-    let fixtures = fixture_comment_list(&fixture);
+    if fixture == crate::debug::CommentsFixture::Error { return error_fixture(selected, token); }
+    let fixtures = super::comments_fixture_data::fixture_comment_list(&fixture);
     let empty_shown = matches!(fixture, crate::debug::CommentsFixture::Empty);
     let loading_shown = matches!(fixture, crate::debug::CommentsFixture::Loading);
     let error_shown = matches!(fixture, crate::debug::CommentsFixture::Error);
@@ -33,136 +34,14 @@ pub(super) fn fixture_view(fixture: crate::debug::CommentsFixture, screen: RwSig
         <section class="comments-section" aria-label="댓글 (데모)">
             <Composer text=text error=error posting=posting
                 on_submit=Callback::new(move |()| {}) on_cancel=None/>
+            {super::comments_fixture_states::overlay(fixture)}
         </section>
     }.into_any()
 }
 
 #[cfg(debug_assertions)]
-fn fixture_comment_list(fixture: &crate::debug::CommentsFixture) -> Vec<Comment> {
-    match fixture {
-        crate::debug::CommentsFixture::Default
-        | crate::debug::CommentsFixture::HiddenExpanded
-        | crate::debug::CommentsFixture::Guest => vec![
-            Comment {
-                id: 1, article_id: 1, parent_id: None,
-                author: "김독자".into(), author_id: Some(101),
-                body: "이 이슈에 대해 좀 더 깊이 알아보고 싶네요.".into(),
-                created_at: 1761523200, reaction_count: 5, reply_count: 2,
-                reacted: false, mine: false, toned: false, deleted: false, tone_flagged: false, toned_body: None,
-                cluster: Some("찬성".into()), replies: vec![
-                    Comment {
-                        id: 11, article_id: 1, parent_id: Some(1),
-                        author: "박시민".into(), author_id: Some(102),
-                        body: "저도 같은 생각이에요.".into(),
-                        created_at: 1761523800, reaction_count: 2, reply_count: 0,
-                        reacted: true, mine: false, toned: false, deleted: false, tone_flagged: false, toned_body: None,
-                        cluster: None, replies: vec![],
-                    },
-                    Comment {
-                        id: 12, article_id: 1, parent_id: Some(1),
-                        author: "이환경".into(), author_id: Some(103),
-                        body: "관련 자료를 찾아보는 걸 추천합니다.".into(),
-                        created_at: 1761524400, reaction_count: 1, reply_count: 0,
-                        reacted: false, mine: true, toned: false, deleted: false, tone_flagged: false, toned_body: None,
-                        cluster: None, replies: vec![],
-                    },
-                ],
-            },
-            Comment {
-                id: 2, article_id: 1, parent_id: None,
-                author: "최비판".into(), author_id: Some(104),
-                body: "다른 접근 방식도 고려해볼 필요가 있어요.".into(),
-                created_at: 1761525000, reaction_count: 3, reply_count: 1,
-                reacted: false, mine: false, toned: true, deleted: false, tone_flagged: false, toned_body: None,
-                cluster: Some("반대".into()), replies: vec![
-                    Comment {
-                        id: 21, article_id: 1, parent_id: Some(2),
-                        author: "박시민".into(), author_id: Some(102),
-                        body: "예를 들어 어떤 건가요?".into(),
-                        created_at: 1761525600, reaction_count: 0, reply_count: 0,
-                        reacted: false, mine: false, toned: false, deleted: false, tone_flagged: false, toned_body: None,
-                        cluster: None, replies: vec![],
-                    },
-                ],
-            },
-        ],
-        crate::debug::CommentsFixture::RepliesDefault => vec![
-            Comment {
-                id: 1, article_id: 1, parent_id: None,
-                author: "김독자".into(), author_id: Some(101),
-                body: "이 이슈에 대해 좀 더 깊이 알아보고 싶네요.".into(),
-                created_at: 1761523200, reaction_count: 5, reply_count: 2,
-                reacted: false, mine: false, toned: false, deleted: false, tone_flagged: false, toned_body: None,
-                cluster: None, replies: vec![
-                    Comment {
-                        id: 11, article_id: 1, parent_id: Some(1),
-                        author: "박시민".into(), author_id: Some(102),
-                        body: "저도 같은 생각이에요.".into(),
-                        created_at: 1761523800, reaction_count: 2, reply_count: 0,
-                        reacted: true, mine: false, toned: false, deleted: false, tone_flagged: false, toned_body: None,
-                        cluster: None, replies: vec![],
-                    },
-                ],
-            },
-        ],
-        crate::debug::CommentsFixture::MenuMine => vec![
-            Comment {
-                id: 1, article_id: 1, parent_id: None,
-                author: "내이름".into(), author_id: Some(999),
-                body: "제 댓글입니다.".into(),
-                created_at: 1761523200, reaction_count: 1, reply_count: 0,
-                reacted: false, mine: true, toned: false, deleted: false, tone_flagged: false, toned_body: None,
-                cluster: None, replies: vec![],
-            },
-        ],
-        crate::debug::CommentsFixture::MenuOthers => vec![
-            Comment {
-                id: 1, article_id: 1, parent_id: None,
-                author: "김독자".into(), author_id: Some(101),
-                body: "다른 사용자의 댓글입니다.".into(),
-                created_at: 1761523200, reaction_count: 2, reply_count: 0,
-                reacted: false, mine: false, toned: false, deleted: false, tone_flagged: false, toned_body: None,
-                cluster: None, replies: vec![],
-            },
-        ],
-        crate::debug::CommentsFixture::DeletedPlaceholder => vec![
-            Comment {
-                id: 1, article_id: 1, parent_id: None,
-                author: String::new(), author_id: None,
-                body: String::new(),
-                created_at: 0, reaction_count: 0, reply_count: 0,
-                reacted: false, mine: false, toned: false, deleted: true, tone_flagged: false, toned_body: None,
-                cluster: None, replies: vec![],
-            },
-        ],
-        crate::debug::CommentsFixture::Profile => vec![
-            Comment {
-                id: 1, article_id: 1, parent_id: None,
-                author: "김독자".into(), author_id: Some(101),
-                body: "프로필을 확인해 볼 수 있는 댓글입니다.".into(),
-                created_at: 1761523200, reaction_count: 3, reply_count: 0,
-                reacted: false, mine: false, toned: false, deleted: false, tone_flagged: false, toned_body: None,
-                cluster: None, replies: vec![],
-            },
-        ],
-        crate::debug::CommentsFixture::UrlPosted
-        | crate::debug::CommentsFixture::ComposePosted => vec![
-            Comment {
-                id: 1, article_id: 1, parent_id: None,
-                author: "내이름".into(), author_id: Some(999),
-                body: "방금 등록한 댓글입니다.".into(),
-                created_at: 1761523200, reaction_count: 0, reply_count: 0,
-                reacted: false, mine: true, toned: false, deleted: false, tone_flagged: false, toned_body: None,
-                cluster: None, replies: vec![],
-            },
-        ],
-        _ => vec![],
-    }
-}
-
-#[cfg(debug_assertions)]
 fn render_fixture_list(
-    _fixture: crate::debug::CommentsFixture,
+    fixture: crate::debug::CommentsFixture,
     items: Vec<Comment>,
     screen: RwSignal<Screen>,
     empty_shown: bool,
@@ -170,11 +49,16 @@ fn render_fixture_list(
     error_shown: bool,
 ) -> AnyView {
     let sort = RwSignal::new(CommentSort::Newest);
+    let guest = fixture == crate::debug::CommentsFixture::Guest;
+    let login_prompt = RwSignal::new(false);
+    let input = RwSignal::new(String::new());
+    let input_error = RwSignal::new(String::new());
+    let posting = RwSignal::new(false);
     let _ = screen;
 
     let sort_options = [
         (CommentSort::Newest, "최신순"),
-        (CommentSort::Reactions, "공감순"),
+        (CommentSort::Reactions, "반응순"),
         (CommentSort::Diverse, "다양한 의견 보기"),
     ];
 
@@ -199,21 +83,23 @@ fn render_fixture_list(
                 if empty_shown {
                     view! {
                         <div class="comments-empty" role="status">
-                            <p>"아직 댓글이 없어요"</p>
-                            <span>"이 이슈에 대한 첫 의견을 남겨 보세요."</span>
+                            <img src="public/brand/character-surprised.png" alt=""/>
+                            <p>"아직 남겨진 의견이 없어요"</p>
+                            <span>"첫 의견을 남겨 대화를 시작해 보세요"</span>
                         </div>
                     }.into_any()
                 } else if loading_shown {
                     view! {
                         <div class="comments-loading" role="status" aria-busy="true">
-                            <p>"댓글을 불러오는 중…"</p>
+                            {(0..3).map(|_| view! { <article class="comment-skeleton"><span/><span/><span/></article> }).collect_view()}
                         </div>
                     }.into_any()
                 } else {
                     view! {
                         <div class="comments-error" role="alert">
-                            <p>"댓글을 불러오지 못했어요"</p>
-                            <button class="prism-button">"다시 시도"</button>
+                            <p>"의견을 불러오지 못했어요"</p>
+                            <p>"연결 상태를 확인하고 다시 시도해 주세요"</p>
+                            <button class="prism-button" on:click=move |_| {}>"다시 시도"</button>
                         </div>
                     }.into_any()
                 }
@@ -246,9 +132,9 @@ fn render_fixture_list(
                                             deleted: comment.deleted, tone_flagged: comment.tone_flagged, toned_body: comment.toned_body.clone(),
                                             cluster: comment.cluster.clone(),
                                         }
-                                        on_react=Callback::new(move |()| {})
-                                        on_reply=Callback::new(move |()| {})
-                                        on_more=Callback::new(move |()| {})
+                                        on_react=Callback::new(move |()| if guest { login_prompt.set(true) })
+                                        on_reply=Callback::new(move |()| if guest { login_prompt.set(true) })
+                                        on_more=Callback::new(move |()| if guest { login_prompt.set(true) })
                                     />
                                     {(!comment.replies.is_empty()).then(|| {
                                         let replies = comment.replies.clone();
@@ -285,6 +171,45 @@ fn render_fixture_list(
                     </div>
                 }.into_any()
             }}
+            {guest.then(|| view! { <Composer text=input error=input_error posting=posting
+                on_submit=Callback::new(move |()| login_prompt.set(true)) on_cancel=None
+                on_focus=Some(Callback::new(move |()| login_prompt.set(true))) /> })}
+            {move || if guest && login_prompt.get() { view! {
+                <div class="confirm-overlay" role="presentation">
+                    <section class="confirm-dialog" role="alertdialog" aria-label="로그인이 필요해요">
+                        <h2>"로그인이 필요해요"</h2>
+                        <p>"의견을 남기거나 반응하려면 로그인해 주세요."</p>
+                        <button type="button" on:click=move |_| { login_prompt.set(false); screen.set(Screen::Login); }>"로그인하기"</button>
+                        <button type="button" on:click=move |_| login_prompt.set(false)>"계속 둘러보기"</button>
+                    </section>
+                </div>
+            }.into_any() } else { view! { <span></span> }.into_any() }}
+            {super::comments_fixture_states::overlay(fixture)}
         </section>
     }.into_any()
+}
+
+#[cfg(debug_assertions)]
+fn error_fixture(selected: Option<RwSignal<Option<Article>>>, token: Option<RwSignal<Option<String>>>) -> AnyView {
+    let result_count = RwSignal::new(None::<usize>);
+    let error = RwSignal::new(String::new());
+    let retry = move |_| {
+        let Some(article) = selected.and_then(|state| state.get_untracked()) else { error.set("이슈를 먼저 선택해 주세요.".into()); return; };
+        let token = token.and_then(|state| state.get_untracked());
+        spawn_local(async move {
+            match api::fetch_comments(article.id, token.as_deref(), &CommentSort::Newest, true).await {
+                Ok(items) => result_count.set(Some(items.items.len())),
+                Err(message) => error.set(message),
+            }
+        });
+    };
+    view! { <section class="comments-section" aria-label="댓글 오류 fixture">
+        <div class="comments-error" role="alert">
+            <p>"의견을 불러오지 못했어요"</p>
+            <p>"연결 상태를 확인하고 다시 시도해 주세요"</p>
+            <button class="prism-button" on:click=retry>"다시 시도"</button>
+            <p>{move || error.get()}</p>
+            {move || result_count.get().map(|count| view! { <p role="status">{format!("댓글을 다시 불러왔어요 · {count}개")}</p> })}
+        </div>
+    </section> }.into_any()
 }

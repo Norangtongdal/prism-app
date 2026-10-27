@@ -9,7 +9,6 @@ use {
     leptos::{prelude::*, task::spawn_local},
 };
 use super::{comments_render::{find_comment, find_comment_mut, update_comment_reaction}, comments_state::{ActiveSheet, CommentsState, CommentsUiState}};
-
 /// Comments tab shown inside the Briefing screen.
 #[component]
 pub fn Comments(
@@ -20,27 +19,26 @@ pub fn Comments(
     selected: Option<RwSignal<Option<crate::types::Article>>>,
 ) -> impl IntoView {
     let CommentsUiState {
-        comments, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, tone_suggestion, tone_bypass,
-        suggestion_question, phrase_suggestions, posting, generation, retry, login_prompt,
+        comments, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error,
+        tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open,
+        posting, generation, retry, login_prompt,
         active_sheet, reply_parent_id, reply_text, reply_error, editing_id, editing_text,
-        editing_error, delete_completed, report_done, block_done, profile_data,
+        editing_error, delete_completed, report_done, block_done, hidden_reported, profile_data,
     } = CommentsUiState::new();
-
     #[cfg(debug_assertions)]
     let fixture = crate::debug::frame_from_query()
         .and_then(crate::debug::DebugFrame::comments_fixture);
     #[cfg(debug_assertions)]
     if let Some(fixture) = fixture {
-        return super::comments_fixtures::fixture_view(fixture, screen);
+        return super::comments_fixtures::fixture_view(fixture, screen, token, selected);
     }
     #[cfg(not(debug_assertions))]
     let _ = delete_completed;
-
     let get_token = move || super::comments_state::current_token(token);
     let get_article_id = move || super::comments_state::selected_article_id(selected);
     let require_token = move || super::comments_state::require_token(token, login_prompt);
     let load_comments = super::comments_state::load_comments(super::comments_state::LoadContext {
-        selected, token, comments, sort, tone_filter, block_count, generation, question: suggestion_question, phrases: phrase_suggestions,
+        selected, token, comments, sort, tone_filter, block_count, generation, question: suggestion_question, phrases: phrase_suggestions, m07_phrases,
     });
     Effect::new(move |_| {
         let _ = retry.get();
@@ -183,6 +181,7 @@ pub fn Comments(
             if generation.get_untracked() != run { return; }
             if result.is_ok() {
                 report_done.set(true);
+                hidden_reported.update(|ids| if !ids.contains(&comment_id) { ids.push(comment_id) });
                 if block_user { load_comments.run(()); }
             }
         });
@@ -218,6 +217,21 @@ pub fn Comments(
         });
     };
 
+    let unhide_reported = move |comment_id: i64| hidden_reported.update(|ids| ids.retain(|id| *id != comment_id));
+
+    let begin_reply = move |comment_id: i64| {
+        if get_token().is_none() { login_prompt.set(true); return; }
+        let target = comments.with(|state| match state {
+            CommentsState::Ready(items) => find_comment(items, comment_id).map(|comment| (comment.parent_id.unwrap_or(comment.id), comment.author.clone())),
+            _ => None,
+        });
+        if let Some((parent_id, nickname)) = target {
+            reply_parent_id.set(Some(parent_id));
+            reply_text.set(format!("@{nickname} "));
+            reply_error.set(String::new());
+        }
+    };
+
     let open_profile = move |author_id: i64| {
         let Some(article_id) = get_article_id() else { return; };
         let Some(tok) = require_token() else { return; };
@@ -245,17 +259,7 @@ pub fn Comments(
             MenuAction::Delete => {
                 active_sheet.set(ActiveSheet::DeleteConfirm(comment_id));
             },
-            MenuAction::Reply => {
-                let target = comments.with(|state| match state {
-                    CommentsState::Ready(items) => find_comment(items, comment_id).map(|c| c.author.clone()),
-                    _ => None,
-                });
-                if let Some(name) = target {
-                    reply_parent_id.set(Some(comment_id));
-                    reply_text.set(format!("@{name} "));
-                    reply_error.set(String::new());
-                }
-            },
+            MenuAction::Reply => begin_reply(comment_id),
             MenuAction::Report => {
                 active_sheet.set(ActiveSheet::Report(comment_id));
             },
@@ -275,10 +279,10 @@ pub fn Comments(
 
     super::comments_view::view(
         super::comments_view::ViewState {
-            screen, selected, comments, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, posting, login_prompt,
+            screen, token, selected, comments, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, posting, login_prompt,
             active_sheet, reply_parent_id, reply_text, reply_error, editing_id, editing_text, editing_error,
-            delete_completed, report_done, block_done, profile_data, tone_suggestion, tone_bypass,
-            suggestion_question, phrase_suggestions,
+            delete_completed, report_done, block_done, hidden_reported, profile_data, tone_suggestion, tone_bypass,
+            suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open,
         },
         super::comments_view::ViewActions {
             submit_comment: Callback::new(move |()| submit_comment()),
@@ -288,7 +292,7 @@ pub fn Comments(
             submit_report: Callback::new(move |(id, reason, note, block): (i64, ReportReason, String, bool)| submit_report(id, reason, note, block)),
             confirm_delete: Callback::new(confirm_delete), confirm_block: Callback::new(confirm_block),
             toggle_react: Callback::new(toggle_react), load_replies: Callback::new(load_all_replies),
-            open_profile: Callback::new(open_profile),
+            open_profile: Callback::new(open_profile), unhide_reported: Callback::new(unhide_reported), begin_reply: Callback::new(begin_reply),
             retry: Callback::new(move |()| retry.update(|n| *n += 1)),
         },
     )

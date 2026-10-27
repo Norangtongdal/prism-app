@@ -1,6 +1,6 @@
 //! Composer and moderation interaction components for Comments.
 use leptos::prelude::*;
-use super::MAX_COMMENT_LENGTH;
+use super::{MAX_COMMENT_LENGTH, is_link_only};
 
 // ── Composer ──────────────────────────────────────────────────────
 
@@ -20,6 +20,8 @@ pub fn Composer(
     #[prop(default = None)] suggestions: Option<RwSignal<Vec<String>>>,
     #[prop(default = None)] on_suggestion: Option<Callback<String>>,
     #[prop(default = None)] on_refresh: Option<Callback<()>>,
+    #[prop(default = None)] on_focus: Option<Callback<()>>,
+    #[prop(default = None)] on_more: Option<Callback<()>>,
 ) -> impl IntoView {
     let ph = if is_reply { "답글을 입력해 주세요…" } else { "이 이슈에 대한 의견을 남겨 보세요…" };
     view! {
@@ -42,6 +44,7 @@ pub fn Composer(
                         view! { <button type="button" class="suggest-item"
                             on:click=move |_| if let Some(callback) = callback { callback.run(insert.clone()); }>{phrase}</button> }
                     }).collect_view()}
+                    {on_more.map(|callback| view! { <button type="button" class="suggest-more" aria-label="추천 문구 더 보기" on:click=move |_| callback.run(())>"⌃"</button> })}
                 </div> }.into_any()
             }}
             {reply_target.map(|t| view! {
@@ -58,13 +61,14 @@ pub fn Composer(
                 aria-describedby="composer-count composer-error"
                 placeholder=ph
                 disabled=move || posting.get()
+                on:focus=move |_| if let Some(callback) = on_focus { callback.run(()); }
                 on:input=move |ev| text.set(event_target_value(&ev))></textarea>
             <small id="composer-count" class="counter">
                 {move || format!("{} / {MAX_COMMENT_LENGTH}", text.get().trim().chars().count())}
             </small>
             <p id="composer-error" role="alert" class="form-error">{move || error.get()}</p>
             <div class="composer-actions">
-                <button type="submit" disabled=move || posting.get() || text.get().trim().is_empty()
+                <button type="submit" disabled=move || posting.get() || text.get().trim().is_empty() || is_link_only(&text.get())
                     class="prism-button prism-button--primary">
                     {move || if posting.get() { "등록 중…" } else { if is_reply { "답글 등록" } else { "댓글 등록" } }}
                 </button>

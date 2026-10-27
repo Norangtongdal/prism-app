@@ -41,3 +41,5 @@
 .blocked-users-row { display: flex; justify-content: space-between; border-top: 1px solid var(--prism-color-border-subtle); }
 .comment-tone-controls { display: flex; align-items: center; gap: 12px; color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); }
 .comment-tone-controls button { border: 0; padding: 6px 0; background: transparent; color: var(--prism-color-brand); }
+.comment-reported-hidden, .reply-reported-hidden { padding: 12px 0; color: var(--prism-color-text-secondary); }
+.comment-reported-hidden button, .reply-reported-hidden button { min-height: 36px; border: 0; padding: 0; background: transparent; color: var(--prism-color-brand); }
