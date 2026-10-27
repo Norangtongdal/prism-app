@@ -40,6 +40,7 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
                     author: c.author.clone(),
                     author_id: c.author_id,
                     time: format_time(c.created_at),
+                    edited_at: c.edited_at,
                     body: c.body.clone(),
                     reaction_count: c.reaction_count,
                     reply_count: c.reply_count,

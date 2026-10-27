@@ -36,7 +36,7 @@ pub(super) fn fixture_comment_list(fixture: &crate::debug::CommentsFixture) -> V
                 id: 1, article_id: 1, parent_id: None,
                 author: "내이름".into(), author_id: Some(999),
                 body: "제 댓글입니다.".into(),
-                created_at: 1761523200, reaction_count: 1, reply_count: 0,
+                created_at: 1761523200, edited_at: None, reaction_count: 1, reply_count: 0,
                 reacted: false, mine: true, toned: false, deleted: false, tone_flagged: false, toned_body: None,
                 cluster: None, replies: vec![],
             },
@@ -46,7 +46,7 @@ pub(super) fn fixture_comment_list(fixture: &crate::debug::CommentsFixture) -> V
                 id: 1, article_id: 1, parent_id: None,
                 author: "김독자".into(), author_id: Some(101),
                 body: "다른 사용자의 댓글입니다.".into(),
-                created_at: 1761523200, reaction_count: 2, reply_count: 0,
+                created_at: 1761523200, edited_at: None, reaction_count: 2, reply_count: 0,
                 reacted: false, mine: false, toned: false, deleted: false, tone_flagged: false, toned_body: None,
                 cluster: None, replies: vec![],
             },
@@ -61,6 +61,7 @@ pub(super) fn fixture_comment_list(fixture: &crate::debug::CommentsFixture) -> V
         crate::debug::CommentsFixture::EditDone => {
             let mut own = sample_comments().remove(3);
             own.body = "주말에만 시행하면 괜찮을 것 같아요. 다만 버스 배차가 함께 늘어나야 해요.".into();
+            own.edited_at = Some((js_sys::Date::now() / 1000.0) as i64 - 30);
             own.reply_count = 1;
             let mut reply = third_reply(); reply.id = 41; reply.parent_id = Some(own.id); own.replies = vec![reply];
             vec![own]
@@ -93,7 +94,7 @@ pub(super) fn fixture_comment_list(fixture: &crate::debug::CommentsFixture) -> V
                 id: 1, article_id: 1, parent_id: None,
                 author: String::new(), author_id: None,
                 body: String::new(),
-                created_at: 0, reaction_count: 0, reply_count: 0,
+                created_at: 0, edited_at: None, reaction_count: 0, reply_count: 0,
                 reacted: false, mine: false, toned: false, deleted: true, tone_flagged: false, toned_body: None,
                 cluster: None, replies: vec![],
             },
@@ -103,7 +104,7 @@ pub(super) fn fixture_comment_list(fixture: &crate::debug::CommentsFixture) -> V
                 id: 1, article_id: 1, parent_id: None,
                 author: "김독자".into(), author_id: Some(101),
                 body: "프로필을 확인해 볼 수 있는 댓글입니다.".into(),
-                created_at: 1761523200, reaction_count: 3, reply_count: 0,
+                created_at: 1761523200, edited_at: None, reaction_count: 3, reply_count: 0,
                 reacted: false, mine: false, toned: false, deleted: false, tone_flagged: false, toned_body: None,
                 cluster: None, replies: vec![],
             },
@@ -114,7 +115,7 @@ pub(super) fn fixture_comment_list(fixture: &crate::debug::CommentsFixture) -> V
                 id: 1, article_id: 1, parent_id: None,
                 author: "내이름".into(), author_id: Some(999),
                 body: "주말에만 시행하면 괜찮을 것 같아요. 다른 도시 사례도 같이 보면 좋겠어요 news.sample.kr/policy/weekend".into(),
-                created_at: 1761523200, reaction_count: 0, reply_count: 0,
+                created_at: 1761523200, edited_at: None, reaction_count: 0, reply_count: 0,
                 reacted: false, mine: true, toned: false, deleted: false, tone_flagged: false, toned_body: None,
                 cluster: None, replies: vec![],
             },
@@ -128,7 +129,7 @@ fn third_reply() -> Comment {
     let now = (js_sys::Date::now() / 1000.0) as i64;
     Comment { id: 13, article_id: 1, parent_id: Some(1), author: "토론참여자".into(), author_id: Some(213),
         body: "다른 도시 사례를 비교하면 적용 기준을 정하는 데 도움이 될 것 같아요.".into(),
-        created_at: now - 1800, reaction_count: 0, reply_count: 0, reacted: false, mine: false,
+        created_at: now - 1800, edited_at: None, reaction_count: 0, reply_count: 0, reacted: false, mine: false,
         toned: false, deleted: false, tone_flagged: false, toned_body: None, cluster: None, replies: vec![] }
 }
 
@@ -137,7 +138,7 @@ fn sample_comments() -> Vec<Comment> {
     let now = (js_sys::Date::now() / 1000.0) as i64;
     let make = |id, author: &str, body: &str, age_seconds, reactions, replies, mine| Comment {
         id, article_id: 1, parent_id: None, author: author.into(), author_id: Some(id + 100),
-        body: body.into(), created_at: now - age_seconds, reaction_count: reactions, reply_count: replies,
+        body: body.into(), created_at: now - age_seconds, edited_at: None, reaction_count: reactions, reply_count: replies,
         reacted: false, mine, toned: false, deleted: false, tone_flagged: false, toned_body: None,
         cluster: None, replies: vec![],
     };
@@ -145,11 +146,11 @@ fn sample_comments() -> Vec<Comment> {
     first.replies = vec![
         Comment { id: 11, article_id: 1, parent_id: Some(1), author: "둘기".into(), author_id: Some(211),
             body: "@도심출근러 저도 다른 도시 사례가 궁금해요. 시행 전후를 비교한 자료가 있으면 좋겠어요.".into(),
-            created_at: now - 3600, reaction_count: 0, reply_count: 0, reacted: false, mine: false, toned: false,
+            created_at: now - 3600, edited_at: None, reaction_count: 0, reply_count: 0, reacted: false, mine: false, toned: false,
             tone_flagged: false, toned_body: None, deleted: false, cluster: None, replies: vec![] },
         Comment { id: 12, article_id: 1, parent_id: Some(1), author: "산책하는시민".into(), author_id: Some(212),
             body: "@둘기 시범 운영 기간에 버스 배차도 같이 늘린다면 찬성이에요.".into(),
-            created_at: now - 2400, reaction_count: 0, reply_count: 0, reacted: false, mine: false, toned: false,
+            created_at: now - 2400, edited_at: None, reaction_count: 0, reply_count: 0, reacted: false, mine: false, toned: false,
             tone_flagged: false, toned_body: None, deleted: false, cluster: None, replies: vec![] },
     ];
     let mut hidden = make(2, "골목가게", "", 10_800, 0, 0, false);

@@ -90,6 +90,8 @@ pub struct Comment {
     pub toned_body: Option<String>,
     pub created_at: i64,
     #[serde(default)]
+    pub edited_at: Option<i64>,
+    #[serde(default)]
     pub deleted: bool,
     #[serde(default)]
     pub reaction_count: u32,

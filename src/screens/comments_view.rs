@@ -1,5 +1,5 @@
 //! Presentation-only Comments screen view; state and network effects stay in comments.rs.
-use crate::{components::comments::{ActionConfirm, CommentMenu, Composer, ReportSheet, MenuAction}, types::{CommentSort, ReportReason, Screen}};
+use crate::{components::comments::{ActionConfirm, CommentMenu, Composer, ReportSheet, MenuAction, CommentsEmptyState, CommentsErrorState, CommentsLoadingState}, types::{CommentSort, ReportReason, Screen}};
 use leptos::prelude::*;
 use super::comments_state::{ActiveSheet, CommentsState};
 pub(super) struct ViewState {
@@ -160,29 +160,13 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                 }.into_any()
             } else { view! { <span></span> }.into_any() }}
             {move || match comments.get() {
-                CommentsState::Loading => view! {
-                    <div class="comments-loading" role="status" aria-busy="true">
-                        <p>"댓글을 불러오는 중…"</p>
-                    </div>
-                }.into_any(),
-                CommentsState::Failed(msg) => view! {
-                    <div class="comments-error" role="alert">
-                        <p>{msg}</p>
-                        <button class="prism-button" on:click=move |_| on_retry.run(())>
-                            "다시 시도"
-                        </button>
-                    </div>
-                }.into_any(),
+                CommentsState::Loading => view! { <CommentsLoadingState/> }.into_any(),
+                CommentsState::Failed(_message) => view! { <CommentsErrorState on_retry=on_retry/> }.into_any(),
                 CommentsState::Ready(items) if reply_parent_id.get().is_some_and(|id| {
                     hidden_reported.get().contains(&id)
                         || super::comments_render::find_comment(&items, id).is_none_or(|comment| comment.deleted)
                 }) => super::comments_view_sheets::reply_unavailable(back_from_replies),
-                CommentsState::Ready(items) if items.is_empty() => view! {
-                    <div class="comments-empty" role="status">
-                        <p>"아직 댓글이 없어요"</p>
-                        <span>"이 이슈에 대한 첫 의견을 남겨 보세요."</span>
-                    </div>
-                }.into_any(),
+                CommentsState::Ready(items) if items.is_empty() => view! { <CommentsEmptyState/> }.into_any(),
                 CommentsState::Ready(items) => {
                     let reply_root = reply_parent_id.get();
                     let items = items.iter().filter(|item| reply_root.is_none_or(|id| item.id == id)).cloned().collect::<Vec<_>>();

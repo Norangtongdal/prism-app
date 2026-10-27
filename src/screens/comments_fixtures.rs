@@ -1,5 +1,5 @@
 //! Debug-only Comments frame fixtures; never used in release builds.
-use crate::{api, components::comments::{CommentCard, CommentCardData, ReplyCard, ReplyCardData, Composer, format_time}, types::{Article, Comment, CommentSort, Issue, Items, Screen}};
+use crate::{api, components::comments::{CommentCard, CommentCardData, ReplyCard, ReplyCardData, Composer, format_time, CommentsEmptyState, CommentsErrorState, CommentsLoadingState}, types::{Article, Comment, CommentSort, Issue, Items, Screen}};
 use leptos::{prelude::*, task::spawn_local};
 
 // ── Debug fixture views ──────────────────────────────────────────
@@ -94,35 +94,14 @@ fn render_fixture_list(fixture: crate::debug::CommentsFixture, state: FixtureLis
 
             {if has_states {
                 if empty_shown {
-                    view! {
-                        <div class="comments-empty" role="status">
-                            <img src="public/brand/character-surprised.png" alt=""/>
-                            <p>"아직 남겨진 의견이 없어요"</p>
-                            <span>"첫 의견을 남겨 대화를 시작해 보세요"</span>
-                        </div>
-                    }.into_any()
+                    view! { <CommentsEmptyState/> }.into_any()
                 } else if loading_shown {
-                    view! {
-                        <div class="comments-loading" role="status" aria-busy="true">
-                            {(0..3).map(|_| view! { <article class="comment-skeleton"><span/><span/><span/></article> }).collect_view()}
-                        </div>
-                    }.into_any()
+                    view! { <CommentsLoadingState/> }.into_any()
                 } else {
-                    view! {
-                        <div class="comments-error" role="alert">
-                            <p>"의견을 불러오지 못했어요"</p>
-                            <p>"연결 상태를 확인하고 다시 시도해 주세요"</p>
-                            <button class="prism-button" on:click=move |_| {}>"다시 시도"</button>
-                        </div>
-                    }.into_any()
+                    view! { <CommentsErrorState on_retry=Callback::new(move |()| {})/> }.into_any()
                 }
             } else if items.is_empty() {
-                view! {
-                    <div class="comments-empty" role="status">
-                        <p>"아직 댓글이 없어요"</p>
-                        <span>"이 이슈에 대한 첫 의견을 남겨 보세요."</span>
-                    </div>
-                }.into_any()
+                view! { <CommentsEmptyState/> }.into_any()
             } else {
                 let items = items.clone();
                 view! {
@@ -136,6 +115,7 @@ fn render_fixture_list(fixture: crate::debug::CommentsFixture, state: FixtureLis
                                             author: comment.author.clone(),
                                             author_id: comment.author_id,
                                             time: format_time(comment.created_at),
+                                            edited_at: comment.edited_at,
                                             body: comment.body.clone(),
                                             reaction_count: comment.reaction_count,
                                             reply_count: comment.reply_count,
@@ -218,7 +198,7 @@ fn unavailable_replies() -> AnyView {
 fn error_fixture(selected: Option<RwSignal<Option<Article>>>, token: Option<RwSignal<Option<String>>>) -> AnyView {
     let result_count = RwSignal::new(None::<usize>);
     let error = RwSignal::new(String::new());
-    let retry = move |_| {
+    let retry = move || {
         let selected_article = selected.and_then(|state| state.get_untracked()).map(|article| article.id);
         let token = token.and_then(|state| state.get_untracked());
         spawn_local(async move {
@@ -235,10 +215,8 @@ fn error_fixture(selected: Option<RwSignal<Option<Article>>>, token: Option<RwSi
         });
     };
     view! { <section class="comments-section" aria-label="댓글 오류 fixture">
-        <div class="comments-error" role="alert">
-            <p>"의견을 불러오지 못했어요"</p>
-            <p>"연결 상태를 확인하고 다시 시도해 주세요"</p>
-            <button class="prism-button" on:click=retry>"다시 시도"</button>
+        <div class="comments-error-fixture">
+            <CommentsErrorState on_retry=Callback::new(move |()| retry())/>
             <p>{move || error.get()}</p>
             {move || result_count.get().map(|count| view! { <p role="status">{format!("댓글을 다시 불러왔어요 · {count}개")}</p> })}
         </div>

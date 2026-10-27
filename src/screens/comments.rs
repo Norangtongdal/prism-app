@@ -4,7 +4,7 @@ use leptos::{prelude::*, task::spawn_local};
 use wasm_bindgen::JsCast;
 use super::{comments_render::{find_comment, find_comment_mut, update_comment_reaction}, comments_state::{ActiveSheet, CommentsState, CommentsUiState}};
 #[component]
-pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSignal<Option<String>>>, #[prop(optional)] selected: Option<RwSignal<Option<crate::types::Article>>>, #[prop(optional)] login_return_to: Option<RwSignal<Option<Screen>>>, #[prop(optional)] draft_dirty: Option<RwSignal<bool>>, #[prop(optional)] leave_to: Option<RwSignal<Option<Screen>>>) -> impl IntoView {
+pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSignal<Option<String>>>, #[prop(optional)] selected: Option<RwSignal<Option<crate::types::Article>>>, #[prop(optional)] login_return_to: Option<RwSignal<Option<Screen>>>, #[prop(optional)] draft_dirty: Option<RwSignal<bool>>, #[prop(optional)] leave_to: Option<RwSignal<Option<Screen>>>, #[prop(optional)] thought_draft: Option<RwSignal<Option<String>>>) -> impl IntoView {
     let CommentsUiState { comments, issue_header, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, composer_retryable, tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open, posting, comment_posted, generation, retry, login_prompt, active_sheet, reply_parent_id, reply_scroll_y, reply_text, reply_error, editing_id, editing_text, editing_error, delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id } = CommentsUiState::new();
     #[cfg(debug_assertions)]
     let fixture = crate::debug::frame_from_query()
@@ -224,7 +224,7 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
     };
     let super::comments_state::NavigationCallbacks { refresh_suggestions, open_thought, discard_leave, back_from_replies } =
         super::comments_state::navigation_callbacks(super::comments_state::NavigationContext {
-            screen, token, selected, draft_dirty, leave_to, composer_text, reply_text, editing_text,
+            screen, token, selected, draft_dirty, leave_to, thought_draft, composer_text, reply_text, editing_text,
             reply_parent_id, reply_scroll_y, editing_id, login_prompt, question: suggestion_question,
         });
     let open_profile = move |author_id: i64| {

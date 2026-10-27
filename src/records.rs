@@ -38,6 +38,10 @@ pub fn validate_body(raw: &str) -> Result<String, &'static str> {
   }
 }
 
+fn thought_draft_text(draft: Option<String>, thoughts: bool) -> String {
+  if thoughts { draft.unwrap_or_default() } else { String::new() }
+}
+
 pub fn format_time(seconds: i64) -> String {
   let date = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(seconds as f64 * 1000.0));
   String::from(date.to_locale_string("ko-KR", &wasm_bindgen::JsValue::UNDEFINED))
@@ -76,9 +80,12 @@ pub fn Records(
   token: RwSignal<Option<String>>,
   selected: RwSignal<Option<Article>>,
   thoughts: bool,
+  #[prop(optional)] draft: Option<RwSignal<Option<String>>>,
 ) -> impl IntoView {
   let state = RwSignal::new(Load::<Vec<Entry>>::Loading);
-  let text = RwSignal::new(String::new());
+  let initial_draft = thought_draft_text(draft.and_then(|value| value.get_untracked()), thoughts);
+  if thoughts { if let Some(draft) = draft { draft.set(None); } }
+  let text = RwSignal::new(initial_draft);
   let form_error = RwSignal::new(String::new());
   let pending = RwSignal::new(false);
   let detail = RwSignal::new(None::<Entry>);
@@ -255,5 +262,12 @@ mod tests {
   fn enforces_character_limit() {
     assert!(validate_body(&"가".repeat(MAX_BODY)).is_ok());
     assert!(validate_body(&"가".repeat(MAX_BODY + 1)).is_err());
+  }
+
+  #[test]
+  fn thought_records_can_receive_an_in_memory_composer_draft() {
+    assert_eq!(thought_draft_text(Some("draft".into()), true), "draft");
+    assert_eq!(thought_draft_text(Some("draft".into()), false), "");
+    assert_eq!(thought_draft_text(None, true), "");
   }
 }
