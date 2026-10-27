@@ -18,6 +18,11 @@ pub(super) mod comments_controls;
 pub(super) mod comments_view_sheets;
 
 pub mod briefing;
+pub mod issue_tabs;
+pub mod opinion_map;
+pub mod opinion_map_detail;
+#[cfg(debug_assertions)]
+pub(super) mod opinion_map_fixtures;
 pub mod explore;
 mod explore_logic;
 pub mod home;

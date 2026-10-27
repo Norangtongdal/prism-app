@@ -34,6 +34,7 @@ struct BriefingContent {
     unavailable: bool,
     loading: bool,
     related_error: Option<String>,
+    updated_at_epoch: i64,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -65,6 +66,7 @@ impl Default for BriefingContent {
             unavailable: false,
             loading: false,
             related_error: None,
+            updated_at_epoch: 0,
         }
     }
 }
@@ -95,13 +97,14 @@ fn debug_content() -> Option<BriefingContent> {
                 unavailable: false,
                 loading: false,
                 related_error: None,
+                updated_at_epoch: js_sys::Date::parse("2026-10-28T01:20:00Z") as i64 / 1000,
             },
             crate::debug::BriefingFixture::Expanded => {
                 let mut c = debug_content_for(crate::debug::BriefingFixture::Collapsed);
                 c.perspectives_expanded = true;
                 c
             },
-            crate::debug::BriefingFixture::Loading => BriefingContent { loading: true, title: "주말 도심 차량 통행 제한 검토".into(), category: "사회 · 환경".into(), provider: "출처 1".into(), updated_at: "2026-10-27T10:00:00Z".into(), source_count: 4, ..Default::default() },
+            crate::debug::BriefingFixture::Loading => BriefingContent { loading: true, title: "주말 도심 차량 통행 제한 검토".into(), category: "사회 · 환경".into(), provider: "출처 1".into(), updated_at: "2026-10-28T01:20:00Z".into(), updated_at_epoch: js_sys::Date::parse("2026-10-28T01:20:00Z") as i64 / 1000, source_count: 4, ..Default::default() },
             crate::debug::BriefingFixture::RelatedError => {
                 let mut c = debug_content_for(crate::debug::BriefingFixture::Collapsed);
                 c.related_error = Some("관련 자료를 불러오지 못했어요".into());
@@ -144,6 +147,7 @@ fn debug_content_for(f: crate::debug::BriefingFixture) -> BriefingContent {
         unavailable: false,
         loading: false,
         related_error: None,
+        updated_at_epoch: js_sys::Date::parse("2026-10-28T01:20:00Z") as i64 / 1000,
     }
 }
 
@@ -166,6 +170,7 @@ fn from_article(article: &Article) -> BriefingContent {
         unavailable: false,
         loading: false,
         related_error: None,
+        updated_at_epoch: 0,
     }
 }
 
@@ -204,6 +209,21 @@ pub fn Briefing(
     let is_debug = false;
 
     if !is_debug {
+        if let Some(article) = selected.get_untracked() {
+            let header_content = content;
+            spawn_local(async move {
+                if let Ok(issues) = api::fetch_issues(None).await {
+                    if let Some(issue) = issues.items.into_iter().find(|issue| issue.articles.iter().any(|item| item.id == article.id)) {
+                        header_content.update(|value| {
+                            value.category = issue.category;
+                            value.title = issue.title;
+                            value.source_count = issue.articles.len();
+                            value.updated_at_epoch = issue.updated_at;
+                        });
+                    }
+                }
+            });
+        }
         // fetch perspectives
         let sel = selected.get_untracked().clone();
         if let Some(article) = sel {
@@ -250,13 +270,7 @@ pub fn Briefing(
         </header>
 
         // Tabs
-        <nav class="briefing-tabs" aria-label="브리핑 메뉴">
-            <button class="tab active" aria-current="page">"브리핑"</button>
-            // TODO: Comments phase — implement 댓글 tab content.
-            <button class="tab" on:click=move |_| gate(Screen::Comments)>"댓글"</button>
-            // TODO: Opinion Map phase — implement 의견 지도 tab content.
-            <button class="tab" on:click=move |_| gate(Screen::Thoughts)>"의견 지도"</button>
-        </nav>
+        <crate::screens::issue_tabs::IssueTabs active=Screen::Briefing on_navigate=Callback::new(gate)/>
 
         <Show when=move || content.get().unavailable>
             <div class="briefing-unavailable" role="status">
@@ -279,13 +293,9 @@ pub fn Briefing(
                 let c = content.get();
                 view! { <>
                     // Issue header
-                    <div class="briefing-header">
-                        <p class="eyebrow">{c.category.clone()}</p>
-                        <h1>{c.title.clone()}</h1>
-                        <button class="sources-updates" on:click=move |_| sources_sheet.set(true)>
-                            {format!("출처 {} · 최종 업데이트", c.source_count)}
-                        </button>
-                    </div>
+                    <crate::components::issue_header::IssueHeaderView
+                        header=crate::types::IssueHeader { category:c.category.clone(), title:c.title.clone(), source_count:c.source_count as u32, updated_at:c.updated_at_epoch }
+                        on_sources=Callback::new(move |()| sources_sheet.set(true))/>
 
                     // Hero photo
                     {c.hero_image.clone().map(|src| {

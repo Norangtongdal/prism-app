@@ -22,7 +22,7 @@ pub(super) enum ActiveSheet {
 /// All ephemeral signals owned by the Comments screen.
 pub(super) struct CommentsUiState {
     pub(super) comments: leptos::prelude::RwSignal<CommentsState>,
-    pub(super) issue_header: leptos::prelude::RwSignal<Option<(String, String)>>,
+    pub(super) issue_header: leptos::prelude::RwSignal<Option<crate::types::IssueHeader>>,
     pub(super) sort: leptos::prelude::RwSignal<crate::types::CommentSort>,
     pub(super) sort_menu_open: leptos::prelude::RwSignal<bool>,
     pub(super) tone_filter: leptos::prelude::RwSignal<bool>,
@@ -129,7 +129,7 @@ pub(super) struct LoadContext {
     pub(super) selected: Option<leptos::prelude::RwSignal<Option<crate::types::Article>>>,
     pub(super) token: Option<leptos::prelude::RwSignal<Option<String>>>,
     pub(super) comments: leptos::prelude::RwSignal<CommentsState>,
-    pub(super) issue_header: leptos::prelude::RwSignal<Option<(String, String)>>,
+    pub(super) issue_header: leptos::prelude::RwSignal<Option<crate::types::IssueHeader>>,
     pub(super) sort: leptos::prelude::RwSignal<crate::types::CommentSort>,
     pub(super) tone_filter: leptos::prelude::RwSignal<bool>,
     pub(super) block_count: leptos::prelude::RwSignal<u32>,
@@ -158,7 +158,12 @@ pub(super) fn load_comments(context: LoadContext) -> leptos::prelude::Callback<(
             match crate::api::fetch_issues(header_token.as_deref()).await {
                 Ok(feed) => {
                     let issue = feed.items.into_iter().find(|issue| issue.articles.iter().any(|article| article.id == article_id));
-                    header.set(issue.map(|issue| (issue.category, issue.title)));
+                    header.set(issue.map(|issue| crate::types::IssueHeader {
+                        title: issue.title,
+                        category: issue.category,
+                        updated_at: issue.updated_at,
+                        source_count: issue.articles.len() as u32,
+                    }));
                 }
                 Err(_) => header.set(None),
             }

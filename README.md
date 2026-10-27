@@ -1,6 +1,6 @@
 # Prism
 
-Prism is an iOS-oriented Tauri 2 + Leptos application. Screens are split into components under `src/screens/` and use the sibling `../prism-api` where available. Phase 1 implements the final Figma start/login journey. Phase 2 Home is implemented from Figma section `4091:13920`; its member cursor, guest device timestamp, all-issue count, update timing, and recommendation contract are in `.agents/DECISION.md` DEC-012. Phase 3 Search is implemented from Figma section `4091:13925` and reuses the Home IssuePost card. Phase 4 Briefing is implemented from Figma section `4091:13928` (IA08–10, M04 sources sheet). Phase 5 Comments is implemented from Figma section `4091:13932` with 38 debug fixtures and live API-backed flows; the frame map and remaining product-policy gaps are recorded below and in `.agents/TODO.md`. Sections 06–09 remain follow-up work.
+Prism is an iOS-oriented Tauri 2 + Leptos application. Screens are split into components under `src/screens/` and use the sibling `../prism-api` where available. Phase 1 implements the final Figma start/login journey. Phase 2 Home is implemented from Figma section `4091:13920`; its member cursor, guest device timestamp, all-issue count, update timing, and recommendation contract are in `.agents/DECISION.md` DEC-012. Phase 3 Search is implemented from Figma section `4091:13925` and reuses the Home IssuePost card. Phase 4 Briefing is implemented from Figma section `4091:13928` (IA08–10, M04 sources sheet). Phase 5 Comments is implemented from Figma section `4091:13932` with 38 debug fixtures and live API-backed flows. Phase 6 Opinion Map is implemented from `4091:13946`; frame maps and remaining gaps are recorded below and in `.agents/TODO.md`. Sections 07–09 remain follow-up work.
 
 ## Design source
 
@@ -121,7 +121,25 @@ The 38 frame queries parse in `src/debug.rs:125-162`; screen dispatch is `src/sc
 
 The Comments renderer column names the debug fixture path; the live path is `src/screens/comments.rs` → `src/screens/comments_state.rs` / `src/screens/comments_view.rs` and `src/api.rs`. The Error fixture retries a real API fetch. Fixture sample content remains debug-only. Migrations `0009`–`0012` are local/test-only and none has been applied remotely.
 
-Phase 5 policy gaps remain: allowed/blocked link domains, accumulated-report auto-hide thresholds, and report-result notifications are undecided; diverse sort uses latest order until Phase 6 provides Opinion Map groups. The Settings block-list route is deferred. No simulator screenshot acceptance has been run.
+Phase 5 policy gaps remain: allowed/blocked link domains, accumulated-report auto-hide thresholds, and report-result notifications are undecided. Diverse sort interleaves cached Opinion Map groups and falls back to latest when no analysis is cached. The Settings block-list route is deferred. No simulator screenshot acceptance has been run.
+
+### Phase 6 Opinion Map fixtures and render paths (debug builds only)
+
+Debug frame queries are parsed in `src/debug.rs:167-175`; `src/screens/opinion_map.rs` is the live API-backed screen. Fixture sample comments/groups are isolated in `src/screens/opinion_map_fixtures.rs` and all fixture routing is compiled only with `debug_assertions`.
+
+| Figma frame | Fixture query | Fixture data / live renderer |
+| --- | --- | --- |
+| `4045:11891` IA16 default | `map-default` | `debug.rs:167`; fixture groups `opinion_map_fixtures.rs:24-53`; map and bubbles `opinion_map.rs:221-238` |
+| `4046:12371` insufficient | `map-insufficient` | `debug.rs:168`; sample comments `opinion_map_fixtures.rs:30-44`; shortage/progress/cards `opinion_map.rs:203-213` |
+| `4046:12462` loading | `map-loading` | `debug.rs:169`; gray bubbles and loading copy `opinion_map.rs:51-60,198-201` |
+| `4045:11995` IA17 group detail | `map-group-detail` | `debug.rs:170`; half-height sheet, claim/reasons and group-filter CTA `opinion_map.rs:261-266`, `opinion_map_detail.rs:6-23` |
+| `4045:12141` IA18 common points | `map-common-yes` | `debug.rs:171`; pair data and paged intersection `opinion_map.rs:66-70,241-255` |
+| `4045:12295` IA18 no common points | `map-common-no` | `debug.rs:172`; no-common copy `opinion_map.rs:244-245` |
+| `4046:12111` M13 reading guide | `map-how-to-read` | `debug.rs:173`; help sheet `opinion_map.rs:273`, `opinion_map_detail.rs:64-78` |
+| `4046:12220` M14 correction form | `map-correction` | `debug.rs:174`; owner-only detail action and report form `opinion_map.rs:261-270`, `opinion_map_detail.rs:26-62` |
+| `4046:12320` correction toast | `map-correction-done` | `debug.rs:175`; success toast `opinion_map.rs:274` |
+
+Live groups and public counts come from the sibling API; the API contract, generation/cache rules, report-only correction behavior, and local-only migration 0013 are listed in `../prism-api/README.md` under “Opinion Map (Phase 6)”.
 
 The Figma handoff leaves notification behavior and attendance-reward policy undecided; those controls are inert in live Home. Issue save/comment/opinion-map actions route to separate product sections/contracts and remain noninteractive from this Home implementation.
 

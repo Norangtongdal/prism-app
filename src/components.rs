@@ -4,6 +4,7 @@ use leptos::prelude::*;
 pub mod comments;
 pub mod feedback;
 pub mod map;
+pub mod issue_header;
 pub mod settings;
 
 /// Button variants in the final Figma Controls component set (`8:54`).

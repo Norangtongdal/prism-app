@@ -4,8 +4,15 @@ use leptos::{prelude::*, task::spawn_local};
 use wasm_bindgen::JsCast;
 use super::{comments_render::{find_comment, find_comment_mut, update_comment_reaction}, comments_state::{ActiveSheet, CommentsState, CommentsUiState}};
 #[component]
-pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSignal<Option<String>>>, #[prop(optional)] selected: Option<RwSignal<Option<crate::types::Article>>>, #[prop(optional)] login_return_to: Option<RwSignal<Option<Screen>>>, #[prop(optional)] draft_dirty: Option<RwSignal<bool>>, #[prop(optional)] leave_to: Option<RwSignal<Option<Screen>>>, #[prop(optional)] thought_draft: Option<RwSignal<Option<String>>>) -> impl IntoView {
+pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSignal<Option<String>>>, #[prop(optional)] selected: Option<RwSignal<Option<crate::types::Article>>>, #[prop(optional)] login_return_to: Option<RwSignal<Option<Screen>>>, #[prop(optional)] draft_dirty: Option<RwSignal<bool>>, #[prop(optional)] leave_to: Option<RwSignal<Option<Screen>>>, #[prop(optional)] thought_draft: Option<RwSignal<Option<String>>>, #[prop(optional)] cluster_filter: Option<RwSignal<Option<String>>>) -> impl IntoView {
     let CommentsUiState { comments, issue_header, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, composer_retryable, tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open, posting, comment_posted, generation, retry, login_prompt, active_sheet, reply_parent_id, reply_scroll_y, reply_text, reply_error, editing_id, editing_text, editing_error, delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id } = CommentsUiState::new();
+    if cluster_filter.and_then(|filter| filter.get_untracked()).is_some() { sort.set(CommentSort::Diverse); }
+    let tab_navigation = Callback::new(move |target: Screen| {
+        if target != Screen::Comments { if let Some(filter) = cluster_filter { filter.set(None); } }
+        if draft_dirty.is_some_and(|dirty| dirty.get_untracked()) {
+            if let Some(destination) = leave_to { destination.set(Some(target)); } else { screen.set(target); }
+        } else { screen.set(target); }
+    });
     #[cfg(debug_assertions)]
     let fixture = crate::debug::frame_from_query()
         .and_then(crate::debug::DebugFrame::comments_fixture);
@@ -272,7 +279,7 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
     };
     super::comments_view::view(
         super::comments_view::ViewState {
-            screen, token, login_return_to, leave_to, selected, comments, issue_header, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, composer_retryable, posting, comment_posted, login_prompt,
+            screen, token, login_return_to, leave_to, selected, comments, issue_header, tab_navigation, cluster_filter, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, composer_retryable, posting, comment_posted, login_prompt,
             active_sheet, reply_parent_id, reply_text, reply_error, editing_id, editing_text, editing_error,
             delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id, tone_suggestion, tone_bypass,
             suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open,

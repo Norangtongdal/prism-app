@@ -63,6 +63,9 @@ pub enum CommentsFixture {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OpinionMapFixture { Default, Insufficient, Loading, GroupDetail, CommonYes, CommonNo, HowToRead, Correction, CorrectionDone }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DebugFrame {
   Splash,
   Onboarding(u8),
@@ -81,6 +84,7 @@ pub enum DebugFrame {
   Search(SearchFixture),
   Briefing(BriefingFixture),
   Comments(CommentsFixture),
+  OpinionMap(OpinionMapFixture),
 }
 
 impl DebugFrame {
@@ -160,6 +164,15 @@ impl DebugFrame {
       "report-done" => Some(Self::Comments(CommentsFixture::ReportDone)),
       "block-confirm" => Some(Self::Comments(CommentsFixture::BlockConfirm)),
       "block-done" => Some(Self::Comments(CommentsFixture::BlockDone)),
+      "map-default" => Some(Self::OpinionMap(OpinionMapFixture::Default)),
+      "map-insufficient" => Some(Self::OpinionMap(OpinionMapFixture::Insufficient)),
+      "map-loading" => Some(Self::OpinionMap(OpinionMapFixture::Loading)),
+      "map-group-detail" => Some(Self::OpinionMap(OpinionMapFixture::GroupDetail)),
+      "map-common-yes" => Some(Self::OpinionMap(OpinionMapFixture::CommonYes)),
+      "map-common-no" => Some(Self::OpinionMap(OpinionMapFixture::CommonNo)),
+      "map-how-to-read" => Some(Self::OpinionMap(OpinionMapFixture::HowToRead)),
+      "map-correction" => Some(Self::OpinionMap(OpinionMapFixture::Correction)),
+      "map-correction-done" => Some(Self::OpinionMap(OpinionMapFixture::CorrectionDone)),
       _ => None,
     }
   }
@@ -177,6 +190,7 @@ impl DebugFrame {
       Self::Search(_) => Screen::Search,
       Self::Briefing(_) => Screen::Briefing,
       Self::Comments(_) => Screen::Briefing,
+      Self::OpinionMap(_) => Screen::OpinionMap,
     }
   }
 
@@ -206,6 +220,10 @@ impl DebugFrame {
       Self::Comments(fixture) => Some(fixture),
       _ => None,
     }
+  }
+
+  pub fn opinion_map_fixture(self) -> Option<OpinionMapFixture> {
+    match self { Self::OpinionMap(fixture) => Some(fixture), _ => None }
   }
 
   pub fn home_category(self) -> Option<&'static str> {
@@ -357,5 +375,12 @@ mod tests {
       DebugFrame::parse("briefing-collapsed").map(DebugFrame::screen),
       Some(Screen::Briefing)
     );
+  }
+
+  #[test]
+  fn all_nine_opinion_map_fixtures_are_debug_only() {
+    let frames = ["map-default", "map-insufficient", "map-loading", "map-group-detail", "map-common-yes", "map-common-no", "map-how-to-read", "map-correction", "map-correction-done"];
+    assert!(frames.iter().all(|frame| DebugFrame::parse(frame).is_some()));
+    assert_eq!(DebugFrame::parse("map-default").map(DebugFrame::screen), Some(Screen::OpinionMap));
   }
 }
