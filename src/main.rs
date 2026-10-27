@@ -2,6 +2,8 @@ mod api;
 mod app;
 pub mod components;
 mod core;
+#[cfg(debug_assertions)]
+mod debug;
 mod pagination;
 mod records;
 mod screens;

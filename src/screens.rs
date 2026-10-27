@@ -1,10 +1,14 @@
 //! Screen layer: Leptos views and boundary interaction, no domain ownership.
-pub mod account;
+mod account;
+pub mod interests;
+mod auth;
+pub mod start;
 mod account_data;
 pub mod briefing;
 pub mod explore;
 mod explore_logic;
 pub mod home;
+mod interests_logic;
 pub mod issues;
 pub mod logout;
 pub mod onboarding;
@@ -15,7 +19,8 @@ pub mod terms;
 
 use {crate::types::Screen, leptos::prelude::*};
 pub use {
-    account::{Account, Interests},
+    auth::Account,
+    interests::Interests,
     briefing::Briefing,
     explore::Explore,
     home::Home,
@@ -23,6 +28,7 @@ pub use {
     logout::{Logout, LogoutContext},
     onboarding::{Onboarding, Splash},
     saved::Saved,
+    start::Start,
     terms::Terms,
 };
 

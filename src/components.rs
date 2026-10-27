@@ -32,9 +32,10 @@ pub fn PrismButton(
     label: String,
     variant: ButtonVariant,
     #[prop(default = false)] disabled: bool,
+    #[prop(optional, into)] class: String,
     on_click: impl Fn(leptos::ev::MouseEvent) + 'static,
 ) -> impl IntoView {
-    let class = format!("prism-button {}", variant.class());
+    let class = format!("prism-button {} {class}", variant.class());
     view! {
         <button type="button" class=class disabled=disabled on:click=on_click>
             {label}
@@ -60,6 +61,7 @@ pub fn PrismCard(
 #[component]
 pub fn PrismChip(
     label: String,
+    #[prop(optional)] icon: Option<String>,
     #[prop(default = false)] selected: bool,
     #[prop(default = false)] disabled: bool,
     on_click: impl Fn(leptos::ev::MouseEvent) + 'static,
@@ -67,7 +69,9 @@ pub fn PrismChip(
     let class = if selected { "prism-chip is-selected" } else { "prism-chip" };
     view! {
         <button type="button" class=class aria-pressed=selected disabled=disabled on:click=on_click>
-            {label}
+            {icon.map(|src| view! { <img class="prism-chip-icon" src=src alt=""/> })}
+            <span>{label}</span>
+            {selected.then(|| view! { <span class="prism-chip-check"><img src="public/brand/icons/check.svg" alt=""/></span> })}
         </button>
     }
 }

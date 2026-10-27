@@ -14,6 +14,7 @@ updated: 2026-10-27
 - 컴포넌트의 `Logo/*` 이미지, `Character/*` 이미지, `Icon/*` SVG를 `public/brand/`에 보관한다. Tauri 번들 아이콘은 동일한 심볼에서 여러 크기로 만든다.
 - iOS/macOS session token은 `keyring` Apple-native Keychain backend의 exact pin `=3.6.3`을 사용한다. 토큰 저장 외의 Web Storage 사용을 피하고, logout/401 삭제 시 기대 토큰과 현재 Keychain 값이 같은지 비교해 새 세션의 키를 지우지 않도록 한다 (DEC-007).
 - CSS 기본 서체는 로컬 Pretendard 가변 WOFF2다. 디자인 원본에서 임시 서체가 보이면 크기/줄높이를 유지하고 서체만 Pretendard로 맞춘다.
+- Phase 1 frame capture fixtures use `?prism-frame=<id>`; parser and entry routing are compiled only with `debug_assertions`. Keep debug fixtures free of API/session traffic and never place email credentials or tokens in the query.
 
 ## Heuristics
 

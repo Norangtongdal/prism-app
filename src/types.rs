@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 pub enum Screen {
     Splash,
     Onboarding(u8),
+    Start,
     Home,
     Search,
     Briefing,

@@ -9,7 +9,8 @@ updated: 2026-10-27
 ## Current Session
 
 - [x] 2026-10-27 — Complete Phase 0 shared UI foundation on `feat/design-system`, run all five app checks, merge to `develop`, and return checkout to `develop`.
-- [ ] 2026-10-27 — Replace app/API category contract with Figma taxonomy, validate local migration, then complete Phase 1 start/login; no remote D1 migration / DEC-010.
+- [x] 2026-10-27 — Replace app/API category contract with Figma taxonomy, validate local migration, and merge both repos; no remote D1 migration / DEC-010.
+- [ ] 2026-10-27 — Implemented 13 Phase 1 frame states and debug fixtures on `feat/onboarding-auth`; checks pass. Commit/fast-forward merge and rerun checks on `develop` / DEC-011.
 
 TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `AGENTS.md`에는 기록하지 않음). 새 이슈 생성은 승인받고, 여기에는 기존 이슈 번호를 추측해 붙이지 않는다.
 

@@ -18,8 +18,15 @@ pub fn App() -> impl IntoView {
         .and_then(|w| w.local_storage().ok().flatten())
         .and_then(|storage| storage.get_item(onboarding::ONBOARDED_KEY).ok().flatten());
     let onboarded = core::onboarding_complete(onboarded_marker.as_deref());
+    #[cfg(debug_assertions)]
+    let debug_frame = crate::debug::frame_from_query();
+    #[cfg(debug_assertions)]
+    let screen = RwSignal::new(debug_frame.map_or(Screen::Splash, crate::debug::DebugFrame::screen));
+    #[cfg(not(debug_assertions))]
     let screen = RwSignal::new(Screen::Splash);
     let token = RwSignal::new(None::<String>);
+    let account_email = RwSignal::new(String::new());
+    let account_password = RwSignal::new(String::new());
     let articles = RwSignal::new(Vec::<Article>::new());
     let selected = RwSignal::new(None::<Article>);
     let category = RwSignal::new(String::new());
@@ -35,6 +42,10 @@ pub fn App() -> impl IntoView {
     let previous_feed = RwSignal::new(None::<(Screen, String, String, String)>);
 
     spawn_local(async move {
+        #[cfg(debug_assertions)]
+        if debug_frame.is_some() {
+            return;
+        }
         let restored = match session::load().await {
             Ok(value) => value,
             Err(message) => {
@@ -144,10 +155,12 @@ pub fn App() -> impl IntoView {
     });
 
     view! {
-        <main class=move || if matches!(screen.get(), Screen::Splash | Screen::Onboarding(_)) {
-            "container immersive"
-        } else { "container" }>
-            <Show when=move || !matches!(screen.get(), Screen::Splash | Screen::Onboarding(_))>
+        <main class=move || match screen.get() {
+            Screen::Splash | Screen::Onboarding(_) => "container immersive",
+            Screen::Start | Screen::Login | Screen::Register | Screen::Terms | Screen::Interests => "container auth-container",
+            _ => "container",
+        }>
+            <Show when=move || !matches!(screen.get(), Screen::Splash | Screen::Onboarding(_) | Screen::Start | Screen::Login | Screen::Register | Screen::Terms | Screen::Interests)>
                 <header class="brand"><img src="public/brand/prism-lockup.png" class="brand-lockup" alt="Prism"/>
                     <Logout screen=screen token=token context=LogoutContext {
                         selected, articles, recent, query, category
@@ -157,6 +170,7 @@ pub fn App() -> impl IntoView {
             {move || match screen.get() {
                 Screen::Splash => view! { <Splash/> }.into_any(),
                 Screen::Onboarding(step) => view! { <Onboarding screen=screen step=step/> }.into_any(),
+                Screen::Start => view! { <Start screen=screen/> }.into_any(),
                 Screen::Home => view! {
                     <Home screen=screen token=token articles=articles selected=selected category=category
                         query=query sort=sort loading=loading error=error refresh=refresh pagination=offset/>
@@ -167,7 +181,9 @@ pub fn App() -> impl IntoView {
                 }.into_any(),
                 Screen::Issues => view! { <Issues screen=screen/> }.into_any(),
                 Screen::Briefing => view! { <Briefing screen=screen token=token selected=selected/> }.into_any(),
-                Screen::Login | Screen::Register => view! { <Account screen=screen token=token restore_error=restore_error/> }.into_any(),
+                Screen::Login | Screen::Register => view! {
+                    <Account screen=screen token=token restore_error=restore_error email=account_email password=account_password/>
+                }.into_any(),
                 Screen::Terms => view! { <Terms screen=screen/> }.into_any(),
                 Screen::Interests => view! { <Interests screen=screen token=token/> }.into_any(),
                 Screen::Saved => view! { <Saved screen=screen token=token selected=selected/> }.into_any(),
@@ -176,7 +192,7 @@ pub fn App() -> impl IntoView {
                 Screen::Notifications => view! { <Mock screen=screen title="알림"/> }.into_any(),
                 Screen::Rewards => view! { <Mock screen=screen title="보상"/> }.into_any(),
             }}
-            {move || if !matches!(screen.get(), Screen::Splash | Screen::Onboarding(_) | Screen::Login | Screen::Register | Screen::Terms | Screen::Interests) {
+            {move || if !matches!(screen.get(), Screen::Splash | Screen::Onboarding(_) | Screen::Start | Screen::Login | Screen::Register | Screen::Terms | Screen::Interests) {
                 view! { <nav class="tab-bar" aria-label="주요 메뉴">
                     <button on:click=move |_| { query.set(String::new()); screen.set(Screen::Home); }>"홈"</button>
                     <button on:click=move |_| screen.set(Screen::Search)>"탐색"</button>

@@ -2,11 +2,33 @@
 project: prism-ui
 created: 2026-10-08
 updated: 2026-10-27
-decision_count: 10
-decisions: [DEC-010, DEC-009, DEC-008, DEC-007, DEC-006, DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
+decision_count: 11
+decisions: [DEC-011, DEC-010, DEC-009, DEC-008, DEC-007, DEC-006, DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
 ---
 
 # Decisions
+
+## DEC-011 — 시작·로그인 이메일 비밀번호 흐름 유지
+
+- **Date**: 2026-10-27
+- **Status**: Active
+
+### Context
+
+Figma IA02 `26:2634/2689/2747`는 이메일 입력, 처리 중, 실패 상태를 보여 주며 별도의 비밀번호 입력 화면은 포함하지 않는다. Handoff `25:2885`는 password/auth 다음 화면과 가입 화면은 별도 제작 대상으로 표시한다. 기존 API `POST /v1/auth/login` 및 `/register`는 이메일과 12~128자 비밀번호를 요구하며 이메일 OTP나 OAuth endpoint는 없다. 사용자는 verbatim “기존 비밀번호 API 유지 (권장)” 및 “버튼만 표시 (미동작)”를 선택했다.
+
+### Decision
+
+IA02 이메일 화면 뒤에 같은 Phase 0 토큰을 사용하는 추가 비밀번호 입력 단계를 둬 기존 이메일·비밀번호 API를 호출한다. 가입은 비밀번호 → 약관 동의 → 관심 분야 선택 순으로 유지한다. Kakao, Google, Apple 버튼은 Figma대로 렌더링하고 탭 시 “준비 중” 안내만 표시하며 네트워크 요청을 하지 않는다. 약관에는 저장소/Figma에 있는 문구만 사용하고, 존재하지 않는 법률 본문은 만들지 않는다.
+
+### Consequences
+
+13개 지정 Figma 프레임은 유지되며 로그인 비밀번호/가입 비밀번호 상태는 별도 화면 상태로 추가된다. Debug build에는 `login-password` 및 `register-password` fixture route를 제공한다. SSO는 실제 연동이 아니며 연구용 UI placeholder다. Terms 동의는 기존 local UI state로만 처리하며 법률 본문/동의 API를 추가하지 않는다.
+
+### Alternatives
+
+- Email OTP/magic-link API 추가: Figma email-only appearance와 맞지만 delivery provider, 검증·만료 contract, credentials가 현재 정해져 있지 않아 제외.
+- 실제 OAuth provider integration: 기존 API와 credential/callback contract가 없고 사용자가 SSO를 “버튼만 표시”로 선택해 제외.
 
 ## DEC-010 — Figma 8개 전체 category 계약으로 교체
 

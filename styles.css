@@ -97,7 +97,7 @@ button img { width: 18px; height: 18px; filter: brightness(0); }
 .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; gap: 0; padding: 8px 12px calc(env(safe-area-inset-bottom) + 8px); background: white; box-shadow: 0 -2px 12px #2222; z-index: 2; }
 .tab-bar button { width: min(25%, 130px); background: transparent; min-height: 44px; color: var(--prism-ink); font-size: 14px; }
 .onboard { margin: auto 0; text-align: center; }
-.splash { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; background: var(--prism-brand); color: white; margin: -18px -20px -90px; }
+.splash { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: var(--prism-brand); color: white; margin: -18px -20px -90px; }
 .splash img { width: 200px; max-width: 75%; }
 .onboard button { width: 100%; margin: 10px 0; }
 .hero-image { width: 160px; height: 160px; object-fit: contain; margin: 0 auto 25px; }
@@ -121,7 +121,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 /* The launch journey uses the entire viewport rather than the feed shell. */
 .container.immersive { padding: 0; max-width: 540px; overflow: hidden; }
 .immersive .splash { min-height: 100svh; margin: 0; padding: env(safe-area-inset-top) 20px env(safe-area-inset-bottom); }
-.splash-wordmark { width: 200px; filter: brightness(0) invert(1); }
+.splash-wordmark { width: 176.8px; height: 80.6px; filter: brightness(0) invert(1); }
 .splash-slogan { font-size: 15px; font-weight: 500; }
 .onboard-screen { display: flex; flex: 1; flex-direction: column; min-height: 100svh; background: white; padding-top: env(safe-area-inset-top); overflow: hidden; }
 .onboard-screen.is-subtle { background: var(--prism-brand-subtle); }
@@ -129,20 +129,21 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .icon-button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 10px; border-radius: 50%; background: transparent; }
 .icon-button img { width: 22px; height: 22px; }
 .onboard-copy { padding: 24px 20px 0; }
-.onboard-title { font-size: 24px; line-height: 32px; color: #454342; }
+.onboard-title { font-size: 24px; line-height: 32px; color: #454342; letter-spacing: normal; }
 .onboard-body { color: var(--prism-muted); font-size: 15px; line-height: 20px; }
 .onboard-illustration { position: relative; flex: 1; min-height: 280px; overflow: hidden; }
 .onboard-character, .onboard-bubble, .onboard-bubble-dot, .onboard-chips, .onboard-note { position: absolute; }
 .onboard-character.is-faded { opacity: .25; }
 .onboard-bubble, .onboard-bubble-dot { display: grid; place-items: center; border-radius: 50%; background: white; box-shadow: 0 0 5px #0004; }
 .onboard-bubble img { width: 48%; height: 48%; }
-.onboard-chips { display: flex; gap: 6px; }
+.onboard-chips { display: flex; gap: 8px; }
 .select-chip { display: inline-flex; gap: 3px; padding: 6px 8px; border-radius: 999px; background: white; font-size: 12px; }
 .select-chip.is-decorative { pointer-events: none; opacity: .85; }
-.select-chip.is-selected { background: var(--prism-brand-subtle); border: 1px solid var(--prism-brand); }
+.select-chip.is-selected, .select-chip.is-highlighted { background: var(--prism-brand-subtle); border: 1px solid var(--prism-brand); color: var(--prism-brand); }
+.select-chip.is-highlighted { background: var(--prism-brand-subtle); border: 1px solid var(--prism-brand); color: var(--prism-brand); }
 .select-chip img { width: 13px; }
-.onboard-note { display: grid; gap: 10px; padding: 12px; background: #f2f2f3; border-radius: 3px; }
-.onboard-note-head { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.onboard-note { display: grid; gap: 8px; padding: 12px 16px 16px; background: var(--prism-color-surface); border-radius: var(--prism-radius-lg); box-shadow: var(--prism-shadow-floating); }
+.onboard-note-head { display: flex; align-items: center; gap: 4px; font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
 .onboard-note-head img { width: 16px; }
 .onboard-note-line { height: 6px; border-radius: 3px; background: #dadada; }
 .onboard-actions { display: grid; justify-items: center; gap: 24px; padding: 16px 20px calc(env(safe-area-inset-bottom) + 8px); }

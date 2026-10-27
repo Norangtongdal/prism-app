@@ -137,7 +137,7 @@
   color: var(--prism-color-text-on-brand);
 }
 
-.prism-button:disabled { background: var(--prism-color-disabled); color: var(--prism-color-text-tertiary); }
+.prism-button:disabled { opacity: 1; background: var(--prism-color-disabled); color: var(--prism-color-text-tertiary); }
 .prism-card {
   display: flex;
   flex-direction: column;
@@ -149,11 +149,14 @@
 
 .prism-chip {
   position: relative;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   width: 108px;
   height: 96px;
   min-height: 96px;
-  place-items: center;
+  justify-content: center;
+  align-items: center;
+  gap: var(--prism-space-8);
   border: 1px solid var(--prism-color-border);
   border-radius: var(--prism-radius-lg);
   background: var(--prism-color-surface);
@@ -162,13 +165,16 @@
   font-weight: 500;
 }
 
+.prism-chip-icon { width: 28px; height: 28px; filter: none; }
+.prism-chip > span:not(.prism-chip-check) { font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }
+
 .prism-chip.is-selected {
   border: 1.5px solid var(--prism-color-brand);
   background: var(--prism-color-brand-subtle);
   color: var(--prism-color-brand);
 }
 
-.prism-chip.is-selected::after {
+.prism-chip-check {
   position: absolute;
   top: var(--prism-space-8);
   right: var(--prism-space-8);
@@ -179,8 +185,8 @@
   border-radius: var(--prism-radius-full);
   background: var(--prism-color-brand);
   color: var(--prism-color-text-on-brand);
-  content: "✓";
-  font-size: 12px;
 }
 
-.prism-chip:disabled { background: var(--prism-color-disabled); color: var(--prism-color-text-tertiary); }
+.prism-chip-check img { width: 12px; height: 12px; filter: brightness(0) invert(1); }
+
+.prism-chip:disabled { opacity: 1; background: var(--prism-color-disabled); color: var(--prism-color-text-tertiary); }

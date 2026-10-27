@@ -13,7 +13,7 @@ pub fn error_message(status: u16, code: Option<&str>) -> &'static str {
     match code {
         Some("invalid_input") => "입력한 내용을 확인해 주세요.",
         Some("invalid_filter") => "검색어나 분야 필터를 확인해 주세요.",
-        Some("invalid_credentials") => "이메일 또는 비밀번호가 올바르지 않습니다.",
+        Some("invalid_credentials") => "이메일 또는 비밀번호를 다시 확인해 주세요.",
         Some("login_required") => "로그인 정보가 만료되었습니다. 다시 로그인해 주세요.",
         Some("account_unavailable") => "이미 사용 중인 이메일입니다.",
         Some("rate_limited") => "시도 횟수가 너무 많습니다. 잠시 뒤에 다시 시도해 주세요.",
@@ -102,6 +102,10 @@ mod tests {
             .map(|code| error_message(400, Some(code)))
             .collect();
         assert_eq!(messages.len(), codes.len());
+        assert_eq!(
+            error_message(401, Some("invalid_credentials")),
+            "이메일 또는 비밀번호를 다시 확인해 주세요."
+        );
         assert_eq!(
             error_message(503, None),
             "서버에 문제가 발생했습니다. 잠시 뒤 다시 시도해 주세요."

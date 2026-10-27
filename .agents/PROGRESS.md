@@ -27,12 +27,38 @@ updated: 2026-10-27
 
 - Phase 1 is blocked before implementation by the email-only/SSO Figma login controls versus the existing email+password API contract. Resolve that flow before creating `feat/onboarding-auth`.
 
+## 2026-10-27 — Phase 1 start/login frames (feature branch)
+
+### Completed
+
+- Implemented the 13 section `4091:13913` screen states, added the IA01 screen, and routed first-run/returning users through Start. Onboarding copy and its Figma 1/3–3/3 sequence are updated to the final handoff.
+- Reused the existing email/password API after an email-first login screen and additional password step; signup uses password → terms → interests. Kakao/Google/Apple buttons display Figma labels and show `준비 중` without making a request.
+- Rebuilt the terms and interests surfaces with final Figma copy/layout and the shared primitives. Agreement rows remain research/mock labels already present in the repo; no legal terms are invented. Interests persist through existing GET/PUT endpoints.
+- Added debug-only `?prism-frame=` entry points for all 13 Figma frame states plus password-step fixtures; local debug fixtures bypass auth/session/interest network requests. Release WASM build completed and a string check found the fixture route tokens absent.
+- All five app checks pass on the feature branch: wasm check, Clippy, 31 Rust tests, Trunk build, 8 Python tests. Release target check/build pass; a string scan confirms debug fixture tokens are absent from optimized WASM.
+
+### Blockers
+
+- None known before final branch verification/merge.
+
+### Notes
+
+- Figma-specified sub-AA combinations remain per user blanket exception DEC-009; known extra disabled-state examples include tertiary `#A9A7B1` on white `2.37:1` / disabled fill `#E6E6E9` `1.91:1`, danger `#E5484D` on white `3.91:1`, and brand `#6478FF` on white `3.70:1`.
+- `cargo fmt -- --check` was separately inspected; stable rustfmt cannot honor existing nightly-only repository settings and reports formatting differences in older sources. Only newly added helper files were formatted; no broad repository reformat was applied.
+
+### Next
+
+- Record local feature commits, fast-forward merge to `develop`, then rerun all five required app checks on merged `develop`.
+
 ## 2026-10-27 — Phase 0 shared design foundation
 
 ### Completed
 
 - Replaced the superseded Figma reference with final file `tTZI0OhLwdCGmbT7RSi0Si`, recorded the 9 UI sections, and added semantic tokens for Figma colors, Pretendard type sizes/line heights, spacing, radii, and shadows.
 - Added reusable button, card, chip, comment/reply/activity, reaction/suggestion, opinion-map bubble, and settings row/toggle Leptos components. The onboarding Primary CTA uses the shared button primitive; other screens remain unchanged.
+- Phase 1 on `feat/onboarding-auth`: added Start, final onboarding copy/illustration states, Figma-layout email login and API-backed password step, signup password→terms→interests, Figma SSO buttons with notice-only behavior, terms all-required checkbox state, and interests GET/PUT UI.
+- Added all 13 debug-only query fixtures (`?prism-frame=<id>`); release wasm build succeeds and has none of the fixture route tokens in its strings.
+- Pre-merge checks passed on the feature branch: wasm check, Clippy, 30 Rust tests, Trunk build, and 8 Python tests. Release check/build also passed.
 - The user approved retaining every Figma-specified color combination verbatim (“전부 Figma 그대로 (일괄 예외)”). Known sub-AA examples and blanket policy are recorded in DEC-009.
 - Commits `c6161f7`, `ca6eae8`, and `781f8e0` are on `develop` after a fast-forward merge from `feat/design-system`. Final `develop` verification passed: WASM check, Clippy, 26 Rust tests, Trunk build, and 8 Python tests.
 
