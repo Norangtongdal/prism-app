@@ -16,15 +16,16 @@ updated: 2026-10-27
 
 ### Blockers
 
-- iOS archive and App Store Connect upload have not yet been attempted. Do not infer processing/TestFlight status from the prior 0.1.2 upload.
+- The requested iOS archive attempt stopped before archive creation: `cargo tauri ios build --ci --archive-only --export-method app-store-connect` failed in `trunk build --release` because pinned wasm-opt rejected Rust WASM `memory.copy` instructions without `--enable-bulk-memory-opt`. No upload was attempted. The known archive-only workaround is documented in the 0.1.2 entry below; it was not retried in this run because the release handoff requires stopping after a build failure.
+- App Store Connect processing/TestFlight status was not queried; do not infer it from the prior 0.1.2 upload.
 
 ### Notes
 
-- App version metadata is aligned at `0.1.3`; this preparation is not an App Store release until archive upload and processing/availability are separately verified.
+- App version metadata is aligned at `0.1.3` and pushed, but this is not an App Store release. API migration/deployment completed separately.
 
 ### Next
 
-- Commit and push the release version on `develop`, then build/archive and upload using the existing Xcode signing setup. Record the archive build number, upload output and independently checked ASC processing status.
+- In a separately authorized continuation, use the previously documented temporary archive-only bulk-memory wasm-opt setting, restore source configuration afterward, rebuild and verify the archive bundle versions before upload. Then record upload output and independently check ASC processing/availability.
 
 ## 2026-10-27 — Phase 2 홈 결정 및 준비
 
