@@ -1,15 +1,16 @@
-//! Section 03 (Figma 14:670): category filter, sort menu and search states
-//! (IA05–IA07, M02). Network I/O stays in the parent; this component only edits
-//! shared filter signals.
+//! Section 03 (Figma 15:1281–15:1650): Search. Network I/O stays in the
+//! parent; this component only edits shared filter signals and renders the
+//! Home IssuePost card for results.
 use {
     super::{
-        explore_logic::{ExploreState, MAX_QUERY_CHARS, SORTS, classify, normalize_query, remember, sort_label},
+        explore_logic::{ExploreState, MAX_QUERY_CHARS, classify, normalize_query, remember},
+        home::{HomeContext, HomeState},
+        home_issue::HomeIssueCard,
         states::{EmptyState, ErrorState, LoadingState},
-        summaries::ArticleSummary,
     },
     crate::{
         pagination::Pagination,
-        types::{Article, CATEGORIES, Screen},
+        types::{Article, Issue, Screen},
     },
     leptos::{ev::SubmitEvent, html, prelude::*},
 };
@@ -28,9 +29,16 @@ pub fn Explore(
     refresh: RwSignal<u32>,
     pagination: RwSignal<Pagination>,
 ) -> impl IntoView {
-    let draft = RwSignal::new(query.get_untracked());
-    let category_open = RwSignal::new(false);
-    let sort_open = RwSignal::new(false);
+    #[cfg(debug_assertions)]
+    let initial_draft = match crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::search_fixture) {
+        Some(crate::debug::SearchFixture::Typing) => "통행".to_string(),
+        Some(crate::debug::SearchFixture::Results) => "환경".to_string(),
+        Some(crate::debug::SearchFixture::NoResults) => "우주 정거장".to_string(),
+        _ => String::new(),
+    };
+    #[cfg(not(debug_assertions))]
+    let initial_draft = String::new();
+    let draft = RwSignal::new(initial_draft);
     let input_ref = NodeRef::<html::Input>::new();
     let focus_input = move || {
         if let Some(input) = input_ref.get_untracked() {
@@ -55,12 +63,82 @@ pub fn Explore(
         classify(
             &draft.get(),
             &query.get(),
-            !category.get().is_empty(),
+            false,
             loading.get(),
             !error.get().is_empty(),
             articles.with(Vec::len),
         )
     });
+
+    // Debug fixture seeding (debug builds only).
+    #[cfg(debug_assertions)]
+    if let Some(fx) = crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::search_fixture) {
+        match fx {
+            crate::debug::SearchFixture::Recent => {
+                recent.set(vec!["교육 과정 개편".to_string()]);
+            },
+            crate::debug::SearchFixture::EmptyRecent => {
+                recent.set(Vec::new());
+            },
+            crate::debug::SearchFixture::Typing => {
+                recent.set(vec!["교육 과정 개편".to_string()]);
+            },
+            crate::debug::SearchFixture::Results => {
+                query.set("환경".to_string());
+                articles.set(vec![
+                    Article {
+                        id: 1,
+                        title: "환경 이슈 A".to_string(),
+                        url: "https://example.com/search/1".to_string(),
+                        provider: "출처 1".to_string(),
+                        category: "환경".to_string(),
+                        published_at: "2026-10-27T10:00:00Z".to_string(),
+                        summary: Some("요약 A".to_string()),
+                        ai_generated: true,
+                        summary_model: Some("debug-fixture".to_string()),
+                    },
+                    Article {
+                        id: 2,
+                        title: "환경 이슈 B".to_string(),
+                        url: "https://example.com/search/2".to_string(),
+                        provider: "출처 2".to_string(),
+                        category: "환경".to_string(),
+                        published_at: "2026-10-27T09:00:00Z".to_string(),
+                        summary: Some("요약 B".to_string()),
+                        ai_generated: true,
+                        summary_model: Some("debug-fixture".to_string()),
+                    },
+                ]);
+                loading.set(false);
+                error.set(String::new());
+            },
+            crate::debug::SearchFixture::NoResults => {
+                query.set("우주 정거장".to_string());
+                articles.set(Vec::new());
+                loading.set(false);
+                error.set(String::new());
+            },
+        }
+    }
+
+    let token = RwSignal::new(None::<String>);
+    let interest_return_to = RwSignal::new(Screen::Search);
+    let home_state = HomeState::new(None);
+    let home_context = HomeContext {
+        screen,
+        token,
+        selected_article: selected,
+        category,
+        sort,
+        interest_return_to,
+        state: home_state,
+    };
+
+    let clear_query = move || {
+        draft.set(String::new());
+        query.set(String::new());
+        focus_input();
+    };
 
     view! {
         <section class="page explore" aria-labelledby="explore-title">
@@ -77,65 +155,25 @@ pub fn Explore(
                     }/>
                 <Show when=move || !draft.get().is_empty()>
                     <button type="button" class="text-button" aria-label="검색어 지우기"
-                        on:click=move |_| { draft.set(String::new()); query.set(String::new()); focus_input(); }>"✕"</button>
+                        on:click=move |_| clear_query()>"✕"</button>
                 </Show>
                 <Show when=move || state.get() == ExploreState::Typing>
-                    <button type="button" class="text-button"
+                    <button type="button" class="text-button search-cancel"
                         on:click=move |_| draft.set(query.get_untracked())>"취소"</button>
                 </Show>
-                <button type="submit">"검색"</button>
             </form>
-
-            <div class="heading explore-controls">
-                <div class="menu">
-                    <button type="button" class="menu-trigger" aria-haspopup="true"
-                        aria-expanded=move || category_open.get().to_string()
-                        class:active=move || !category.get().is_empty()
-                        on:click=move |_| { sort_open.set(false); category_open.update(|open| *open = !*open); }>
-                        {move || { let name = category.get(); if name.is_empty() { "전체 분야".to_string() } else { name } }} " ⌄"
-                    </button>
-                    <Show when=move || category_open.get()>
-                        <div class="menu-list" role="group" aria-label="분야 선택">
-                            {std::iter::once("").chain(CATEGORIES).map(|name| view! {
-                                <button type="button" aria-pressed=move || (category.get() == name).to_string()
-                                    class:active=move || category.get() == name
-                                    on:click=move |_| { category.set(name.to_string()); category_open.set(false); }>
-                                    {if name.is_empty() { "전체 분야" } else { name }}
-                                </button>
-                            }).collect_view()}
-                        </div>
-                    </Show>
-                </div>
-                <div class="menu">
-                    <button type="button" class="menu-trigger" aria-haspopup="true"
-                        aria-expanded=move || sort_open.get().to_string()
-                        on:click=move |_| { category_open.set(false); sort_open.update(|open| *open = !*open); }>
-                        {move || sort_label(&sort.get())} " ⌄"
-                    </button>
-                    <Show when=move || sort_open.get()>
-                        <div class="menu-list" role="group" aria-label="정렬 선택">
-                            {SORTS.into_iter().map(|(value, label)| view! {
-                                <button type="button" aria-pressed=move || (sort.get() == value).to_string()
-                                    class:active=move || sort.get() == value
-                                    on:click=move |_| { sort.set(value.to_string()); sort_open.set(false); }>{label}</button>
-                            }).collect_view()}
-                        </div>
-                    </Show>
-                </div>
-            </div>
 
             {move || match state.get() {
                 ExploreState::Initial => view! {
                     <div class="recent" aria-labelledby="recent-title">
                         <h2 id="recent-title">"최근 검색어"</h2>
-                         <p class="description">"이번 앱 실행 동안의 최근 검색어이며 기기에 저장하지 않습니다."</p>
                         {move || if recent.with(Vec::is_empty) {
-                            view! { <p class="state">"최근 검색한 이슈가 없어요"</p> }.into_any()
+                            view! { <p class="recent-empty">"최근 검색한 이슈가 없어요"</p> }.into_any()
                         } else {
                             view! { <ul class="recent-list">{recent.get().into_iter().map(|term| {
                                 let run = term.clone(); let drop = term.clone();
                                 view! { <li class="recent-row">
-                                    <button type="button" class="text-button" on:click=move |_| commit(run.clone())>{term.clone()}</button>
+                                    <button type="button" class="text-button recent-keyword" on:click=move |_| commit(run.clone())>{term.clone()}</button>
                                     <button type="button" class="text-button" aria-label=format!("검색어 삭제: {term}")
                                         on:click=move |_| recent.update(|items| items.retain(|item| *item != drop))>"✕"</button>
                                 </li> }
@@ -144,11 +182,29 @@ pub fn Explore(
                     </div>
                 }.into_any(),
                 ExploreState::Typing => view! {
-                    <p class="state" role="status">"검색 버튼이나 Enter를 누르면 결과를 보여드려요."</p>
+                    <div class="recent" aria-labelledby="recent-title">
+                        <h2 id="recent-title">"최근 검색어"</h2>
+                        {move || if recent.with(Vec::is_empty) {
+                            view! { <p class="recent-empty">"최근 검색한 이슈가 없어요"</p> }.into_any()
+                        } else {
+                            view! { <ul class="recent-list">{recent.get().into_iter().map(|term| {
+                                let run = term.clone(); let drop = term.clone();
+                                view! { <li class="recent-row">
+                                    <button type="button" class="text-button recent-keyword" on:click=move |_| commit(run.clone())>{term.clone()}</button>
+                                    <button type="button" class="text-button" aria-label=format!("검색어 삭제: {term}")
+                                        on:click=move |_| recent.update(|items| items.retain(|item| *item != drop))>"✕"</button>
+                                </li> }
+                            }).collect_view()}</ul> }.into_any()
+                        }}
+                    </div>
                 }.into_any(),
                 ExploreState::Loading if articles.with(Vec::is_empty) => view! { <LoadingState label="검색 중…"/> }.into_any(),
                 ExploreState::Loading => view! {
-                    <ResultList screen=screen articles=articles selected=selected loading=loading pagination=pagination/>
+                    <p class="result-count" role="status">{move || format!("검색 결과 {}", articles.with(Vec::len))}</p>
+                    <ul class="home-issue-list">{move || articles.get().into_iter().map(|article| {
+                        let issue = article_to_issue(&article);
+                        view! { <HomeIssueCard context=home_context issue=issue/> }
+                    }).collect_view()}</ul>
                 }.into_any(),
                 ExploreState::Failed => view! {
                     <ErrorState title="검색하지 못했어요" message=error.get()
@@ -156,49 +212,33 @@ pub fn Explore(
                         on_retry=move |()| refresh.update(|n| *n = n.wrapping_add(1))/>
                 }.into_any(),
                 ExploreState::NoResults => view! {
-                     <EmptyState title=if query.get().is_empty() { "이 분야에 등록된 기사가 없어요".to_string() } else { format!("'{}' 검색 결과가 없어요", query.get()) }
-                         message="다른 검색어로 다시 찾아보거나 분야 필터를 바꿔 보세요."
+                    <EmptyState title=format!("'{}' 검색 결과가 없어요", query.get())
+                        message="다른 검색어로 다시 찾아보세요"
                         action_label="검색어 바꾸기" on_action=move |()| focus_input()/>
                 }.into_any(),
                 ExploreState::Results => view! {
-                    <ResultList screen=screen articles=articles selected=selected loading=loading pagination=pagination/>
+                    <p class="result-count" role="status">{move || format!("검색 결과 {}", articles.with(Vec::len))}</p>
+                    <ul class="home-issue-list">{move || articles.get().into_iter().map(|article| {
+                        let issue = article_to_issue(&article);
+                        view! { <HomeIssueCard context=home_context issue=issue/> }
+                    }).collect_view()}</ul>
                 }.into_any(),
             }}
         </section>
     }
 }
 
-#[component]
-fn ResultList(
-    screen: RwSignal<Screen>,
-    articles: RwSignal<Vec<Article>>,
-    selected: RwSignal<Option<Article>>,
-    loading: RwSignal<bool>,
-    pagination: RwSignal<Pagination>,
-) -> impl IntoView {
-    let load_more = move |_| {
-        pagination.update(|state| {
-            state.next_page();
-        });
-    };
-    view! {
-        <p class="result-count" role="status">{move || format!("검색 결과 {}", articles.with(Vec::len))}</p>
-        <div class="article-list">{move || articles.get().into_iter().map(|article| {
-            let label = format!("{} · {}", article.category, article.provider);
-            let title = article.title.clone();
-            let selected_article = article.clone();
-            view! { <div class="explore-result">
-                <button type="button" class="article-card"
-                    on:click=move |_| { selected.set(Some(selected_article.clone())); screen.set(Screen::Briefing); }>
-                    <small>{label}</small><strong>{title}</strong><span>"브리핑과 출처 보기 →"</span>
-                </button>
-                <ArticleSummary article=article/>
-            </div> }
-        }).collect_view()}</div>
-        {move || if pagination.with(Pagination::can_load_more) {
-            view! { <button type="button" class="load-more" disabled=move || loading.get()
-                on:click=load_more>{if loading.get() { "불러오는 중…" } else { "더 불러오기" }}</button> }.into_any()
-        } else { view! { <p class="end-of-feed" role="status">"마지막 기사입니다."</p> }.into_any() }}
-        {move || loading.get().then(|| view! { <p role="status" class="page-loading">"다음 기사를 불러오는 중…"</p> })}
+fn article_to_issue(article: &Article) -> Issue {
+    Issue {
+        id: article.id,
+        title: article.title.clone(),
+        category: article.category.clone(),
+        updated_at: 0,
+        summary: article.summary.clone(),
+        ai_generated: article.ai_generated,
+        summary_model: article.summary_model.clone(),
+        comment_count: 0,
+        recommendation_interest: None,
+        articles: vec![article.clone()],
     }
 }

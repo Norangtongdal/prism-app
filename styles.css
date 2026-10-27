@@ -247,3 +247,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .explore-result { display: grid; }
 @keyframes prism-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .state-spinner { animation-duration: 3s; } button { transition: none; } }
+
+.recent-empty { padding: 40px 20px; font-size: 14px; color: var(--prism-muted); text-align: center; }
+.search-cancel { font-size: 15px; font-weight: 500; color: #73717C; }
+.recent-keyword { font-size: 15px; }

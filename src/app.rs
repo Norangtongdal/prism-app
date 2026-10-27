@@ -25,6 +25,10 @@ pub fn App() -> impl IntoView {
   #[cfg(not(debug_assertions))]
   let home_fixture = None;
   #[cfg(debug_assertions)]
+  let search_fixture = debug_frame.and_then(crate::debug::DebugFrame::search_fixture);
+  #[cfg(not(debug_assertions))]
+  let search_fixture = None;
+  #[cfg(debug_assertions)]
   let initial_home_category = debug_frame
     .and_then(crate::debug::DebugFrame::home_category)
     .unwrap_or("")
@@ -112,6 +116,11 @@ pub fn App() -> impl IntoView {
   });
 
   Effect::new(move |_| {
+    #[cfg(debug_assertions)]
+    if search_fixture.is_some() && screen.get() == Screen::Search {
+      loading.set(false);
+      return;
+    }
     let screen_page = screen.get();
     let filter = category.get();
     let search = query.get();
