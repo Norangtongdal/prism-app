@@ -13,7 +13,12 @@ pub(super) fn fixture_comment_list(fixture: &crate::debug::CommentsFixture) -> V
             }
             items
         },
-        crate::debug::CommentsFixture::Default | crate::debug::CommentsFixture::Guest => sample_comments(),
+        crate::debug::CommentsFixture::Default => sample_comments(),
+        crate::debug::CommentsFixture::Guest => {
+            let mut items = sample_comments();
+            if let Some(own) = items.get_mut(3) { own.mine = false; own.reacted = false; }
+            items
+        },
         crate::debug::CommentsFixture::RepliesDefault => {
             let mut root = sample_comments().remove(0);
             root.replies.push(third_reply());
@@ -45,6 +50,22 @@ pub(super) fn fixture_comment_list(fixture: &crate::debug::CommentsFixture) -> V
                 reacted: false, mine: false, toned: false, deleted: false, tone_flagged: false, toned_body: None,
                 cluster: None, replies: vec![],
             },
+        ],
+        crate::debug::CommentsFixture::EditActive | crate::debug::CommentsFixture::EditDone
+        | crate::debug::CommentsFixture::DeleteConfirm | crate::debug::CommentsFixture::DeleteDone => vec![
+            Comment { id: 40, article_id: 1, parent_id: None, author: "나연".into(), author_id: Some(999),
+                body: "주말에만 시행하면 괜찮을 것 같아요. 다만 버스 배차가 함께 늘어나야 해요.".into(),
+                created_at: (js_sys::Date::now() / 1000.0) as i64 - 86400, reaction_count: 2, reply_count: 1,
+                reacted: false, mine: true, toned: false, deleted: false, tone_flagged: false, toned_body: None,
+                cluster: None, replies: vec![third_reply()] },
+        ],
+        crate::debug::CommentsFixture::ReportReasons | crate::debug::CommentsFixture::ReportDone
+        | crate::debug::CommentsFixture::BlockConfirm | crate::debug::CommentsFixture::BlockDone => vec![
+            Comment { id: 50, article_id: 1, parent_id: None, author: "도심출근러".into(), author_id: Some(101),
+                body: "대기질 개선은 꼭 필요하다고 생각해요.".into(),
+                created_at: (js_sys::Date::now() / 1000.0) as i64 - 7200, reaction_count: 2, reply_count: 0,
+                reacted: false, mine: false, toned: false, deleted: false, tone_flagged: false, toned_body: None,
+                cluster: None, replies: vec![] },
         ],
         crate::debug::CommentsFixture::DeletedPlaceholder => vec![
             Comment {

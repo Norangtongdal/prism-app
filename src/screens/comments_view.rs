@@ -8,6 +8,7 @@ pub(super) struct ViewState {
     pub login_return_to: Option<RwSignal<Option<Screen>>>,
     pub selected: Option<RwSignal<Option<crate::types::Article>>>,
     pub comments: RwSignal<CommentsState>,
+    pub issue_header: RwSignal<Option<(String, String)>>,
     pub sort: RwSignal<CommentSort>,
     pub sort_menu_open: RwSignal<bool>,
     pub tone_filter: RwSignal<bool>,
@@ -58,7 +59,7 @@ pub(super) struct ViewActions {
     pub retry: Callback<()>,
 }
 pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
-    let ViewState { screen, token, login_return_to, selected, comments, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, posting,
+    let ViewState { screen, token, login_return_to, selected, comments, issue_header, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, posting,
         login_prompt, active_sheet, reply_parent_id, reply_text, reply_error, editing_id, edited_comment_id,
         editing_text, editing_error, delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id,
         tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open } = state;
@@ -69,12 +70,11 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
         open_profile: on_profile, block_profile: on_block_profile, unhide_reported, begin_reply, back_from_replies, refresh_suggestions, open_thought, retry: on_retry } = actions;
     view! {
         <section class="comments-section" aria-label="댓글">
-            {move || selected.and_then(|state| state.get().map(|article| view! {
-                <header class="comments-issue-header">
-                    <p class="eyebrow">{article.category}</p>
-                    <h1>{article.title}</h1>
-                </header>
-            }.into_any()))}
+            {move || if let Some((category, title)) = issue_header.get() {
+                view! { <header class="comments-issue-header"><p class="eyebrow">{category}</p><h1>{title}</h1></header> }.into_any()
+            } else { selected.and_then(|state| state.get().map(|article| view! {
+                <header class="comments-issue-header"><p class="eyebrow">{article.category}</p><h1>{article.title}</h1></header>
+            }.into_any())).unwrap_or_else(|| view! { <span></span> }.into_any()) }}
             {move || if reply_parent_id.get().is_some() {
                 view! { <header class="comments-replies-header">
                     <button type="button" aria-label="댓글 목록으로" on:click=move |_| back_from_replies.run(())>"‹"</button>

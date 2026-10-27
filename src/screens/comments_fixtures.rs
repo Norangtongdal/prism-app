@@ -7,6 +7,7 @@ use leptos::{prelude::*, task::spawn_local};
 #[cfg(debug_assertions)]
 pub(super) fn fixture_view(fixture: crate::debug::CommentsFixture, screen: RwSignal<Screen>, token: Option<RwSignal<Option<String>>>, selected: Option<RwSignal<Option<Article>>>, login_return_to: Option<RwSignal<Option<Screen>>>) -> AnyView {
     if fixture == crate::debug::CommentsFixture::Error { return error_fixture(selected, token); }
+    if fixture == crate::debug::CommentsFixture::RepliesUnavailable { return unavailable_replies(); }
     let fixtures = super::comments_fixture_data::fixture_comment_list(&fixture);
     let empty_shown = fixture == crate::debug::CommentsFixture::Empty;
     let loading_shown = fixture == crate::debug::CommentsFixture::Loading;
@@ -18,7 +19,10 @@ pub(super) fn fixture_view(fixture: crate::debug::CommentsFixture, screen: RwSig
         | crate::debug::CommentsFixture::ComposeLeave | crate::debug::CommentsFixture::M07Phrases
         | crate::debug::CommentsFixture::ReplyEmpty | crate::debug::CommentsFixture::ReplyPhraseApplied);
     if !composer_frame {
-        return render_fixture_list(fixture, fixtures, screen, empty_shown, loading_shown, false, login_return_to);
+        let reply_page = matches!(fixture, crate::debug::CommentsFixture::RepliesDefault | crate::debug::CommentsFixture::RepliesOriginalDeleted);
+        return render_fixture_list(fixture, FixtureListState {
+            items: fixtures, screen, empty_shown, loading_shown, error_shown: false, login_return_to, reply_page,
+        });
     }
     let is_reply = matches!(fixture, crate::debug::CommentsFixture::ReplyEmpty | crate::debug::CommentsFixture::ReplyPhraseApplied);
     let text = RwSignal::new(match fixture {
@@ -47,19 +51,23 @@ pub(super) fn fixture_view(fixture: crate::debug::CommentsFixture, screen: RwSig
 }
 
 #[cfg(debug_assertions)]
-fn render_fixture_list(
-    fixture: crate::debug::CommentsFixture,
+struct FixtureListState {
     items: Vec<Comment>,
     screen: RwSignal<Screen>,
     empty_shown: bool,
     loading_shown: bool,
     error_shown: bool,
     login_return_to: Option<RwSignal<Option<Screen>>>,
-) -> AnyView {
+    reply_page: bool,
+}
+
+#[cfg(debug_assertions)]
+fn render_fixture_list(fixture: crate::debug::CommentsFixture, state: FixtureListState) -> AnyView {
+    let FixtureListState { items, screen, empty_shown, loading_shown, error_shown, login_return_to, reply_page } = state;
     let sort = RwSignal::new(CommentSort::Newest);
     let guest = fixture == crate::debug::CommentsFixture::Guest;
     let login_prompt = RwSignal::new(false);
-    let input = RwSignal::new(String::new());
+    let input = RwSignal::new(if reply_page { "@도심출근러 ".to_owned() } else { String::new() });
     let input_error = RwSignal::new(String::new());
     let posting = RwSignal::new(false);
     let _ = screen;
@@ -75,18 +83,14 @@ fn render_fixture_list(
     view! {
         <section class="comments-section" aria-label="댓글 (데모)">
             <header class="comments-issue-header"><p class="eyebrow">"사회 · 환경"</p><h1>"주말 도심 차량 통행 제한 검토"</h1></header>
-            <div class="comments-sort-bar" role="group" aria-label="정렬">
-                {sort_options.into_iter().map(|(val, label)| {
-                    let is_active = move || sort.get() == val;
-                    view! {
-                        <button type="button"
-                            class:active=is_active
-                            class="sort-chip"
-                            on:click=move |_| {}>{label}
-                        </button>
-                    }
-                }).collect_view()}
-            </div>
+            {if reply_page { view! { <header class="comments-replies-header"><button type="button" aria-label="댓글 목록으로">"‹"</button><h2>"답글"</h2></header> }.into_any() } else {
+                view! { <div class="comments-sort-bar" role="group" aria-label="정렬">
+                    {sort_options.into_iter().map(|(val, label)| {
+                        let is_active = move || sort.get() == val;
+                        view! { <button type="button" class:active=is_active class="sort-chip" on:click=move |_| {}>{label}</button> }
+                    }).collect_view()}
+                </div> }.into_any()
+            }}
 
             {if has_states {
                 if empty_shown {
@@ -136,7 +140,7 @@ fn render_fixture_list(
                                             reaction_count: comment.reaction_count,
                                             reply_count: comment.reply_count,
                                             reacted: comment.reacted,
-                                            mine: comment.mine, editing: false, edited: false,
+                                            mine: comment.mine, editing: fixture == crate::debug::CommentsFixture::EditActive, edited: false,
                                             toned: comment.toned,
                                             deleted: comment.deleted, tone_flagged: comment.tone_flagged, toned_body: comment.toned_body.clone(),
                                             cluster: comment.cluster.clone(),
@@ -180,6 +184,9 @@ fn render_fixture_list(
                     </div>
                 }.into_any()
             }}
+            {reply_page.then(|| view! { <Composer is_reply=true reply_target=Some("도심출근러".into())
+                text=input error=input_error posting=posting on_submit=Callback::new(move |()| {}) on_cancel=None
+                question=Some(RwSignal::new("주변 도로 혼잡 우려, 어떻게 생각하세요?".to_owned())) /> })}
             {guest.then(|| view! { <Composer text=input error=input_error posting=posting
                 on_submit=Callback::new(move |()| login_prompt.set(true)) on_cancel=None
                 on_focus=Some(Callback::new(move |()| login_prompt.set(true))) /> })}
@@ -196,6 +203,15 @@ fn render_fixture_list(
             {super::comments_fixture_states::overlay(fixture)}
         </section>
     }.into_any()
+}
+
+#[cfg(debug_assertions)]
+fn unavailable_replies() -> AnyView {
+    view! { <section class="comments-section comments-unavailable" role="status">
+        <h1>"볼 수 없는 댓글이에요"</h1>
+        <p>"삭제되었거나 신고·차단으로 숨겨진 댓글이에요"</p>
+        <button type="button">"댓글 목록으로"</button>
+    </section> }.into_any()
 }
 
 #[cfg(debug_assertions)]

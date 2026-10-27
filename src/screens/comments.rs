@@ -6,7 +6,7 @@ use super::{comments_render::{find_comment, find_comment_mut, update_comment_rea
 #[component]
 pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSignal<Option<String>>>, #[prop(optional)] selected: Option<RwSignal<Option<crate::types::Article>>>, #[prop(optional)] login_return_to: Option<RwSignal<Option<Screen>>>) -> impl IntoView {
     let CommentsUiState {
-        comments, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error,
+        comments, issue_header, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error,
         tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open,
         posting, generation, retry, login_prompt,
         active_sheet, reply_parent_id, reply_scroll_y, reply_text, reply_error, editing_id, editing_text,
@@ -25,7 +25,7 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
     let get_article_id = move || super::comments_state::selected_article_id(selected);
     let require_token = move || super::comments_state::require_token(token, login_prompt);
     let load_comments = super::comments_state::load_comments(super::comments_state::LoadContext {
-        selected, token, comments, sort, tone_filter, block_count, generation, question: suggestion_question, phrases: phrase_suggestions, m07_phrases,
+        selected, token, comments, issue_header, sort, tone_filter, block_count, generation, question: suggestion_question, phrases: phrase_suggestions, m07_phrases,
     });
     Effect::new(move |_| {
         let _ = retry.get();
@@ -278,7 +278,7 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
     };
     super::comments_view::view(
         super::comments_view::ViewState {
-            screen, token, login_return_to, selected, comments, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, posting, login_prompt,
+            screen, token, login_return_to, selected, comments, issue_header, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, posting, login_prompt,
             active_sheet, reply_parent_id, reply_text, reply_error, editing_id, edited_comment_id, editing_text, editing_error,
             delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id, tone_suggestion, tone_bypass,
             suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open,
