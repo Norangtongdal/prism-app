@@ -51,22 +51,43 @@ pub(super) fn fixture_comment_list(fixture: &crate::debug::CommentsFixture) -> V
                 cluster: None, replies: vec![],
             },
         ],
-        crate::debug::CommentsFixture::EditActive | crate::debug::CommentsFixture::EditDone
-        | crate::debug::CommentsFixture::DeleteConfirm | crate::debug::CommentsFixture::DeleteDone => vec![
-            Comment { id: 40, article_id: 1, parent_id: None, author: "나연".into(), author_id: Some(999),
-                body: "주말에만 시행하면 괜찮을 것 같아요. 다만 버스 배차가 함께 늘어나야 해요.".into(),
-                created_at: (js_sys::Date::now() / 1000.0) as i64 - 86400, reaction_count: 2, reply_count: 1,
-                reacted: false, mine: true, toned: false, deleted: false, tone_flagged: false, toned_body: None,
-                cluster: None, replies: vec![third_reply()] },
-        ],
-        crate::debug::CommentsFixture::ReportReasons | crate::debug::CommentsFixture::ReportDone
-        | crate::debug::CommentsFixture::BlockConfirm | crate::debug::CommentsFixture::BlockDone => vec![
-            Comment { id: 50, article_id: 1, parent_id: None, author: "도심출근러".into(), author_id: Some(101),
-                body: "대기질 개선은 꼭 필요하다고 생각해요.".into(),
-                created_at: (js_sys::Date::now() / 1000.0) as i64 - 7200, reaction_count: 2, reply_count: 0,
-                reacted: false, mine: false, toned: false, deleted: false, tone_flagged: false, toned_body: None,
-                cluster: None, replies: vec![] },
-        ],
+        crate::debug::CommentsFixture::EditActive => {
+            let mut own = sample_comments().remove(3);
+            own.body = "주말에만 시행하면 괜찮을 것 같아요. 왜냐하면 버스 배차가 함께 늘어나기 때문이에요.".into();
+            own.reply_count = 1;
+            let mut reply = third_reply(); reply.id = 41; reply.parent_id = Some(own.id); own.replies = vec![reply];
+            vec![own]
+        },
+        crate::debug::CommentsFixture::EditDone => {
+            let mut own = sample_comments().remove(3);
+            own.body = "주말에만 시행하면 괜찮을 것 같아요. 다만 버스 배차가 함께 늘어나야 해요.".into();
+            own.reply_count = 1;
+            let mut reply = third_reply(); reply.id = 41; reply.parent_id = Some(own.id); own.replies = vec![reply];
+            vec![own]
+        },
+        crate::debug::CommentsFixture::DeleteConfirm => {
+            let mut own = sample_comments().remove(3);
+            own.reply_count = 1;
+            let mut reply = third_reply(); reply.id = 41; reply.parent_id = Some(own.id); own.replies = vec![reply];
+            vec![own]
+        },
+        crate::debug::CommentsFixture::DeleteDone => {
+            let mut deleted = sample_comments().remove(0);
+            deleted.author = "나연".into();
+            deleted.author_id = Some(999);
+            deleted.mine = true;
+            deleted.body.clear();
+            deleted.deleted = true;
+            vec![deleted]
+        },
+        crate::debug::CommentsFixture::ReportReasons | crate::debug::CommentsFixture::BlockConfirm => {
+            vec![sample_comments().remove(0)]
+        },
+        crate::debug::CommentsFixture::ReportDone | crate::debug::CommentsFixture::BlockDone => {
+            let mut visible = sample_comments();
+            visible.remove(0);
+            visible
+        },
         crate::debug::CommentsFixture::DeletedPlaceholder => vec![
             Comment {
                 id: 1, article_id: 1, parent_id: None,
