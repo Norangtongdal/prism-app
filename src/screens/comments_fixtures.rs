@@ -6,37 +6,44 @@ use leptos::{prelude::*, task::spawn_local};
 
 #[cfg(debug_assertions)]
 pub(super) fn fixture_view(fixture: crate::debug::CommentsFixture, screen: RwSignal<Screen>, token: Option<RwSignal<Option<String>>>, selected: Option<RwSignal<Option<Article>>>) -> AnyView {
-    // ComposerState was moved; not needed here
-
-    let _ = screen;
     if fixture == crate::debug::CommentsFixture::Error { return error_fixture(selected, token); }
     let fixtures = super::comments_fixture_data::fixture_comment_list(&fixture);
-    let empty_shown = matches!(fixture, crate::debug::CommentsFixture::Empty);
-    let loading_shown = matches!(fixture, crate::debug::CommentsFixture::Loading);
-    let error_shown = matches!(fixture, crate::debug::CommentsFixture::Error);
-    if !matches!(fixture, crate::debug::CommentsFixture::ComposeEmpty | crate::debug::CommentsFixture::ComposeTyping | crate::debug::CommentsFixture::ComposePosting | crate::debug::CommentsFixture::ComposeFailed) {
-        return render_fixture_list(fixture, fixtures, screen, empty_shown, loading_shown, error_shown);
+    let empty_shown = fixture == crate::debug::CommentsFixture::Empty;
+    let loading_shown = fixture == crate::debug::CommentsFixture::Loading;
+    let composer_frame = matches!(fixture,
+        crate::debug::CommentsFixture::ComposeEmpty | crate::debug::CommentsFixture::ComposeTyping
+        | crate::debug::CommentsFixture::ComposePhraseApplied | crate::debug::CommentsFixture::ComposeToneSuggestion
+        | crate::debug::CommentsFixture::ComposeSuggestionApplied | crate::debug::CommentsFixture::ComposePosting
+        | crate::debug::CommentsFixture::ComposeFailed | crate::debug::CommentsFixture::ComposeM01Draft
+        | crate::debug::CommentsFixture::ComposeLeave | crate::debug::CommentsFixture::M07Phrases
+        | crate::debug::CommentsFixture::ReplyEmpty | crate::debug::CommentsFixture::ReplyPhraseApplied);
+    if !composer_frame {
+        return render_fixture_list(fixture, fixtures, screen, empty_shown, loading_shown, false);
     }
-
+    let is_reply = matches!(fixture, crate::debug::CommentsFixture::ReplyEmpty | crate::debug::CommentsFixture::ReplyPhraseApplied);
     let text = RwSignal::new(match fixture {
-        crate::debug::CommentsFixture::ComposeTyping => "생각해볼 점이 많네요".into(),
-        crate::debug::CommentsFixture::ComposePosting => "생각해볼 점이 많네요".into(),
-        crate::debug::CommentsFixture::ComposeFailed => "생각해볼 점이 많네요".into(),
+        crate::debug::CommentsFixture::ComposeTyping => "주말 도심 통행 제한은 대중교통 확충과 함께 검토해야 한다고 생각해요.".into(),
+        crate::debug::CommentsFixture::ComposePhraseApplied => "주말 도심 통행 제한은 대중교통 확충과 함께 검토해야 해요. 다만 ".into(),
+        crate::debug::CommentsFixture::ComposeToneSuggestion => "찬성하는 사람들은 현장 상황을 하나도 모르는 것 같아요.".into(),
+        crate::debug::CommentsFixture::ComposeSuggestionApplied => "찬성하시는 분들이 현장 상황도 함께 고려해 주셨으면 해요.".into(),
+        crate::debug::CommentsFixture::ComposePosting | crate::debug::CommentsFixture::ComposeFailed => "제출하려는 의견 초안이에요".into(),
+        crate::debug::CommentsFixture::ComposeM01Draft => "저는 이동 편의가 중요하다고 생각해요. 대중교통이 먼저 늘어나면 찬성할 수 있을 것 같아요.".into(),
+        crate::debug::CommentsFixture::ComposeLeave | crate::debug::CommentsFixture::M07Phrases => "주말 도심 통행 제한은 ".into(),
+        crate::debug::CommentsFixture::ReplyEmpty => "@도심출근러 ".into(),
+        crate::debug::CommentsFixture::ReplyPhraseApplied => "@도심출근러 다만 주변 도로 혼잡도 함께 살펴야 해요.".into(),
         _ => String::new(),
     });
-    let error = RwSignal::new(match fixture {
-        crate::debug::CommentsFixture::ComposeFailed => "댓글 등록에 실패했어요".into(),
-        _ => String::new(),
-    });
-    let posting = RwSignal::new(matches!(fixture, crate::debug::CommentsFixture::ComposePosting));
-
-    view! {
-        <section class="comments-section" aria-label="댓글 (데모)">
-            <Composer text=text error=error posting=posting
-                on_submit=Callback::new(move |()| {}) on_cancel=None/>
-            {super::comments_fixture_states::overlay(fixture)}
-        </section>
-    }.into_any()
+    let error = RwSignal::new(if fixture == crate::debug::CommentsFixture::ComposeFailed { "게시하지 못했어요. 작성한 내용은 그대로 있어요".into() } else { String::new() });
+    let posting = RwSignal::new(fixture == crate::debug::CommentsFixture::ComposePosting);
+    let question = RwSignal::new("통행 제한, 누구에게 어떤 변화가 생길까요?".to_owned());
+    let phrases = RwSignal::new(vec!["왜냐하면".into(), "다만".into(), "만약".into()]);
+    view! { <section class="comments-section" aria-label="댓글 fixture">
+        <header class="comments-issue-header"><p class="eyebrow">"사회 · 환경"</p><h1>"주말 도심 차량 통행 제한 검토"</h1></header>
+        <Composer is_reply=is_reply reply_target=if is_reply { Some("도심출근러".into()) } else { None }
+            text=text error=error posting=posting on_submit=Callback::new(move |()| {}) on_cancel=None
+            question=Some(question) suggestions=Some(phrases) on_more=Some(Callback::new(move |()| {}))/>
+        {super::comments_fixture_states::overlay(fixture)}
+    </section> }.into_any()
 }
 
 #[cfg(debug_assertions)]
@@ -66,6 +73,7 @@ fn render_fixture_list(
 
     view! {
         <section class="comments-section" aria-label="댓글 (데모)">
+            <header class="comments-issue-header"><p class="eyebrow">"사회 · 환경"</p><h1>"주말 도심 차량 통행 제한 검토"</h1></header>
             <div class="comments-sort-bar" role="group" aria-label="정렬">
                 {sort_options.into_iter().map(|(val, label)| {
                     let is_active = move || sort.get() == val;
@@ -127,7 +135,7 @@ fn render_fixture_list(
                                             reaction_count: comment.reaction_count,
                                             reply_count: comment.reply_count,
                                             reacted: comment.reacted,
-                                            mine: comment.mine,
+                                            mine: comment.mine, editing: false, edited: false,
                                             toned: comment.toned,
                                             deleted: comment.deleted, tone_flagged: comment.tone_flagged, toned_body: comment.toned_body.clone(),
                                             cluster: comment.cluster.clone(),

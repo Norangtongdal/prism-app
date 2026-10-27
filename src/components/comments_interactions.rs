@@ -24,7 +24,9 @@ pub fn Composer(
     #[prop(default = None)] on_more: Option<Callback<()>>,
     #[prop(default = None)] on_thought: Option<Callback<()>>,
 ) -> impl IntoView {
-    let ph = if is_reply { "답글을 입력해 주세요…" } else { "이 이슈에 대한 의견을 남겨 보세요…" };
+    let expected_mention = reply_target.as_ref().map(|nickname| format!("@{nickname} "));
+    let ph = reply_target.as_ref().map(|nickname| format!("{nickname} 님에게 답글 남기기"))
+        .unwrap_or_else(|| if is_reply { "답글을 입력해 주세요…".into() } else { "내 생각과 의견을 남겨 보세요".into() });
     view! {
         <form class="comment-composer" on:submit=move |ev| {
             ev.prevent_default();
@@ -63,7 +65,13 @@ pub fn Composer(
                 placeholder=ph
                 disabled=move || posting.get()
                 on:focus=move |_| if let Some(callback) = on_focus { callback.run(()); }
-                on:input=move |ev| text.set(event_target_value(&ev))></textarea>
+                on:input=move |ev| {
+                    let value = event_target_value(&ev);
+                    text.set(value.clone());
+                    if is_reply && expected_mention.as_ref().is_some_and(|mention| !value.starts_with(mention)) {
+                        if let Some(cancel) = on_cancel { cancel.run(()); }
+                    }
+                }></textarea>
             <small id="composer-count" class="counter">
                 {move || format!("{} / {MAX_COMMENT_LENGTH}", text.get().trim().chars().count())}
             </small>
@@ -117,7 +125,7 @@ pub fn CommentMenu(
             <div class="comment-menu" role="menu" aria-label="댓글 메뉴">
                 {items.into_iter().map(|(label, action)| {
                     view! {
-                        <button type="button" class="comment-menu-item" role="menuitem"
+                        <button type="button" class=if matches!(action, MenuAction::Delete | MenuAction::Block) { "comment-menu-item danger-text" } else { "comment-menu-item" } role="menuitem"
                             on:click=move |_| on_action.run(action)>
                             {label}
                         </button>
@@ -137,6 +145,7 @@ pub fn CommentMenu(
 /// Bottom-sheet picker for report reasons.
 #[component]
 pub fn ReportSheet(
+    nickname: String,
     on_submit: Callback<(crate::types::ReportReason, String, bool)>,
     on_close: Callback<()>,
 ) -> impl IntoView {
@@ -156,7 +165,7 @@ pub fn ReportSheet(
         <div class="report-sheet-overlay" on:click=move |_| on_close.run(())>
             <div class="bottom-sheet" role="dialog" aria-label="신고 사유 선택">
                 <h2>"신고하기"</h2>
-                <p>"이 댓글을 신고하는 이유를 골라 주세요."</p>
+                <p>{format!("{} 님의 댓글을 신고하는 이유를 골라 주세요.", nickname)}</p>
                 <ul class="report-reason-list">
                     {reasons.into_iter().map(|(reason, label)| {
                         view! {

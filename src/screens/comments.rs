@@ -10,7 +10,7 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
         tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open,
         posting, generation, retry, login_prompt,
         active_sheet, reply_parent_id, reply_scroll_y, reply_text, reply_error, editing_id, editing_text,
-        editing_error, delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id,
+        editing_error, edited_comment_id, delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id,
     } = CommentsUiState::new();
     #[cfg(debug_assertions)]
     let fixture = crate::debug::frame_from_query()
@@ -113,6 +113,7 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
             match result {
                 Ok(_) => {
                     editing_id.set(None);
+                    edited_comment_id.set(Some(comment_id));
                     editing_text.set(String::new());
                     load_comments.run(());
                 },
@@ -276,7 +277,7 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
     super::comments_view::view(
         super::comments_view::ViewState {
             screen, token, selected, comments, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, posting, login_prompt,
-            active_sheet, reply_parent_id, reply_text, reply_error, editing_id, editing_text, editing_error,
+            active_sheet, reply_parent_id, reply_text, reply_error, editing_id, edited_comment_id, editing_text, editing_error,
             delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id, tone_suggestion, tone_bypass,
             suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open,
         },
