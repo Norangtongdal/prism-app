@@ -452,3 +452,17 @@ updated: 2026-10-27
 
 - Redesign Phase 4 Briefing (`4091:13930`).
 
+## 2026-10-27 — Phase 4 Figma Briefing 구현
+
+### 완료
+
+- Figma section `4091:13928` 프레임 6종(collapsed/expanded/loading/related-error/unavailable/sources-sheet) 구현.
+- 브리핑 탭 헤더(브리핑/댓글/의견 지도), 출처·업데이트 버튼, 히어로 사진, 핵심 요약, 뉴스 본문, 미확인 내용, IA09 관점 비교(collapsed/expanded), IA10 관련 기사·영상, 하단 CTA, 출처·업데이트 바텀시트 구현.
+- debug-only fixtures 6종 추가; release wasm 미포함 검증.
+- API 변경 없음 (기존 /v1/articles/:id/perspectives 재사용). 중립 본문/미확인 내용/구조화된 관점은 API 미지원 → summary 기반 fallback + TODO.
+- app 5개 checks 통과, clippy 경고 0.
+
+### 다음
+
+- Redesign Phase 5 Comments.
+
