@@ -1,10 +1,17 @@
 ---
 project: prism-ui
 created: 2026-10-19
-updated: 2026-10-27
+updated: 2026-10-28
 ---
 
 # Implementation handoff
+
+## Phase 5 Comments handoff (2026-10-28)
+
+- Current branch: `feat/comments-live` based on app `develop` `2540df9`. The Comments implementation and 38-row frame/query/code-path table are in `README.md` and `src/screens/comments*.rs`; app checks must be rerun on the current tree before merge.
+- Comments API paths and behavior are documented in `../prism-api/README.md`; migration `0010_comments_threads.sql` through `0012_comments_edited_at.sql` have only local/test application. Remote D1 migrations `0009`–`0012` remain pending and require independent approval.
+- Open policy gaps: unsafe-link domain policy, report auto-hide thresholds, report-result notifications. Settings block-list screen is out of scope; `src/screens/comments_controls.rs` retains a TODO for its future route. Opinion Map group creation is Phase 6; diverse sort falls back to latest order when groups are absent.
+- Parent commit `8dfbe8c` described a placeholder as complete; a new parent docs commit corrects the record without rewriting history.
 
 ## 현재 작업 상태 (2026-10-26)
 
