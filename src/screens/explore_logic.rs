@@ -2,11 +2,6 @@
 
 pub const MAX_QUERY_CHARS: usize = 80;
 pub const MAX_RECENT: usize = 10;
-pub const SORTS: [(&str, &str); 2] = [
-    ("recommended", "추천순 (최근 등록 기준)"),
-    ("newest", "최신순"),
-];
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ExploreState {
     Initial,
@@ -45,13 +40,6 @@ pub fn remember(recent: &mut Vec<String>, term: &str) {
     recent.retain(|item| item != term);
     recent.insert(0, term.to_string());
     recent.truncate(MAX_RECENT);
-}
-
-pub fn sort_label(value: &str) -> &'static str {
-    SORTS
-        .iter()
-        .find(|(key, _)| *key == value)
-        .map_or("정렬", |(_, label)| label)
 }
 
 #[cfg(test)]
@@ -110,7 +98,7 @@ mod tests {
     }
 
     #[test]
-    fn recent_history_dedupes_caps_and_sort_label_is_known() {
+    fn recent_history_dedupes_and_caps() {
         let mut recent = Vec::new();
         for n in 0..MAX_RECENT + 2 {
             remember(&mut recent, &n.to_string());
@@ -119,6 +107,5 @@ mod tests {
         assert_eq!(recent.len(), MAX_RECENT);
         assert_eq!(recent[0], "5");
         assert_eq!(recent.iter().filter(|term| *term == "5").count(), 1);
-        assert_eq!(sort_label("recommended"), "추천순 (최근 등록 기준)");
     }
 }
