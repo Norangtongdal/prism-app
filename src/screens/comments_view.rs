@@ -5,6 +5,7 @@ use super::comments_state::{ActiveSheet, CommentsState};
 pub(super) struct ViewState {
     pub screen: RwSignal<Screen>,
     pub token: Option<RwSignal<Option<String>>>,
+    pub login_return_to: Option<RwSignal<Option<Screen>>>,
     pub selected: Option<RwSignal<Option<crate::types::Article>>>,
     pub comments: RwSignal<CommentsState>,
     pub sort: RwSignal<CommentSort>,
@@ -57,7 +58,7 @@ pub(super) struct ViewActions {
     pub retry: Callback<()>,
 }
 pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
-    let ViewState { screen, token, selected, comments, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, posting,
+    let ViewState { screen, token, login_return_to, selected, comments, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, posting,
         login_prompt, active_sheet, reply_parent_id, reply_text, reply_error, editing_id, edited_comment_id,
         editing_text, editing_error, delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id,
         tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open } = state;
@@ -283,7 +284,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
             {super::comments_view_sheets::phrase_sheet(phrase_sheet_open, m07_phrases, composer_text)}
             {super::comments_view_sheets::render(
                 super::comments_view_sheets::OverlayState {
-                    screen, login_prompt, profile_data, profile_author_id, tone_suggestion, tone_bypass, composer_text, composer_error,
+                    screen, login_prompt, login_return_to, profile_data, profile_author_id, tone_suggestion, tone_bypass, composer_text, composer_error,
                 },
                 super::comments_view_sheets::OverlayActions { submit_comment: on_submit_comment, block_profile: on_block_profile },
             )}

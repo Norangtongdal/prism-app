@@ -1,11 +1,11 @@
 //! Debug-only Comments frame fixtures; never used in release builds.
-use crate::{api, components::comments::{CommentCard, CommentCardData, ReplyCard, ReplyCardData, Composer, format_time}, types::{Article, Comment, CommentSort, Screen}};
+use crate::{api, components::comments::{CommentCard, CommentCardData, ReplyCard, ReplyCardData, Composer, format_time}, types::{Article, Comment, CommentSort, Issue, Items, Screen}};
 use leptos::{prelude::*, task::spawn_local};
 
 // ── Debug fixture views ──────────────────────────────────────────
 
 #[cfg(debug_assertions)]
-pub(super) fn fixture_view(fixture: crate::debug::CommentsFixture, screen: RwSignal<Screen>, token: Option<RwSignal<Option<String>>>, selected: Option<RwSignal<Option<Article>>>) -> AnyView {
+pub(super) fn fixture_view(fixture: crate::debug::CommentsFixture, screen: RwSignal<Screen>, token: Option<RwSignal<Option<String>>>, selected: Option<RwSignal<Option<Article>>>, login_return_to: Option<RwSignal<Option<Screen>>>) -> AnyView {
     if fixture == crate::debug::CommentsFixture::Error { return error_fixture(selected, token); }
     let fixtures = super::comments_fixture_data::fixture_comment_list(&fixture);
     let empty_shown = fixture == crate::debug::CommentsFixture::Empty;
@@ -18,7 +18,7 @@ pub(super) fn fixture_view(fixture: crate::debug::CommentsFixture, screen: RwSig
         | crate::debug::CommentsFixture::ComposeLeave | crate::debug::CommentsFixture::M07Phrases
         | crate::debug::CommentsFixture::ReplyEmpty | crate::debug::CommentsFixture::ReplyPhraseApplied);
     if !composer_frame {
-        return render_fixture_list(fixture, fixtures, screen, empty_shown, loading_shown, false);
+        return render_fixture_list(fixture, fixtures, screen, empty_shown, loading_shown, false, login_return_to);
     }
     let is_reply = matches!(fixture, crate::debug::CommentsFixture::ReplyEmpty | crate::debug::CommentsFixture::ReplyPhraseApplied);
     let text = RwSignal::new(match fixture {
@@ -54,6 +54,7 @@ fn render_fixture_list(
     empty_shown: bool,
     loading_shown: bool,
     error_shown: bool,
+    login_return_to: Option<RwSignal<Option<Screen>>>,
 ) -> AnyView {
     let sort = RwSignal::new(CommentSort::Newest);
     let guest = fixture == crate::debug::CommentsFixture::Guest;
@@ -187,7 +188,7 @@ fn render_fixture_list(
                     <section class="confirm-dialog" role="alertdialog" aria-label="로그인이 필요해요">
                         <h2>"로그인이 필요해요"</h2>
                         <p>"의견을 남기거나 반응하려면 로그인해 주세요."</p>
-                        <button type="button" on:click=move |_| { login_prompt.set(false); screen.set(Screen::Login); }>"로그인하기"</button>
+                        <button type="button" on:click=move |_| { login_prompt.set(false); if let Some(target) = login_return_to { target.set(Some(Screen::Comments)); } screen.set(Screen::Login); }>"로그인하기"</button>
                         <button type="button" on:click=move |_| login_prompt.set(false)>"계속 둘러보기"</button>
                     </section>
                 </div>
@@ -202,11 +203,17 @@ fn error_fixture(selected: Option<RwSignal<Option<Article>>>, token: Option<RwSi
     let result_count = RwSignal::new(None::<usize>);
     let error = RwSignal::new(String::new());
     let retry = move |_| {
-        let Some(article) = selected.and_then(|state| state.get_untracked()) else { error.set("이슈를 먼저 선택해 주세요.".into()); return; };
+        let selected_article = selected.and_then(|state| state.get_untracked()).map(|article| article.id);
         let token = token.and_then(|state| state.get_untracked());
         spawn_local(async move {
-            match api::fetch_comments(article.id, token.as_deref(), &CommentSort::Newest, true).await {
-                Ok(items) => result_count.set(Some(items.items.len())),
+            let article_id = match selected_article {
+                Some(id) => Some(id),
+                None => api::request::<Items<Issue>>("GET", "/v1/issues", token.as_deref(), None::<&()>).await
+                    .ok().and_then(|feed| feed.items.first().and_then(|issue| issue.articles.first().map(|article| article.id))),
+            };
+            let Some(article_id) = article_id else { error.set("이슈를 찾을 수 없어 의견을 다시 불러오지 못했어요.".into()); return; };
+            match api::fetch_comments(article_id, token.as_deref(), &CommentSort::Newest, true).await {
+                Ok(items) => { error.set(String::new()); result_count.set(Some(items.items.len())); },
                 Err(message) => error.set(message),
             }
         });
