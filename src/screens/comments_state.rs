@@ -1,0 +1,139 @@
+//! Typed transient states for the Comments screen.
+use crate::types::Comment;
+use leptos::prelude::*;
+/// Remote state for the comments list.
+#[derive(Clone, Debug)]
+pub(super) enum CommentsState {
+    Loading,
+    Failed(String),
+    Ready(Vec<Comment>),
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(super) enum ActiveSheet {
+    #[default]
+    None,
+    Menu(i64),
+    Report(i64),
+    DeleteConfirm(i64),
+    BlockConfirm(String, i64),
+}
+
+/// All ephemeral signals owned by the Comments screen.
+pub(super) struct CommentsUiState {
+    pub(super) comments: leptos::prelude::RwSignal<CommentsState>,
+    pub(super) sort: leptos::prelude::RwSignal<crate::types::CommentSort>,
+    pub(super) composer_text: leptos::prelude::RwSignal<String>,
+    pub(super) composer_error: leptos::prelude::RwSignal<String>,
+    pub(super) tone_suggestion: leptos::prelude::RwSignal<Option<(String, String)>>,
+    pub(super) tone_bypass: leptos::prelude::RwSignal<bool>,
+    pub(super) suggestion_question: leptos::prelude::RwSignal<String>,
+    pub(super) phrase_suggestions: leptos::prelude::RwSignal<Vec<String>>,
+    pub(super) posting: leptos::prelude::RwSignal<bool>,
+    pub(super) generation: leptos::prelude::RwSignal<u64>,
+    pub(super) retry: leptos::prelude::RwSignal<u32>,
+    pub(super) login_prompt: leptos::prelude::RwSignal<bool>,
+    pub(super) active_sheet: leptos::prelude::RwSignal<ActiveSheet>,
+    pub(super) reply_parent_id: leptos::prelude::RwSignal<Option<i64>>,
+    pub(super) reply_text: leptos::prelude::RwSignal<String>,
+    pub(super) reply_error: leptos::prelude::RwSignal<String>,
+    pub(super) editing_id: leptos::prelude::RwSignal<Option<i64>>,
+    pub(super) editing_text: leptos::prelude::RwSignal<String>,
+    pub(super) editing_error: leptos::prelude::RwSignal<String>,
+    pub(super) delete_completed: leptos::prelude::RwSignal<bool>,
+    pub(super) report_done: leptos::prelude::RwSignal<bool>,
+    pub(super) block_done: leptos::prelude::RwSignal<bool>,
+    pub(super) profile_data: leptos::prelude::RwSignal<Option<serde_json::Value>>,
+}
+
+impl CommentsUiState {
+    pub(super) fn new() -> Self {
+        use leptos::prelude::RwSignal;
+        Self {
+            comments: RwSignal::new(CommentsState::Loading),
+            sort: RwSignal::new(crate::types::CommentSort::Newest),
+            composer_text: RwSignal::new(String::new()),
+            composer_error: RwSignal::new(String::new()),
+            tone_suggestion: RwSignal::new(None),
+            tone_bypass: RwSignal::new(false),
+            suggestion_question: RwSignal::new("통행 제한, 누구에게 어떤 변화가 생길까요?".to_owned()),
+            phrase_suggestions: RwSignal::new(vec!["왜냐하면".to_owned(), "다만".to_owned(), "만약".to_owned()]),
+            posting: RwSignal::new(false),
+            generation: RwSignal::new(0),
+            retry: RwSignal::new(0),
+            login_prompt: RwSignal::new(false),
+            active_sheet: RwSignal::new(ActiveSheet::None),
+            reply_parent_id: RwSignal::new(None),
+            reply_text: RwSignal::new(String::new()),
+            reply_error: RwSignal::new(String::new()),
+            editing_id: RwSignal::new(None),
+            editing_text: RwSignal::new(String::new()),
+            editing_error: RwSignal::new(String::new()),
+            delete_completed: RwSignal::new(false),
+            report_done: RwSignal::new(false),
+            block_done: RwSignal::new(false),
+            profile_data: RwSignal::new(None),
+        }
+    }
+}
+
+pub(super) fn current_token(token: Option<leptos::prelude::RwSignal<Option<String>>>) -> Option<String> {
+    token.and_then(|state| state.get_untracked())
+}
+
+pub(super) fn selected_article_id(selected: Option<leptos::prelude::RwSignal<Option<crate::types::Article>>>) -> Option<i64> {
+    selected.and_then(|state| state.get_untracked().map(|article| article.id))
+}
+
+pub(super) fn require_token(
+    token: Option<leptos::prelude::RwSignal<Option<String>>>,
+    login_prompt: leptos::prelude::RwSignal<bool>,
+) -> Option<String> {
+    let token = current_token(token);
+    if token.is_none() { login_prompt.set(true); }
+    token
+}
+
+pub(super) struct LoadContext {
+    pub(super) selected: Option<leptos::prelude::RwSignal<Option<crate::types::Article>>>,
+    pub(super) token: Option<leptos::prelude::RwSignal<Option<String>>>,
+    pub(super) comments: leptos::prelude::RwSignal<CommentsState>,
+    pub(super) sort: leptos::prelude::RwSignal<crate::types::CommentSort>,
+    pub(super) generation: leptos::prelude::RwSignal<u64>,
+    pub(super) question: leptos::prelude::RwSignal<String>,
+    pub(super) phrases: leptos::prelude::RwSignal<Vec<String>>,
+}
+
+pub(super) fn load_comments(context: LoadContext) -> leptos::prelude::Callback<()> {
+    use leptos::{prelude::Callback, task::spawn_local};
+    Callback::new(move |()| {
+        let Some(article_id) = selected_article_id(context.selected) else {
+            context.comments.set(CommentsState::Failed("이슈를 먼저 선택해 주세요.".into()));
+            return;
+        };
+        let token = current_token(context.token);
+        context.generation.update(|value| *value += 1);
+        let run = context.generation.get_untracked();
+        context.comments.set(CommentsState::Loading);
+        let sort = context.sort.get_untracked();
+        spawn_local(async move {
+            match crate::api::fetch_comments(article_id, token.as_deref(), &sort, 0).await {
+                Ok(result) if context.generation.get_untracked() == run => context.comments.set(CommentsState::Ready(result.items)),
+                Err(error) if context.generation.get_untracked() == run => context.comments.set(CommentsState::Failed(error)),
+                _ => {}
+            }
+        });
+        if let Some(token) = current_token(context.token) {
+            spawn_local(async move {
+                if let Ok(data) = crate::api::comment_suggestions(article_id, &token).await {
+                    if let Some(question) = data.get("questions").and_then(|value| value.as_array()).and_then(|items| items.first()).and_then(|value| value.as_str()) {
+                        context.question.set(question.to_owned());
+                    }
+                    if let Some(phrases) = data.get("phrases").and_then(|value| value.as_array()) {
+                        context.phrases.set(phrases.iter().filter_map(serde_json::Value::as_str).map(str::to_owned).collect());
+                    }
+                }
+            });
+        }
+    })
+}

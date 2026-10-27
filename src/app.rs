@@ -213,7 +213,7 @@ pub fn App() -> impl IntoView {
               Screen::Terms => view! { <Terms screen=screen/> }.into_any(),
               Screen::Interests => view! { <Interests screen=screen token=token return_to=interest_return_to/> }.into_any(),
               Screen::Saved => view! { <Saved screen=screen token=token selected=selected/> }.into_any(),
-              Screen::Comments => view! { <Records screen=screen token=token selected=selected thoughts=false/> }.into_any(),
+              Screen::Comments => view! { <crate::screens::comments::Comments screen=screen token=token selected=selected/> }.into_any(),
               Screen::Thoughts => view! { <Records screen=screen token=token selected=selected thoughts=true/> }.into_any(),
               Screen::Notifications => view! { <Mock screen=screen title="알림"/> }.into_any(),
               Screen::Rewards => view! { <Mock screen=screen title="보상"/> }.into_any(),
