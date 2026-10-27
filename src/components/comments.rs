@@ -65,6 +65,7 @@ pub struct CommentCardData {
     pub author: String,
     pub author_id: Option<i64>,
     pub time: String,
+    pub edited_at: Option<i64>,
     pub body: String,
     pub reaction_count: u32,
     pub reply_count: u32,
@@ -130,7 +131,7 @@ pub fn CommentCard(
                 {profile_button}
                 {static_author}
                 {props.mine.then(|| view! { <span class="comment-mine">"내 댓글"</span> })}
-                <time class="comment-time">{if props.editing { "수정 중".to_owned() } else { props.time.clone() }}</time>
+                <time class="comment-time">{if props.editing { "수정 중".to_owned() } else if let Some(edited_at) = props.edited_at { format!("{} · 수정됨", format_time(edited_at)) } else { props.time.clone() }}</time>
                 <button type="button" class="comment-more" aria-label="댓글 메뉴" on:click=move |_| on_more.run(())>"⋯"</button>
             </header>
             {props.toned.then(|| view! {
@@ -260,6 +261,9 @@ pub fn ActivityCard(
 #[path = "comments_interactions.rs"]
 mod interactions;
 pub use interactions::{insert_at_caret, ActionConfirm, CommentMenu, Composer, MenuAction, ReportSheet};
+#[path = "comments_states.rs"]
+mod states;
+pub use states::{CommentsEmptyState, CommentsErrorState, CommentsLoadingState};
 
 #[cfg(test)]
 mod tests {
