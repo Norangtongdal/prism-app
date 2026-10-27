@@ -1,95 +1,294 @@
-//! Section 05 (Figma 4091:13932): issue comments and composer states.
+//! Section 04 Comments tab: live API-backed comments with composer, reply,
+//! reaction, edit, delete, report, block, and debug fixture support.
 use {
-    super::states::{ConfirmDialog, ErrorState, LoadingState},
-    crate::types::Screen,
-    leptos::prelude::*,
+    crate::{
+        api,
+        components::comments::{validate_body, MenuAction},
+        types::{ReportReason, Screen},
+    },
+    leptos::{prelude::*, task::spawn_local},
 };
+use super::{comments_render::{find_comment, find_comment_mut, update_comment_reaction}, comments_state::{ActiveSheet, CommentsState, CommentsUiState}};
 
+/// Comments tab shown inside the Briefing screen.
 #[component]
-pub fn Comments(screen: RwSignal<Screen>) -> impl IntoView {
-    let fixture = move || {
-        #[cfg(debug_assertions)]
-        { crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::comments_fixture) }
-        #[cfg(not(debug_assertions))]
-        { None }
+pub fn Comments(
+    screen: RwSignal<Screen>,
+    #[prop(optional)]
+    token: Option<RwSignal<Option<String>>>,
+    #[prop(optional)]
+    selected: Option<RwSignal<Option<crate::types::Article>>>,
+) -> impl IntoView {
+    let CommentsUiState {
+        comments, sort, composer_text, composer_error, tone_suggestion, tone_bypass,
+        suggestion_question, phrase_suggestions, posting, generation, retry, login_prompt,
+        active_sheet, reply_parent_id, reply_text, reply_error, editing_id, editing_text,
+        editing_error, delete_completed, report_done, block_done, profile_data,
+    } = CommentsUiState::new();
+
+    #[cfg(debug_assertions)]
+    let fixture = crate::debug::frame_from_query()
+        .and_then(crate::debug::DebugFrame::comments_fixture);
+    #[cfg(debug_assertions)]
+    if let Some(fixture) = fixture {
+        return super::comments_fixtures::fixture_view(fixture, screen);
+    }
+    #[cfg(not(debug_assertions))]
+    let _ = delete_completed;
+
+    let get_token = move || super::comments_state::current_token(token);
+    let get_article_id = move || super::comments_state::selected_article_id(selected);
+    let require_token = move || super::comments_state::require_token(token, login_prompt);
+    let load_comments = super::comments_state::load_comments(super::comments_state::LoadContext {
+        selected, token, comments, sort, generation, question: suggestion_question, phrases: phrase_suggestions,
+    });
+    Effect::new(move |_| {
+        let _ = retry.get();
+        let _ = sort.get();
+        load_comments.run(());
+    });
+
+    let submit_comment = move || {
+        let Some(article_id) = get_article_id() else { return; };
+        let Some(tok) = require_token() else { return; };
+        let body = match validate_body(&composer_text.get_untracked()) {
+            Ok(b) => b,
+            Err(msg) => { composer_error.set(msg.into()); return; }
+        };
+        let run = generation.get_untracked();
+        let skip_tone_check = tone_bypass.get_untracked();
+        tone_bypass.set(false);
+        posting.set(true);
+        composer_error.set(String::new());
+        spawn_local(async move {
+            if !skip_tone_check {
+                if let Ok(check) = api::comment_tone_check(&body, &tok).await {
+                    if check.get("flagged").and_then(serde_json::Value::as_bool) == Some(true) {
+                        if let Ok(rewrite) = api::comment_toned_rewrite(&body, &tok).await {
+                            if let Some(suggestion) = rewrite.get("toned").and_then(serde_json::Value::as_str) {
+                                if suggestion != body {
+                                    tone_suggestion.set(Some((body.clone(), suggestion.to_owned())));
+                                    posting.set(false);
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            let result = api::post_comment(article_id, &body, None, &tok).await;
+            posting.set(false);
+            if generation.get_untracked() != run { return; }
+            match result {
+                Ok(_) => {
+                    composer_text.set(String::new());
+                    load_comments.run(());
+                },
+                Err(msg) => composer_error.set(msg),
+            }
+        });
     };
 
-    view! { <section class="page comments">
-        <header class="comments-bar">
-            <button class="back" on:click=move |_| screen.set(Screen::Home)>"← 목록"</button>
-            <h1>"댓글"</h1>
-        </header>
-        <nav class="briefing-tabs" aria-label="브리핑 메뉴">
-            <button class="tab" on:click=move |_| screen.set(Screen::Briefing)>"브리핑"</button>
-            <button class="tab active" aria-current="page">"댓글"</button>
-            <button class="tab">"의견 지도"</button>
-        </nav>
-        <div class="comments-issue-header">
-            <p class="eyebrow">"사회 · 환경 · 사회 · 환경"</p>
-            <h2>"주말 도심 차량 통행 제한 검토"</h2>
-            <button class="sources-updates">"출처 4 · 최종 업데이트 2026-10-27T10:00:00Z"</button>
-        </div>
+    let submit_reply = move || {
+        let Some(parent) = reply_parent_id.get_untracked() else { return; };
+        let Some(article_id) = get_article_id() else { return; };
+        let Some(tok) = require_token() else { return; };
+        let body = match validate_body(&reply_text.get_untracked()) {
+            Ok(b) => b,
+            Err(msg) => { reply_error.set(msg.into()); return; }
+        };
+        let run = generation.get_untracked();
+        posting.set(true);
+        reply_error.set(String::new());
+        spawn_local(async move {
+            let result = api::post_comment(article_id, &body, Some(parent), &tok).await;
+            posting.set(false);
+            if generation.get_untracked() != run { return; }
+            match result {
+                Ok(_) => {
+                    reply_parent_id.set(None);
+                    reply_text.set(String::new());
+                    load_comments.run(());
+                },
+                Err(msg) => reply_error.set(msg),
+            }
+        });
+    };
 
-        {move || match fixture() {
-            Some(crate::debug::CommentsFixture::Empty) => view! {
-                <div class="comments-empty">
-                    <img src="public/brand/character-surprised.png" alt=""/>
-                    <p>"아직 남겨진 의견이 없어요"</p>
-                    <p>"첫 의견을 남겨 대화를 시작해 보세요"</p>
-                </div>
-            }.into_any(),
-            Some(crate::debug::CommentsFixture::Loading) => view! { <LoadingState label="댓글을 불러오는 중…"/> }.into_any(),
-            Some(crate::debug::CommentsFixture::Error) => view! {
-                <ErrorState title="의견을 불러오지 못했어요" message="연결 상태를 확인하고 다시 시도해 주세요".to_string()
-                    retry_label="다시 시도" on_retry=move |()| {} />
-            }.into_any(),
-            Some(crate::debug::CommentsFixture::Guest) => view! {
-                <p class="state">"게스트 댓글 목록 (로그인 필요 시 '로그인이 필요해요' 다이얼로그)"</p>
-                <div class="comment-list">
-                    <article class="comment-card">
-                        <p class="comment-author">"도심출근러" <span class="badge">"내 댓글"</span></p>
-                        <p class="comment-body">"대기질 개선은 꼭 필요하다고 생각해요."</p>
-                    </article>
-                </div>
-            }.into_any(),
-            _ => view! {
-                <div class="comment-list">
-                    <article class="comment-card">
-                        <p class="comment-author">"도심출근러" <span class="badge">"내 댓글"</span></p>
-                        <p class="comment-meta">"2시간 전"</p>
-                        <p class="comment-body">"대기질 개선은 꼭 필요하다고 생각해요. 다만 주변 도로로 차량이 몰리는 건 아닌지, 비슷한 제도를 먼저 운영한 도시 사례가 궁금해요."</p>
-                        <div class="comment-actions">
-                            <button class="reaction">"💡 2"</button>
-                            <button>"답글 3"</button>
-                        </div>
-                        <div class="reply-list">
-                            <p class="reply">@{"둘기"} " 1시간 전: @도심출근러 저도 다른 도시 사례가 궁금해요."</p>
-                            <p class="reply">@{"산책하는시민"} " 40분 전: @둘기 시범 운영 기간에 버스 배차도 같이 늘린다면 찬성이에요."</p>
-                            <button class="more-replies">"답글 1개 더 보기"</button>
-                        </div>
-                    </article>
-                    <article class="comment-card">
-                        <p class="comment-author">"골목가게"</p>
-                        <p class="comment-meta">"3시간 전"</p>
-                        <p class="comment-body hidden">"공격적인 표현이 포함되어 숨겨졌어요."</p>
-                        <button class="reveal">"허용 범위 내 보기"</button>
-                    </article>
-                    <article class="comment-card">
-                        <p class="comment-author">"버스타는사람"</p>
-                        <p class="comment-meta">"5시간 전"</p>
-                        <p class="comment-body">"버스 배차가 늘어난다면 찬성이에요."</p>
-                        <div class="comment-actions"><button class="reaction">"💡 1"</button><button>"답글"</button></div>
-                    </article>
-                    <article class="comment-card deleted">
-                        <p class="comment-body">"삭제된 댓글이에요"</p>
-                    </article>
-                </div>
-                <div class="composer">
-                    <input placeholder="내 생각과 의견을 남겨 보세요"/>
-                    <button class="send">"전송"</button>
-                </div>
-            }.into_any(),
-        }}
-        <ConfirmDialog open=RwSignal::new(false) id="c" title="x" message="x" confirm_label="x" cancel_label="x" on_confirm=move |_| {} on_cancel=move |_| {} />
-    </section> }
+    let submit_edit = move |comment_id: i64| {
+        let Some(article_id) = get_article_id() else { return; };
+        let Some(tok) = require_token() else { return; };
+        let body = match validate_body(&editing_text.get_untracked()) {
+            Ok(b) => b,
+            Err(msg) => { editing_error.set(msg.into()); return; }
+        };
+        let run = generation.get_untracked();
+        posting.set(true);
+        editing_error.set(String::new());
+        spawn_local(async move {
+            let result = api::edit_comment(article_id, comment_id, &body, &tok).await;
+            posting.set(false);
+            if generation.get_untracked() != run { return; }
+            match result {
+                Ok(_) => {
+                    editing_id.set(None);
+                    editing_text.set(String::new());
+                    load_comments.run(());
+                },
+                Err(msg) => editing_error.set(msg),
+            }
+        });
+    };
+
+    let confirm_delete = move |comment_id: i64| {
+        let Some(article_id) = get_article_id() else { return; };
+        let Some(tok) = require_token() else { return; };
+        active_sheet.set(ActiveSheet::None);
+        let run = generation.get_untracked();
+        spawn_local(async move {
+            let result = api::delete_comment(article_id, comment_id, &tok).await;
+            if generation.get_untracked() != run { return; }
+            if result.is_ok() {
+                delete_completed.set(true);
+                load_comments.run(());
+            }
+        });
+    };
+
+    let toggle_react = move |comment_id: i64| {
+        let Some(article_id) = get_article_id() else { return; };
+        let Some(tok) = require_token() else { login_prompt.set(true); return; };
+        let run = generation.get_untracked();
+        spawn_local(async move {
+            if let Ok(reaction) = api::toggle_reaction(article_id, comment_id, &tok).await {
+                if generation.get_untracked() != run { return; }
+                // Update local state optimistically
+                comments.update(|state| {
+                    if let CommentsState::Ready(items) = state {
+                        update_comment_reaction(items, comment_id, reaction.reacted, reaction.count);
+                    }
+                });
+            }
+        });
+    };
+
+    let submit_report = move |comment_id: i64, reason: ReportReason, note: String, block_user: bool| {
+        let Some(article_id) = get_article_id() else { return; };
+        let Some(tok) = require_token() else { return; };
+        active_sheet.set(ActiveSheet::None);
+        let run = generation.get_untracked();
+        spawn_local(async move {
+            let result = api::report_comment(article_id, comment_id, &reason, Some(&note), block_user, &tok).await;
+            if generation.get_untracked() != run { return; }
+            if result.is_ok() {
+                report_done.set(true);
+                if block_user { load_comments.run(()); }
+            }
+        });
+    };
+
+    let confirm_block = move |author_id: i64| {
+        let Some(tok) = require_token() else { return; };
+        active_sheet.set(ActiveSheet::None);
+        let run = generation.get_untracked();
+        spawn_local(async move {
+            let result = api::block_user(author_id, &tok).await;
+            if generation.get_untracked() != run { return; }
+            if result.is_ok() {
+                block_done.set(true);
+                load_comments.run(());
+            }
+        });
+    };
+
+    let load_all_replies = move |comment_id: i64| {
+        let Some(article_id) = get_article_id() else { return; };
+        let tok = get_token();
+        spawn_local(async move {
+            if let Ok(data) = api::fetch_replies(article_id, comment_id, tok.as_deref()).await {
+                comments.update(|state| {
+                    if let CommentsState::Ready(items) = state {
+                        if let Some(comment) = find_comment_mut(items, comment_id) {
+                            comment.replies = data.items;
+                        }
+                    }
+                });
+            }
+        });
+    };
+
+    let open_profile = move |author_id: i64| {
+        let Some(article_id) = get_article_id() else { return; };
+        let Some(tok) = require_token() else { return; };
+        spawn_local(async move {
+            if let Ok(profile) = api::fetch_author_profile(author_id, article_id, Some(&tok)).await {
+                profile_data.set(Some(profile));
+            }
+        });
+    };
+
+    let handle_menu = move |comment_id: i64, action: MenuAction| {
+        active_sheet.set(ActiveSheet::None);
+        match action {
+            MenuAction::Edit => {
+                // Populate edit text from current comment body
+                let text = comments.with(|state| {
+                    if let CommentsState::Ready(items) = state {
+                        find_comment(items, comment_id).map(|c| c.body.clone())
+                    } else { None }
+                }).unwrap_or_default();
+                editing_id.set(Some(comment_id));
+                editing_text.set(text);
+                editing_error.set(String::new());
+            },
+            MenuAction::Delete => {
+                active_sheet.set(ActiveSheet::DeleteConfirm(comment_id));
+            },
+            MenuAction::Reply => {
+                let target = comments.with(|state| match state {
+                    CommentsState::Ready(items) => find_comment(items, comment_id).map(|c| c.author.clone()),
+                    _ => None,
+                });
+                if let Some(name) = target {
+                    reply_parent_id.set(Some(comment_id));
+                    reply_text.set(format!("@{name} "));
+                    reply_error.set(String::new());
+                }
+            },
+            MenuAction::Report => {
+                active_sheet.set(ActiveSheet::Report(comment_id));
+            },
+            MenuAction::Block => {
+                let author = comments.with(|state| {
+                    if let CommentsState::Ready(items) = state {
+                        find_comment(items, comment_id).and_then(|c| c.author_id.map(|id| (c.author.clone(), id)))
+                    } else { None }
+                });
+                if let Some((name, id)) = author {
+                    active_sheet.set(ActiveSheet::BlockConfirm(name, id));
+                }
+            },
+            MenuAction::Cancel => {},
+        }
+    };
+
+    super::comments_view::view(
+        super::comments_view::ViewState {
+            screen, selected, comments, sort, composer_text, composer_error, posting, login_prompt,
+            active_sheet, reply_parent_id, reply_text, reply_error, editing_id, editing_text, editing_error,
+            delete_completed, report_done, block_done, profile_data, tone_suggestion, tone_bypass,
+            suggestion_question, phrase_suggestions,
+        },
+        super::comments_view::ViewActions {
+            submit_comment: Callback::new(move |()| submit_comment()),
+            submit_reply: Callback::new(move |()| submit_reply()),
+            submit_edit: Callback::new(submit_edit),
+            handle_menu: Callback::new(move |pair: (i64, MenuAction)| handle_menu(pair.0, pair.1)),
+            submit_report: Callback::new(move |(id, reason, note, block): (i64, ReportReason, String, bool)| submit_report(id, reason, note, block)),
+            confirm_delete: Callback::new(confirm_delete), confirm_block: Callback::new(confirm_block),
+            toggle_react: Callback::new(toggle_react), load_replies: Callback::new(load_all_replies),
+            open_profile: Callback::new(open_profile),
+            retry: Callback::new(move |()| retry.update(|n| *n += 1)),
+        },
+    )
 }

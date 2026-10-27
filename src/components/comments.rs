@@ -3,9 +3,31 @@ use leptos::prelude::*;
 
 use super::feedback::ReactionChip;
 
+pub const MAX_COMMENT_LENGTH: usize = 1000;
+
+/// Validate and trim comment body.
+pub fn validate_body(raw: &str) -> Result<String, &'static str> {
+    let body = raw.trim();
+    match body.chars().count() {
+        0 => Err("내용을 입력해 주세요."),
+        n if n > MAX_COMMENT_LENGTH => Err("내용은 1000자 이하로 입력해 주세요."),
+        _ => Ok(body.to_owned()),
+    }
+}
+
+/// Format a Unix-seconds timestamp into a Korean-locale string.
+pub fn format_time(seconds: i64) -> String {
+    let date = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(seconds as f64 * 1000.0));
+    String::from(date.to_locale_string("ko-KR", &wasm_bindgen::JsValue::UNDEFINED))
+}
+
+// ── Comment card ──────────────────────────────────────────────────
+
 #[derive(Clone, Debug, Default)]
 pub struct CommentCardData {
+    pub id: i64,
     pub author: String,
+    pub author_id: Option<i64>,
     pub time: String,
     pub body: String,
     pub reaction_count: u32,
@@ -13,42 +35,83 @@ pub struct CommentCardData {
     pub reacted: bool,
     pub mine: bool,
     pub toned: bool,
+    pub deleted: bool,
     pub cluster: Option<String>,
 }
 
-/// Comment list card with default, mine, and toned presentation states (`4009:528`).
+/// Comment list card with default, mine, toned, and deleted presentation states.
 #[component]
 pub fn CommentCard(
     props: CommentCardData,
     on_react: Callback<()>,
     on_reply: Callback<()>,
     on_more: Callback<()>,
+    #[prop(default = None)] on_profile: Option<Callback<i64>>,
 ) -> impl IntoView {
-    let class = if props.toned { "comment-card is-toned" } else { "comment-card" };
+    let class = if props.deleted {
+        "comment-card is-deleted"
+    } else if props.toned {
+        "comment-card is-toned"
+    } else {
+        "comment-card"
+    };
     let author_initial = props.author.chars().next().unwrap_or('•');
+    let author_id = props.author_id;
+    let author = props.author.clone();
+    let show_static_author = props.mine || author_id.is_none() || on_profile.is_none();
+    let profile_button = if !props.mine {
+        on_profile.zip(author_id).map(|(callback, id)| view! {
+            <button type="button" class="comment-profile-link" aria-label=format!("{} 프로필 보기", author.clone())
+                on:click=move |_| callback.run(id)>
+                <span class="comment-avatar" aria-hidden="true">{author_initial.to_string()}</span>
+                <strong>{author.clone()}</strong>
+            </button>
+        })
+    } else { None };
+    let static_author = show_static_author.then(|| view! {
+        <><span class="comment-avatar" aria-hidden="true">{author_initial.to_string()}</span><strong>{props.author.clone()}</strong></>
+    });
     let reply_label = if props.reply_count == 0 { "답글".to_owned() } else { format!("답글 {}", props.reply_count) };
+
+    if props.deleted {
+        return view! {
+            <article class=class aria-label="삭제된 댓글">
+                <p class="comment-deleted-hint">"삭제된 댓글이에요"</p>
+            </article>
+        }.into_any();
+    }
+
     view! {
         <article class=class>
             {props.cluster.map(|label| view! { <span class="comment-cluster">{label}</span> })}
             <header class="comment-header">
-                <span class="comment-avatar" aria-hidden="true">{author_initial.to_string()}</span>
-                <strong>{props.author}</strong>
+                {profile_button}
+                {static_author}
                 {props.mine.then(|| view! { <span class="comment-mine">"내 댓글"</span> })}
                 <time class="comment-time">{props.time}</time>
                 <button type="button" class="comment-more" aria-label="댓글 메뉴" on:click=move |_| on_more.run(())>"⋯"</button>
             </header>
+            {props.toned.then(|| view! {
+                <div class="comment-toned-banner">
+                    <span>"다른 시각을 고려해 톤다운된 댓글이에요"</span>
+                </div>
+            })}
             <p class="comment-body">{props.body}</p>
             <footer class="comment-footer">
                 <ReactionChip count=props.reaction_count selected=props.reacted on_toggle=on_react/>
                 <button type="button" class="comment-reply" on:click=move |_| on_reply.run(())>{reply_label}</button>
             </footer>
         </article>
-    }
+    }.into_any()
 }
+
+// ── Reply card ────────────────────────────────────────────────────
 
 #[derive(Clone, Debug, Default)]
 pub struct ReplyCardData {
+    pub id: i64,
     pub author: String,
+    pub author_id: Option<i64>,
     pub target: String,
     pub time: String,
     pub body: String,
@@ -56,9 +119,10 @@ pub struct ReplyCardData {
     pub reply_count: u32,
     pub reacted: bool,
     pub mine: bool,
+    pub deleted: bool,
 }
 
-/// One-level-indented reply card with an explicit mention (`4017:692`).
+/// One-level-indented reply card with an explicit mention.
 #[component]
 pub fn ReplyCard(
     props: ReplyCardData,
@@ -66,6 +130,13 @@ pub fn ReplyCard(
     on_reply: Callback<()>,
     on_more: Callback<()>,
 ) -> impl IntoView {
+    if props.deleted {
+        return view! {
+            <article class="reply-card is-deleted" aria-label="삭제된 답글">
+                <p class="comment-deleted-hint">"삭제된 댓글이에요"</p>
+            </article>
+        }.into_any();
+    }
     view! {
         <article class="reply-card">
             <header class="comment-header">
@@ -82,8 +153,10 @@ pub fn ReplyCard(
                 </button>
             </footer>
         </article>
-    }
+    }.into_any()
 }
+
+// ── Activity card ─────────────────────────────────────────────────
 
 #[derive(Clone, Debug, Default)]
 pub struct ActivityCardData {
@@ -123,3 +196,8 @@ pub fn ActivityCard(
         </article>
     }
 }
+
+
+#[path = "comments_interactions.rs"]
+mod interactions;
+pub use interactions::{ActionConfirm, CommentMenu, Composer, MenuAction, ReportSheet};

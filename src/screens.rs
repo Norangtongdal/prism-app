@@ -2,7 +2,14 @@
 mod account;
 mod account_data;
 mod auth;
-mod comments;
+pub mod comments;
+mod comments_state;
+#[cfg(debug_assertions)]
+pub(super) mod comments_fixtures;
+pub(super) mod comments_render;
+pub(super) mod comments_view;
+pub(super) mod comments_view_sheets;
+
 pub mod briefing;
 pub mod explore;
 mod explore_logic;

@@ -71,6 +71,87 @@ pub struct HomeViewUpdated {
   pub last_home_view_at: i64,
 }
 
+// ── Comment types (Figma Comments section 4091:13932) ──────────────
+
+/// Top-level or reply comment from the API.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+pub struct Comment {
+    pub id: i64,
+    #[serde(default)]
+    pub article_id: i64,
+    #[serde(default)]
+    pub parent_id: Option<i64>,
+    #[serde(default, alias = "nickname")]
+    pub author: String,
+    #[serde(default, alias = "user_id")]
+    pub author_id: Option<i64>,
+    pub body: String,
+    pub created_at: i64,
+    #[serde(default)]
+    pub deleted: bool,
+    #[serde(default)]
+    pub reaction_count: u32,
+    #[serde(default)]
+    pub reply_count: u32,
+    #[serde(default)]
+    pub reacted: bool,
+    #[serde(default)]
+    pub mine: bool,
+    #[serde(default)]
+    pub toned: bool,
+    #[serde(default)]
+    pub cluster: Option<String>,
+    #[serde(default)]
+    pub replies: Vec<Comment>,
+}
+
+/// Sort order for comment listing.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+pub enum CommentSort {
+    #[default]
+    #[serde(rename = "latest")]
+    Newest,
+    #[serde(rename = "reactions")]
+    Reactions,
+    #[serde(rename = "diverse")]
+    Diverse,
+}
+
+/// Report reason variant.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ReportReason {
+    #[serde(rename = "스팸·광고")]
+    Spam,
+    #[serde(rename = "인신공격·괴롭힘")]
+    Harassment,
+    #[serde(rename = "허위 정보")]
+    Misinformation,
+    #[serde(rename = "혐오 표현")]
+    HateSpeech,
+    #[serde(rename = "욕설·비하")]
+    Insult,
+    #[serde(rename = "개인정보 노출")]
+    PersonalInformation,
+    #[serde(rename = "기타")]
+    Other,
+}
+
+/// Reaction type on comments.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct CommentReaction {
+    pub reacted: bool,
+    pub count: u32,
+}
+
+/// Payload for posting/editing a comment.
+#[derive(Clone, Debug, Serialize)]
+pub struct CommentPayload {
+    pub body: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parent_id: Option<i64>,
+}
+
 /// Returns summary text only when the API marks it as generated and supplies
 /// nonblank text.
 pub fn visible_summary(summary: Option<&str>, ai_generated: bool) -> Option<&str> {

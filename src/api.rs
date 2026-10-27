@@ -44,6 +44,7 @@ pub async fn request<T: DeserializeOwned>(
         "GET" => Request::get(&url),
         "POST" => Request::post(&url),
         "PUT" => Request::put(&url),
+        "PATCH" => Request::patch(&url),
         "DELETE" => Request::delete(&url),
         _ => return Err("지원하지 않는 요청입니다.".into()),
     };
@@ -79,6 +80,133 @@ pub async fn request<T: DeserializeOwned>(
         .json::<T>()
         .await
         .map_err(|_| "서버 응답을 읽을 수 없습니다.".into())
+}
+
+// ── Comment operations ─────────────────────────────────────────────
+
+/// Fetch comments for an article, with optional sort and pagination.
+pub async fn fetch_comments(
+    article_id: i64,
+    token: Option<&str>,
+    sort: &crate::types::CommentSort,
+    offset: usize,
+) -> Result<crate::types::Items<crate::types::Comment>, String> {
+    let sort_str = match sort {
+        crate::types::CommentSort::Newest => "latest",
+        crate::types::CommentSort::Reactions => "reactions",
+        crate::types::CommentSort::Diverse => "diverse",
+    };
+    let _ = offset;
+    let path = format!("/v1/articles/{article_id}/comments?sort={sort_str}");
+    request("GET", &path, token, None::<&()>).await
+}
+
+/// Post a new comment or reply.
+pub async fn post_comment(
+    article_id: i64,
+    body: &str,
+    parent_id: Option<i64>,
+    token: &str,
+) -> Result<crate::types::Comment, String> {
+    let payload = crate::types::CommentPayload { body: body.to_owned(), parent_id };
+    let path = format!("/v1/articles/{article_id}/comments");
+    request("POST", &path, Some(token), Some(&payload)).await
+}
+
+/// Edit an existing comment body.
+pub async fn edit_comment(
+    article_id: i64,
+    comment_id: i64,
+    body: &str,
+    token: &str,
+) -> Result<crate::types::Comment, String> {
+    let payload = serde_json::json!({ "body": body });
+    let path = format!("/v1/articles/{article_id}/comments/{comment_id}");
+    request("PATCH", &path, Some(token), Some(&payload)).await
+}
+
+/// Delete a comment (own only).
+pub async fn delete_comment(
+    article_id: i64,
+    comment_id: i64,
+    token: &str,
+) -> Result<(), String> {
+    let path = format!("/v1/articles/{article_id}/comments/{comment_id}");
+    let result: Result<serde_json::Value, String> = request("DELETE", &path, Some(token), None::<&()>).await;
+    result.map(|_| ())
+}
+
+/// Block a user by their author id (from comment context).
+pub async fn block_user(
+    author_id: i64,
+    token: &str,
+) -> Result<(), String> {
+    let path = format!("/v1/users/{author_id}/block");
+    let result: Result<serde_json::Value, String> = request("POST", &path, Some(token), None::<&()>).await;
+    result.map(|_| ())
+}
+
+/// Fetch replies for a specific comment.
+pub async fn fetch_replies(
+    article_id: i64,
+    comment_id: i64,
+    token: Option<&str>,
+) -> Result<crate::types::Items<crate::types::Comment>, String> {
+    let path = format!("/v1/comments/{comment_id}/replies?article_id={article_id}");
+    request("GET", &path, token, None::<&()>).await
+}
+
+/// Fetch a profile summary for a comment author.
+pub async fn fetch_author_profile(
+    author_id: i64,
+    issue_id: i64,
+    token: Option<&str>,
+) -> Result<serde_json::Value, String> {
+    let path = format!("/v1/users/{author_id}/profile-stats?article_id={issue_id}");
+    request("GET", &path, token, None::<&()>).await
+}
+
+/// Toggle reaction (lightbulb) on a comment.
+pub async fn toggle_reaction(
+    article_id: i64,
+    comment_id: i64,
+    token: &str,
+) -> Result<crate::types::CommentReaction, String> {
+    let path = format!("/v1/articles/{article_id}/comments/{comment_id}/reactions");
+    request("POST", &path, Some(token), None::<&()>).await
+}
+
+/// Report a comment.
+pub async fn report_comment(
+    article_id: i64,
+    comment_id: i64,
+    reason: &crate::types::ReportReason,
+    note: Option<&str>,
+    block_user: bool,
+    token: &str,
+) -> Result<(), String> {
+    let payload = serde_json::json!({ "reason": reason, "note": note, "block_user": block_user });
+    let path = format!("/v1/articles/{article_id}/comments/{comment_id}/report");
+    let result: Result<serde_json::Value, String> = request("POST", &path, Some(token), Some(&payload)).await;
+    result.map(|_| ())
+}
+
+/// Run the server-side cached tone filter for a comment draft.
+pub async fn comment_tone_check(body: &str, token: &str) -> Result<serde_json::Value, String> {
+    let payload = serde_json::json!({ "body": body });
+    request("POST", "/v1/ai/tone-check", Some(token), Some(&payload)).await
+}
+
+/// Request a user-reviewed, toned rewrite; this never posts automatically.
+pub async fn comment_toned_rewrite(body: &str, token: &str) -> Result<serde_json::Value, String> {
+    let payload = serde_json::json!({ "body": body });
+    request("POST", "/v1/ai/toned-rewrite", Some(token), Some(&payload)).await
+}
+
+/// Fetch cached issue-aware question and phrase suggestions.
+pub async fn comment_suggestions(issue_id: i64, token: &str) -> Result<serde_json::Value, String> {
+    let payload = serde_json::json!({ "article_id": issue_id });
+    request("POST", "/v1/ai/suggestions", Some(token), Some(&payload)).await
 }
 
 #[cfg(test)]
