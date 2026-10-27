@@ -28,6 +28,7 @@ pub(super) struct ViewState {
     pub block_done: RwSignal<bool>,
     pub hidden_reported: RwSignal<Vec<i64>>,
     pub profile_data: RwSignal<Option<serde_json::Value>>,
+    pub profile_author_id: RwSignal<Option<i64>>,
     pub tone_suggestion: RwSignal<Option<(String, String)>>,
     pub tone_bypass: RwSignal<bool>,
     pub suggestion_question: RwSignal<String>,
@@ -46,21 +47,23 @@ pub(super) struct ViewActions {
     pub toggle_react: Callback<i64>,
     pub load_replies: Callback<i64>,
     pub open_profile: Callback<i64>,
+    pub block_profile: Callback<i64>,
     pub unhide_reported: Callback<i64>,
     pub begin_reply: Callback<i64>,
+    pub refresh_suggestions: Callback<()>,
+    pub open_thought: Callback<()>,
     pub retry: Callback<()>,
 }
-
 pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
     let ViewState { screen, token, selected, comments, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, posting,
         login_prompt, active_sheet, reply_parent_id, reply_text, reply_error, editing_id,
-        editing_text, editing_error, delete_completed, report_done, block_done, hidden_reported, profile_data,
+        editing_text, editing_error, delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id,
         tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open } = state;
     let ViewActions { submit_comment: on_submit_comment, submit_reply: on_submit_reply,
         submit_edit: on_submit_edit, handle_menu: on_handle_menu, submit_report: on_submit_report,
         confirm_delete: on_confirm_delete, confirm_block: on_confirm_block,
         toggle_react: on_toggle_react, load_replies: on_load_replies,
-        open_profile: on_profile, unhide_reported, begin_reply, retry: on_retry } = actions;
+        open_profile: on_profile, block_profile: on_block_profile, unhide_reported, begin_reply, refresh_suggestions, open_thought, retry: on_retry } = actions;
     view! {
         <section class="comments-section" aria-label="댓글">
             {move || selected.and_then(|state| state.get().map(|article| view! {
@@ -72,7 +75,6 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
             {super::comments_controls::render(super::comments_controls::ControlsState {
                 sort, sort_menu_open, tone_filter, filter_sheet_open, block_count,
             })}
-
             // ── Composer ───────────────────────────────────────────
             <Composer
                 text=composer_text
@@ -89,8 +91,9 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                     text.push(' ');
                 })))
                 on_more=Some(Callback::new(move |()| phrase_sheet_open.set(true)))
+                on_refresh=Some(refresh_suggestions)
+                on_thought=Some(open_thought)
             />
-
             // ── Reply composer (shown when replying) ──────────────
             {move || reply_parent_id.get().map(|parent_id| {
                 let target_author = comments.with(|state| {
@@ -121,11 +124,12 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                                 text.push(' ');
                             })))
                             on_more=Some(Callback::new(move |()| phrase_sheet_open.set(true)))
+                            on_refresh=Some(refresh_suggestions)
+                            on_thought=Some(open_thought)
                         />
                     </div>
                 }
             })}
-
             // ── Edit inline editor ─────────────────────────────────
             {move || editing_id.get().map(|edit_id| {
                 view! {
@@ -156,7 +160,6 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                     </div>
                 }
             })}
-
             // ── Feedback banners ───────────────────────────────────
             {move || if delete_completed.get() {
                 view! {
@@ -183,7 +186,6 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                     </div>
                 }.into_any()
             } else { view! { <span></span> }.into_any() }}
-
             // ── Comment list ───────────────────────────────────────
             {move || match comments.get() {
                 CommentsState::Loading => view! {
@@ -222,7 +224,6 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                     }
                 }.into_any(),
             }}
-
             // ── Overlays ───────────────────────────────────────────
             {move || match active_sheet.get() {
                 ActiveSheet::Menu(comment_id) => {
@@ -268,9 +269,6 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                 },
                 ActiveSheet::None => view! { <span></span> }.into_any(),
             }}
-
-
-
             {move || if phrase_sheet_open.get() {
                 view! { <div class="comments-sheet-overlay" role="presentation" on:click=move |_| phrase_sheet_open.set(false)>
                     <section class="comments-sheet" role="dialog" aria-modal="true" aria-label="추천 문구" on:click=|ev| ev.stop_propagation()>
@@ -286,12 +284,11 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                     </section>
                 </div> }.into_any()
             } else { view! { <span></span> }.into_any() }}
-
             {super::comments_view_sheets::render(
                 super::comments_view_sheets::OverlayState {
-                    screen, login_prompt, profile_data, tone_suggestion, tone_bypass, composer_text, composer_error,
+                    screen, login_prompt, profile_data, profile_author_id, tone_suggestion, tone_bypass, composer_text, composer_error,
                 },
-                super::comments_view_sheets::OverlayActions { submit_comment: on_submit_comment },
+                super::comments_view_sheets::OverlayActions { submit_comment: on_submit_comment, block_profile: on_block_profile },
             )}
         </section>
     }.into_any()

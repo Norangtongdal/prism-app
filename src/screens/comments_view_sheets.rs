@@ -6,16 +6,17 @@ pub(super) struct OverlayState {
     pub screen: RwSignal<Screen>,
     pub login_prompt: RwSignal<bool>,
     pub profile_data: RwSignal<Option<serde_json::Value>>,
+    pub profile_author_id: RwSignal<Option<i64>>,
     pub tone_suggestion: RwSignal<Option<(String, String)>>,
     pub tone_bypass: RwSignal<bool>,
     pub composer_text: RwSignal<String>,
     pub composer_error: RwSignal<String>,
 }
-pub(super) struct OverlayActions { pub submit_comment: Callback<()> }
+pub(super) struct OverlayActions { pub submit_comment: Callback<()>, pub block_profile: Callback<i64> }
 
 pub(super) fn render(state: OverlayState, actions: OverlayActions) -> AnyView {
-    let OverlayState { screen, login_prompt, profile_data, tone_suggestion, tone_bypass, composer_text, composer_error } = state;
-    let on_submit_comment = actions.submit_comment;
+    let OverlayState { screen, login_prompt, profile_data, profile_author_id, tone_suggestion, tone_bypass, composer_text, composer_error } = state;
+    let OverlayActions { submit_comment: on_submit_comment, block_profile: on_block_profile } = actions;
     view! { <>
             {move || profile_data.get().map(|data| view! {
                 <div class="comments-sheet-overlay" role="presentation" on:click=move |_| profile_data.set(None)>
@@ -31,6 +32,9 @@ pub(super) fn render(state: OverlayState, actions: OverlayActions) -> AnyView {
                             <p>"받은 전구 "{data.get("reactionCount").and_then(serde_json::Value::as_u64).unwrap_or(0)}</p>
                             <p>"이 이슈 의견 "{data.get("issueCommentCount").and_then(serde_json::Value::as_u64).unwrap_or(0)}</p>
                         </div>
+                        {profile_author_id.get().map(|id| view! {
+                            <button type="button" class="danger-text" on:click=move |_| on_block_profile.run(id)>"이 사용자 차단하기"</button>
+                        })}
                     </section>
                 </div>
             }.into_any()).unwrap_or_else(|| view! { <span></span> }.into_any())}
