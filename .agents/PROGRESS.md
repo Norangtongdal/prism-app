@@ -35,11 +35,11 @@ updated: 2026-10-27
 - Reused the existing email/password API after an email-first login screen and additional password step; signup uses password → terms → interests. Kakao/Google/Apple buttons display Figma labels and show `준비 중` without making a request.
 - Rebuilt the terms and interests surfaces with final Figma copy/layout and the shared primitives. Agreement rows remain research/mock labels already present in the repo; no legal terms are invented. Interests persist through existing GET/PUT endpoints.
 - Added debug-only `?prism-frame=` entry points for all 13 Figma frame states plus password-step fixtures; local debug fixtures bypass auth/session/interest network requests. Release WASM build completed and a string check found the fixture route tokens absent.
-- Feature commit `386beac` was fast-forward merged into `develop`. All five app checks passed on the merged branch: wasm check, Clippy, 31 Rust tests, Trunk build, 8 Python tests. Release target check/build passed; a string scan confirms debug fixture tokens are absent from optimized WASM.
+- Feature commit `386beac` was fast-forward merged into `develop`; follow-up fix `eecb4d7` corrects Figma character aspect ratios and was also fast-forward merged. All five app checks passed on final merged `develop`: wasm check, Clippy, 31 Rust tests, Trunk build, 8 Python tests. Release target check/build passed; a string scan confirms debug fixture tokens are absent from optimized WASM.
 
 ### Blockers
 
-- No code blocker. Final visual 393×852 screenshot comparison remains a later phase.
+- No product/API decision blocker. Actual social sign-in is a user-approved nonfunctional placeholder. Legal-text/detail navigation remains unavailable in Figma/repo; no legal copy was invented. Final visual 393×852 screenshot comparison remains a later phase.
 
 ### Notes
 
