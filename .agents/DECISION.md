@@ -2,11 +2,33 @@
 project: prism-ui
 created: 2026-10-08
 updated: 2026-10-27
-decision_count: 9
-decisions: [DEC-009, DEC-008, DEC-007, DEC-006, DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
+decision_count: 10
+decisions: [DEC-010, DEC-009, DEC-008, DEC-007, DEC-006, DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
 ---
 
 # Decisions
+
+## DEC-010 — Figma 8개 전체 category 계약으로 교체
+
+- **Date**: 2026-10-27
+- **Status**: Active
+
+### Context
+
+사용자는 “Figma 8개로 전체 교체”라고 결정했다. 최종 Figma `tTZI0OhLwdCGmbT7RSi0Si`의 새 taxonomy는 정치, 사회, 경제, 국제, 환경, 과학·기술, 교육, 문화다. 기존 DEC-006의 앱/API 공통 8개는 관심 분야 선택 프레임 `25:2370`, `25:2480`, `25:2601`과 달랐다.
+
+### Decision
+
+DEC-006을 supersede하여 앱/API의 관심 분야, 홈·탐색 선택지, 기사·이슈 category contract를 Figma의 8개 값과 순서로 통일한다. 사용자는 “변환 후 생활·스포츠 제거”라고 결정했다. API migration은 `IT과학→과학·기술` 변환과 `생활`·`스포츠` legacy 제거를 수행하며 로컬 D1에서만 검증한다. 원격/운영 migration 적용은 별도 명시 승인 전 금지한다.
+
+### Consequences
+
+기존 `생활` Daum route는 새 taxonomy에 맞지 않아 제거한다. Daum `/tech`는 `과학·기술`로 분류한다. Daum에서 신뢰할 `환경`·`교육` section source가 확인되지 않아 선택지는 노출하되 ingestion은 하지 않으며, sports는 새 taxonomy에 포함되지 않는다. migration이 종속 사용자 데이터가 참조 중인 비지원 article을 제거하지 못하면 FK 오류로 중단하며 연관 사용자 데이터를 자동 삭제하지 않는다.
+
+### Alternatives
+
+- 이전 DEC-006의 단일 taxonomy 유지: 사용자의 최종 Figma 전체 교체 결정과 충돌한다.
+- 근거 없이 Daum section을 `환경` 또는 `교육`으로 분류: 기사 의미를 임의 추정하므로 제외.
 
 ## DEC-009 — 사용자 승인 Figma 색상 대비 일괄 예외
 
@@ -78,7 +100,7 @@ The OS Keychain protects the persisted token and the API remains the authority f
 ## DEC-006 — 본문 수집·OpenRouter 요약 및 공통 8개 카테고리
 
 - **Date**: 2026-10-26
-- **Status**: Active
+- **Status**: Superseded by DEC-010 (category contract only)
 
 ### Context
 

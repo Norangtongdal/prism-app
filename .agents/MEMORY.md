@@ -8,7 +8,7 @@ updated: 2026-10-27
 
 ## Patterns
 
-- API와 앱은 카테고리 taxonomy를 동일한 순서로 유지한다: 정치, 경제, 사회, 국제, IT과학, 문화, 생활, 스포츠 (DEC-006).
+- API와 앱은 최종 Figma taxonomy를 동일한 순서로 유지한다: 정치, 사회, 경제, 국제, 환경, 과학·기술, 교육, 문화 (앱 DEC-010, parent DEC-009). Daum environment/education mapping이 검증되기 전 selectable-but-unmapped로 둔다.
 - 기사 본문 수집·D1 저장 및 OpenRouter 기사/이슈 요약은 확정된 목표지만 아직 구현되지 않았다. 현재 API runtime은 migration 전 metadata-only 상태다 (`../.agents/HANDOFF.md`).
 - 최종 전달용 Figma 파일 ID는 `tTZI0OhLwdCGmbT7RSi0Si`; Handoff `38:4393`, component `38:4392`, Prism UI `3:311`이다. 최신 화면 섹션 9개는 README 표에서 관리한다. 공용 CSS 변수는 `design-system.css`, 공유 컴포넌트 CSS는 `components.css`, Leptos primitives는 `src/components.rs`와 해당 하위 모듈에 둔다. 모든 Figma 색 조합을 그대로 유지하는 사용자의 일괄 대비 예외 결정은 DEC-009를 따른다.
 - 컴포넌트의 `Logo/*` 이미지, `Character/*` 이미지, `Icon/*` SVG를 `public/brand/`에 보관한다. Tauri 번들 아이콘은 동일한 심볼에서 여러 크기로 만든다.

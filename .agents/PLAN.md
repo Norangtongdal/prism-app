@@ -22,6 +22,8 @@ current_phase: 4
 ## Phases
 
 0. **완료 — 공용 디자인 기반**: 최종 Figma의 의미 기반 컬러/타이포그래피/간격/반경/그림자 토큰과 재사용 Leptos primitives를 추가했다. 기존 화면은 온보딩 Primary 버튼만 기반 컴포넌트로 연결했고, 화면별 재설계와 기기 시각 비교는 후속 범위다.
+0.1. **완료 — 앱/API Figma category contract**: 앱·API 분류를 정치·사회·경제·국제·환경·과학·기술·교육·문화로 교체하고 API migration `0008_figma_categories.sql`을 로컬 D1에만 적용했다 (app DEC-010, parent DEC-009).
+**Redesign Phase 1 (시작·로그인, blocked)**: 최종 Figma 섹션 `4091:13913`의 13개 화면 상태와 디버그 진입점을 구현한다. 이메일 전용 Figma 로그인/현재 이메일·비밀번호 API 간 불일치는 제품 결정 후 진행한다.
 1. **완료 — 디자인 확인**: 세 페이지와 화면/상태, 토큰, 컴포넌트, 미정 항목 목록화.
 2. **완료 — 브랜드 자산·문서 동기화**: 공개 이미지/아이콘 및 번들 앱 아이콘 교체, 문서 갱신, 정적 빌드·테스트.
 3. **완료 — 앱/API P4 구현**: plain-text AI 기사·이슈 요약, `GET /v1/issues` 비교 화면, 20개 단위 pagination, Keychain session restore/401 처리, API error mapping, 다이얼로그 focus/scroll 처리를 구현했다(DEC-007). 자동 테스트와 WASM 검사 통과.

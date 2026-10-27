@@ -9,6 +9,7 @@ updated: 2026-10-27
 ## Current Session
 
 - [x] 2026-10-27 — Complete Phase 0 shared UI foundation on `feat/design-system`, run all five app checks, merge to `develop`, and return checkout to `develop`.
+- [ ] 2026-10-27 — Replace app/API category contract with Figma taxonomy, validate local migration, then complete Phase 1 start/login; no remote D1 migration / DEC-010.
 
 TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `AGENTS.md`에는 기록하지 않음). 새 이슈 생성은 승인받고, 여기에는 기존 이슈 번호를 추측해 붙이지 않는다.
 
@@ -28,8 +29,7 @@ TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `A
 - [ ] 소셜 브랜드 심볼과 예시 사진의 사용 권한·실제 콘텐츠 출처를 확인한다 — 서비스 데이터 및 배포 권리 확인 / DEC-001.
 - [ ] TODO↔Issue `balanced` 정책을 프로젝트 규칙에 기록하고 결정 문서 동기화 워크플로를 확인한다 — 루트 규칙 문서 또는 팀 정책에 명시 / DEC-001.
 - [x] 2026-10-26 — Worker 운영 origin `https://prism.bdev.io`, Tauri production/dev CSP, Worker CORS origin을 구성했다. 실제 기기 검증은 별도 / DEC-003.
-- [x] 2026-10-26 — Figma 8개 관심 분야를 API와 동일한 순서(정치·경제·사회·국제·IT과학·문화·생활·스포츠)로 확정하고 앱 taxonomy를 갱신했다 / DEC-006.
-- [ ] 기존 API/D1의 `기술` 데이터 migration을 로컬에서 검증하고, 원격 migration은 별도 승인 후 수행한다 — articles/interests에서 `IT과학`으로 이전 확인 / DEC-006.
+- [x] 2026-10-27 — Figma category contract를 정치·사회·경제·국제·환경·과학·기술·교육·문화로 교체하고 legacy `IT과학`·`생활`·`스포츠` 변환/제거 local migration을 추가했다. 원격 적용은 별도 승인 전 금지 / DEC-010.
 - [ ] 새 이슈 개수 표시 계약을 확정한다 — 알림 API 범위 및 읽음 상태를 결정 / DEC-002.
 - [x] 2026-10-27 — 공통 확인 다이얼로그에 닫힘 시 opener 포커스 복귀와 열린 동안 body 스크롤 잠금을 구현했다 — 실기기 키보드/모바일 검증은 미완료.
 

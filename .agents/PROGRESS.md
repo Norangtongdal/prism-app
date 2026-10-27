@@ -6,6 +6,27 @@ updated: 2026-10-27
 
 # Progress
 
+## 2026-10-27 — Final Figma category contract (category-contract)
+
+### Completed
+
+- Replaced the app category constants and contract test with `정치, 사회, 경제, 국제, 환경, 과학·기술, 교육, 문화` (DEC-010; cross-project parent DEC-009).
+- Updated the API source mapping and local D1 migration `0008_figma_categories.sql`: `/tech`→`과학·기술`; `환경`/`교육` stay selectable but unmapped; legacy `IT과학` is converted and `생활`/`스포츠` values/articles are removed where no user FK dependents prevent it.
+- Applied migrations through `0008` to local D1 only. Migration tests verify conversion, legacy removal, and atomic failure preserving comments/interests when a retired article has user references.
+- API `npm run typecheck`, `npm test` (79), local-only Wrangler migration and post-migration category query passed. App `cargo check`, `cargo clippy`, `cargo test` (26) passed on the feature branch.
+
+### Blockers
+
+- No category-code blocker. `환경` and `교육` remain unmapped to Daum sources; old referenced unsupported articles cause the migration to fail atomically instead of deleting user data. Remote apply is not approved or performed.
+
+### Notes
+
+- The category contract was isolated on matching `feat/category-contract` branches in app and API; parent decision is committed separately as `DEC-009`.
+
+### Next
+
+- Merge the verified contract into each local `develop`, run decisive post-merge checks, then start the Phase 1 branch.
+
 ## 2026-10-27 — Phase 0 shared design foundation
 
 ### Completed
