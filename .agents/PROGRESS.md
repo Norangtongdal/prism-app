@@ -13,7 +13,7 @@ updated: 2026-10-27
 - Replaced the superseded Figma reference with final file `tTZI0OhLwdCGmbT7RSi0Si`, recorded the 9 UI sections, and added semantic tokens for Figma colors, Pretendard type sizes/line heights, spacing, radii, and shadows.
 - Added reusable button, card, chip, comment/reply/activity, reaction/suggestion, opinion-map bubble, and settings row/toggle Leptos components. The onboarding Primary CTA uses the shared button primitive; other screens remain unchanged.
 - The user approved retaining every Figma-specified color combination verbatim (“전부 Figma 그대로 (일괄 예외)”). Known sub-AA examples and blanket policy are recorded in DEC-009.
-- Foundation commits `c6161f7` and `ca6eae8` are on `develop`; the remaining expanded shared-component work is being committed on `feat/design-system` and will be fast-forward merged. Final verification is recorded below when complete.
+- Commits `c6161f7`, `ca6eae8`, and `781f8e0` are on `develop` after a fast-forward merge from `feat/design-system`. Final `develop` verification passed: WASM check, Clippy, 26 Rust tests, Trunk build, and 8 Python tests.
 
 ### Blockers
 
@@ -25,7 +25,7 @@ updated: 2026-10-27
 
 ### Next
 
-- The 393×852 iOS simulator visual comparison remains scheduled with the other section acceptance checks; the current app checkout is `develop` after a fast-forward merge.
+- The 393×852 iOS simulator visual comparison remains scheduled with the other section acceptance checks. The checkout is `develop`; no remote push was performed.
 
 ## 2026-10-27 — 0.1.2 iOS archive 및 App Store Connect 업로드
 
