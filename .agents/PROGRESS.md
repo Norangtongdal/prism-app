@@ -6,6 +6,26 @@ updated: 2026-10-27
 
 # Progress
 
+## 2026-10-27 — 0.1.3 release preparation
+
+### Completed
+
+- Set app package, Tauri config, generated iOS Info.plist and XcodeGen project version/build metadata to `0.1.3`.
+- Pre-commit validation passed: `cargo check --target wasm32-unknown-unknown`, `cargo clippy`, `cargo test` (31), `trunk build`, Python tests (8), `cargo check --workspace`, `cargo test --workspace` and `git diff --check`.
+- The approved API category migration and Worker deployment are recorded in sibling `../prism-api/.agents/PROGRESS.md`.
+
+### Blockers
+
+- iOS archive and App Store Connect upload have not yet been attempted. Do not infer processing/TestFlight status from the prior 0.1.2 upload.
+
+### Notes
+
+- App version metadata is aligned at `0.1.3`; this preparation is not an App Store release until archive upload and processing/availability are separately verified.
+
+### Next
+
+- Commit and push the release version on `develop`, then build/archive and upload using the existing Xcode signing setup. Record the archive build number, upload output and independently checked ASC processing status.
+
 ## 2026-10-27 — Phase 2 홈 결정 및 준비
 
 ### Completed
