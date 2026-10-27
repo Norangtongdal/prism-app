@@ -11,9 +11,9 @@ updated: 2026-10-27
 ### Completed
 
 - Replaced the superseded Figma reference with final file `tTZI0OhLwdCGmbT7RSi0Si`, recorded the 9 UI sections, and added semantic tokens for Figma colors, Pretendard type sizes/line heights, spacing, radii, and shadows.
-- Added reusable `PrismButton`, `PrismCard`, and `PrismChip` Leptos components. The onboarding Primary CTA now uses the shared button primitive; other screens remain unchanged.
-- The user explicitly approved retaining Figma Primary button colors (“Figma 그대로 유지”). Its white-on-`#6478FF` 3.70:1 contrast is recorded as a known accessibility exception in DEC-009.
-- Foundation commit `c6161f7` was fast-forward merged into `develop`. All five requested app checks then passed on `develop`: wasm check, Clippy, 26 Rust tests, Trunk build, and 8 Python tests.
+- Added reusable button, card, chip, comment/reply/activity, reaction/suggestion, opinion-map bubble, and settings row/toggle Leptos components. The onboarding Primary CTA uses the shared button primitive; other screens remain unchanged.
+- The user approved retaining every Figma-specified color combination verbatim (“전부 Figma 그대로 (일괄 예외)”). Known sub-AA examples and blanket policy are recorded in DEC-009.
+- Foundation commits `c6161f7` and `ca6eae8` are on `develop`; the remaining expanded shared-component work is being committed on `feat/design-system` and will be fast-forward merged. Final verification is recorded below when complete.
 
 ### Blockers
 
@@ -21,7 +21,7 @@ updated: 2026-10-27
 
 ### Notes
 
-- `cargo fmt -- --check` was separately attempted; existing repository-wide formatting differences and stable-rustfmt warnings make it fail. No broad reformat was applied.
+- `cargo fmt -- --check` was separately attempted; existing repository-wide formatting differences and stable-rustfmt warnings make it fail. No broad reformat was applied. The separate initial Info.plist commit used `chore(app):` per the user instruction; later work follows repository `type<scope>:` history.
 
 ### Next
 

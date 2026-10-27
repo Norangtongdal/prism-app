@@ -26,7 +26,7 @@ Prism UI section map (the source of truth for subsequent implementation):
 | 08 | `4091:13957` | 설정. |
 | 09 | `4091:13965` | 공통 팝업·다이얼로그. |
 
-The shared foundation is in `design-system.css` and `src/components.rs`. The source defines semantic colors, Pretendard typography, spacing (`0`–`48px`), radii (`8`–`999px`), sheet/floating shadows, 20px page gutters, 44px minimum touch targets, and 52px buttons. See Figma Foundations `10:268`, Brand & System `7:2`, Controls `8:9`, and Content `10:135`; the 9 section nodes above are the only screen-design source. Do not treat sample names, counts, media, or links as production data.
+The shared foundation is in `design-system.css`, `components.css`, and `src/components.rs` with its `src/components/` submodules. It includes semantic tokens and reusable Controls, Content, Comments, opinion-map, and settings primitives. The source defines semantic colors, Pretendard typography, spacing (`0`–`48px`), radii (`8`–`999px`), sheet/floating shadows, 20px page gutters, 44px minimum touch targets, and 52px buttons. Component mappings: Button `8:54`; InterestChip `9:52`; IssuePost `10:216`; CommentCard `4009:528`; ReplyCard `4017:692`; ReactionChip `4007:418`; SuggestBar `4030:596`; MapBubble `4044:501`; SettingsItem `4059:492`; SettingsToggleItem `4059:507`; ActivityCard `4071:13411`. User-approved Figma color fidelity takes precedence over contrast adjustments; see `.agents/DECISION.md` DEC-009 for the blanket sub-AA contrast exception. Do not treat sample names, counts, media, or links as production data.
 
 ## Assets
 

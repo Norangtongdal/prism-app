@@ -1,6 +1,11 @@
 //! Shared presentation primitives mapped to final Figma Controls and Content.
 use leptos::prelude::*;
 
+pub mod comments;
+pub mod feedback;
+pub mod map;
+pub mod settings;
+
 /// Button variants in the final Figma Controls component set (`8:54`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ButtonVariant {

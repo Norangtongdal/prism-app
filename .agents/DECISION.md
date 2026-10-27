@@ -8,27 +8,27 @@ decisions: [DEC-009, DEC-008, DEC-007, DEC-006, DEC-005, DEC-004, DEC-003, DEC-0
 
 # Decisions
 
-## DEC-009 — 사용자 승인 Figma Primary 버튼 대비 예외
+## DEC-009 — 사용자 승인 Figma 색상 대비 일괄 예외
 
 - **Date**: 2026-10-27
 - **Status**: Active
 
 ### Context
 
-최종 Figma Controls `8:9`의 Primary 버튼(`8:10`)은 배경 `#6478FF`, 텍스트 `#FFFFFF`를 지정한다. 이 조합의 대비는 3.70:1로 WCAG AA 일반 텍스트 기준 4.5:1에 미달한다. 변경 전 승인 여부를 질문했고 사용자가 정확히 “Figma 그대로 유지”라고 답했다.
+최종 Figma는 디자인 상태별 색 조합을 지정하며 일부 일반 크기 텍스트 대비가 WCAG AA 4.5:1에 미달한다. 확인된 예는 Controls Primary `8:10` (`#FFFFFF`/`#6478FF`, 3.70:1), 선택된 InterestChip `9:38` (`#6478FF`/`#DCEBFF`, 3.06:1), 선택된 MapBubble `4044:493` (`#FFFFFF`/`#6478FF`, 3.70:1)이다. 사용자는 정확히 “전부 Figma 그대로 (일괄 예외)”라고 결정했다.
 
 ### Decision
 
-Primary 버튼은 최종 Figma의 `#6478FF` 배경과 흰 텍스트를 그대로 사용한다. 3.70:1 대비를 사용자가 승인한 알려진 접근성 예외로 기록한다.
+모든 Figma UI 상태에서 Figma에 지정된 색상 조합을 그대로 사용한다. 이 결정은 위의 예시와 향후 단계에서 발견되는 그 외 Figma 원본의 sub-AA 텍스트 색 조합에도 포괄적으로 적용되는, 사용자가 승인한 일괄 접근성 예외다. Figma 기반 화면의 색을 접근성 대비만을 이유로 변경하기 위해 추가 승인을 묻지 않는다.
 
 ### Consequences
 
-버튼은 해당 일반 텍스트 대비 기준을 충족하지 않는다. 사용자 선택에 따라 색상은 바꾸지 않았으며, 이 예외가 다른 UI 텍스트나 비-Figma 표면에 확대 적용되는 것은 아니다. 향후 Figma 색이 변경되거나 대체 accessible variant가 승인되면 재검토한다.
+일부 Figma 텍스트 색 조합은 WCAG AA 일반 텍스트 기준을 충족하지 않는다. Figma 색 조합은 변경하지 않는다. 이 예외는 Figma에서 정한 상태·표면의 조합에만 적용하며, Figma에서 지정하지 않은 새 색 조합이나 상호작용/정보구조의 접근성 결함까지 승인하는 것은 아니다. 각 후속 구현/검토 보고서는 확인된 대비 미달 조합을 Gaps에 열거한다.
 
 ### Alternatives
 
-- Primary 버튼의 배경색을 더 어둡게 변경해 대비를 높임: “Figma 그대로 유지” 결정과 충돌하므로 제외.
-- Primary 버튼의 foreground를 변경: Figma 색 조합 및 사용자의 승인 범위와 충돌하므로 제외.
+- Figma가 지정한 각 색 조합을 WCAG AA에 맞게 개별 조정: “전부 Figma 그대로 (일괄 예외)”와 충돌하므로 제외.
+- Figma와 맞는 accessible alternate 색상 세트를 추가: 사용자가 선택한 정확한 Figma fidelity 범위 밖이므로 현재 foundation에는 추가하지 않는다.
 
 ## DEC-008 — 최종 Figma 파일과 공용 UI 기반
 
