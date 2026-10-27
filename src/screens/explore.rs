@@ -9,7 +9,6 @@ use {
         states::{EmptyState, ErrorState, LoadingState},
     },
     crate::{
-        pagination::Pagination,
         types::{Article, Issue, Screen},
     },
     leptos::{ev::SubmitEvent, html, prelude::*},
@@ -27,7 +26,6 @@ pub fn Explore(
     loading: RwSignal<bool>,
     error: RwSignal<String>,
     refresh: RwSignal<u32>,
-    pagination: RwSignal<Pagination>,
 ) -> impl IntoView {
     #[cfg(debug_assertions)]
     let initial_draft = match crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::search_fixture) {

@@ -203,7 +203,7 @@ pub fn App() -> impl IntoView {
               }.into_any(),
               Screen::Search => view! {
                   <Explore screen=screen articles=articles selected=selected category=category recent=recent
-                        query=query sort=sort loading=loading error=error refresh=refresh pagination=offset/>
+                        query=query sort=sort loading=loading error=error refresh=refresh/>
               }.into_any(),
               Screen::Issues => view! { <Issues screen=screen/> }.into_any(),
               Screen::Briefing => view! { <Briefing screen=screen token=token selected=selected/> }.into_any(),
