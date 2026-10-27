@@ -2,9 +2,9 @@
 use crate::{components::comments::{self as ui, ActionConfirm, CommentMenu, Composer, ReportSheet, MenuAction}, types::{CommentSort, ReportReason, Screen}};
 use leptos::prelude::*;
 use super::comments_state::{ActiveSheet, CommentsState};
-
 pub(super) struct ViewState {
     pub screen: RwSignal<Screen>,
+    pub token: Option<RwSignal<Option<String>>>,
     pub selected: Option<RwSignal<Option<crate::types::Article>>>,
     pub comments: RwSignal<CommentsState>,
     pub sort: RwSignal<CommentSort>,
@@ -26,13 +26,15 @@ pub(super) struct ViewState {
     pub delete_completed: RwSignal<bool>,
     pub report_done: RwSignal<bool>,
     pub block_done: RwSignal<bool>,
+    pub hidden_reported: RwSignal<Vec<i64>>,
     pub profile_data: RwSignal<Option<serde_json::Value>>,
     pub tone_suggestion: RwSignal<Option<(String, String)>>,
     pub tone_bypass: RwSignal<bool>,
     pub suggestion_question: RwSignal<String>,
     pub phrase_suggestions: RwSignal<Vec<String>>,
+    pub m07_phrases: RwSignal<Vec<crate::types::SuggestionPhrase>>,
+    pub phrase_sheet_open: RwSignal<bool>,
 }
-
 pub(super) struct ViewActions {
     pub submit_comment: Callback<()>,
     pub submit_reply: Callback<()>,
@@ -44,19 +46,21 @@ pub(super) struct ViewActions {
     pub toggle_react: Callback<i64>,
     pub load_replies: Callback<i64>,
     pub open_profile: Callback<i64>,
+    pub unhide_reported: Callback<i64>,
+    pub begin_reply: Callback<i64>,
     pub retry: Callback<()>,
 }
 
 pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
-    let ViewState { screen, selected, comments, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, posting,
+    let ViewState { screen, token, selected, comments, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, posting,
         login_prompt, active_sheet, reply_parent_id, reply_text, reply_error, editing_id,
-        editing_text, editing_error, delete_completed, report_done, block_done, profile_data,
-        tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions } = state;
+        editing_text, editing_error, delete_completed, report_done, block_done, hidden_reported, profile_data,
+        tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open } = state;
     let ViewActions { submit_comment: on_submit_comment, submit_reply: on_submit_reply,
         submit_edit: on_submit_edit, handle_menu: on_handle_menu, submit_report: on_submit_report,
         confirm_delete: on_confirm_delete, confirm_block: on_confirm_block,
         toggle_react: on_toggle_react, load_replies: on_load_replies,
-        open_profile: on_profile, retry: on_retry } = actions;
+        open_profile: on_profile, unhide_reported, begin_reply, retry: on_retry } = actions;
     view! {
         <section class="comments-section" aria-label="댓글">
             {move || selected.and_then(|state| state.get().map(|article| view! {
@@ -76,6 +80,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                 posting=posting
                 on_submit=Callback::new(move |()| on_submit_comment.run(()))
                 on_cancel=None
+                on_focus=Some(Callback::new(move |()| if token.and_then(|state| state.get_untracked()).is_none() { login_prompt.set(true); }))
                 question=Some(suggestion_question)
                 suggestions=Some(phrase_suggestions)
                 on_suggestion=Some(Callback::new(move |phrase: String| composer_text.update(|text| {
@@ -83,6 +88,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                     text.push_str(&phrase);
                     text.push(' ');
                 })))
+                on_more=Some(Callback::new(move |()| phrase_sheet_open.set(true)))
             />
 
             // ── Reply composer (shown when replying) ──────────────
@@ -106,6 +112,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                                 reply_text.set(String::new());
                                 reply_error.set(String::new());
                             }))
+                            on_focus=Some(Callback::new(move |()| if token.and_then(|state| state.get_untracked()).is_none() { login_prompt.set(true); }))
                             question=Some(suggestion_question)
                             suggestions=Some(phrase_suggestions)
                             on_suggestion=Some(Callback::new(move |phrase: String| reply_text.update(|text| {
@@ -113,6 +120,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                                 text.push_str(&phrase);
                                 text.push(' ');
                             })))
+                            on_more=Some(Callback::new(move |()| phrase_sheet_open.set(true)))
                         />
                     </div>
                 }
@@ -204,9 +212,9 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                             {items.into_iter().map(|comment| {
                                 super::comments_render::render_comment(
                                     comment, super::comments_render::ThreadContext {
-                                        reply_parent_id, reply_text, reply_error, active_sheet,
+                                        active_sheet,
                                         toggle_react: on_toggle_react, load_all_replies: on_load_replies,
-                                        on_profile,
+                                        on_profile, hidden_reported, unhide_reported, begin_reply,
                                     },
                                 )
                             }).collect_view()}
@@ -262,6 +270,22 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
             }}
 
 
+
+            {move || if phrase_sheet_open.get() {
+                view! { <div class="comments-sheet-overlay" role="presentation" on:click=move |_| phrase_sheet_open.set(false)>
+                    <section class="comments-sheet" role="dialog" aria-modal="true" aria-label="추천 문구" on:click=|ev| ev.stop_propagation()>
+                        <header><h2>"추천 문구"</h2><button type="button" aria-label="닫기" on:click=move |_| phrase_sheet_open.set(false)>"×"</button></header>
+                        <p>"누르면 입력창에 들어가요. 자유롭게 고쳐 쓸 수 있어요."</p>
+                        {move || m07_phrases.get().into_iter().map(|phrase| {
+                            let text = phrase.text.clone();
+                            view! { <button type="button" class="phrase-option" on:click=move |_| {
+                                composer_text.update(|body| { if !body.ends_with(' ') { body.push(' '); } body.push_str(&text); body.push(' '); });
+                                phrase_sheet_open.set(false);
+                            }><strong>{phrase.label}</strong><span>{phrase.text}</span></button> }
+                        }).collect_view()}
+                    </section>
+                </div> }.into_any()
+            } else { view! { <span></span> }.into_any() }}
 
             {super::comments_view_sheets::render(
                 super::comments_view_sheets::OverlayState {

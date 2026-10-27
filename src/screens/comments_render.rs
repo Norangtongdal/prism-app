@@ -6,21 +6,27 @@ use super::comments_state::ActiveSheet;
 // ── Render a single comment with its replies ─────────────────────
 
 pub(super) struct ThreadContext {
-    pub(super) reply_parent_id: RwSignal<Option<i64>>,
-    pub(super) reply_text: RwSignal<String>,
-    pub(super) reply_error: RwSignal<String>,
     pub(super) active_sheet: RwSignal<ActiveSheet>,
     pub(super) toggle_react: Callback<i64>,
     pub(super) load_all_replies: Callback<i64>,
     pub(super) on_profile: Callback<i64>,
+    pub(super) begin_reply: Callback<i64>,
+    pub(super) hidden_reported: RwSignal<Vec<i64>>,
+    pub(super) unhide_reported: Callback<i64>,
 }
 
 pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyView {
-    let ThreadContext { reply_parent_id, reply_text, reply_error, active_sheet, toggle_react, load_all_replies, on_profile } = context;
+    let ThreadContext { active_sheet, toggle_react, load_all_replies, on_profile, hidden_reported, unhide_reported, begin_reply } = context;
+    if hidden_reported.get().contains(&comment.id) {
+        let id = comment.id;
+        return view! { <article class="comment-reported-hidden" role="status">
+            <p>"신고한 댓글이라 내 화면에서 숨겼어요."</p>
+            <button type="button" on:click=move |_| unhide_reported.run(id)>"그래도 보기"</button>
+        </article> }.into_any();
+    }
     // Main comment card
     let card = {
         let c = comment.clone();
-        let root_author = c.author.clone();
     view! {
         <div class="comment-thread">
             <CommentCard
@@ -47,12 +53,7 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
                 })
                 on_reply=Callback::new({
                     let tid = c.id;
-                    let target = root_author;
-                    move |()| {
-                        reply_parent_id.set(Some(tid));
-                        reply_text.set(format!("@{target} "));
-                        reply_error.set(String::new());
-                    }
+                    move |()| begin_reply.run(tid)
                 })
                 on_more=Callback::new({
                     let tid = c.id;
@@ -68,14 +69,13 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
                     <div class="reply-list">
                         {replies.into_iter().map(|reply| {
                             let r = reply.clone();
-                            let reply_author = r.author.clone();
                             view! {
                                 <ReplyCard
                                     props=ReplyCardData {
                                         id: r.id,
                                         author: r.author.clone(),
                                         author_id: r.author_id,
-                                        target: r.author.clone(),
+                                        target: c.author.clone(),
                                         time: format_time(r.created_at),
                                         body: r.body.clone(),
                                         reaction_count: r.reaction_count,
@@ -91,12 +91,7 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
                                     })
                                     on_reply=Callback::new({
                                         let rid = r.id;
-                                        let target = reply_author;
-                                        move |()| {
-                                            reply_parent_id.set(Some(rid));
-                                            reply_text.set(format!("@{target} "));
-                                            reply_error.set(String::new());
-                                        }
+                                        move |()| begin_reply.run(rid)
                                     })
                                     on_more=Callback::new({
                                         let rid = r.id;

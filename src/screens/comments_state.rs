@@ -33,6 +33,8 @@ pub(super) struct CommentsUiState {
     pub(super) tone_bypass: leptos::prelude::RwSignal<bool>,
     pub(super) suggestion_question: leptos::prelude::RwSignal<String>,
     pub(super) phrase_suggestions: leptos::prelude::RwSignal<Vec<String>>,
+    pub(super) m07_phrases: leptos::prelude::RwSignal<Vec<crate::types::SuggestionPhrase>>,
+    pub(super) phrase_sheet_open: leptos::prelude::RwSignal<bool>,
     pub(super) posting: leptos::prelude::RwSignal<bool>,
     pub(super) generation: leptos::prelude::RwSignal<u64>,
     pub(super) retry: leptos::prelude::RwSignal<u32>,
@@ -47,6 +49,7 @@ pub(super) struct CommentsUiState {
     pub(super) delete_completed: leptos::prelude::RwSignal<bool>,
     pub(super) report_done: leptos::prelude::RwSignal<bool>,
     pub(super) block_done: leptos::prelude::RwSignal<bool>,
+    pub(super) hidden_reported: leptos::prelude::RwSignal<Vec<i64>>,
     pub(super) profile_data: leptos::prelude::RwSignal<Option<serde_json::Value>>,
 }
 
@@ -66,6 +69,15 @@ impl CommentsUiState {
             tone_bypass: RwSignal::new(false),
             suggestion_question: RwSignal::new("통행 제한, 누구에게 어떤 변화가 생길까요?".to_owned()),
             phrase_suggestions: RwSignal::new(vec!["왜냐하면".to_owned(), "다만".to_owned(), "만약".to_owned()]),
+            m07_phrases: RwSignal::new(vec![
+                crate::types::SuggestionPhrase { label: "생각 말하기".into(), text: "저는 이 부분이 중요하다고 생각해요.".into() },
+                crate::types::SuggestionPhrase { label: "이유 설명하기".into(), text: "그렇게 생각한 이유는…".into() },
+                crate::types::SuggestionPhrase { label: "다른 의견 묻기".into(), text: "이 부분을 조금 더 설명해주실 수 있나요?".into() },
+                crate::types::SuggestionPhrase { label: "공통점 찾기".into(), text: "말씀하신 내용 중 이 부분에는 공감해요.".into() },
+                crate::types::SuggestionPhrase { label: "다른 입장 표현하기".into(), text: "저는 이 점에서는 다르게 생각해요.".into() },
+                crate::types::SuggestionPhrase { label: "판단 유보하기".into(), text: "아직 판단하기 어려워서 더 알아보고 싶어요.".into() },
+            ]),
+            phrase_sheet_open: RwSignal::new(false),
             posting: RwSignal::new(false),
             generation: RwSignal::new(0),
             retry: RwSignal::new(0),
@@ -80,6 +92,7 @@ impl CommentsUiState {
             delete_completed: RwSignal::new(false),
             report_done: RwSignal::new(false),
             block_done: RwSignal::new(false),
+            hidden_reported: RwSignal::new(Vec::new()),
             profile_data: RwSignal::new(None),
         }
     }
@@ -112,6 +125,7 @@ pub(super) struct LoadContext {
     pub(super) generation: leptos::prelude::RwSignal<u64>,
     pub(super) question: leptos::prelude::RwSignal<String>,
     pub(super) phrases: leptos::prelude::RwSignal<Vec<String>>,
+    pub(super) m07_phrases: leptos::prelude::RwSignal<Vec<crate::types::SuggestionPhrase>>,
 }
 
 pub(super) fn load_comments(context: LoadContext) -> leptos::prelude::Callback<()> {
@@ -148,6 +162,11 @@ pub(super) fn load_comments(context: LoadContext) -> leptos::prelude::Callback<(
                     }
                     if let Some(phrases) = data.get("phrases").and_then(|value| value.as_array()) {
                         context.phrases.set(phrases.iter().filter_map(serde_json::Value::as_str).map(str::to_owned).collect());
+                    }
+                    if let Some(phrases) = data.get("m07") {
+                        if let Ok(parsed) = serde_json::from_value::<Vec<crate::types::SuggestionPhrase>>(phrases.clone()) {
+                            context.m07_phrases.set(parsed);
+                        }
                     }
                 }
             });

@@ -6,6 +6,11 @@ pub mod comments;
 mod comments_state;
 #[cfg(debug_assertions)]
 pub(super) mod comments_fixtures;
+#[cfg(debug_assertions)]
+pub(super) mod comments_fixture_data;
+#[cfg(debug_assertions)]
+pub(super) mod comments_fixture_states;
+
 pub(super) mod comments_render;
 pub(super) mod comments_view;
 pub(super) mod comments_controls;
