@@ -2,6 +2,15 @@
 use crate::{screens::home::HomeFixture, types::Screen};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SearchFixture {
+  Recent,
+  EmptyRecent,
+  Typing,
+  Results,
+  NoResults,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DebugFrame {
   Splash,
   Onboarding(u8),
@@ -17,6 +26,7 @@ pub enum DebugFrame {
   InterestsSome,
   InterestsAll,
   Home(HomeFixture),
+  Search(SearchFixture),
 }
 
 impl DebugFrame {
@@ -47,6 +57,11 @@ impl DebugFrame {
       "home-category-sheet" => Some(Self::Home(HomeFixture::CategorySheet)),
       "home-sort-sheet" => Some(Self::Home(HomeFixture::SortSheet)),
       "home-recommendation" => Some(Self::Home(HomeFixture::RecommendationReason)),
+      "search-recent" => Some(Self::Search(SearchFixture::Recent)),
+      "search-empty-recent" => Some(Self::Search(SearchFixture::EmptyRecent)),
+      "search-typing" => Some(Self::Search(SearchFixture::Typing)),
+      "search-results" => Some(Self::Search(SearchFixture::Results)),
+      "search-no-results" => Some(Self::Search(SearchFixture::NoResults)),
       _ => None,
     }
   }
@@ -61,12 +76,20 @@ impl DebugFrame {
       Self::TermsBefore | Self::TermsAll => Screen::Terms,
       Self::InterestsNone | Self::InterestsSome | Self::InterestsAll => Screen::Interests,
       Self::Home(_) => Screen::Home,
+      Self::Search(_) => Screen::Search,
     }
   }
 
   pub fn home_fixture(self) -> Option<HomeFixture> {
     match self {
       Self::Home(fixture) => Some(fixture),
+      _ => None,
+    }
+  }
+
+  pub fn search_fixture(self) -> Option<SearchFixture> {
+    match self {
+      Self::Search(fixture) => Some(fixture),
       _ => None,
     }
   }
