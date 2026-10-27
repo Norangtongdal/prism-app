@@ -1,6 +1,6 @@
 # Prism
 
-Prism is an iOS-oriented Tauri 2 + Leptos application. Screens are split into components under `src/screens/` and use the sibling `../prism-api` where available. Phase 1 implements the final Figma start/login journey; sections 02–09 and device screenshot acceptance remain follow-up work.
+Prism is an iOS-oriented Tauri 2 + Leptos application. Screens are split into components under `src/screens/` and use the sibling `../prism-api` where available. Phase 1 implements the final Figma start/login journey; Phase 2 home is next, with the account/guest last-view contract recorded in `.agents/DECISION.md` DEC-012. Sections 03–09 and device screenshot acceptance remain follow-up work.
 
 ## Design source
 
