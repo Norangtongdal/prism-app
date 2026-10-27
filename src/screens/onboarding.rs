@@ -3,6 +3,7 @@
 //! The 1.2-second splash timer and first-run routing stay in `app.rs`; this
 //! module only renders the screens and owns the onboarding completion write.
 use crate::types::{Screen, CATEGORIES};
+use crate::components::{ButtonVariant, PrismButton};
 use leptos::prelude::*;
 
 /// Local storage key shared with `app.rs`, which reads it at startup.
@@ -146,9 +147,7 @@ pub fn Onboarding(screen: RwSignal<Screen>, step: u8) -> impl IntoView {
             <div class="onboard-illustration" aria-hidden="true">{illustration(step)}</div>
             <div class="onboard-actions">
                 <PageIndicator step=step/>
-                <button type="button" class="button-primary onboard-next" on:click=move |_| go_next()>
-                    {label}
-                </button>
+                <PrismButton label=label.to_owned() variant=ButtonVariant::Primary on_click=move |_| go_next()/>
             </div>
         </section>
     }

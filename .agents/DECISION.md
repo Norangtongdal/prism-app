@@ -2,11 +2,55 @@
 project: prism-ui
 created: 2026-10-08
 updated: 2026-10-27
-decision_count: 7
-decisions: [DEC-007, DEC-006, DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
+decision_count: 9
+decisions: [DEC-009, DEC-008, DEC-007, DEC-006, DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
 ---
 
 # Decisions
+
+## DEC-009 — 사용자 승인 Figma Primary 버튼 대비 예외
+
+- **Date**: 2026-10-27
+- **Status**: Active
+
+### Context
+
+최종 Figma Controls `8:9`의 Primary 버튼(`8:10`)은 배경 `#6478FF`, 텍스트 `#FFFFFF`를 지정한다. 이 조합의 대비는 3.70:1로 WCAG AA 일반 텍스트 기준 4.5:1에 미달한다. 변경 전 승인 여부를 질문했고 사용자가 정확히 “Figma 그대로 유지”라고 답했다.
+
+### Decision
+
+Primary 버튼은 최종 Figma의 `#6478FF` 배경과 흰 텍스트를 그대로 사용한다. 3.70:1 대비를 사용자가 승인한 알려진 접근성 예외로 기록한다.
+
+### Consequences
+
+버튼은 해당 일반 텍스트 대비 기준을 충족하지 않는다. 사용자 선택에 따라 색상은 바꾸지 않았으며, 이 예외가 다른 UI 텍스트나 비-Figma 표면에 확대 적용되는 것은 아니다. 향후 Figma 색이 변경되거나 대체 accessible variant가 승인되면 재검토한다.
+
+### Alternatives
+
+- Primary 버튼의 배경색을 더 어둡게 변경해 대비를 높임: “Figma 그대로 유지” 결정과 충돌하므로 제외.
+- Primary 버튼의 foreground를 변경: Figma 색 조합 및 사용자의 승인 범위와 충돌하므로 제외.
+
+## DEC-008 — 최종 Figma 파일과 공용 UI 기반
+
+- **Date**: 2026-10-27
+- **Status**: Active
+
+### Context
+
+사용자가 “Prism 디자인_전달용 (최종본) 이거에 맞춰서 해줘야함”이라고 최종 Figma(`tTZI0OhLwdCGmbT7RSi0Si`)를 지정했다. 기존 Figma key `kJ0dQTLBozbP1P5T2S0FQo`는 더 이상 화면 구현 기준이 아니다. 새 파일은 Foundations `10:268`, Brand & System `7:2`, Controls `8:9`, Content `10:135`, Prism UI 9개 섹션을 제공한다.
+
+### Decision
+
+새 Figma를 유일한 디자인 출처로 사용한다. Phase 0은 Foundations의 색상·타이포그래피·간격·반경·그림자 토큰과 재사용 UI primitives를 먼저 마련하고 기존 제품 화면은 보존한다. 9개 섹션의 화면 구현 및 최종 시뮬레이터 비교는 후속 작업이다.
+
+### Consequences
+
+공용 CSS tokens는 `design-system.css`, 재사용 Leptos components는 `src/components.rs`에 둔다. README와 프로젝트 핸드오프는 새 Figma key와 9개 섹션 표를 가리킨다. Phase 0 기반 추가는 전체 화면의 시각적 일치 또는 기기 수용 완료를 의미하지 않는다.
+
+### Alternatives
+
+- 기존 Figma key 사용: 사용자가 지정한 최종본과 충돌하므로 제외.
+- 화면 전체를 공용 기반과 동시에 재작성: 사용자가 지정한 Phase 0 foundation 범위를 넘어 후속 섹션 작업과 통합한다.
 
 ## DEC-007 — iOS/macOS Keychain 세션 복원
 

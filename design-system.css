@@ -1,0 +1,168 @@
+/* Shared semantic tokens extracted from final Prism Figma Foundations. */
+:root {
+  --prism-brand: var(--prism-color-brand);
+  --prism-brand-subtle: var(--prism-color-brand-subtle);
+  --prism-paper: var(--prism-color-surface);
+  --prism-ink: var(--prism-color-text-primary);
+  --prism-muted: var(--prism-color-text-secondary);
+  --prism-border: var(--prism-color-border-subtle);
+  --prism-color-canvas: #f5f5f7;
+  --prism-color-surface: #ffffff;
+  --prism-color-surface-subtle: #f2f2f3;
+  --prism-color-overlay: rgb(0 0 0 / 40%);
+  --prism-color-inverse: #262626;
+  --prism-color-brand: #6478ff;
+  --prism-color-brand-subtle: #dcebff;
+  --prism-color-disabled: #e6e6e9;
+  --prism-color-border: #dadada;
+  --prism-color-border-subtle: #e6e6e9;
+  --prism-color-text-primary: #262626;
+  --prism-color-text-strong: #454342;
+  --prism-color-text-secondary: #73717c;
+  --prism-color-text-tertiary: #a9a7b1;
+  --prism-color-text-on-brand: #ffffff;
+  --prism-color-danger: #e5484d;
+  --prism-color-status-badge: #ff3333;
+  --prism-color-social-kakao: #fee500;
+  --prism-color-icon-default: #262626;
+  --prism-color-icon-secondary: #73717c;
+  --prism-color-icon-brand: #6478ff;
+  --prism-color-icon-on-brand: #ffffff;
+  --prism-color-icon-disabled: #a9a7b1;
+
+  --prism-space-0: 0px;
+  --prism-space-2: 2px;
+  --prism-space-4: 4px;
+  --prism-space-8: 8px;
+  --prism-space-12: 12px;
+  --prism-space-16: 16px;
+  --prism-space-20: 20px;
+  --prism-space-24: 24px;
+  --prism-space-32: 32px;
+  --prism-space-40: 40px;
+  --prism-space-48: 48px;
+
+  --prism-radius-sm: 8px;
+  --prism-radius-md: 10px;
+  --prism-radius-lg: 16px;
+  --prism-radius-xl: 24px;
+  --prism-radius-full: 999px;
+
+  --prism-shadow-sheet: 0 -4px 24px 0 rgb(0 0 0 / 6%);
+  --prism-shadow-floating: 0 4px 20px 0 rgb(0 0 0 / 8%);
+
+  --prism-font-display-24: 24px;
+  --prism-font-title-20: 20px;
+  --prism-font-title-18: 18px;
+  --prism-font-title-16: 16px;
+  --prism-font-title-14: 14px;
+  --prism-font-body-15: 15px;
+  --prism-font-body-14: 14px;
+  --prism-font-body-13: 13px;
+  --prism-font-caption-12: 12px;
+  --prism-font-caption-11: 11px;
+  --prism-font-button-16: 16px;
+  --prism-font-button-14: 14px;
+  --prism-font-button-12: 12px;
+
+  --prism-line-display-24: 32px;
+  --prism-line-title-20: 28px;
+  --prism-line-title-18: 26px;
+  --prism-line-title-16: 24px;
+  --prism-line-title-14: 26px;
+  --prism-line-body-15-regular: 24px;
+  --prism-line-body-15-medium: 20px;
+  --prism-line-body-14: 20px;
+  --prism-line-body-13-regular: 19px;
+  --prism-line-body-13-medium: 20px;
+  --prism-line-caption-12: 18px;
+  --prism-line-caption-11: 19px;
+  --prism-line-button-16: 24px;
+  --prism-line-button-14: 20px;
+  --prism-line-button-12: 20px;
+
+  --prism-touch-min: 44px;
+  --prism-button-height: 52px;
+  --prism-page-gutter: 20px;
+}
+
+.prism-button {
+  width: 100%;
+  min-height: var(--prism-button-height);
+  padding: 0 var(--prism-space-20);
+  border: 0;
+  border-radius: var(--prism-radius-full);
+  font-family: "Pretendard", sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.prism-button--primary {
+  background: var(--prism-color-brand);
+  color: var(--prism-color-text-on-brand);
+}
+
+.prism-button--secondary {
+  border: 1px solid var(--prism-color-border);
+  background: var(--prism-color-surface);
+  color: var(--prism-color-text-primary);
+}
+
+.prism-button--ghost {
+  background: transparent;
+  color: var(--prism-color-brand);
+}
+
+.prism-button--danger {
+  background: var(--prism-color-danger);
+  color: var(--prism-color-text-on-brand);
+}
+
+.prism-button:disabled { background: var(--prism-color-disabled); color: var(--prism-color-text-tertiary); }
+.prism-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--prism-space-8);
+  padding: var(--prism-space-16) var(--prism-space-20) var(--prism-space-8);
+  border-bottom: 1px solid var(--prism-color-border);
+  background: var(--prism-color-surface);
+}
+
+.prism-chip {
+  position: relative;
+  display: grid;
+  width: 108px;
+  height: 96px;
+  min-height: 96px;
+  place-items: center;
+  border: 1px solid var(--prism-color-border);
+  border-radius: var(--prism-radius-lg);
+  background: var(--prism-color-surface);
+  color: var(--prism-color-text-primary);
+  font-size: var(--prism-font-body-14);
+  font-weight: 500;
+}
+
+.prism-chip.is-selected {
+  border: 1.5px solid var(--prism-color-brand);
+  background: var(--prism-color-brand-subtle);
+  color: var(--prism-color-brand);
+}
+
+.prism-chip.is-selected::after {
+  position: absolute;
+  top: var(--prism-space-8);
+  right: var(--prism-space-8);
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border-radius: var(--prism-radius-full);
+  background: var(--prism-color-brand);
+  color: var(--prism-color-text-on-brand);
+  content: "✓";
+  font-size: 12px;
+}
+
+.prism-chip:disabled { background: var(--prism-color-disabled); color: var(--prism-color-text-tertiary); }

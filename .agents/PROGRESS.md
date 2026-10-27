@@ -6,6 +6,27 @@ updated: 2026-10-27
 
 # Progress
 
+## 2026-10-27 — Phase 0 shared design foundation
+
+### Completed
+
+- Replaced the superseded Figma reference with final file `tTZI0OhLwdCGmbT7RSi0Si`, recorded the 9 UI sections, and added semantic tokens for Figma colors, Pretendard type sizes/line heights, spacing, radii, and shadows.
+- Added reusable `PrismButton`, `PrismCard`, and `PrismChip` Leptos components. The onboarding Primary CTA now uses the shared button primitive; other screens remain unchanged.
+- The user explicitly approved retaining Figma Primary button colors (“Figma 그대로 유지”). Its white-on-`#6478FF` 3.70:1 contrast is recorded as a known accessibility exception in DEC-009.
+- `cargo check --target wasm32-unknown-unknown`, `cargo clippy`, `cargo test` (26), `trunk build`, and Python unittest (8) passed on `feat/design-system` before commit; these checks must be repeated on `develop` after merge.
+
+### Blockers
+
+- No code blocker. Full 393×852 simulator screenshot comparison remains deferred to the final design acceptance round.
+
+### Notes
+
+- `cargo fmt -- --check` was separately attempted; existing repository-wide formatting differences and stable-rustfmt warnings make it fail. No broad reformat was applied.
+
+### Next
+
+- Commit the foundation on `feat/design-system`, fast-forward merge to `develop`, repeat the five required checks there, and leave the checkout on `develop`.
+
 ## 2026-10-27 — 0.1.2 iOS archive 및 App Store Connect 업로드
 
 ### Completed
