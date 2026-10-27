@@ -1,30 +1,32 @@
 # Prism
 
-Prism is an iOS-oriented Tauri 2 + Leptos application. Sections 01–07 are split into individual components under `src/screens/` and connected to a local API in the sibling `../prism-api` directory. The UI includes onboarding, guest/member home, category-only browsing and search, metadata-only briefing/source links, account/interests, saved issues/records, and loading/error/empty/dialog states. This is not a pixel-accurate or device-validated realization of every design state.
+Prism is an iOS-oriented Tauri 2 + Leptos application. Its current screens are split into components under `src/screens/` and connected to the sibling `../prism-api` directory. The final Figma maps nine sections, while screen redesign and device acceptance remain follow-up work. This is not a pixel-accurate or device-validated realization of every design state.
 
 ## Design source
 
-[Prism design handoff](https://www.figma.com/design/kJ0dQTLBozbP1P5T2S0FQo/Prism-%EB%94%94%EC%9E%90%EC%9D%B8_%EC%A0%84%EB%8B%AC%EC%9A%A9) (reviewed 2026-10-19) has three pages:
+[Prism 디자인_전달용 (최종본)](https://www.figma.com/design/tTZI0OhLwdCGmbT7RSi0Si) is the sole design source. The prior `kJ0dQTLBozbP1P5T2S0FQo` reference is superseded. It has three pages:
 
 | Page | Figma node | Contents |
 | --- | --- | --- |
-| Handoff | `38:4393` | Developer board: typography, tokens, assets, prototype flows, open questions and screen mapping. |
-| component | `38:4392` | Foundations, 74 icons, Brand & System, Controls and Content. |
-| Prism UI | `3:311` | Splash/onboarding; home; categories/search; briefing; authentication/interests/terms; activity/thought records; loading/error/empty/dialog states. |
+| Handoff | `38:4393` | Handoff and implementation notes. |
+| component | `38:4392` | Foundations `10:268`, Brand & System `7:2`, Icons `6:2`, Controls `8:9`, Content `10:135`. |
+| Prism UI | `3:311` | Nine implementation sections, each based on 393×852 iPhone frames. |
 
-Prism UI screen sections (the source of truth for subsequent implementation):
+Prism UI section map (the source of truth for subsequent implementation):
 
 | Section | Figma node | Screen/state group |
 | --- | --- | --- |
-| 01 | `41:4346` | Splash and three onboarding steps. |
-| 02 | `13:186` | Home, signed-in and signed-out. |
-| 03 | `14:670` | Categories, sorting and search. |
-| 04 | `18:1707` | Briefing, perspectives and sources. |
-| 05 | `25:2206` | Start, login, interests and terms. |
-| 06 | `31:2858` | Saved issues, comments, thought records and details. |
-| 07 | `35:3639` | Loading, network errors, empty states and dialogs. |
+| 01 | `4091:13913` | 시작·로그인 (splash, onboarding, login and interests). |
+| 02 | `4091:13920` | 홈. |
+| 03 | `4091:13925` | 검색. |
+| 04 | `4091:13928` | 이슈 상세·브리핑. |
+| 05 | `4091:13932` | 이슈 상세·댓글. |
+| 06 | `4091:13946` | 이슈 상세·의견 지도. |
+| 07 | `4091:13952` | 내 활동 (saved issues, comments and thought records). |
+| 08 | `4091:13957` | 설정. |
+| 09 | `4091:13965` | 공통 팝업·다이얼로그. |
 
-The handoff specifies a 393×852 iPhone reference, Pretendard (the Figma file currently uses placeholder Noto Sans KR in some text styles), `#6478FF` as blue/500, `#DCEBFF` as blue/100, 20px horizontal padding, 44px minimum touch targets, and 52px buttons. Do not treat sample names, counts, media, or links as production data. The previous three-color triangle logo and palette belong to an older brand-kit file, not this handoff.
+The shared foundation is in `design-system.css` and `src/components.rs`. The source defines semantic colors, Pretendard typography, spacing (`0`–`48px`), radii (`8`–`999px`), sheet/floating shadows, 20px page gutters, 44px minimum touch targets, and 52px buttons. See Figma Foundations `10:268`, Brand & System `7:2`, Controls `8:9`, and Content `10:135`; the 9 section nodes above are the only screen-design source. Do not treat sample names, counts, media, or links as production data.
 
 ## Assets
 
@@ -38,6 +40,6 @@ The exported logo is raster-backed even when Figma offers an SVG wrapper. Use a 
 
 ## Develop and verify
 
-The Prism API is deployed as a TypeScript Cloudflare Worker at `https://prism.bdev.io`, backed by D1; its source and local development instructions are in `../prism-api/README.md`. Run `npx wrangler dev --port 8787` there for local API development (apply the local D1 migration first). The app defaults to the hosted HTTPS origin; compile-time `PRISM_API_URL` remains available. The production CSP permits only `https://prism.bdev.io`; Tauri `devCsp` additionally permits `http://127.0.0.1:8787`. The Worker CORS allowlist covers `tauri://localhost`, `https://tauri.localhost`, `http://tauri.localhost`, and Trunk's `http://localhost:1420`. Provider credentials are not deployed, so the feed remains empty until configured. With Rust/WebAssembly target and Trunk: `trunk serve`, `trunk build`, `cargo check --target wasm32-unknown-unknown`, `cargo test`, and `python3 -m unittest discover -s tests -v` (asset inventory, references, SVG safety and iOS icon sizes). No full UI or device acceptance test has been completed yet. Outstanding design/data gaps include cross-article comment history, thought edit/delete and replies/likes, editorial summaries and verified viewpoint claims (not generated from link metadata), and the Figma eight-category versus API five-category mismatch.
+The Prism API is deployed as a TypeScript Cloudflare Worker at `https://prism.bdev.io`, backed by D1; its source and local development instructions are in `../prism-api/README.md`. Run `npx wrangler dev --port 8787` there for local API development (apply the local D1 migration first). The app defaults to the hosted HTTPS origin; compile-time `PRISM_API_URL` remains available. The production CSP permits only `https://prism.bdev.io`; Tauri `devCsp` additionally permits `http://127.0.0.1:8787`. The Worker CORS allowlist covers `tauri://localhost`, `https://tauri.localhost`, `http://tauri.localhost`, and Trunk's `http://localhost:1420`. Provider credentials are not deployed, so the feed remains empty until configured. With Rust/WebAssembly target and Trunk: `trunk serve`, `trunk build`, `cargo check --target wasm32-unknown-unknown`, `cargo test`, and `python3 -m unittest discover -s tests -v` (asset inventory, references, SVG safety and iOS icon sizes). No full UI or device acceptance test has been completed yet. Outstanding design/data gaps include cross-article comment history, thought edit/delete and replies/likes, and production editorial summary/viewpoint contracts.
 
 Project scope, milestones, decisions and unresolved handoff questions are tracked in `.agents/`.

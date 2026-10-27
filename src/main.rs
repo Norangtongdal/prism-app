@@ -1,5 +1,6 @@
 mod api;
 mod app;
+pub mod components;
 mod core;
 mod pagination;
 mod records;
