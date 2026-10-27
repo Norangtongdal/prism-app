@@ -1,6 +1,6 @@
 # Prism
 
-Prism is an iOS-oriented Tauri 2 + Leptos application. Its current screens are split into components under `src/screens/` and connected to the sibling `../prism-api` directory. The final Figma maps nine sections, while screen redesign and device acceptance remain follow-up work. This is not a pixel-accurate or device-validated realization of every design state.
+Prism is an iOS-oriented Tauri 2 + Leptos application. Screens are split into components under `src/screens/` and use the sibling `../prism-api` where available. Phase 1 implements the final Figma start/login journey; sections 02–09 and device screenshot acceptance remain follow-up work.
 
 ## Design source
 
@@ -25,6 +25,22 @@ Prism UI section map (the source of truth for subsequent implementation):
 | 07 | `4091:13952` | 내 활동 (saved issues, comments and thought records). |
 | 08 | `4091:13957` | 설정. |
 | 09 | `4091:13965` | 공통 팝업·다이얼로그. |
+
+### Phase 1 debug fixtures (debug builds only)
+
+Run `trunk serve`, then append `?prism-frame=<id>` to the local URL. The `debug` module is compiled only with Rust `debug_assertions`; release builds ignore these fixture routes. All query-selected fixtures bypass auth/session/interest API calls; normal navigation from the app start screen uses the real API.
+
+The IA02 email-only Figma view advances to an extra password-entry screen that uses the existing email/password API. The Kakao, Google, and Apple buttons are intentionally nonfunctional and only show `준비 중` (DEC-011). Terms use the existing Figma/repository labels only; no legal body copy is fabricated.
+
+| Frame/state | Query value |
+| --- | --- |
+| SP01 splash | `sp01` |
+| OB01/OB02/OB03 | `ob01`, `ob02`, `ob03` |
+| IA01 start | `ia01` |
+| IA02 login default/processing/failure | `ia02`, `ia02-processing`, `ia02-failed` |
+| Extra password-entry/register steps (not Figma frames) | `login-password`, `register-password` |
+| IA02-1 terms before/all agreed | `terms-before`, `terms-all` |
+| IA03 interests none/some/all | `interests-none`, `interests-some`, `interests-all` |
 
 The shared foundation is in `design-system.css`, `components.css`, and `src/components.rs` with its `src/components/` submodules. It includes semantic tokens and reusable Controls, Content, Comments, opinion-map, and settings primitives. The source defines semantic colors, Pretendard typography, spacing (`0`–`48px`), radii (`8`–`999px`), sheet/floating shadows, 20px page gutters, 44px minimum touch targets, and 52px buttons. Component mappings: Button `8:54`; InterestChip `9:52`; IssuePost `10:216`; CommentCard `4009:528`; ReplyCard `4017:692`; ReactionChip `4007:418`; SuggestBar `4030:596`; MapBubble `4044:501`; SettingsItem `4059:492`; SettingsToggleItem `4059:507`; ActivityCard `4071:13411`. User-approved Figma color fidelity takes precedence over contrast adjustments; see `.agents/DECISION.md` DEC-009 for the blanket sub-AA contrast exception. Do not treat sample names, counts, media, or links as production data.
 

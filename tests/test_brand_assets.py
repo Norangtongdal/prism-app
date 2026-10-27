@@ -35,16 +35,16 @@ def validate_svg(svg):
 
 
 class BrandAssetsTest(unittest.TestCase):
-    def test_login_logo_url_matches_trunk_copy_dir_output(self):
-        account = (ROOT / "src/screens/account.rs").read_text(encoding="utf-8")
+    def test_start_logo_url_matches_trunk_copy_dir_output(self):
+        start = (ROOT / "src/screens/start.rs").read_text(encoding="utf-8")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
-        match = re.search(r'<img class="account-symbol" src="([^"]+)"', account)
+        match = re.search(r'<img src="([^"]+)" alt="Prism"', start)
         self.assertIsNotNone(match)
         self.assertIn('href="public"', html)
         image_url = match.group(1).removeprefix("/")
-        self.assertEqual(image_url, "public/brand/prism-symbol.png")
+        self.assertEqual(image_url, "public/brand/prism-lockup.png")
         self.assertTrue((ROOT / image_url).is_file())
-        self.assertFalse((ROOT / "brand/prism-symbol.png").exists())
+        self.assertFalse((ROOT / "brand/prism-lockup.png").exists())
 
     def test_exported_assets_are_present_and_safe(self):
         icons = sorted((BRAND / "icons").glob("*.svg"))

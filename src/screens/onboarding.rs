@@ -1,8 +1,8 @@
-//! Section 01 (Figma `41:4346`): splash A-SP01 and onboarding A-OB01~03.
+//! Phase 1 Figma section `4091:13913`: splash and onboarding frames `41:4348`, `41:4407`, `41:4445`, `41:4488`.
 //!
 //! The 1.2-second splash timer and first-run routing stay in `app.rs`; this
 //! module only renders the screens and owns the onboarding completion write.
-use crate::types::{Screen, CATEGORIES};
+use crate::types::Screen;
 use crate::components::{ButtonVariant, PrismButton};
 use leptos::prelude::*;
 
@@ -11,7 +11,7 @@ pub const ONBOARDED_KEY: &str = "prism-onboarded";
 /// Number of onboarding pages (A-OB01..A-OB03).
 pub const STEP_COUNT: u8 = 3;
 /// Handoff note: X (skip) and OB03 "시작하기" both go to IA01 (start/login).
-pub const AFTER_ONBOARDING: Screen = Screen::Login;
+pub const AFTER_ONBOARDING: Screen = Screen::Start;
 /// Minimum horizontal pointer travel treated as a page swipe.
 const SWIPE_THRESHOLD_PX: i32 = 48;
 const ICONS: &str = "public/brand/icons";
@@ -38,32 +38,29 @@ struct StepCopy {
     subtle_background: bool,
 }
 
-/// Copy keeps the intent of Figma frames 41:4407, 41:4445 and 41:4488 but is
-/// limited to the metadata-only contract: articles expose title, link,
-/// publisher and category, and thought records are free text. Figma's
-/// summary, stance-with-reasons and choice-chip claims are intentionally omitted.
+/// Copy follows the final Figma onboarding frames `41:4407`, `41:4445`, and `41:4488`.
 fn copy(step: u8) -> StepCopy {
     match clamp_step(step) {
         1 => StepCopy {
-            title: "관심 분야 기사를 한곳에",
+            title: "관심 분야 이슈를 한눈에",
             body: [
-                "정치, 경제, 사회 등 관심 있는 분야의",
-                "기사 제목과 언론사를 모아 보여 드려요",
+                "정치, 사회, 환경 등 관심 있는 분야의",
+                "핵심만 짧고 중립적으로 정리해 드려요",
             ],
             subtle_background: false,
         },
         2 => StepCopy {
-            title: "하나의 이슈, 여러 언론사의 기사",
+            title: "하나의 이슈, 여러 개의 관점",
             body: [
-                "여러 언론사의 기사 링크를 나란히 놓고",
-                "원문을 읽으며 직접 비교해 보세요",
+                "서로 다른 입장을 나란히 놓고",
+                "왜 그렇게 생각하는지 비교해 보세요",
             ],
             subtle_background: true,
         },
         _ => StepCopy {
             title: "읽고 난 뒤, 내 생각을 기록해요",
             body: [
-                "기사를 읽고 떠오른 생각을 직접 적어 두면",
+                "가장 중요하게 본 점을 고르거나 직접 적어 두면",
                 "나만의 생각 기록이 쌓여요",
             ],
             subtle_background: false,
@@ -211,14 +208,11 @@ fn illustration(step: u8) -> AnyView {
             {dot(107, 218, 16)}
             {bubble("globe", 102, 106, 68)}
             {bubble("leaf", 58, 156, 56)}
-            // Decorative only: real category names, no selected state or check
-            // icon, so nothing reads as a saved interest selection.
             <div class="onboard-chips is-decorative" style="left:46px;top:448px">
-                {CATEGORIES
-                    .iter()
-                    .take(4)
-                    .map(|name| view! { <span class="select-chip is-decorative">{*name}</span> })
-                    .collect_view()}
+                <span class="select-chip is-decorative is-highlighted">"환경"</span>
+                <span class="select-chip is-decorative is-highlighted">"정치"</span>
+                <span class="select-chip is-decorative">"사회"</span>
+                <span class="select-chip is-decorative">"경제"</span>
             </div>
         }
         .into_any(),
@@ -255,6 +249,7 @@ mod tests {
         assert_eq!(advance(1), Some(2));
         assert_eq!(advance(2), Some(3));
         assert_eq!(advance(3), None);
+        assert_eq!(AFTER_ONBOARDING, Screen::Start);
     }
 
     #[test]
@@ -265,5 +260,15 @@ mod tests {
         assert_eq!(advance(200), None);
         assert_eq!(retreat(1), 1);
         assert_eq!(retreat(3), 2);
+    }
+
+    #[test]
+    fn onboarding_copy_matches_final_figma_frames() {
+        assert_eq!(copy(1).title, "관심 분야 이슈를 한눈에");
+        assert_eq!(copy(2).title, "하나의 이슈, 여러 개의 관점");
+        assert_eq!(copy(3).body[0], "가장 중요하게 본 점을 고르거나 직접 적어 두면");
+        assert!(copy(2).subtle_background);
+        assert!(!copy(1).subtle_background);
+        assert!(!copy(3).subtle_background);
     }
 }
