@@ -14,25 +14,18 @@ pub(super) fn fixture_comment_list(fixture: &crate::debug::CommentsFixture) -> V
             items
         },
         crate::debug::CommentsFixture::Default | crate::debug::CommentsFixture::Guest => sample_comments(),
-        crate::debug::CommentsFixture::RepliesDefault => vec![
-            Comment {
-                id: 1, article_id: 1, parent_id: None,
-                author: "김독자".into(), author_id: Some(101),
-                body: "이 이슈에 대해 좀 더 깊이 알아보고 싶네요.".into(),
-                created_at: 1761523200, reaction_count: 5, reply_count: 2,
-                reacted: false, mine: false, toned: false, deleted: false, tone_flagged: false, toned_body: None,
-                cluster: None, replies: vec![
-                    Comment {
-                        id: 11, article_id: 1, parent_id: Some(1),
-                        author: "박시민".into(), author_id: Some(102),
-                        body: "저도 같은 생각이에요.".into(),
-                        created_at: 1761523800, reaction_count: 2, reply_count: 0,
-                        reacted: true, mine: false, toned: false, deleted: false, tone_flagged: false, toned_body: None,
-                        cluster: None, replies: vec![],
-                    },
-                ],
-            },
-        ],
+        crate::debug::CommentsFixture::RepliesDefault => {
+            let mut root = sample_comments().remove(0);
+            root.replies.push(third_reply());
+            vec![root]
+        },
+        crate::debug::CommentsFixture::RepliesOriginalDeleted => {
+            let mut root = sample_comments().remove(0);
+            root.body.clear();
+            root.deleted = true;
+            root.replies.push(third_reply());
+            vec![root]
+        },
         crate::debug::CommentsFixture::MenuMine => vec![
             Comment {
                 id: 1, article_id: 1, parent_id: None,
@@ -78,7 +71,7 @@ pub(super) fn fixture_comment_list(fixture: &crate::debug::CommentsFixture) -> V
             Comment {
                 id: 1, article_id: 1, parent_id: None,
                 author: "내이름".into(), author_id: Some(999),
-                body: "방금 등록한 댓글입니다.".into(),
+                body: "주말에만 시행하면 괜찮을 것 같아요. 다른 도시 사례도 같이 보면 좋겠어요 news.sample.kr/policy/weekend".into(),
                 created_at: 1761523200, reaction_count: 0, reply_count: 0,
                 reacted: false, mine: true, toned: false, deleted: false, tone_flagged: false, toned_body: None,
                 cluster: None, replies: vec![],
@@ -86,6 +79,15 @@ pub(super) fn fixture_comment_list(fixture: &crate::debug::CommentsFixture) -> V
         ],
         _ => vec![],
     }
+}
+
+#[cfg(debug_assertions)]
+fn third_reply() -> Comment {
+    let now = (js_sys::Date::now() / 1000.0) as i64;
+    Comment { id: 13, article_id: 1, parent_id: Some(1), author: "토론참여자".into(), author_id: Some(213),
+        body: "다른 도시 사례를 비교하면 적용 기준을 정하는 데 도움이 될 것 같아요.".into(),
+        created_at: now - 1800, reaction_count: 0, reply_count: 0, reacted: false, mine: false,
+        toned: false, deleted: false, tone_flagged: false, toned_body: None, cluster: None, replies: vec![] }
 }
 
 #[cfg(debug_assertions)]

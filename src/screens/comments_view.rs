@@ -50,6 +50,7 @@ pub(super) struct ViewActions {
     pub block_profile: Callback<i64>,
     pub unhide_reported: Callback<i64>,
     pub begin_reply: Callback<i64>,
+    pub back_from_replies: Callback<()>,
     pub refresh_suggestions: Callback<()>,
     pub open_thought: Callback<()>,
     pub retry: Callback<()>,
@@ -63,7 +64,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
         submit_edit: on_submit_edit, handle_menu: on_handle_menu, submit_report: on_submit_report,
         confirm_delete: on_confirm_delete, confirm_block: on_confirm_block,
         toggle_react: on_toggle_react, load_replies: on_load_replies,
-        open_profile: on_profile, block_profile: on_block_profile, unhide_reported, begin_reply, refresh_suggestions, open_thought, retry: on_retry } = actions;
+        open_profile: on_profile, block_profile: on_block_profile, unhide_reported, begin_reply, back_from_replies, refresh_suggestions, open_thought, retry: on_retry } = actions;
     view! {
         <section class="comments-section" aria-label="댓글">
             {move || selected.and_then(|state| state.get().map(|article| view! {
@@ -72,10 +73,16 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                     <h1>{article.title}</h1>
                 </header>
             }.into_any()))}
+            {move || if reply_parent_id.get().is_some() {
+                view! { <header class="comments-replies-header">
+                    <button type="button" aria-label="댓글 목록으로" on:click=move |_| back_from_replies.run(())>"‹"</button>
+                    <h2>"답글"</h2>
+                </header> }.into_any()
+            } else {
+                view! { <>
             {super::comments_controls::render(super::comments_controls::ControlsState {
                 sort, sort_menu_open, tone_filter, filter_sheet_open, block_count,
             })}
-            // ── Composer ───────────────────────────────────────────
             <Composer
                 text=composer_text
                 error=composer_error
@@ -94,7 +101,8 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                 on_refresh=Some(refresh_suggestions)
                 on_thought=Some(open_thought)
             />
-            // ── Reply composer (shown when replying) ──────────────
+                </> }.into_any()
+            }}
             {move || reply_parent_id.get().map(|parent_id| {
                 let target_author = comments.with(|state| {
                     if let CommentsState::Ready(items) = state {
@@ -130,7 +138,6 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                     </div>
                 }
             })}
-            // ── Edit inline editor ─────────────────────────────────
             {move || editing_id.get().map(|edit_id| {
                 view! {
                     <div class="edit-inline-wrapper">
@@ -160,7 +167,6 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                     </div>
                 }
             })}
-            // ── Feedback banners ───────────────────────────────────
             {move || if delete_completed.get() {
                 view! {
                     <div class="feedback-banner" role="status">
@@ -186,7 +192,6 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                     </div>
                 }.into_any()
             } else { view! { <span></span> }.into_any() }}
-            // ── Comment list ───────────────────────────────────────
             {move || match comments.get() {
                 CommentsState::Loading => view! {
                     <div class="comments-loading" role="status" aria-busy="true">
@@ -208,7 +213,8 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                     </div>
                 }.into_any(),
                 CommentsState::Ready(items) => {
-                    let items = items.clone();
+                    let reply_root = reply_parent_id.get();
+                    let items = items.iter().filter(|item| reply_root.is_none_or(|id| item.id == id)).cloned().collect::<Vec<_>>();
                     view! {
                         <div class="comments-list">
                             {items.into_iter().map(|comment| {
@@ -224,7 +230,6 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                     }
                 }.into_any(),
             }}
-            // ── Overlays ───────────────────────────────────────────
             {move || match active_sheet.get() {
                 ActiveSheet::Menu(comment_id) => {
                     let mine = comments.with(|state| {
@@ -269,21 +274,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                 },
                 ActiveSheet::None => view! { <span></span> }.into_any(),
             }}
-            {move || if phrase_sheet_open.get() {
-                view! { <div class="comments-sheet-overlay" role="presentation" on:click=move |_| phrase_sheet_open.set(false)>
-                    <section class="comments-sheet" role="dialog" aria-modal="true" aria-label="추천 문구" on:click=|ev| ev.stop_propagation()>
-                        <header><h2>"추천 문구"</h2><button type="button" aria-label="닫기" on:click=move |_| phrase_sheet_open.set(false)>"×"</button></header>
-                        <p>"누르면 입력창에 들어가요. 자유롭게 고쳐 쓸 수 있어요."</p>
-                        {move || m07_phrases.get().into_iter().map(|phrase| {
-                            let text = phrase.text.clone();
-                            view! { <button type="button" class="phrase-option" on:click=move |_| {
-                                composer_text.update(|body| { if !body.ends_with(' ') { body.push(' '); } body.push_str(&text); body.push(' '); });
-                                phrase_sheet_open.set(false);
-                            }><strong>{phrase.label}</strong><span>{phrase.text}</span></button> }
-                        }).collect_view()}
-                    </section>
-                </div> }.into_any()
-            } else { view! { <span></span> }.into_any() }}
+            {super::comments_view_sheets::phrase_sheet(phrase_sheet_open, m07_phrases, composer_text)}
             {super::comments_view_sheets::render(
                 super::comments_view_sheets::OverlayState {
                     screen, login_prompt, profile_data, profile_author_id, tone_suggestion, tone_bypass, composer_text, composer_error,
