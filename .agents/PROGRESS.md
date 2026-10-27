@@ -6,6 +6,25 @@ updated: 2026-10-27
 
 # Progress
 
+## 2026-10-27 — Phase 2 홈 결정 및 준비
+
+### Completed
+
+- Phase 2 계약을 사용자 문구 그대로 기록했다: 계정별 서버 cursor, 전체 이슈 서버 집계, 성공한 피드 로드 후 cursor 갱신, 관심사 일치 시에만 추천 이유 (DEC-012; parent DEC-010, API DEC-002).
+- Release build가 debug-only failure fixture를 참조하지 않도록 `#[cfg(debug_assertions)]`를 fixture 주입부에 적용하고 Release 경고도 제거했다.
+
+### Blockers
+
+- Phase 2 구현은 시작하지 않았다. UI·API·migration 및 계약 테스트가 후속이다.
+
+### Notes
+
+- 원격 D1 및 Worker 배포는 범위 밖이다.
+
+### Next
+
+- `feat/home`에서 Figma 홈 구현, API cursor contract 연동, 게스트 로컬 cursor를 구현하고 오류·성공 경로를 테스트한다.
+
 ## 2026-10-27 — Final Figma category contract (category-contract)
 
 ### Completed

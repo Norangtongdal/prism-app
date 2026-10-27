@@ -87,6 +87,7 @@ Follow the current global `AGENTS.md` issue-driven workflow: work on a branch in
 
 ## Next steps and verification
 
+0. **다음 — Redesign Phase 2 홈:** parent DEC-010 / app DEC-012 / API DEC-002에 따라 회원은 서버의 계정별 마지막 홈 조회 시각을 사용하고 전체 이슈를 서버 집계한다. 게스트는 device-local 시각을 쓰며 피드 로드 성공 후에만 기준시각을 갱신한다. 관심 분야와 이슈 category가 일치할 때만 추천 이유를 표시한다. 앱/API 양쪽 feature branch `feat/home`에서 진행하고, D1 migration은 local-only이며 원격 D1/deploy는 별도 승인 없이는 수행하지 않는다.
 1. **완료:** native scrypt Worker `91d64e39-0202-4936-b8fb-c8182e2ae638`가 배포됐고 실제 CPU percentile과 smoke 결과를 `.agents/PROGRESS.md`에 기록했다.
 2. **미완료 — workflow:** migration 변경은 아직 commit하지 않았다. 이후 `/commit`을 수행한다면 migration 변경과 사용자의 `src/screens/account.rs`, `tests/test_brand_assets.py` 변경을 분리하고 사용자 파일을 보존한다.
 3. **미완료:** Python/Docker backup archive를 임시 디렉터리에서 영구 위치로 옮긴다.

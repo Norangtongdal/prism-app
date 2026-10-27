@@ -8,6 +8,7 @@ updated: 2026-10-27
 
 ## Current Session
 
+- [ ] Phase 2 홈을 `feat/home`에서 구현한다 — 회원 account cursor, 게스트 local cursor, 전체 이슈 서버 집계, 피드 성공 후 갱신, 카테고리 일치 시 추천 이유와 상태/UI 테스트 완료 / DEC-012.
 - [x] 2026-10-27 — Complete Phase 0 shared UI foundation on `feat/design-system`, run all five app checks, merge to `develop`, and return checkout to `develop`.
 - [x] 2026-10-27 — Replace app/API category contract with Figma taxonomy, validate local migration, and merge both repos; no remote D1 migration / DEC-010.
 - [x] 2026-10-27 — Implemented 13 Phase 1 frame states and debug fixtures on `feat/onboarding-auth`; feature commit `386beac` and aspect-ratio fix `eecb4d7` fast-forward merged, all five app checks pass on `develop` / DEC-011.
@@ -31,7 +32,7 @@ TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `A
 - [ ] TODO↔Issue `balanced` 정책을 프로젝트 규칙에 기록하고 결정 문서 동기화 워크플로를 확인한다 — 루트 규칙 문서 또는 팀 정책에 명시 / DEC-001.
 - [x] 2026-10-26 — Worker 운영 origin `https://prism.bdev.io`, Tauri production/dev CSP, Worker CORS origin을 구성했다. 실제 기기 검증은 별도 / DEC-003.
 - [x] 2026-10-27 — Figma category contract를 정치·사회·경제·국제·환경·과학·기술·교육·문화로 교체하고 legacy `IT과학`·`생활`·`스포츠` 변환/제거 local migration을 추가했다. 원격 적용은 별도 승인 전 금지 / DEC-010.
-- [ ] 새 이슈 개수 표시 계약을 확정한다 — 알림 API 범위 및 읽음 상태를 결정 / DEC-002.
+- [x] 2026-10-27 — 새 이슈 개수 계약을 확정했다: account별 last-home-view, 전체 이슈 서버 집계, 피드 로드 성공 후 갱신 / DEC-012.
 - [x] 2026-10-27 — 공통 확인 다이얼로그에 닫힘 시 opener 포커스 복귀와 열린 동안 body 스크롤 잠금을 구현했다 — 실기기 키보드/모바일 검증은 미완료.
 
 ## Low Priority

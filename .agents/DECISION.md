@@ -2,11 +2,33 @@
 project: prism-ui
 created: 2026-10-08
 updated: 2026-10-27
-decision_count: 11
-decisions: [DEC-011, DEC-010, DEC-009, DEC-008, DEC-007, DEC-006, DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
+decision_count: 12
+decisions: [DEC-012, DEC-011, DEC-010, DEC-009, DEC-008, DEC-007, DEC-006, DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
 ---
 
 # Decisions
+
+## DEC-012 — Phase 2 홈 cursor 및 추천 근거 계약
+
+- **Date**: 2026-10-27
+- **Status**: Active
+
+### Context
+
+Redesign Phase 2 홈은 회원/게스트 새 이슈 표시와 관심사 기반 추천을 제공한다. 기준시각의 기기 간 일관성 및 실패 시 읽음 상태 보호를 위해 교차 프로젝트 결정이 필요하다.
+
+### Decision
+
+사용자 결정: “계정별 마지막 홈 조회 이후 (권장)”; “전체 이슈, 서버 집계 (권장)”; “피드 로드 성공 후 (권장)”; “관심 분야 일치 시만 (권장)”. 회원 기준시각은 API가 계정별로 저장하고 전체 이슈를 집계한다. 게스트 기준시각은 기기 로컬에 저장한다. 앱은 피드 로드 성공 후에만 해당 기준시각을 갱신하고, 관심사와 카테고리가 일치하는 경우에만 추천 이유를 표시한다.
+
+### Consequences
+
+앱은 기존 home/feed 상태 흐름에 cursor 동기화를 통합하고 게스트 저장소 값을 별도로 관리한다. API response semantics는 sibling API DEC-002를 따른다. 원격 D1 변경이나 배포는 포함하지 않는다.
+
+### Alternatives
+
+- 홈 진입 즉시 cursor 갱신은 피드 로드 실패를 읽은 것으로 기록할 수 있어 제외한다.
+- 클라이언트가 현재 페이지를 세는 방식은 전체 이슈 서버 집계 계약과 달라 제외한다.
 
 ## DEC-011 — 시작·로그인 이메일 비밀번호 흐름 유지
 
