@@ -251,3 +251,27 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .recent-empty { padding: 40px 20px; font-size: 14px; color: var(--prism-muted); text-align: center; }
 .search-cancel { font-size: 15px; font-weight: 500; color: #73717C; }
 .recent-keyword { font-size: 15px; }
+
+.briefing-header h1 { font-size: 20px; font-weight: 700; margin: 8px 0; }
+.sources-updates { font-size: 12px; color: var(--prism-muted); background: none; border: none; padding: 0; cursor: pointer; }
+.briefing-hero { margin: 12px 0; }
+.briefing-hero figcaption { font-size: 11px; color: var(--prism-muted); margin-top: 4px; }
+.summary-box { background: var(--prism-surface, #f5f5f7); border-radius: 12px; padding: 16px; margin: 12px 0; }
+.summary-box h2 { font-size: 14px; font-weight: 600; margin: 0 0 8px; }
+.briefing-body p { font-size: 15px; line-height: 1.6; margin: 8px 0; }
+.unconfirmed h2 { font-size: 14px; font-weight: 600; margin: 12px 0 4px; }
+.unconfirmed li { font-size: 14px; color: var(--prism-muted); }
+.perspectives-toggle { width: 100%; padding: 12px; background: var(--prism-surface, #f5f5f7); border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; }
+.perspective-card { border: 1px solid var(--prism-border, #e5e5ea); border-radius: 12px; padding: 12px; margin: 8px 0; }
+.perspective-card h3 { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
+.perspective-card p { font-size: 13px; margin: 4px 0; }
+.source-link { background: none; border: none; color: var(--prism-primary, #6478FF); cursor: pointer; padding: 0; font-size: 13px; }
+.related-list { list-style: none; padding: 0; }
+.related-card { border: 1px solid var(--prism-border, #e5e5ea); border-radius: 12px; padding: 12px; margin: 8px 0; }
+.related-type { font-size: 11px; color: var(--prism-muted); }
+.briefing-sheet-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: flex-end; z-index: 50; }
+.briefing-sheet { background: #fff; border-radius: 24px 24px 0 0; width: 100%; max-height: 720px; overflow: auto; padding: 20px; box-shadow: 0 -4px 24px rgba(0,0,0,0.15); }
+.briefing-sheet h2 { font-size: 16px; font-weight: 600; margin: 0 0 12px; }
+.briefing-unavailable { text-align: center; padding: 40px 20px; }
+.briefing-unavailable h1 { font-size: 18px; font-weight: 600; margin: 12px 0; }
+.briefing-loading { padding: 16px; }

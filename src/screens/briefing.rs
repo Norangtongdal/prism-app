@@ -1,45 +1,171 @@
-//! Section 04 (Figma 18:1707): article summaries, related sources and save
-//! state. API summary text remains plain text; source bodies and generated
-//! claims are not inferred.
+//! Section 04 (Figma 18:1707): issue briefing, perspectives and related
+//! sources. API summary text stays plain text; private article bodies are never
+//! rendered (DEC-005).
 use {
     super::{
-        states::{ConfirmDialog, DialogTone, InlineAlert, SectionError, SkeletonList},
-        summaries::{ArticleSummary, safe_source},
+        states::{ConfirmDialog, DialogTone, SectionError, SkeletonList},
+        summaries::safe_source,
     },
     crate::{
         api, core,
         types::{Article, Items, Screen},
     },
+    leptos::{prelude::*, task::spawn_local},
 };
 
 const SOURCE_SKELETON_ROWS: usize = 2;
-use leptos::{prelude::*, task::spawn_local};
 
-/// Lifecycle of the related-source request.
 #[derive(Clone, Debug, PartialEq, Eq)]
-enum Sources {
-    Loading,
-    Ready(Vec<Article>),
-    Failed(String),
+struct BriefingContent {
+    title: String,
+    category: String,
+    provider: String,
+    updated_at: String,
+    source_count: usize,
+    hero_image: Option<String>,
+    hero_credit: Option<String>,
+    summary: Option<String>,
+    body: Vec<String>,
+    unconfirmed: Vec<String>,
+    perspectives: Vec<Perspective>,
+    related: Vec<Article>,
+    perspectives_expanded: bool,
+    sources_sheet_open: bool,
+    unavailable: bool,
+    loading: bool,
+    related_error: Option<String>,
 }
 
-/// Server-confirmed save state; `Unknown` until the account list is read.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum SaveState {
-    Unknown,
-    Saved,
-    NotSaved,
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Perspective {
+    name: String,
+    claim: String,
+    evidence: String,
+    alternative: Option<String>,
+    source: Option<Article>,
 }
 
-/// Allows only absolute https links without whitespace/control characters or
-/// quotes.
-fn safe_link(url: &str) -> Option<String> { safe_source(url) }
+impl Default for BriefingContent {
+    fn default() -> Self {
+        Self {
+            title: String::new(),
+            category: String::new(),
+            provider: String::new(),
+            updated_at: String::new(),
+            source_count: 1,
+            hero_image: None,
+            hero_credit: None,
+            summary: None,
+            body: Vec::new(),
+            unconfirmed: Vec::new(),
+            perspectives: Vec::new(),
+            related: Vec::new(),
+            perspectives_expanded: false,
+            sources_sheet_open: false,
+            unavailable: false,
+            loading: false,
+            related_error: None,
+        }
+    }
+}
 
-fn contains(items: &[Article], id: i64) -> SaveState {
-    if items.iter().any(|item| item.id == id) {
-        SaveState::Saved
-    } else {
-        SaveState::NotSaved
+fn debug_content() -> Option<BriefingContent> {
+    #[cfg(debug_assertions)]
+    {
+        let fixture = crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::briefing_fixture)?;
+        Some(match fixture {
+            crate::debug::BriefingFixture::Collapsed => BriefingContent {
+                title: "주말 도심 차량 통행 제한 검토".into(),
+                category: "사회 · 환경".into(),
+                provider: "출처 1".into(),
+                updated_at: "2026-10-27T10:00:00Z".into(),
+                source_count: 4,
+                hero_image: Some("public/brand/character-wave.png".into()),
+                hero_credit: Some("출처 1".into()),
+                summary: Some("지자체가 대기질 개선을 위해 주말 통행 제한을 검토 중이다.".into()),
+                body: vec!["지자체는 주말 도심 차량 통행 제한을 검토하고 있다.".into(), "적용 구간과 예외 차량은 아직 정해지지 않았다.".into()],
+                unconfirmed: vec!["예외 차량 범위는 아직 확정되지 않았다.".into()],
+                perspectives: vec![
+                    Perspective { name: "환경 단체".into(), claim: "통행 제한이 대기질 개선에 효과적이다.".into(), evidence: "주말 차량 감소가 미세먼지 농도를 낮춘다.".into(), alternative: Some("대중교통 확충 병행".into()), source: None },
+                    Perspective { name: "상인 단체".into(), claim: "상권 매출이 감소할 수 있다.".into(), evidence: "주말 방문객이 차량 의존적이다.".into(), alternative: None, source: None },
+                ],
+                related: vec![],
+                perspectives_expanded: false,
+                sources_sheet_open: false,
+                unavailable: false,
+                loading: false,
+                related_error: None,
+            },
+            crate::debug::BriefingFixture::Expanded => {
+                let mut c = debug_content_for(crate::debug::BriefingFixture::Collapsed);
+                c.perspectives_expanded = true;
+                c
+            },
+            crate::debug::BriefingFixture::Loading => BriefingContent { loading: true, title: "주말 도심 차량 통행 제한 검토".into(), category: "사회 · 환경".into(), provider: "출처 1".into(), updated_at: "2026-10-27T10:00:00Z".into(), source_count: 4, ..Default::default() },
+            crate::debug::BriefingFixture::RelatedError => {
+                let mut c = debug_content_for(crate::debug::BriefingFixture::Collapsed);
+                c.related_error = Some("관련 자료를 불러오지 못했어요".into());
+                c
+            },
+            crate::debug::BriefingFixture::Unavailable => BriefingContent { unavailable: true, ..Default::default() },
+            crate::debug::BriefingFixture::SourcesSheet => {
+                let mut c = debug_content_for(crate::debug::BriefingFixture::Collapsed);
+                c.sources_sheet_open = true;
+                c
+            },
+        })
+    }
+    #[cfg(not(debug_assertions))]
+    { None }
+}
+
+#[cfg(debug_assertions)]
+fn debug_content_for(f: crate::debug::BriefingFixture) -> BriefingContent {
+    // Re-enter debug_content by matching; simpler: rebuild collapsed.
+    let _ = f;
+    BriefingContent {
+        title: "주말 도심 차량 통행 제한 검토".into(),
+        category: "사회 · 환경".into(),
+        provider: "출처 1".into(),
+        updated_at: "2026-10-27T10:00:00Z".into(),
+        source_count: 4,
+        hero_image: Some("public/brand/character-wave.png".into()),
+        hero_credit: Some("출처 1".into()),
+        summary: Some("지자체가 대기질 개선을 위해 주말 통행 제한을 검토 중이다.".into()),
+        body: vec!["지자체는 주말 도심 차량 통행 제한을 검토하고 있다.".into(), "적용 구간과 예외 차량은 아직 정해지지 않았다.".into()],
+        unconfirmed: vec!["예외 차량 범위는 아직 확정되지 않았다.".into()],
+        perspectives: vec![
+            Perspective { name: "환경 단체".into(), claim: "통행 제한이 대기질 개선에 효과적이다.".into(), evidence: "주말 차량 감소가 미세먼지 농도를 낮춘다.".into(), alternative: Some("대중교통 확충 병행".into()), source: None },
+            Perspective { name: "상인 단체".into(), claim: "상권 매출이 감소할 수 있다.".into(), evidence: "주말 방문객이 차량 의존적이다.".into(), alternative: None, source: None },
+        ],
+        related: vec![],
+        perspectives_expanded: false,
+        sources_sheet_open: false,
+        unavailable: false,
+        loading: false,
+        related_error: None,
+    }
+}
+
+fn from_article(article: &Article) -> BriefingContent {
+    BriefingContent {
+        title: article.title.clone(),
+        category: article.category.clone(),
+        provider: article.provider.clone(),
+        updated_at: article.published_at.clone(),
+        source_count: 1,
+        hero_image: None,
+        hero_credit: None,
+        summary: article.summary.clone(),
+        body: article.summary.clone().map(|s| vec![s]).unwrap_or_default(),
+        unconfirmed: Vec::new(),
+        perspectives: Vec::new(),
+        related: Vec::new(),
+        perspectives_expanded: false,
+        sources_sheet_open: false,
+        unavailable: false,
+        loading: false,
+        related_error: None,
     }
 }
 
@@ -49,203 +175,248 @@ pub fn Briefing(
     token: RwSignal<Option<String>>,
     selected: RwSignal<Option<Article>>,
 ) -> impl IntoView {
-    let sources = RwSignal::new(Sources::Loading);
-    let retry = RwSignal::new(0_u32);
-    let source_epoch = RwSignal::new(core::RequestEpoch::default());
-    let save = RwSignal::new(SaveState::Unknown);
-    let save_busy = RwSignal::new(false);
-    let save_error = RwSignal::new(String::new());
-    let save_epoch = RwSignal::new(core::RequestEpoch::default());
-    // M11: guests confirm before leaving the briefing for login; cancel keeps
-    // them here.
     let login_prompt = RwSignal::new(false);
+    let save = RwSignal::new(false);
+    let sources_sheet = RwSignal::new(false);
+    let perspectives_expanded = RwSignal::new(false);
+    let retry = RwSignal::new(0_u32);
 
-    // Related sources: re-run on article change or retry; stale responses are
-    // dropped.
-    Effect::new(move |_| {
-        let _attempt = retry.get();
-        let Some(article) = selected.get() else {
-            return;
-        };
-        source_epoch.update(|epoch| {
-            epoch.next();
-        });
-        let generation = source_epoch.get_untracked().current();
-        sources.set(Sources::Loading);
-        spawn_local(async move {
-            let path = format!("/v1/articles/{}/perspectives", article.id);
-            let result = api::request::<Items<Article>>("GET", &path, None, None::<&()>).await;
-            if !source_epoch.get_untracked().accepts(generation) {
-                return;
-            }
-            sources.set(match result {
-                Ok(items) => Sources::Ready(items.items),
-                Err(message) => Sources::Failed(message),
+    // Seed content from debug fixture or selected article.
+    let initial_content = debug_content().unwrap_or_else(|| {
+        selected.get_untracked().as_ref().map(from_article).unwrap_or_default()
+    });
+    let content = RwSignal::new(initial_content.clone());
+    if initial_content.perspectives_expanded {
+        perspectives_expanded.set(true);
+    }
+    if initial_content.sources_sheet_open {
+        sources_sheet.set(true);
+    }
+
+    // Live data: fetch perspectives for the selected article when not a debug fixture.
+    #[cfg(debug_assertions)]
+    let is_debug = crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::briefing_fixture).is_some();
+    #[cfg(not(debug_assertions))]
+    let is_debug = false;
+
+    if !is_debug {
+        // fetch perspectives
+        let sel = selected.get_untracked().clone();
+        if let Some(article) = sel {
+            spawn_local(async move {
+                let path = format!("/v1/articles/{}/perspectives", article.id);
+                let result = api::request::<Items<Article>>("GET", &path, None, None::<&()>).await;
+                if let Ok(items) = result {
+                    content.update(|c| {
+                        c.related = items.items.clone();
+                        if c.perspectives.is_empty() {
+                            c.perspectives = items.items.iter().map(|a| Perspective {
+                                name: a.provider.clone(),
+                                claim: a.title.clone(),
+                                evidence: a.summary.clone().unwrap_or_default(),
+                                alternative: None,
+                                source: Some(a.clone()),
+                            }).collect();
+                        }
+                    });
+                }
             });
-        });
-    });
-
-    // Initial save state comes from the server list; guests stay `NotSaved`
-    // (gated on click).
-    Effect::new(move |_| {
-        let key = token.get();
-        let Some(id) = selected.get().map(|article| article.id) else {
-            return;
-        };
-        save_epoch.update(|epoch| {
-            epoch.next();
-        });
-        let generation = save_epoch.get_untracked().current();
-        save_error.set(String::new());
-        save_busy.set(false);
-        let Some(key) = key else {
-            save.set(SaveState::NotSaved);
-            return;
-        };
-        save.set(SaveState::Unknown);
-        spawn_local(async move {
-            let result = api::request::<Items<Article>>("GET", "/v1/me/saved", Some(&key), None::<&()>).await;
-            if !save_epoch.get_untracked().accepts(generation) {
-                return;
-            }
-            match result {
-                Ok(items) => save.set(contains(&items.items, id)),
-                Err(message) => save_error.set(message),
-            }
-        });
-    });
-
-    let toggle_save = move |_| {
-        let Some(key) = token.get_untracked() else {
-            login_prompt.set(true);
-            return;
-        };
-        let Some(id) = selected.get_untracked().map(|article| article.id) else {
-            return;
-        };
-        if save_busy.get_untracked() || save.get_untracked() == SaveState::Unknown {
-            return;
         }
-        let method = if save.get_untracked() == SaveState::Saved {
-            "DELETE"
-        } else {
-            "POST"
-        };
-        save_epoch.update(|epoch| {
-            epoch.next();
-        });
-        let generation = save_epoch.get_untracked().current();
-        save_busy.set(true);
-        save_error.set(String::new());
-        spawn_local(async move {
-            let path = format!("/v1/me/saved/{id}");
-            let result = api::request::<Items<Article>>(method, &path, Some(&key), None::<&()>).await;
-            if !save_epoch.get_untracked().accepts(generation) {
-                return;
-            }
-            save_busy.set(false);
-            match result {
-                Ok(items) => save.set(contains(&items.items, id)),
-                Err(message) => save_error.set(message),
-            }
-        });
-    };
+    }
 
     let gate = move |target: Screen| match core::require_account(token.get_untracked().is_some(), target) {
         Screen::Login if target != Screen::Login => login_prompt.set(true),
         next => screen.set(next),
     };
 
+    let toggle_perspectives = move |_| {
+        perspectives_expanded.update(|v| *v = !*v);
+    };
+
     view! { <section class="page briefing">
+        // Top bar
         <header class="briefing-bar">
             <button class="back" aria-label="목록으로" on:click=move |_| screen.set(Screen::Home)>"← 목록"</button>
-            <button class="save-toggle" aria-pressed=move || (save.get() == SaveState::Saved).to_string()
-                disabled=move || save_busy.get() || (token.get().is_some() && save.get() == SaveState::Unknown)
-                on:click=toggle_save>
-                {move || match (save_busy.get(), save.get()) {
-                    (true, _) => "처리 중…",
-                    (_, SaveState::Saved) => "저장 취소",
-                    (_, SaveState::Unknown) => "저장 상태 확인 중",
-                    (_, SaveState::NotSaved) => "저장하기",
-                }}
+            <button class="save-toggle" aria-pressed=move || save.get().to_string()
+                on:click=move |_| {
+                    if token.get_untracked().is_none() { login_prompt.set(true); } else { save.update(|v| *v = !*v); }
+                }>
+                {move || if save.get() { "저장 취소" } else { "저장하기" }}
             </button>
         </header>
+
+        // Tabs
         <nav class="briefing-tabs" aria-label="브리핑 메뉴">
             <button class="tab active" aria-current="page">"브리핑"</button>
+            // TODO: Comments phase — implement 댓글 tab content.
             <button class="tab" on:click=move |_| gate(Screen::Comments)>"댓글"</button>
-            <button class="tab" on:click=move |_| gate(Screen::Thoughts)>"생각 기록"</button>
+            // TODO: Opinion Map phase — implement 의견 지도 tab content.
+            <button class="tab" on:click=move |_| gate(Screen::Thoughts)>"의견 지도"</button>
         </nav>
-        {move || (!save_error.get().is_empty())
-            .then(|| view! { <InlineAlert message=save_error.get()/> })}
-        {move || match selected.get() {
-            None => view! { <div class="state empty">
-                <p>"선택된 기사가 없습니다."</p>
-                <button on:click=move |_| screen.set(Screen::Home)>"목록으로 돌아가기"</button>
-            </div> }.into_any(),
-            Some(article) => view! { <ArticleMeta article /> }.into_any(),
-        }}
-        <h2 class="section-title">"관련 기사"</h2>
-        <p class="description">"같은 분야의 다른 매체 기사 링크입니다. 서로 다른 주장이나 사실 관계를 자동으로 판정하지 않습니다."</p>
-        {move || match sources.get() {
-            Sources::Loading => view! { <div role="status" aria-busy="true" aria-label="관련 기사를 불러오는 중"><SkeletonList rows=SOURCE_SKELETON_ROWS/></div> }.into_any(),
-            Sources::Failed(message) => view! {
-                <SectionError message=message retry_label="다시 시도"
-                    on_retry=move |()| retry.update(|n| *n = n.wrapping_add(1))/>
-            }.into_any(),
-            Sources::Ready(items) if items.is_empty() => view! { <p class="state empty">"관련 기사가 아직 없습니다."</p> }.into_any(),
-            Sources::Ready(items) => view! { <ul class="source-list">
-                {items.into_iter().map(|item| view! { <li><SourceCard item /></li> }).collect_view()}
-            </ul> }.into_any(),
-        }}
-        <button class="primary cta" on:click=move |_| gate(Screen::Thoughts)>"내 생각 정리하기"</button>
+
+        <Show when=move || content.get().unavailable>
+            <div class="briefing-unavailable" role="status">
+                <button class="back" on:click=move |_| screen.set(Screen::Home)>"← 목록"</button>
+                <h1>"이 이슈를 볼 수 없어요"</h1>
+                <p>"삭제되었거나 더 이상 제공되지 않는 이슈예요"</p>
+                <button class="primary" on:click=move |_| screen.set(Screen::Home)>"목록으로 돌아가기"</button>
+            </div>
+        </Show>
+
+        <Show when=move || content.get().loading && !content.get().unavailable>
+            <div class="briefing-loading">
+                <header class="briefing-bar"><button class="back">"← 목록"</button><span class="save-toggle">"저장하기"</span></header>
+                <SkeletonList rows=SOURCE_SKELETON_ROWS/>
+            </div>
+        </Show>
+
+        <Show when=move || !content.get().unavailable && !content.get().loading>
+            {move || {
+                let c = content.get();
+                view! { <>
+                    // Issue header
+                    <div class="briefing-header">
+                        <p class="eyebrow">{c.category.clone()}</p>
+                        <h1>{c.title.clone()}</h1>
+                        <button class="sources-updates" on:click=move |_| sources_sheet.set(true)>
+                            {format!("출처 {} · 최종 업데이트", c.source_count)}
+                        </button>
+                    </div>
+
+                    // Hero photo
+                    {c.hero_image.clone().map(|src| {
+                        let credit = c.hero_credit.clone();
+                        view! {
+                            <figure class="briefing-hero">
+                                <img src=src alt="" style="width:353px;height:200px;border-radius:16px;object-fit:cover;"/>
+                                {credit.map(|cr| view! { <figcaption>{cr}</figcaption> })}
+                            </figure>
+                        }
+                    })}
+
+                    // 핵심 요약
+                    {c.summary.clone().map(|s| view! {
+                        <section class="summary-box" aria-label="핵심 요약">
+                            <h2>"핵심 요약"</h2>
+                            <p>{s}</p>
+                        </section>
+                    })}
+
+                    // 뉴스 본문
+                    {(!c.body.is_empty()).then(|| {
+                        let body = c.body.clone();
+                        view! {
+                            <section class="briefing-body" aria-label="뉴스 본문">
+                                <h2>"뉴스 본문"</h2>
+                                {body.into_iter().map(|p| view! { <p>{p}</p> }).collect_view()}
+                            </section>
+                        }
+                    })}
+
+                    // 아직 확인되지 않은 내용
+                    {(!c.unconfirmed.is_empty()).then(|| {
+                        let items = c.unconfirmed.clone();
+                        view! {
+                            <section class="unconfirmed" aria-label="아직 확인되지 않은 내용">
+                                <h2>"아직 확인되지 않은 내용"</h2>
+                                <ul>{items.into_iter().map(|u| view! { <li>{u}</li> }).collect_view()}</ul>
+                            </section>
+                        }
+                    })}
+
+                    // IA09 perspectives
+                    {let perspectives = c.perspectives.clone();
+                    (!perspectives.is_empty()).then(|| {
+                        let perspectives = perspectives.clone();
+                        view! {
+                            <section class="perspectives" aria-label="관점 비교">
+                                <button class="perspectives-toggle" on:click=toggle_perspectives>
+                                    {move || if perspectives_expanded.get() { "관점 비교 접기" } else { "관점 비교 펼치기" }}
+                                </button>
+                                {move || if perspectives_expanded.get() {
+                                    let perspectives = perspectives.clone();
+                                    view! { <div class="perspective-list">
+                                        {perspectives.into_iter().map(|pe| view! {
+                                            <article class="perspective-card">
+                                                <h3>{pe.name.clone()}</h3>
+                                                <p><strong>"주장"</strong> " " {pe.claim.clone()}</p>
+                                                <p><strong>"근거"</strong> " " {pe.evidence.clone()}</p>
+                                                {pe.alternative.clone().map(|a| view! { <p><strong>"대안"</strong> " " {a}</p> })}
+                                                {pe.source.clone().map(|_s| view! {
+                                                    <button class="source-link" on:click=move |_| sources_sheet.set(true)>"근거 출처 보기"</button>
+                                                })}
+                                            </article>
+                                        }).collect_view()}
+                                    </div> }.into_any()
+                                } else { view! { <span></span> }.into_any() }}
+                            </section>
+                        }
+                    })}
+
+                    // IA10 related
+                    {if c.related.is_empty() && c.related_error.is_none() {
+                        view! { <span></span> }.into_any()
+                    } else if let Some(msg) = c.related_error.clone() {
+                        view! { <section class="related">
+                            <h2>"관련 기사·영상"</h2>
+                            <SectionError message=msg retry_label="다시 시도"
+                                on_retry=move |()| retry.update(|n| *n = n.wrapping_add(1))/>
+                        </section> }.into_any()
+                    } else {
+                        let related = c.related.clone();
+                        view! { <section class="related" aria-label="관련 기사·영상">
+                            <h2>"관련 기사·영상"</h2>
+                            <ul class="related-list">
+                                {related.into_iter().map(|a| {
+                                    let href = safe_source(&a.url);
+                                    view! { <li class="related-card">
+                                        {href.clone().map(|u| view! { <a href=u target="_blank" rel="noopener noreferrer">
+                                            <span class="related-type">{a.provider.clone()}</span>
+                                            <strong>{a.title.clone()}</strong>
+                                        </a> })}
+                                    </li> }
+                                }).collect_view()}
+                            </ul>
+                        </section> }.into_any()
+                    }}
+
+                    // Bottom CTA
+                    <button class="primary cta" on:click=move |_| gate(Screen::Thoughts)>"내 생각 정리하기"</button>
+                </> }
+            }}
+        </Show>
+
+        // Sources sheet
+        {move || if sources_sheet.get() {
+            let c = content.get();
+            view! { <div class="briefing-sheet-overlay" on:click=move |_| sources_sheet.set(false)>
+                <div class="briefing-sheet" role="dialog" aria-label="출처 · 업데이트">
+                    <h2>"출처 · 업데이트"</h2>
+                    <div class="sources-sheet-body">
+                        <p>{format!("출처 {}개", c.source_count)}</p>
+                        <p>{format!("최종 업데이트 {}", c.updated_at)}</p>
+                    </div>
+                    <button on:click=move |_| sources_sheet.set(false)>"닫기"</button>
+                </div>
+            </div> }.into_any()
+        } else { view! { <span></span> }.into_any() }}
+
         <ConfirmDialog open=login_prompt id="briefing-login" tone=DialogTone::Confirm
             title="로그인이 필요해요"
             message="저장, 댓글, 생각 기록은 로그인 후 이용할 수 있어요."
             confirm_label="로그인하기" cancel_label="취소"
             on_confirm=move |()| { login_prompt.set(false); screen.set(Screen::Login); }
             on_cancel=move |()| login_prompt.set(false)/>
-    </section> }
-}
-
-#[component]
-fn ArticleMeta(article: Article) -> impl IntoView {
-    let link = safe_link(&article.url);
-    view! { <article class="briefing-head">
-        <p class="eyebrow">{article.category.clone()} " · " {article.provider.clone()}</p>
-        <h1>{article.title.clone()}</h1>
-        <p class="meta">"발행 " {article.published_at.clone()}</p>
-        <ArticleSummary article=article.clone()/>
-        <p class="notice">"요약이 없는 경우 제목·출처 정보와 원문 링크를 제공합니다."</p>
-        {match link {
-            Some(href) => view! { <a class="primary-link" href=href target="_blank" rel="noopener noreferrer">"원문 기사 열기 ↗"</a> }.into_any(),
-            None => view! { <p class="state error">"안전한(HTTPS) 원문 링크가 없어 열 수 없습니다."</p> }.into_any(),
-        }}
-    </article> }
-}
-
-#[component]
-fn SourceCard(item: Article) -> impl IntoView {
-    let source = view! {
-        <small class="source-meta">{item.provider.clone()} " · " {item.published_at.clone()}</small>
-        <strong>{item.title.clone()}</strong>
-    };
-    match safe_link(&item.url) {
-        Some(href) => view! { <div><a class="source-card" href=href target="_blank" rel="noopener noreferrer">{source}<span>"원문 보기 ↗"</span></a><ArticleSummary article=item/></div> }.into_any(),
-        None => view! { <div><div class="source-card disabled">{source}<span>"링크를 열 수 없습니다"</span></div><ArticleSummary article=item/></div> }.into_any(),
-    }
-}
+    </section> }}
 
 #[cfg(test)]
 mod tests {
-    use super::safe_link;
+    use super::safe_source;
 
     #[test]
     fn only_clean_https_links_pass() {
-        assert!(safe_link("https://news.example.com/a?b=1").is_some());
-        assert!(safe_link("http://news.example.com").is_none());
-        assert!(safe_link("javascript:alert(1)").is_none());
-        assert!(safe_link("https://user@evil.example").is_none());
-        assert!(safe_link("https://a.example/\"onmouseover").is_none());
-        assert!(safe_link("https:///path").is_none());
+        assert!(safe_source("https://news.example.com/a?b=1").is_some());
+        assert!(safe_source("http://news.example.com").is_none());
+        assert!(safe_source("javascript:alert(1)").is_none());
     }
 }

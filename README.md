@@ -1,6 +1,6 @@
 # Prism
 
-Prism is an iOS-oriented Tauri 2 + Leptos application. Screens are split into components under `src/screens/` and use the sibling `../prism-api` where available. Phase 1 implements the final Figma start/login journey. Phase 2 Home is implemented from Figma section `4091:13920`; its member cursor, guest device timestamp, all-issue count, update timing, and recommendation contract are in `.agents/DECISION.md` DEC-012. Phase 3 Search is implemented from Figma section `4091:13925` and reuses the Home IssuePost card; Sections 04–09 and device screenshot acceptance remain follow-up work.
+Prism is an iOS-oriented Tauri 2 + Leptos application. Screens are split into components under `src/screens/` and use the sibling `../prism-api` where available. Phase 1 implements the final Figma start/login journey. Phase 2 Home is implemented from Figma section `4091:13920`; its member cursor, guest device timestamp, all-issue count, update timing, and recommendation contract are in `.agents/DECISION.md` DEC-012. Phase 3 Search is implemented from Figma section `4091:13925` and reuses the Home IssuePost card. Phase 4 Briefing is implemented from Figma section `4091:13928` (IA08–10, M04 sources sheet). Sections 05–09 and device screenshot acceptance remain follow-up work.
 
 ## Design source
 
@@ -60,6 +60,19 @@ Section `4091:13925` frames are available with the same `?prism-frame=<id>` rout
 | `15:1437` typing | `search-typing` |
 | `15:1505` results | `search-results` |
 | `15:1650` no results | `search-no-results` |
+
+### Phase 4 Briefing debug fixtures (debug builds only)
+
+Section `4091:13928` frames are available with the same `?prism-frame=<id>` route; sample issue title, summary, perspectives, and related links are debug-only and absent from release WASM. Live Briefing uses `/v1/articles/:id/perspectives`; neutral body paragraphs and unconfirmed content come from stored summaries, never the private body column (DEC-005).
+
+| Figma frame | Query |
+| --- | --- |
+| `18:1708` collapsed perspectives | `briefing-collapsed` |
+| `18:1820` expanded perspectives | `briefing-expanded` |
+| `35:4345` loading | `briefing-loading` |
+| `35:4385` related error | `briefing-related-error` |
+| `35:4491` unavailable | `briefing-unavailable` |
+| `19:1944` + `19:1991` sources sheet | `briefing-sources-sheet` |
 
 The Figma handoff leaves notification behavior and attendance-reward policy undecided; those controls are inert in live Home. Issue save/comment/opinion-map actions route to separate product sections/contracts and remain noninteractive from this Home implementation.
 

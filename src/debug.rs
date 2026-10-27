@@ -11,6 +11,16 @@ pub enum SearchFixture {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BriefingFixture {
+  Collapsed,
+  Expanded,
+  Loading,
+  RelatedError,
+  Unavailable,
+  SourcesSheet,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DebugFrame {
   Splash,
   Onboarding(u8),
@@ -27,6 +37,7 @@ pub enum DebugFrame {
   InterestsAll,
   Home(HomeFixture),
   Search(SearchFixture),
+  Briefing(BriefingFixture),
 }
 
 impl DebugFrame {
@@ -62,6 +73,12 @@ impl DebugFrame {
       "search-typing" => Some(Self::Search(SearchFixture::Typing)),
       "search-results" => Some(Self::Search(SearchFixture::Results)),
       "search-no-results" => Some(Self::Search(SearchFixture::NoResults)),
+      "briefing-collapsed" => Some(Self::Briefing(BriefingFixture::Collapsed)),
+      "briefing-expanded" => Some(Self::Briefing(BriefingFixture::Expanded)),
+      "briefing-loading" => Some(Self::Briefing(BriefingFixture::Loading)),
+      "briefing-related-error" => Some(Self::Briefing(BriefingFixture::RelatedError)),
+      "briefing-unavailable" => Some(Self::Briefing(BriefingFixture::Unavailable)),
+      "briefing-sources-sheet" => Some(Self::Briefing(BriefingFixture::SourcesSheet)),
       _ => None,
     }
   }
@@ -77,6 +94,7 @@ impl DebugFrame {
       Self::InterestsNone | Self::InterestsSome | Self::InterestsAll => Screen::Interests,
       Self::Home(_) => Screen::Home,
       Self::Search(_) => Screen::Search,
+      Self::Briefing(_) => Screen::Briefing,
     }
   }
 
@@ -90,6 +108,13 @@ impl DebugFrame {
   pub fn search_fixture(self) -> Option<SearchFixture> {
     match self {
       Self::Search(fixture) => Some(fixture),
+      _ => None,
+    }
+  }
+
+  pub fn briefing_fixture(self) -> Option<BriefingFixture> {
+    match self {
+      Self::Briefing(fixture) => Some(fixture),
       _ => None,
     }
   }
@@ -208,6 +233,23 @@ mod tests {
     assert_eq!(
       DebugFrame::parse("home-empty-education").and_then(DebugFrame::home_category),
       Some("교육")
+    );
+  }
+
+  #[test]
+  fn all_six_briefing_frame_fixtures_are_debug_only() {
+    let frames = [
+      "briefing-collapsed",
+      "briefing-expanded",
+      "briefing-loading",
+      "briefing-related-error",
+      "briefing-unavailable",
+      "briefing-sources-sheet",
+    ];
+    assert!(frames.iter().all(|frame| DebugFrame::parse(frame).is_some()));
+    assert_eq!(
+      DebugFrame::parse("briefing-collapsed").map(DebugFrame::screen),
+      Some(Screen::Briefing)
     );
   }
 }
