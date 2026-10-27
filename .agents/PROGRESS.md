@@ -6,6 +6,29 @@ updated: 2026-10-27
 
 # Progress
 
+## 2026-10-27 — Phase 2 Figma Home 구현
+
+### Completed
+
+- Figma Home section `4091:13920`의 7개 화면 상태 및 IA05/M02/M03 sheet를 실제 node tree와 인계 메모에 맞춰 구현했다. Notification bell/reward 정책은 미정이므로 live 동작은 inert이고, issue save/comment/opinion-map 액션은 후속 section으로 남겼다.
+- API `0009_home_view_cursors.sql`, `GET /v1/home`, authenticated `POST /v1/me/home-view`를 구현했다. 전체 active-generation 이슈 수는 페이지/카테고리와 무관하게 집계하고, interest match인 경우에만 추천 근거를 제공한다. Migration은 local D1에서만 적용했다.
+- App Home feed runner에서 회원의 서버 cursor, guest-local cursor, 첫 페이지 성공 후 cursor advance, Figma filters/sheets/states와 debug-only fixtures를 연결했다. Sample copy/counts는 release WASM에서 제외됨을 검사했다.
+- App checks: WASM check, Clippy, 39 Rust tests, Trunk build, Python 8 tests 통과. API typecheck 및 8 files/84 tests 통과. `cargo clippy --target wasm32-unknown-unknown --all-targets -- -D warnings`는 기존 `src/screens/terms.rs` lint 때문에 실패했으나 기본 Clippy command는 통과했다.
+- Commits: API `TBD`; App `TBD`; local feature branches fast-forward to each `develop`. No push, remote D1 apply, or Worker deploy.
+
+### Blockers
+
+- Figma memo leaves notification and attendance rewards behavior unspecified; Home does not activate them. Issue-level save target remains undecided because current API saves articles, and comments/opinion-map routes are later sections.
+- Screenshot/simulator acceptance is out of scope and still pending.
+
+### Notes
+
+- The 393×852 iPhone Home frame uses final Figma semantic tokens. Debug fixtures are reachable via `?prism-frame=home-*` only in debug builds.
+
+### Next
+
+- Start Search section `4091:13925` as the next independent feature phase; keep the unresolved Home actions inactive until policy is decided.
+
 ## 2026-10-27 — 0.1.3 release preparation
 
 ### Completed

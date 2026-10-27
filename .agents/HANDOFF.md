@@ -87,10 +87,11 @@ Follow the current global `AGENTS.md` issue-driven workflow: work on a branch in
 
 ## Next steps and verification
 
-0. **다음 — Redesign Phase 2 홈:** parent DEC-010 / app DEC-012 / API DEC-002에 따라 회원은 서버의 계정별 마지막 홈 조회 시각을 사용하고 전체 이슈를 서버 집계한다. 게스트는 device-local 시각을 쓰며 피드 로드 성공 후에만 기준시각을 갱신한다. 관심 분야와 이슈 category가 일치할 때만 추천 이유를 표시한다. 앱/API 양쪽 feature branch `feat/home`에서 진행하고, D1 migration은 local-only이며 원격 D1/deploy는 별도 승인 없이는 수행하지 않는다.
-1. **완료:** native scrypt Worker `91d64e39-0202-4936-b8fb-c8182e2ae638`가 배포됐고 실제 CPU percentile과 smoke 결과를 `.agents/PROGRESS.md`에 기록했다.
-2. **미완료 — workflow:** migration 변경은 아직 commit하지 않았다. 이후 `/commit`을 수행한다면 migration 변경과 사용자의 `src/screens/account.rs`, `tests/test_brand_assets.py` 변경을 분리하고 사용자 파일을 보존한다.
-3. **미완료:** Python/Docker backup archive를 임시 디렉터리에서 영구 위치로 옮긴다.
-4. **미완료:** 별도 승인 후 provider keys를 Worker secrets로 설정하고 실제 ingestion 및 provider 실패 경로를 검증한다.
-5. **미완료:** iOS simulator/device에서 화면·safe area·아이콘·접근성 및 성공/실패 경로를 검증한다. DEC-006 후속으로 직접 크롤링, clustering, summaries, pagination/session 상태를 구현한다.
-6. **완료 — Worker 검증:** `npm ci`, `npx wrangler types --check`, `npm run typecheck`, `npm test` (23/23), `npm audit`, `npm audit --omit=dev`, deploy 및 production smoke/GraphQL CPU 측정을 통과했다. 앱 쪽은 이번 round에 source 변경이 없어 cargo/Trunk 검사를 다시 실행하지 않았다. 이후 앱 source 변경 시 아래 기존 명령을 실행한다: `CARGO_INCREMENTAL=0 cargo clippy -p prism-ui --all-targets --target wasm32-unknown-unknown -- -D warnings`, `CARGO_INCREMENTAL=0 cargo test -p prism-ui`, `CARGO_INCREMENTAL=0 trunk build`, `git diff --check`.
+0. **완료 — Redesign Phase 2 홈:** parent DEC-010 / app DEC-012 / API DEC-002에 따라 회원은 서버의 계정별 마지막 홈 조회 시각을 사용하고 전체 이슈를 서버 집계한다. 게스트는 device-local 시각을 쓰며 피드 로드 성공 후에만 기준시각을 갱신한다. 관심 분야와 이슈 category가 일치할 때만 추천 이유를 표시한다. app/API `feat/home`을 각 `develop`으로 fast-forward merge하고 양쪽 tests/checks를 통과했다. D1 migration은 local-only이며 원격 D1/deploy는 별도 승인 없이는 수행하지 않는다. Bell/reward 정책은 미정이고 issue-save/comments/map 동작은 후속 섹션으로 남겼다.
+1. **다음:** Redesign Phase 3 Search section `4091:13925`를 app `feat/search` 및 API contract 필요 여부에 따라 별도 진행한다.
+2. **완료:** native scrypt Worker `91d64e39-0202-4936-b8fb-c8182e2ae638`가 배포됐고 실제 CPU percentile과 smoke 결과를 `.agents/PROGRESS.md`에 기록했다.
+3. **미완료 — workflow:** migration 변경은 아직 commit하지 않았다. 이후 `/commit`을 수행한다면 migration 변경과 사용자의 `src/screens/account.rs`, `tests/test_brand_assets.py` 변경을 분리하고 사용자 파일을 보존한다.
+4. **미완료:** Python/Docker backup archive를 임시 디렉터리에서 영구 위치로 옮긴다.
+5. **미완료:** 별도 승인 후 provider keys를 Worker secrets로 설정하고 실제 ingestion 및 provider 실패 경로를 검증한다.
+6. **미완료:** iOS simulator/device에서 화면·safe area·아이콘·접근성 및 성공/실패 경로를 검증한다. DEC-006 후속으로 직접 크롤링, clustering, summaries, pagination/session 상태를 구현한다.
+7. **완료 — Worker 검증:** `npm ci`, `npx wrangler types --check`, `npm run typecheck`, `npm test` (23/23), `npm audit`, `npm audit --omit=dev`, deploy 및 production smoke/GraphQL CPU 측정을 통과했다. 앱 쪽은 이번 round에 source 변경이 없어 cargo/Trunk 검사를 다시 실행하지 않았다. 이후 앱 source 변경 시 아래 기존 명령을 실행한다: `CARGO_INCREMENTAL=0 cargo clippy -p prism-ui --all-targets --target wasm32-unknown-unknown -- -D warnings`, `CARGO_INCREMENTAL=0 cargo test -p prism-ui`, `CARGO_INCREMENTAL=0 trunk build`, `git diff --check`.

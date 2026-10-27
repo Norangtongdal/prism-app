@@ -8,7 +8,7 @@ updated: 2026-10-27
 
 ## Current Session
 
-- [ ] Phase 2 홈을 `feat/home`에서 구현한다 — 회원 account cursor, 게스트 local cursor, 전체 이슈 서버 집계, 피드 성공 후 갱신, 카테고리 일치 시 추천 이유와 상태/UI 테스트 완료 / DEC-012.
+- [x] 2026-10-27 — Phase 2 Home Figma states, account/guest cursors, server-wide issue count, successful-load cursor update, interest-match reasons, API/app tests, and local-only migration complete; merged to develop / DEC-012.
 - [x] 2026-10-27 — Complete Phase 0 shared UI foundation on `feat/design-system`, run all five app checks, merge to `develop`, and return checkout to `develop`.
 - [x] 2026-10-27 — Replace app/API category contract with Figma taxonomy, validate local migration, and merge both repos; no remote D1 migration / DEC-010.
 - [x] 2026-10-27 — Implemented 13 Phase 1 frame states and debug fixtures on `feat/onboarding-auth`; feature commit `386beac` and aspect-ratio fix `eecb4d7` fast-forward merged, all five app checks pass on `develop` / DEC-011.
