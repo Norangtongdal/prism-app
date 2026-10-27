@@ -8,7 +8,10 @@ use super::comments_state::ActiveSheet;
 pub(super) struct ThreadContext {
     pub(super) active_sheet: RwSignal<ActiveSheet>,
     pub(super) editing_id: RwSignal<Option<i64>>,
-    pub(super) edited_comment_id: RwSignal<Option<i64>>,
+    pub(super) editing_text: RwSignal<String>,
+    pub(super) editing_error: RwSignal<String>,
+    pub(super) posting: RwSignal<bool>,
+    pub(super) submit_edit: Callback<i64>,
     pub(super) toggle_react: Callback<i64>,
     pub(super) load_all_replies: Callback<i64>,
     pub(super) on_profile: Callback<i64>,
@@ -18,7 +21,7 @@ pub(super) struct ThreadContext {
 }
 
 pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyView {
-    let ThreadContext { active_sheet, editing_id, edited_comment_id, toggle_react, load_all_replies, on_profile, hidden_reported, unhide_reported, begin_reply } = context;
+    let ThreadContext { active_sheet, editing_id, editing_text, editing_error, posting, submit_edit, toggle_react, load_all_replies, on_profile, hidden_reported, unhide_reported, begin_reply } = context;
     if hidden_reported.get().contains(&comment.id) {
         let id = comment.id;
         return view! { <article class="comment-reported-hidden" role="status">
@@ -43,7 +46,6 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
                     reacted: c.reacted,
                     mine: c.mine,
                     editing: editing_id.get() == Some(c.id),
-                    edited: edited_comment_id.get() == Some(c.id),
                     toned: c.toned,
                     deleted: c.deleted,
                     tone_flagged: c.tone_flagged,
@@ -65,6 +67,17 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
                 })
                 on_profile=Some(on_profile)
             />
+            {(editing_id.get() == Some(c.id)).then(|| {
+                let id = c.id;
+                view! { <div class="edit-inline-wrapper"><form on:submit=move |ev| { ev.prevent_default(); submit_edit.run(id); }>
+                    <textarea maxlength=crate::components::comments::MAX_COMMENT_LENGTH prop:value=move || editing_text.get()
+                        placeholder="댓글을 수정해 주세요…" on:input=move |ev| editing_text.set(event_target_value(&ev))></textarea>
+                    <p role="alert" class="form-error">{move || editing_error.get()}</p>
+                    <div class="edit-actions"><button type="button" on:click=move |_| editing_id.set(None)>"취소"</button>
+                        <button type="submit" disabled=move || posting.get() || editing_text.get().trim().is_empty()>"✓"</button>
+                    </div>
+                </form></div> }
+            })}
 
             // ── Replies ────────────────────────────────────────────
             {(!c.replies.is_empty()).then(|| {
@@ -102,6 +115,17 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
                                         move |()| active_sheet.set(ActiveSheet::Menu(rid))
                                     })
                                 />
+                                {(editing_id.get() == Some(r.id)).then(|| {
+                                    let id = r.id;
+                                    view! { <div class="edit-inline-wrapper"><form on:submit=move |ev| { ev.prevent_default(); submit_edit.run(id); }>
+                                        <textarea maxlength=crate::components::comments::MAX_COMMENT_LENGTH prop:value=move || editing_text.get()
+                                            on:input=move |ev| editing_text.set(event_target_value(&ev))></textarea>
+                                        <p role="alert" class="form-error">{move || editing_error.get()}</p>
+                                        <div class="edit-actions"><button type="button" on:click=move |_| editing_id.set(None)>"취소"</button>
+                                            <button type="submit" disabled=move || posting.get() || editing_text.get().trim().is_empty()>"✓"</button>
+                                        </div>
+                                    </form></div> }
+                                })}
                             }
                         }).collect_view()}
                     </div>

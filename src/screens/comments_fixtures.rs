@@ -140,7 +140,7 @@ fn render_fixture_list(fixture: crate::debug::CommentsFixture, state: FixtureLis
                                             reaction_count: comment.reaction_count,
                                             reply_count: comment.reply_count,
                                             reacted: comment.reacted,
-                                            mine: comment.mine, editing: fixture == crate::debug::CommentsFixture::EditActive, edited: fixture == crate::debug::CommentsFixture::EditDone,
+                                            mine: comment.mine, editing: fixture == crate::debug::CommentsFixture::EditActive,
                                             toned: comment.toned,
                                             deleted: comment.deleted, tone_flagged: comment.tone_flagged, toned_body: comment.toned_body.clone(),
                                             cluster: comment.cluster.clone(),

@@ -1,17 +1,11 @@
-//! Section 04 Comments tab: live API-backed comments with composer, reply,
-//! reaction, edit, delete, report, block, and debug fixture support.
-use crate::{api, components::comments::{validate_body, MenuAction}, types::{ReportReason, Screen}};
+//! Live Comments screen wiring and mutation flows.
+use crate::{api, components::comments::{has_reply_content, validate_body, MenuAction}, types::{CommentSort, ReportReason, Screen}};
 use leptos::{prelude::*, task::spawn_local};
+use wasm_bindgen::JsCast;
 use super::{comments_render::{find_comment, find_comment_mut, update_comment_reaction}, comments_state::{ActiveSheet, CommentsState, CommentsUiState}};
 #[component]
-pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSignal<Option<String>>>, #[prop(optional)] selected: Option<RwSignal<Option<crate::types::Article>>>, #[prop(optional)] login_return_to: Option<RwSignal<Option<Screen>>>) -> impl IntoView {
-    let CommentsUiState {
-        comments, issue_header, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error,
-        tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open,
-        posting, generation, retry, login_prompt,
-        active_sheet, reply_parent_id, reply_scroll_y, reply_text, reply_error, editing_id, editing_text,
-        editing_error, edited_comment_id, delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id,
-    } = CommentsUiState::new();
+pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSignal<Option<String>>>, #[prop(optional)] selected: Option<RwSignal<Option<crate::types::Article>>>, #[prop(optional)] login_return_to: Option<RwSignal<Option<Screen>>>, #[prop(optional)] draft_dirty: Option<RwSignal<bool>>, #[prop(optional)] leave_to: Option<RwSignal<Option<Screen>>>) -> impl IntoView {
+    let CommentsUiState { comments, issue_header, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, composer_retryable, tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open, posting, comment_posted, generation, retry, login_prompt, active_sheet, reply_parent_id, reply_scroll_y, reply_text, reply_error, editing_id, editing_text, editing_error, delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id } = CommentsUiState::new();
     #[cfg(debug_assertions)]
     let fixture = crate::debug::frame_from_query()
         .and_then(crate::debug::DebugFrame::comments_fixture);
@@ -21,8 +15,7 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
     }) {
         return super::comments_fixtures::fixture_view(fixture, screen, token, selected, login_return_to);
     }
-    let get_token = move || super::comments_state::current_token(token);
-    let get_article_id = move || super::comments_state::selected_article_id(selected);
+    let get_token = move || super::comments_state::current_token(token); let get_article_id = move || super::comments_state::selected_article_id(selected);
     let require_token = move || super::comments_state::require_token(token, login_prompt);
     let load_comments = super::comments_state::load_comments(super::comments_state::LoadContext {
         selected, token, comments, issue_header, sort, tone_filter, block_count, generation, question: suggestion_question, phrases: phrase_suggestions, m07_phrases,
@@ -32,6 +25,11 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
         let _ = sort.get();
         let _ = tone_filter.get();
         load_comments.run(());
+    });
+    Effect::new(move |_| {
+        if let Some(dirty) = draft_dirty {
+            dirty.set(!composer_text.get().trim().is_empty() || has_reply_content(&reply_text.get()) || !editing_text.get().trim().is_empty());
+        }
     });
     let submit_comment = move || {
         let Some(article_id) = get_article_id() else { return; };
@@ -45,6 +43,7 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
         tone_bypass.set(false);
         posting.set(true);
         composer_error.set(String::new());
+        composer_retryable.set(false);
         spawn_local(async move {
             if !skip_tone_check {
                 if let Ok(check) = api::comment_tone_check(&body, &tok).await {
@@ -67,9 +66,17 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
             match result {
                 Ok(_) => {
                     composer_text.set(String::new());
+                    sort.set(CommentSort::Newest);
+                    comment_posted.set(true);
+                    if let Some(element) = web_sys::window().and_then(|window| window.document())
+                        .and_then(|document| document.get_element_by_id("composer-textarea"))
+                        .and_then(|element| element.dyn_into::<web_sys::HtmlElement>().ok()) { let _ = element.blur(); }
                     load_comments.run(());
                 },
-                Err(msg) => composer_error.set(msg),
+                Err(_msg) => {
+                    composer_error.set("게시하지 못했어요. 작성한 내용은 그대로 있어요".into());
+                    composer_retryable.set(true);
+                },
             }
         });
     };
@@ -77,6 +84,7 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
         let Some(parent) = reply_parent_id.get_untracked() else { return; };
         let Some(article_id) = get_article_id() else { return; };
         let Some(tok) = require_token() else { return; };
+        if !has_reply_content(&reply_text.get_untracked()) { reply_error.set("내용을 입력해 주세요.".into()); return; }
         let body = match validate_body(&reply_text.get_untracked()) {
             Ok(b) => b,
             Err(msg) => { reply_error.set(msg.into()); return; }
@@ -115,7 +123,6 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
             match result {
                 Ok(_) => {
                     editing_id.set(None);
-                    edited_comment_id.set(Some(comment_id));
                     editing_text.set(String::new());
                     load_comments.run(());
                 },
@@ -215,24 +222,11 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
             reply_error.set(String::new());
         }
     };
-    let refresh_suggestions = move || {
-        let (Some(article_id), Some(tok)) = (get_article_id(), get_token()) else { return; };
-        spawn_local(async move {
-            if let Ok(data) = api::comment_suggestions(article_id, &tok).await {
-                if let Some(question) = data.get("questions").and_then(serde_json::Value::as_array).and_then(|items| items.first()).and_then(|value| value.as_str()) {
-                    suggestion_question.set(question.to_owned());
-                }
-            }
+    let super::comments_state::NavigationCallbacks { refresh_suggestions, open_thought, discard_leave, back_from_replies } =
+        super::comments_state::navigation_callbacks(super::comments_state::NavigationContext {
+            screen, token, selected, draft_dirty, leave_to, composer_text, reply_text, editing_text,
+            reply_parent_id, reply_scroll_y, editing_id, login_prompt, question: suggestion_question,
         });
-    };
-    let open_thought = move || {
-        if get_token().is_none() { login_prompt.set(true); } else { screen.set(Screen::Thoughts); }
-    };
-    let back_from_replies = move || {
-        reply_parent_id.set(None);
-        if let Some(window) = web_sys::window() { window.scroll_to_with_x_and_y(0.0, reply_scroll_y.get_untracked()); }
-    };
-
     let open_profile = move |author_id: i64| {
         let Some(article_id) = get_article_id() else { return; };
         let Some(tok) = require_token() else { return; };
@@ -278,8 +272,8 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
     };
     super::comments_view::view(
         super::comments_view::ViewState {
-            screen, token, login_return_to, selected, comments, issue_header, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, posting, login_prompt,
-            active_sheet, reply_parent_id, reply_text, reply_error, editing_id, edited_comment_id, editing_text, editing_error,
+            screen, token, login_return_to, leave_to, selected, comments, issue_header, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, composer_retryable, posting, comment_posted, login_prompt,
+            active_sheet, reply_parent_id, reply_text, reply_error, editing_id, editing_text, editing_error,
             delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id, tone_suggestion, tone_bypass,
             suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open,
         },
@@ -291,7 +285,9 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
             submit_report: Callback::new(move |(id, reason, note, block): (i64, ReportReason, String, bool)| submit_report(id, reason, note, block)),
             confirm_delete: Callback::new(confirm_delete), confirm_block: Callback::new(confirm_block),
             toggle_react: Callback::new(toggle_react), load_replies: Callback::new(load_all_replies),
-            open_profile: Callback::new(open_profile), refresh_suggestions: Callback::new(move |()| refresh_suggestions()), open_thought: Callback::new(move |()| open_thought()), block_profile: Callback::new(block_profile), unhide_reported: Callback::new(unhide_reported), begin_reply: Callback::new(begin_reply), back_from_replies: Callback::new(move |()| back_from_replies()),
+            open_profile: Callback::new(open_profile), refresh_suggestions, open_thought,
+            block_profile: Callback::new(block_profile), unhide_reported: Callback::new(unhide_reported),
+            begin_reply: Callback::new(begin_reply), back_from_replies, discard_leave,
             retry: Callback::new(move |()| retry.update(|n| *n += 1)),
         },
     )

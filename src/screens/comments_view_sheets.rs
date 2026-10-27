@@ -5,6 +5,7 @@ use leptos::prelude::*;
 pub(super) struct OverlayState {
     pub screen: RwSignal<Screen>,
     pub login_return_to: Option<RwSignal<Option<Screen>>>,
+    pub leave_to: Option<RwSignal<Option<Screen>>>,
     pub login_prompt: RwSignal<bool>,
     pub profile_data: RwSignal<Option<serde_json::Value>>,
     pub profile_author_id: RwSignal<Option<i64>>,
@@ -13,11 +14,11 @@ pub(super) struct OverlayState {
     pub composer_text: RwSignal<String>,
     pub composer_error: RwSignal<String>,
 }
-pub(super) struct OverlayActions { pub submit_comment: Callback<()>, pub block_profile: Callback<i64> }
+pub(super) struct OverlayActions { pub submit_comment: Callback<()>, pub block_profile: Callback<i64>, pub discard_leave: Callback<()> }
 
 pub(super) fn render(state: OverlayState, actions: OverlayActions) -> AnyView {
-    let OverlayState { screen, login_prompt, login_return_to, profile_data, profile_author_id, tone_suggestion, tone_bypass, composer_text, composer_error } = state;
-    let OverlayActions { submit_comment: on_submit_comment, block_profile: on_block_profile } = actions;
+    let OverlayState { screen, login_prompt, login_return_to, leave_to, profile_data, profile_author_id, tone_suggestion, tone_bypass, composer_text, composer_error } = state;
+    let OverlayActions { submit_comment: on_submit_comment, block_profile: on_block_profile, discard_leave } = actions;
     view! { <>
             {move || profile_data.get().map(|data| view! {
                 <div class="comments-sheet-overlay" role="presentation" on:click=move |_| profile_data.set(None)>
@@ -69,6 +70,16 @@ pub(super) fn render(state: OverlayState, actions: OverlayActions) -> AnyView {
             }.into_any()).unwrap_or_else(|| view! { <span></span> }.into_any())}
 
             // ── Login prompt ───────────────────────────────────────
+            {move || leave_to.and_then(|target| target.get().map(|_| view! {
+                <div class="comments-sheet-overlay" role="presentation">
+                    <section class="confirm-dialog" role="alertdialog" aria-label="댓글 작성을 그만둘까요?">
+                        <h2>"댓글 작성을 그만둘까요?"</h2>
+                        <p>"쓰던 내용은 저장되지 않아요."</p>
+                        <button type="button" on:click=move |_| discard_leave.run(())>"그만두기"</button>
+                        <button type="button" on:click=move |_| target.set(None)>"계속 쓰기"</button>
+                    </section>
+                </div>
+            }.into_any()))}
             {move || if login_prompt.get() {
                 view! {
                     <div class="confirm-overlay" on:click=move |_| login_prompt.set(false)>
@@ -90,7 +101,7 @@ pub(super) fn render(state: OverlayState, actions: OverlayActions) -> AnyView {
     </> }.into_any()
 }
 
-pub(super) fn phrase_sheet(open: RwSignal<bool>, phrases: RwSignal<Vec<crate::types::SuggestionPhrase>>, text: RwSignal<String>) -> AnyView {
+pub(super) fn phrase_sheet(open: RwSignal<bool>, phrases: RwSignal<Vec<crate::types::SuggestionPhrase>>, text: RwSignal<String>, reply_text: RwSignal<String>, reply_parent: RwSignal<Option<i64>>) -> AnyView {
     view! { {move || if open.get() {
         view! { <div class="comments-sheet-overlay" role="presentation" on:click=move |_| open.set(false)>
             <section class="comments-sheet" role="dialog" aria-modal="true" aria-label="추천 문구" on:click=|ev| ev.stop_propagation()>
@@ -99,11 +110,29 @@ pub(super) fn phrase_sheet(open: RwSignal<bool>, phrases: RwSignal<Vec<crate::ty
                 {move || phrases.get().into_iter().map(|phrase| {
                     let insertion = phrase.text.clone();
                     view! { <button type="button" class="phrase-option" on:click=move |_| {
-                        text.update(|body| { if !body.ends_with(' ') { body.push(' '); } body.push_str(&insertion); body.push(' '); });
+                        if reply_parent.get().is_some() {
+                            crate::components::comments::insert_at_caret(reply_text, &format!("{insertion} "), "reply-composer-textarea");
+                        } else {
+                            crate::components::comments::insert_at_caret(text, &format!("{insertion} "), "composer-textarea");
+                        }
                         open.set(false);
                     }><strong>{phrase.label}</strong><span>{phrase.text}</span></button> }
                 }).collect_view()}
             </section>
         </div> }.into_any()
     } else { view! { <span></span> }.into_any() }} }.into_any()
+}
+
+pub(super) fn reply_unavailable(on_back: Callback<()>) -> AnyView {
+    view! { <section class="comments-unavailable" role="status">
+        <h2>"볼 수 없는 댓글이에요"</h2>
+        <p>"삭제되었거나 신고·차단으로 숨겨진 댓글이에요"</p>
+        <button type="button" on:click=move |_| on_back.run(())>"댓글 목록으로"</button>
+    </section> }.into_any()
+}
+
+pub(super) fn posted_notice(open: RwSignal<bool>) -> AnyView {
+    view! { <div class="feedback-banner" role="status"><span>"의견을 남겼어요"</span>
+        <button type="button" class="feedback-dismiss" on:click=move |_| open.set(false)>"×"</button>
+    </div> }.into_any()
 }
