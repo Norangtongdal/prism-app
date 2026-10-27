@@ -4,6 +4,7 @@ use leptos::prelude::*;
 
 pub(super) struct OverlayState {
     pub screen: RwSignal<Screen>,
+    pub login_return_to: Option<RwSignal<Option<Screen>>>,
     pub login_prompt: RwSignal<bool>,
     pub profile_data: RwSignal<Option<serde_json::Value>>,
     pub profile_author_id: RwSignal<Option<i64>>,
@@ -15,7 +16,7 @@ pub(super) struct OverlayState {
 pub(super) struct OverlayActions { pub submit_comment: Callback<()>, pub block_profile: Callback<i64> }
 
 pub(super) fn render(state: OverlayState, actions: OverlayActions) -> AnyView {
-    let OverlayState { screen, login_prompt, profile_data, profile_author_id, tone_suggestion, tone_bypass, composer_text, composer_error } = state;
+    let OverlayState { screen, login_prompt, login_return_to, profile_data, profile_author_id, tone_suggestion, tone_bypass, composer_text, composer_error } = state;
     let OverlayActions { submit_comment: on_submit_comment, block_profile: on_block_profile } = actions;
     view! { <>
             {move || profile_data.get().map(|data| view! {
@@ -78,7 +79,7 @@ pub(super) fn render(state: OverlayState, actions: OverlayActions) -> AnyView {
                                 <button type="button" class="prism-button"
                                     on:click=move |_| login_prompt.set(false)>"취소"</button>
                                 <button type="button" class="prism-button prism-button--primary"
-                                    on:click=move |_| { login_prompt.set(false); screen.set(Screen::Login); }>
+                                    on:click=move |_| { login_prompt.set(false); if let Some(target) = login_return_to { target.set(Some(Screen::Comments)); } screen.set(Screen::Login); }>
                                     "로그인하기"
                                 </button>
                             </div>

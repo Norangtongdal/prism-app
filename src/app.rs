@@ -40,6 +40,7 @@ pub fn App() -> impl IntoView {
   #[cfg(not(debug_assertions))]
   let screen = RwSignal::new(Screen::Splash);
   let token = RwSignal::new(None::<String>);
+  let comments_login_return = RwSignal::new(None::<Screen>);
   let account_email = RwSignal::new(String::new());
   let account_password = RwSignal::new(String::new());
   let articles = RwSignal::new(Vec::<Article>::new());
@@ -59,6 +60,15 @@ pub fn App() -> impl IntoView {
   let request_epoch = RwSignal::new(core::RequestEpoch::default());
   let offset = RwSignal::new(Pagination::default());
   let previous_feed = RwSignal::new(None::<(Screen, String, String, String)>);
+
+  Effect::new(move |_| {
+    if token.get().is_some() && !matches!(screen.get(), Screen::Login | Screen::Register) {
+      if let Some(destination) = comments_login_return.get() {
+        comments_login_return.set(None);
+        screen.set(destination);
+      }
+    }
+  });
 
   spawn_local(async move {
     #[cfg(debug_assertions)]
@@ -213,7 +223,7 @@ pub fn App() -> impl IntoView {
               Screen::Terms => view! { <Terms screen=screen/> }.into_any(),
               Screen::Interests => view! { <Interests screen=screen token=token return_to=interest_return_to/> }.into_any(),
               Screen::Saved => view! { <Saved screen=screen token=token selected=selected/> }.into_any(),
-              Screen::Comments => view! { <crate::screens::comments::Comments screen=screen token=token selected=selected/> }.into_any(),
+              Screen::Comments => view! { <crate::screens::comments::Comments screen=screen token=token selected=selected login_return_to=comments_login_return/> }.into_any(),
               Screen::Thoughts => view! { <Records screen=screen token=token selected=selected thoughts=true/> }.into_any(),
               Screen::Notifications => view! { <Mock screen=screen title="알림"/> }.into_any(),
               Screen::Rewards => view! { <Mock screen=screen title="보상"/> }.into_any(),

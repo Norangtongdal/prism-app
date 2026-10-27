@@ -4,7 +4,7 @@ use crate::{api, components::comments::{validate_body, MenuAction}, types::{Repo
 use leptos::{prelude::*, task::spawn_local};
 use super::{comments_render::{find_comment, find_comment_mut, update_comment_reaction}, comments_state::{ActiveSheet, CommentsState, CommentsUiState}};
 #[component]
-pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSignal<Option<String>>>, #[prop(optional)] selected: Option<RwSignal<Option<crate::types::Article>>>) -> impl IntoView {
+pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSignal<Option<String>>>, #[prop(optional)] selected: Option<RwSignal<Option<crate::types::Article>>>, #[prop(optional)] login_return_to: Option<RwSignal<Option<Screen>>>) -> impl IntoView {
     let CommentsUiState {
         comments, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error,
         tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open,
@@ -16,8 +16,10 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
     let fixture = crate::debug::frame_from_query()
         .and_then(crate::debug::DebugFrame::comments_fixture);
     #[cfg(debug_assertions)]
-    if let Some(fixture) = fixture {
-        return super::comments_fixtures::fixture_view(fixture, screen, token, selected);
+    if let Some(fixture) = fixture.filter(|fixture| {
+        *fixture != crate::debug::CommentsFixture::Guest || token.and_then(|state| state.get_untracked()).is_none()
+    }) {
+        return super::comments_fixtures::fixture_view(fixture, screen, token, selected, login_return_to);
     }
     let get_token = move || super::comments_state::current_token(token);
     let get_article_id = move || super::comments_state::selected_article_id(selected);
@@ -276,7 +278,7 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
     };
     super::comments_view::view(
         super::comments_view::ViewState {
-            screen, token, selected, comments, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, posting, login_prompt,
+            screen, token, login_return_to, selected, comments, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, posting, login_prompt,
             active_sheet, reply_parent_id, reply_text, reply_error, editing_id, edited_comment_id, editing_text, editing_error,
             delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id, tone_suggestion, tone_bypass,
             suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open,
