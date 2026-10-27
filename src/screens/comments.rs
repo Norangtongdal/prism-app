@@ -20,7 +20,7 @@ pub fn Comments(
     selected: Option<RwSignal<Option<crate::types::Article>>>,
 ) -> impl IntoView {
     let CommentsUiState {
-        comments, sort, composer_text, composer_error, tone_suggestion, tone_bypass,
+        comments, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, tone_suggestion, tone_bypass,
         suggestion_question, phrase_suggestions, posting, generation, retry, login_prompt,
         active_sheet, reply_parent_id, reply_text, reply_error, editing_id, editing_text,
         editing_error, delete_completed, report_done, block_done, profile_data,
@@ -40,11 +40,12 @@ pub fn Comments(
     let get_article_id = move || super::comments_state::selected_article_id(selected);
     let require_token = move || super::comments_state::require_token(token, login_prompt);
     let load_comments = super::comments_state::load_comments(super::comments_state::LoadContext {
-        selected, token, comments, sort, generation, question: suggestion_question, phrases: phrase_suggestions,
+        selected, token, comments, sort, tone_filter, block_count, generation, question: suggestion_question, phrases: phrase_suggestions,
     });
     Effect::new(move |_| {
         let _ = retry.get();
         let _ = sort.get();
+        let _ = tone_filter.get();
         load_comments.run(());
     });
 
@@ -274,7 +275,7 @@ pub fn Comments(
 
     super::comments_view::view(
         super::comments_view::ViewState {
-            screen, selected, comments, sort, composer_text, composer_error, posting, login_prompt,
+            screen, selected, comments, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, posting, login_prompt,
             active_sheet, reply_parent_id, reply_text, reply_error, editing_id, editing_text, editing_error,
             delete_completed, report_done, block_done, profile_data, tone_suggestion, tone_bypass,
             suggestion_question, phrase_suggestions,

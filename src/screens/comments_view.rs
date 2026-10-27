@@ -8,6 +8,10 @@ pub(super) struct ViewState {
     pub selected: Option<RwSignal<Option<crate::types::Article>>>,
     pub comments: RwSignal<CommentsState>,
     pub sort: RwSignal<CommentSort>,
+    pub sort_menu_open: RwSignal<bool>,
+    pub tone_filter: RwSignal<bool>,
+    pub filter_sheet_open: RwSignal<bool>,
+    pub block_count: RwSignal<u32>,
     pub composer_text: RwSignal<String>,
     pub composer_error: RwSignal<String>,
     pub posting: RwSignal<bool>,
@@ -44,7 +48,7 @@ pub(super) struct ViewActions {
 }
 
 pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
-    let ViewState { screen, selected, comments, sort, composer_text, composer_error, posting,
+    let ViewState { screen, selected, comments, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, posting,
         login_prompt, active_sheet, reply_parent_id, reply_text, reply_error, editing_id,
         editing_text, editing_error, delete_completed, report_done, block_done, profile_data,
         tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions } = state;
@@ -53,12 +57,6 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
         confirm_delete: on_confirm_delete, confirm_block: on_confirm_block,
         toggle_react: on_toggle_react, load_replies: on_load_replies,
         open_profile: on_profile, retry: on_retry } = actions;
-    let sort_options = [
-        (CommentSort::Newest, "최신순"),
-        (CommentSort::Reactions, "반응순"),
-        (CommentSort::Diverse, "다양한 의견 보기"),
-    ];
-
     view! {
         <section class="comments-section" aria-label="댓글">
             {move || selected.and_then(|state| state.get().map(|article| view! {
@@ -67,20 +65,9 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                     <h1>{article.title}</h1>
                 </header>
             }.into_any()))}
-            // ── Sort bar ───────────────────────────────────────────
-            <div class="comments-sort-bar" role="group" aria-label="정렬">
-                {sort_options.into_iter().map(|(val, label)| {
-                    let is_active = move || sort.get() == val;
-                    view! {
-                        <button type="button"
-                            class:active=is_active
-                            class="sort-chip"
-                            on:click=move |_| sort.set(val)>
-                            {label}
-                        </button>
-                    }
-                }).collect_view()}
-            </div>
+            {super::comments_controls::render(super::comments_controls::ControlsState {
+                sort, sort_menu_open, tone_filter, filter_sheet_open, block_count,
+            })}
 
             // ── Composer ───────────────────────────────────────────
             <Composer
@@ -273,6 +260,8 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                 },
                 ActiveSheet::None => view! { <span></span> }.into_any(),
             }}
+
+
 
             {super::comments_view_sheets::render(
                 super::comments_view_sheets::OverlayState {

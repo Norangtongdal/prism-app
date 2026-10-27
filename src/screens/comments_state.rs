@@ -23,6 +23,10 @@ pub(super) enum ActiveSheet {
 pub(super) struct CommentsUiState {
     pub(super) comments: leptos::prelude::RwSignal<CommentsState>,
     pub(super) sort: leptos::prelude::RwSignal<crate::types::CommentSort>,
+    pub(super) sort_menu_open: leptos::prelude::RwSignal<bool>,
+    pub(super) tone_filter: leptos::prelude::RwSignal<bool>,
+    pub(super) filter_sheet_open: leptos::prelude::RwSignal<bool>,
+    pub(super) block_count: leptos::prelude::RwSignal<u32>,
     pub(super) composer_text: leptos::prelude::RwSignal<String>,
     pub(super) composer_error: leptos::prelude::RwSignal<String>,
     pub(super) tone_suggestion: leptos::prelude::RwSignal<Option<(String, String)>>,
@@ -52,6 +56,10 @@ impl CommentsUiState {
         Self {
             comments: RwSignal::new(CommentsState::Loading),
             sort: RwSignal::new(crate::types::CommentSort::Newest),
+            sort_menu_open: RwSignal::new(false),
+            tone_filter: RwSignal::new(true),
+            filter_sheet_open: RwSignal::new(false),
+            block_count: RwSignal::new(0),
             composer_text: RwSignal::new(String::new()),
             composer_error: RwSignal::new(String::new()),
             tone_suggestion: RwSignal::new(None),
@@ -99,6 +107,8 @@ pub(super) struct LoadContext {
     pub(super) token: Option<leptos::prelude::RwSignal<Option<String>>>,
     pub(super) comments: leptos::prelude::RwSignal<CommentsState>,
     pub(super) sort: leptos::prelude::RwSignal<crate::types::CommentSort>,
+    pub(super) tone_filter: leptos::prelude::RwSignal<bool>,
+    pub(super) block_count: leptos::prelude::RwSignal<u32>,
     pub(super) generation: leptos::prelude::RwSignal<u64>,
     pub(super) question: leptos::prelude::RwSignal<String>,
     pub(super) phrases: leptos::prelude::RwSignal<Vec<String>>,
@@ -116,15 +126,22 @@ pub(super) fn load_comments(context: LoadContext) -> leptos::prelude::Callback<(
         let run = context.generation.get_untracked();
         context.comments.set(CommentsState::Loading);
         let sort = context.sort.get_untracked();
+        let tone_filter = context.tone_filter.get_untracked();
         spawn_local(async move {
-            match crate::api::fetch_comments(article_id, token.as_deref(), &sort, 0).await {
+            match crate::api::fetch_comments(article_id, token.as_deref(), &sort, tone_filter).await {
                 Ok(result) if context.generation.get_untracked() == run => context.comments.set(CommentsState::Ready(result.items)),
                 Err(error) if context.generation.get_untracked() == run => context.comments.set(CommentsState::Failed(error)),
                 _ => {}
             }
         });
         if let Some(token) = current_token(context.token) {
+            let block_count = context.block_count;
             spawn_local(async move {
+                if let Ok(result) = crate::api::fetch_block_count(&token).await {
+                    if let Some(count) = result.get("count").and_then(serde_json::Value::as_u64) {
+                        block_count.set(count as u32);
+                    }
+                }
                 if let Ok(data) = crate::api::comment_suggestions(article_id, &token).await {
                     if let Some(question) = data.get("questions").and_then(|value| value.as_array()).and_then(|items| items.first()).and_then(|value| value.as_str()) {
                         context.question.set(question.to_owned());

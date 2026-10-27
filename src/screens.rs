@@ -8,6 +8,8 @@ mod comments_state;
 pub(super) mod comments_fixtures;
 pub(super) mod comments_render;
 pub(super) mod comments_view;
+pub(super) mod comments_controls;
+
 pub(super) mod comments_view_sheets;
 
 pub mod briefing;
