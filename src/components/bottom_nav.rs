@@ -19,6 +19,10 @@ pub fn BottomNav(
     let activity_selected = move || {
         matches!(screen.get(), Screen::Saved | Screen::Thoughts | Screen::Comments)
     };
+    // Settings is explicitly 준비 중 until section 08 lands; tapping it stays a
+    // no-op navigation-wise but announces the state to assistive tech and shows
+    // a visible status notice, mirroring the social-login 준비 중 pattern.
+    let settings_notice = RwSignal::new(false);
     view! {
         <nav class="home-bottom-nav" aria-label="주요 메뉴">
             <button
@@ -49,9 +53,21 @@ pub fn BottomNav(
                 <img src="public/brand/icons/bookmark.svg" alt=""/><span>"내 활동"</span>
             </button>
             // TODO: Route to Settings when section 08 is in scope.
-            <button type="button" class="home-nav-item" aria-disabled="true">
+            <button
+                type="button"
+                class="home-nav-item"
+                aria-disabled="true"
+                aria-label="설정 준비 중"
+                on:click=move |_| {
+                    settings_notice.set(true);
+                    set_timeout(move || settings_notice.set(false), std::time::Duration::from_secs(3));
+                }
+            >
                 <img src="public/brand/icons/settings.svg" alt=""/><span>"설정"</span>
             </button>
         </nav>
+        {move || settings_notice.get().then(|| view! {
+            <p class="home-nav-notice" role="status">"설정은 준비 중입니다"</p>
+        })}
     }
 }
