@@ -82,7 +82,7 @@ pub fn ActivityComments(
         if text.is_empty() || text.chars().count() > 1000 { error.set("내용은 1~1000자로 입력해 주세요.".into()); return; }
         pending.set(true); error.set(String::new());
         spawn_local(async move {
-            match api::edit_comment(0, comment_id, &text, &credential).await {
+            match api::edit_comment(comment_id, &text, &credential).await {
                 Ok(_) => { pending.set(false); editing_id.set(None); refresh.update(|value| *value = value.wrapping_add(1)); }
                 Err(message) => { pending.set(false); error.set(message); }
             }
@@ -106,7 +106,7 @@ pub fn ActivityComments(
         let Some(credential) = token.get_untracked() else { screen.set(Screen::Login); return; };
         delete_id.set(None); pending.set(true);
         spawn_local(async move {
-            match api::delete_comment(0, comment_id, &credential).await {
+            match api::delete_comment(comment_id, &credential).await {
                 Ok(()) => { pending.set(false); toast.set("댓글을 삭제했어요".into()); refresh.update(|value| *value = value.wrapping_add(1)); }
                 Err(message) => { pending.set(false); error.set(message); }
             }
