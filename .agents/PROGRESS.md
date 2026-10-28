@@ -18,7 +18,7 @@ updated: 2026-10-29
 ### Blockers
 
 - Pixel/device acceptance is pending. No iOS build or device was run.
-- Feature remains on `feat/activity`; separate `develop` release worktree at `f240c01` was not changed or integrated during this session.
+- Release commit `f240c01` was merged into `feat/activity` as `9fd53f9`; the separate `develop` worktree was not changed. Pixel/device acceptance remains pending.
 
 ### Notes
 
@@ -27,7 +27,7 @@ updated: 2026-10-29
 
 ### Next
 
-- Review/re-run the complete API and app checks after final integration; complete per-repository checkpoint commits and assess safe local release-commit integration without changing the release worktree.
+- Commits: Activity `80af4f1`; local release integration `9fd53f9`. API-side commits are recorded in sibling `../prism-api/.agents/PROGRESS.md`. No push/deploy; continue with device acceptance only when a target is available.
 
 ## 2026-10-28 — Phase 5 Comments completion on `feat/comments-live`
 
