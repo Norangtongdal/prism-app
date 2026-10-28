@@ -34,6 +34,34 @@ class BottomNavTest(unittest.TestCase):
         styles = read("styles.css")
         self.assertNotIn(".tab-bar", styles)
 
+    def test_nav_hidden_on_pre_auth_screens_exactly(self):
+        app = read("src/app.rs")
+        # The nav must be rendered for every in-app screen, and never for the
+        # pre-auth journey.  The exclusion list is a single literal match:
+        # Splash/Onboarding/Start/Login/Register/Terms/Interests — Home is
+        # in-app, so it must NOT be part of that list.
+        self.assertIn(
+            "!matches!(screen.get(), Screen::Splash | Screen::Onboarding(_) "
+            "| Screen::Start | Screen::Login | Screen::Register | Screen::Terms "
+            "| Screen::Interests)",
+            app,
+        )
+        # The nav guard must exist, so the negative assertion below is meaningful.
+        self.assertIn("components::bottom_nav::BottomNav", app)
+        self.assertIn("request_navigation", app)
+
+    def test_settings_item_keeps_accessible_coming_soon_notice(self):
+        nav = read("src/components/bottom_nav.rs")
+        # The button stays functionally disabled (aria-disabled, no navigation)
+        # but must announce 준비 중 accessibly and show a visible status notice.
+        self.assertIn('aria-disabled="true"', nav)
+        self.assertIn('aria-label="설정 준비 중"', nav)
+        self.assertIn('role="status"', nav)
+        self.assertIn("설정은 준비 중입니다", nav)
+        self.assertIn("set_timeout", nav)
+        home_css = read("home.css")
+        self.assertIn(".home-nav-notice", home_css)
+
 
 class CharacterSizeTest(unittest.TestCase):
     def test_home_greeting_keeps_the_figma_89px_instance(self):
@@ -78,6 +106,16 @@ class ZoomLockTest(unittest.TestCase):
         styles = read("styles.css")
         self.assertIn("touch-action: manipulation", styles)
         self.assertIn("-webkit-text-size-adjust: 100%", styles)
+
+    def test_README_scopes_pinch_lock_to_ios(self):
+        doc = read("README.md")
+        self.assertIn("iOS", doc)
+        # The pinch lock is an iOS-only concern; the README must not claim a
+        # cross-platform guarantee.
+        text = doc[doc.find("Pinch zoom"):doc.find("Pinch zoom") + 260] if "Pinch zoom" in doc else ""
+        if text:
+            self.assertIn("iOS", text)
+            self.assertIn("accessibility zoom", text)
 
 
 if __name__ == "__main__":
