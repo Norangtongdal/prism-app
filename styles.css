@@ -29,6 +29,10 @@
 html { min-width: 320px; min-height: 100%; background: var(--prism-paper); }
 body { margin: 0; min-width: 320px; min-height: 100vh; min-height: 100svh; }
 
+/* Prevent double-tap text zoom in-app; the viewport meta already locks
+   maximum-scale=1 for WKWebView. */
+html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+
 .container {
   min-height: 100vh;
   min-height: 100svh;
@@ -94,8 +98,6 @@ button img { width: 18px; height: 18px; filter: brightness(0); }
 .article-card small, .article-card span { color: var(--prism-muted); }
 .article-card strong { font-size: 17px; line-height: 1.4; }
 .state { background: #f5f6ff; padding: 24px; margin: 20px 0; border-radius: 18px; line-height: 1.5; }
-.tab-bar { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; gap: 0; padding: 8px 12px calc(env(safe-area-inset-bottom) + 8px); background: white; box-shadow: 0 -2px 12px #2222; z-index: 2; }
-.tab-bar button { width: min(25%, 130px); background: transparent; min-height: 44px; color: var(--prism-ink); font-size: 14px; }
 .onboard { margin: auto 0; text-align: center; }
 .splash { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: var(--prism-brand); color: white; margin: -18px -20px -90px; }
 .splash img { width: 200px; max-width: 75%; }
@@ -173,7 +175,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .recent-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; border-bottom: 1px solid var(--prism-border); }
 .result-count { font-size: 12px; color: var(--prism-muted); }
 .empty-state, .error-state { text-align: center; padding: 30px 14px; }
-.empty-character { width: 120px; }
+/* Figma EmptyState illustration instance (14:633) is 110×130; keep character art intact. */
+.empty-character { width: 110px; height: 130px; object-fit: contain; }
 .briefing-bar { min-height: 44px; }
 .briefing-tabs { border-bottom: 1px solid var(--prism-border); }
 .briefing-tabs .tab, .activity-tab { min-height: 44px; flex: 1; background: white; color: var(--prism-muted); padding: 0 5px; font-size: 14px; }
@@ -206,7 +209,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 
 /* Reusable async states and modal controls. */
 .state-view { display: grid; justify-items: center; gap: 12px; padding: 40px 24px; text-align: center; }
-.state-character { width: 120px; height: 120px; object-fit: contain; }
+/* Figma EmptyState illustration instance (14:633) is 110×130; keep character art intact. */
+.state-character { width: 110px; height: 130px; object-fit: contain; }
 .state-spinner { width: 32px; height: 32px; object-fit: contain; animation: prism-spin 1s linear infinite; }
 .state-title { margin: 0; font-size: 16px; }
 .state-message { margin: 0; font-size: 14px; line-height: 1.5; color: var(--prism-muted); }
