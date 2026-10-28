@@ -13,6 +13,8 @@ updated: 2026-10-29
 - Figma frame/fixture matrix: Activity saved/new-old/empty/guest (`31:2859`, `31:2990`, `31:3088`, `31:3535`), comments/empty (`31:3149`, `31:3323`), private thoughts/empty/read/edit/custom/saving/failure (`31:3384`, `31:3474`, `32:3487`, `32:3555`, `33:3580`, `35:4602`, `35:4678`), and M01 steps/saved/comment overlay (`4031:11131`, `4031:11170`, `4031:11209`, `4031:11248`, `4032:10494`). Debug fixture names remain in `README.md`.
 - Connected Activity saved issues, own comments, private thoughts, M01 prompt and structured issue Briefing to live API routes; preserved article clients by using `/v1/me/saved-issues` for Activity. Comment navigation/API failures surface errors; buffer issue lookup distinguishes unavailable vs missing and can retry.
 - Briefing save/unsave now calls issue-level mutations and updates from the authoritative Activity list; related Briefing retry re-fetches live issue data. Debug saved-old fixture matches Figma's saved/no-new-story state and retains `activity-unsaved` as a query alias.
+- Follow-up review confirmed Q3 `kind:"custom"` is accepted and Q3 create/edit is API-tested; Activity comment edit/delete target `/v1/comments/:id`. The app helper now takes only `comment_id`, eliminating placeholder article ID `0`.
+- App API helper regression test pins the comment-ID route. After removing article-ID guards from edit/delete, debug/release WASM checks, 42 Rust tests and plain WASM Clippy pass.
 - App verification: debug and release WASM `cargo check`, 41 Rust tests, plain WASM Clippy `-D warnings`, Trunk build, and Python 8 tests passed. `cargo clippy --target wasm32-unknown-unknown --all-targets -- -D warnings` still flags existing `src/screens/terms.rs` test-module ordering.
 
 ### Blockers

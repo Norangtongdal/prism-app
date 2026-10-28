@@ -127,7 +127,6 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
         });
     };
     let submit_edit = move |comment_id: i64| {
-        let Some(article_id) = get_article_id() else { return; };
         let Some(tok) = require_token() else { return; };
         let body = match validate_body(&editing_text.get_untracked()) {
             Ok(b) => b,
@@ -137,7 +136,7 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
         posting.set(true);
         editing_error.set(String::new());
         spawn_local(async move {
-            let result = api::edit_comment(article_id, comment_id, &body, &tok).await;
+            let result = api::edit_comment(comment_id, &body, &tok).await;
             posting.set(false);
             if generation.get_untracked() != run { return; }
             match result {
@@ -151,12 +150,11 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
         });
     };
     let confirm_delete = move |comment_id: i64| {
-        let Some(article_id) = get_article_id() else { return; };
         let Some(tok) = require_token() else { return; };
         active_sheet.set(ActiveSheet::None);
         let run = generation.get_untracked();
         spawn_local(async move {
-            let result = api::delete_comment(article_id, comment_id, &tok).await;
+            let result = api::delete_comment(comment_id, &tok).await;
             if generation.get_untracked() != run { return; }
             if result.is_ok() {
                 delete_completed.set(true);

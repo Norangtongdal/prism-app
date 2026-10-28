@@ -183,26 +183,26 @@ pub async fn post_comment(
 
 /// Edit an existing comment body.
 pub async fn edit_comment(
-    _article_id: i64,
     comment_id: i64,
     body: &str,
     token: &str,
 ) -> Result<crate::types::Comment, String> {
     let payload = serde_json::json!({ "body": body });
-    let path = format!("/v1/comments/{comment_id}");
+    let path = comment_path(comment_id);
     request("PATCH", &path, Some(token), Some(&payload)).await
 }
 
 /// Delete a comment (own only).
 pub async fn delete_comment(
-    _article_id: i64,
     comment_id: i64,
     token: &str,
 ) -> Result<(), String> {
-    let path = format!("/v1/comments/{comment_id}");
+    let path = comment_path(comment_id);
     let result: Result<serde_json::Value, String> = request("DELETE", &path, Some(token), None::<&()>).await;
     result.map(|_| ())
 }
+
+fn comment_path(comment_id: i64) -> String { format!("/v1/comments/{comment_id}") }
 
 /// Block a user by their author id (from comment context).
 pub async fn block_user(
@@ -284,7 +284,12 @@ pub async fn fetch_block_count(token: &str) -> Result<serde_json::Value, String>
 
 #[cfg(test)]
 mod tests {
-    use super::error_message;
+    use super::{comment_path, error_message};
+
+    #[test]
+    fn comment_mutations_are_addressed_by_comment_id() {
+        assert_eq!(comment_path(73), "/v1/comments/73");
+    }
 
     #[test]
     fn api_codes_have_distinct_korean_messages() {
