@@ -58,6 +58,7 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         CFBundleShortVersionString: 0.1.5
         CFBundleVersion: "0.1.5"
+        ITSAppUsesNonExemptEncryption: false
     entitlements:
       path: prism_iOS/prism_iOS.entitlements
     scheme:
