@@ -20,7 +20,7 @@ TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `A
 
 ## High Priority
 
-- [ ] Apply D1 migrations `0009_home_view_cursors.sql`–`0012_comments_edited_at.sql` remotely only after separate approval, verified backup, and rehearsed data checks; none are applied remotely.
+- [ ] Apply API D1 migrations `0009_home_view_cursors.sql`–`0014_activity_briefing.sql` remotely only after separate approval, verified backup, and rehearsed data checks; none are applied remotely.
 - [ ] Decide unsafe-link allowed domains, accumulated-report auto-hide criteria, and report-result notifications; current Figma policy is unspecified.
 - [ ] Add Settings block-list navigation after the Settings phase; the Comments M06 count row is present but intentionally has a `TODO` to navigate.
 - [ ] Implement Opinion Map group generation/contract in Phase 6; diverse-comment sort currently falls back to latest order when no groups exist.
