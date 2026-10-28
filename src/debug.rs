@@ -66,6 +66,12 @@ pub enum CommentsFixture {
 pub enum OpinionMapFixture { Default, Insufficient, Loading, GroupDetail, CommonYes, CommonNo, HowToRead, Correction, CorrectionDone }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ActivityFixture { Saved, SavedOld, SavedEmpty, Guest, Comments, CommentsEmpty, Thoughts, ThoughtsEmpty, ThoughtRead, ThoughtEdit, ThoughtCustom, ThoughtSaving, ThoughtFailed }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ThoughtBufferFixture { Step1, Step2, Step3, Saved, FromComment }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DebugFrame {
   Splash,
   Onboarding(u8),
@@ -85,6 +91,8 @@ pub enum DebugFrame {
   Briefing(BriefingFixture),
   Comments(CommentsFixture),
   OpinionMap(OpinionMapFixture),
+  Activity(ActivityFixture),
+  ThoughtBuffer(ThoughtBufferFixture),
 }
 
 impl DebugFrame {
@@ -173,6 +181,24 @@ impl DebugFrame {
       "map-how-to-read" => Some(Self::OpinionMap(OpinionMapFixture::HowToRead)),
       "map-correction" => Some(Self::OpinionMap(OpinionMapFixture::Correction)),
       "map-correction-done" => Some(Self::OpinionMap(OpinionMapFixture::CorrectionDone)),
+      "activity-saved" => Some(Self::Activity(ActivityFixture::Saved)),
+      "activity-saved-old" | "activity-unsaved" => Some(Self::Activity(ActivityFixture::SavedOld)),
+      "activity-saved-empty" => Some(Self::Activity(ActivityFixture::SavedEmpty)),
+      "activity-guest" => Some(Self::Activity(ActivityFixture::Guest)),
+      "activity-comments" => Some(Self::Activity(ActivityFixture::Comments)),
+      "activity-comments-empty" => Some(Self::Activity(ActivityFixture::CommentsEmpty)),
+      "activity-thoughts" => Some(Self::Activity(ActivityFixture::Thoughts)),
+      "activity-thoughts-empty" => Some(Self::Activity(ActivityFixture::ThoughtsEmpty)),
+      "thought-read" => Some(Self::Activity(ActivityFixture::ThoughtRead)),
+      "thought-edit" => Some(Self::Activity(ActivityFixture::ThoughtEdit)),
+      "thought-custom" => Some(Self::Activity(ActivityFixture::ThoughtCustom)),
+      "thought-saving" => Some(Self::Activity(ActivityFixture::ThoughtSaving)),
+      "thought-failed" => Some(Self::Activity(ActivityFixture::ThoughtFailed)),
+      "m01-step1" => Some(Self::ThoughtBuffer(ThoughtBufferFixture::Step1)),
+      "m01-step2" => Some(Self::ThoughtBuffer(ThoughtBufferFixture::Step2)),
+      "m01-step3" => Some(Self::ThoughtBuffer(ThoughtBufferFixture::Step3)),
+      "m01-saved" => Some(Self::ThoughtBuffer(ThoughtBufferFixture::Saved)),
+      "m01-from-comment" => Some(Self::ThoughtBuffer(ThoughtBufferFixture::FromComment)),
       _ => None,
     }
   }
@@ -191,6 +217,11 @@ impl DebugFrame {
       Self::Briefing(_) => Screen::Briefing,
       Self::Comments(_) => Screen::Briefing,
       Self::OpinionMap(_) => Screen::OpinionMap,
+      Self::Activity(ActivityFixture::Saved | ActivityFixture::SavedOld | ActivityFixture::SavedEmpty | ActivityFixture::Guest) => Screen::Saved,
+      Self::Activity(ActivityFixture::Comments | ActivityFixture::CommentsEmpty) => Screen::ActivityComments,
+      Self::Activity(_) => Screen::Thoughts,
+      Self::ThoughtBuffer(ThoughtBufferFixture::FromComment) => Screen::Comments,
+      Self::ThoughtBuffer(_) => Screen::Briefing,
     }
   }
 
@@ -224,6 +255,14 @@ impl DebugFrame {
 
   pub fn opinion_map_fixture(self) -> Option<OpinionMapFixture> {
     match self { Self::OpinionMap(fixture) => Some(fixture), _ => None }
+  }
+
+  pub fn activity_fixture(self) -> Option<ActivityFixture> {
+    match self { Self::Activity(fixture) => Some(fixture), _ => None }
+  }
+
+  pub fn thought_buffer_fixture(self) -> Option<ThoughtBufferFixture> {
+    match self { Self::ThoughtBuffer(fixture) => Some(fixture), _ => None }
   }
 
   pub fn home_category(self) -> Option<&'static str> {
@@ -382,5 +421,13 @@ mod tests {
     let frames = ["map-default", "map-insufficient", "map-loading", "map-group-detail", "map-common-yes", "map-common-no", "map-how-to-read", "map-correction", "map-correction-done"];
     assert!(frames.iter().all(|frame| DebugFrame::parse(frame).is_some()));
     assert_eq!(DebugFrame::parse("map-default").map(DebugFrame::screen), Some(Screen::OpinionMap));
+  }
+
+  #[test]
+  fn all_thirteen_activity_and_five_m01_fixtures_are_debug_only() {
+    let frames = ["activity-saved", "activity-saved-old", "activity-unsaved", "activity-saved-empty", "activity-guest", "activity-comments", "activity-comments-empty", "activity-thoughts", "activity-thoughts-empty", "thought-read", "thought-edit", "thought-custom", "thought-saving", "thought-failed", "m01-step1", "m01-step2", "m01-step3", "m01-saved", "m01-from-comment"];
+    assert!(frames.iter().all(|frame| DebugFrame::parse(frame).is_some()));
+    assert_eq!(DebugFrame::parse("m01-from-comment").map(DebugFrame::screen), Some(Screen::Comments));
+    assert_eq!(DebugFrame::parse("activity-comments").map(DebugFrame::screen), Some(Screen::ActivityComments));
   }
 }

@@ -141,6 +141,33 @@ Debug frame queries are parsed in `src/debug.rs:167-175`; `src/screens/opinion_m
 
 Live groups and public counts come from the sibling API; the API contract, generation/cache rules, report-only correction behavior, and local-only migration 0013 are listed in `../prism-api/README.md` under “Opinion Map (Phase 6)”.
 
+### M01 and Activity fixtures (debug builds only)
+
+All 18 named fixtures are parsed by `src/debug.rs:176-194` and render only under `debug_assertions`. Thought draft data is transient until the explicit private save action; debug fixture people and content are not account data.
+
+| Figma frame | Fixture query | Renderer / sample data |
+| --- | --- | --- |
+| `4031:11131` M01 step 1 | `m01-step1` | `screens/thought_buffer.rs:35-47,117-135`; choices use issue perspective keywords |
+| `4031:11170` M01 step 2 | `m01-step2` | `screens/thought_buffer.rs:39-41,137-142`; 500-character reason and counter |
+| `4031:11209` M01 step 3 | `m01-step3` | `screens/thought_buffer.rs:42-43,143-156`; opposing-concern choices |
+| `4031:11248` M01 saved | `m01-saved` | `app.rs:46-52`; saved confirmation toast in `thought_buffer.rs:162-164` |
+| `4032:10494` M01 over Comments | `m01-from-comment` | `debug.rs:194`; `screens/comments.rs` fixture guard and `screens/thought_buffer.rs` overlay |
+| `31:2859` IA19 saved | `activity-saved` | `screens/saved.rs:19-32,103-116`; `HomeIssueCard` Saved=Yes/new-story state |
+| `31:2990` IA19 saved/old (no new issue update) | `activity-saved-old` (`activity-unsaved` compatibility alias) | `screens/saved.rs`; saved card without the new-story label |
+| `31:3088` saved empty | `activity-saved-empty` | `screens/saved.rs:103-107`; Figma empty action |
+| `31:3535` Activity guest | `activity-guest` | `screens/saved.rs:25-31,91-99`; login gate copy |
+| `31:3149` IA20 my comments | `activity-comments` | `screens/activity_comments.rs:158-169`; `ActivityCard` sample |
+| `31:3323` comments empty | `activity-comments-empty` | `screens/activity_comments.rs:158-169`; empty state |
+| `31:3384` IA21 thoughts | `activity-thoughts` | `screens/activity_thoughts.rs:36-58,121-135`; private record list |
+| `31:3474` thoughts empty | `activity-thoughts-empty` | `screens/activity_thoughts.rs:36-58,121-125`; empty state |
+| `32:3487` IA22 read | `thought-read` | `screens/activity_thoughts.rs:137-154`; three private answers and linked issue |
+| `32:3555` IA22 edit | `thought-edit` | `screens/activity_thoughts.rs:36-58,171-195`; selected-answer form |
+| `33:3580` custom chip edit | `thought-custom` | `screens/activity_thoughts.rs:36-58,171-195`; custom answer text fields |
+| `35:4602` saving | `thought-saving` | `screens/activity_thoughts.rs:36-58,162-168`; disabled processing state |
+| `35:4678` save failure | `thought-failed` | `screens/activity_thoughts.rs:36-58,160-168`; retained input and error copy |
+
+Activity and M01 API contracts are listed in `../prism-api/README.md` under “Activity, M01, and structured Briefing (Phase 7)”. The Briefing save action uses `/v1/issues/:id/saved`, Activity reads `/v1/me/saved-issues`, and legacy article clients continue to use `/v1/me/saved` and `/v1/me/saved/:article_id`.
+
 The Figma handoff leaves notification behavior and attendance-reward policy undecided; those controls are inert in live Home. Issue save/comment/opinion-map actions route to separate product sections/contracts and remain noninteractive from this Home implementation.
 
 | Frame/state | Query value |

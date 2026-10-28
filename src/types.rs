@@ -17,6 +17,7 @@ pub enum Screen {
   Terms,
   Interests,
   Saved,
+  ActivityComments,
   Comments,
   Thoughts,
   #[allow(dead_code)] // Figma marks notification behavior as additional scope.
@@ -55,6 +56,80 @@ pub struct Issue {
   #[serde(default)]
   pub recommendation_interest: Option<String>,
   pub articles: Vec<Article>,
+  #[serde(default)]
+  pub briefing: Option<BriefingData>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct BriefingData {
+  pub body: Vec<String>,
+  pub unconfirmed: Vec<String>,
+  pub perspectives: Vec<BriefingPerspective>,
+  pub related: Vec<Article>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct BriefingPerspective {
+  pub name: String,
+  pub keyword: String,
+  pub claim: String,
+  pub evidence: String,
+  pub alternative: Option<String>,
+  pub source_ref: i64,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct ActivitySavedIssue {
+    #[serde(flatten)]
+    pub issue: Issue,
+    pub issue_id: Option<i64>,
+    pub saved_at: Option<i64>,
+    pub is_new: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct ThoughtAnswer {
+    pub kind: String,
+    pub value: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct ThoughtPayload {
+    pub issue_id: i64,
+    pub q1: Option<ThoughtAnswer>,
+    pub q2_text: String,
+    pub q3: ThoughtAnswer,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct ThoughtRecord {
+    pub id: i64,
+    pub issue_id: Option<i64>,
+    pub article_id: Option<i64>,
+    pub q1: Option<ThoughtAnswer>,
+    pub q2_text: Option<String>,
+    pub q3: Option<ThoughtAnswer>,
+    pub body: String,
+    pub created_at: i64,
+    pub updated_at: i64,
+    pub title: String,
+    pub q1_options: Vec<String>,
+    pub is_private: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct ActivityComment {
+    pub id: i64,
+    pub issue_id: Option<i64>,
+    pub article_id: i64,
+    pub parent_id: Option<i64>,
+    pub issue_title: String,
+    pub body: String,
+    pub created_at: i64,
+    pub edited_at: Option<i64>,
+    pub reaction_count: u32,
+    pub reply_count: u32,
+    pub reacted: bool,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]

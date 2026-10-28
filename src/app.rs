@@ -43,6 +43,14 @@ pub fn App() -> impl IntoView {
   let comments_leave_destination = RwSignal::new(None::<Screen>);
   let thought_draft = RwSignal::new(None::<String>);
   let opinion_group_filter = RwSignal::new(None::<String>);
+  #[cfg(debug_assertions)]
+  let m01_open = RwSignal::new(debug_frame.and_then(crate::debug::DebugFrame::thought_buffer_fixture).is_some());
+  #[cfg(not(debug_assertions))]
+  let m01_open = RwSignal::new(false);
+  let m01_saved_notice = RwSignal::new(false);
+  let pending_comment_draft = RwSignal::new(None::<String>);
+  let activity_reply_target = RwSignal::new(None::<i64>);
+  let activity_scroll = RwSignal::new([0_i32; 3]);
   let account_email = RwSignal::new(String::new());
   let account_password = RwSignal::new(String::new());
   let articles = RwSignal::new(Vec::<Article>::new());
@@ -223,20 +231,23 @@ pub fn App() -> impl IntoView {
                         query=query sort=sort loading=loading error=error refresh=refresh/>
               }.into_any(),
               Screen::Issues => view! { <Issues screen=screen/> }.into_any(),
-              Screen::Briefing => view! { <Briefing screen=screen token=token selected=selected/> }.into_any(),
+              Screen::Briefing => view! { <Briefing screen=screen token=token selected=selected thought_buffer_open=m01_open/> }.into_any(),
               Screen::Login | Screen::Register => view! {
                   <Account screen=screen token=token restore_error=restore_error email=account_email password=account_password/>
               }.into_any(),
               Screen::Terms => view! { <Terms screen=screen/> }.into_any(),
               Screen::Interests => view! { <Interests screen=screen token=token return_to=interest_return_to/> }.into_any(),
-              Screen::Saved => view! { <Saved screen=screen token=token selected=selected/> }.into_any(),
-               Screen::Comments => view! { <crate::screens::comments::Comments screen=screen token=token selected=selected login_return_to=comments_login_return draft_dirty=comments_draft_dirty leave_to=comments_leave_destination thought_draft=thought_draft cluster_filter=opinion_group_filter/> }.into_any(),
+               Screen::Saved => view! { <Saved screen=screen token=token selected=selected positions=activity_scroll home_context=HomeContext { screen, token, selected_article:selected, category, sort:home_sort, interest_return_to, state:home_state }/> }.into_any(),
+               Screen::ActivityComments => view! { <crate::screens::activity_comments::ActivityComments screen=screen token=token selected=selected reply_target=activity_reply_target positions=activity_scroll/> }.into_any(),
+              Screen::Comments => view! { <crate::screens::comments::Comments screen=screen token=token selected=selected login_return_to=comments_login_return draft_dirty=comments_draft_dirty leave_to=comments_leave_destination thought_draft=thought_draft cluster_filter=opinion_group_filter thought_buffer_open=m01_open initial_reply_id=activity_reply_target pending_comment_draft=pending_comment_draft/> }.into_any(),
                Screen::OpinionMap => view! { <crate::screens::opinion_map::OpinionMap screen=screen token=token selected=selected group_filter=opinion_group_filter/> }.into_any(),
-              Screen::Thoughts => view! { <Records screen=screen token=token selected=selected thoughts=true draft=thought_draft/> }.into_any(),
+               Screen::Thoughts => view! { <Records screen=screen token=token selected=selected thoughts=true dirty=comments_draft_dirty leave_to=comments_leave_destination positions=activity_scroll/> }.into_any(),
               Screen::Notifications => view! { <Mock screen=screen title="알림"/> }.into_any(),
               Screen::Rewards => view! { <Mock screen=screen title="보상"/> }.into_any(),
-          }}
-          {move || if !matches!(screen.get(), Screen::Splash | Screen::Onboarding(_) | Screen::Start | Screen::Login | Screen::Register | Screen::Terms | Screen::Interests | Screen::Home) {
+           }}
+           <crate::screens::thought_buffer::ThoughtBuffer open=m01_open token=token selected=selected screen=screen
+               comment_draft=pending_comment_draft saved_notice=m01_saved_notice/>
+           {move || if !matches!(screen.get(), Screen::Splash | Screen::Onboarding(_) | Screen::Start | Screen::Login | Screen::Register | Screen::Terms | Screen::Interests | Screen::Home) {
               view! { <nav class="tab-bar" aria-label="주요 메뉴">
                   <button on:click=move |_| { query.set(String::new()); request_navigation(Screen::Home); }>"홈"</button>
                   <button on:click=move |_| request_navigation(Screen::Search)>"탐색"</button>

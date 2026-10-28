@@ -209,6 +209,7 @@ pub(super) struct NavigationContext {
     pub draft_dirty: Option<leptos::prelude::RwSignal<bool>>,
     pub leave_to: Option<leptos::prelude::RwSignal<Option<crate::types::Screen>>>,
     pub thought_draft: Option<leptos::prelude::RwSignal<Option<String>>>,
+    pub thought_buffer_open: Option<leptos::prelude::RwSignal<bool>>,
     pub composer_text: leptos::prelude::RwSignal<String>,
     pub reply_text: leptos::prelude::RwSignal<String>,
     pub editing_text: leptos::prelude::RwSignal<String>,
@@ -240,6 +241,7 @@ pub(super) fn navigation_callbacks(context: NavigationContext) -> NavigationCall
     });
     let open_thought = Callback::new(move |()| {
         if current_token(context.token).is_none() { context.login_prompt.set(true); }
+        else if let Some(open) = context.thought_buffer_open { open.set(true); }
         else {
             if let Some(draft) = context.thought_draft { draft.set(Some(context.composer_text.get_untracked())); }
             context.screen.set(crate::types::Screen::Thoughts);

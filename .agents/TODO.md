@@ -1,7 +1,7 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-10-28
+updated: 2026-10-29
 ---
 
 # TODO
@@ -31,7 +31,7 @@ TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `A
 - [ ] App Store Connect의 0.1.1 processing 및 Export Compliance 상태를 확인하고 TestFlight 접근 가능 여부를 확인한다 — ASC 처리/준수 상태와 빌드 접근을 기록.
 - [ ] iPhone TestFlight에서 0.1.1 설치 후 `https://prism.bdev.io` 피드 성공·네트워크 실패 경로를 smoke-test한다 — 0.1.1 기기 결과 기록(0.1.0 로그인 성공은 사용자 확인, 0.1.1은 미확인).
 - [ ] Figma `Prism UI`의 01~07 개별 상태·성공/실패 흐름을 완성한다 — 섹션별 화면·공통 상태·다이얼로그는 연결; 실제 기기에서 화면별 재시도·출처 비교·탐색 맥락과 접근성 확인 / DEC-002.
-- [ ] 활동/기록의 미지원 계약을 결정하고 구현한다 — 전체 이슈의 내 댓글 목록, 생각 기록 수정·삭제, 답글·좋아요의 API/소유권 테스트와 500자 제한 조정; 요약·검증된 주장 비교는 현재 메타데이터 전용 계약과 양립 여부를 먼저 결정 / DEC-002.
+- [ ] Activity·M01·Briefing을 실제 iOS 기기에서 Figma와 픽셀/접근성 비교한다 — 저장·댓글·비공개 생각 조회/편집/삭제, 3단계 버퍼 성공·실패, 스크롤·안전 영역을 기기에서 확인; 현재는 fixture matrix와 코드/빌드만 검증.
 - [ ] 네이버·카카오 API 자격증명을 별도 승인 후 설정한다 — 실제 제공자 메타데이터 적재 및 네트워크 실패 검증 / DEC-003.
 - [ ] iOS 시뮬레이터/기기에서 번들 아이콘·Pretendard·안전 영역과 44px 터치 타깃을 검증한다 — 성공·실패 화면 포함 증거 확보 / DEC-001.
 
@@ -50,6 +50,8 @@ TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `A
 - [ ] 사용하지 않는 Tauri/Leptos 템플릿 SVG의 참조를 확인하고 별도 정리한다 — 참조 없음 검증 후 제거 / DEC-001.
 
 ## Completed
+
+- [x] 2026-10-29 — Activity/M01/Briefing을 issue-level 저장·생각으로 연결하고, Activity 댓글/생각 편집·삭제, legacy article API 호환, Briefing 캐시 출처 일치 검증을 구현했다. 관련 app/API 테스트 및 로컬 migration 검증 통과; 실제 기기 수용/배포는 미실행.
 
 - [x] 2026-10-27 — 앱 0.1.2 / iOS `CFBundleVersion` 0.1.2로 archive를 생성하고 기존 Xcode 인증으로 App Store Connect에 업로드했다(`Upload succeeded`); 기존 `origin/feat/basic`에 `77af374..1042e1d` push, processing/기기 확인은 별도.
 - [x] 2026-10-27 — P5 앱 CI workflow를 추가하고 release profile을 workspace root로 옮겼다. workspace 26 tests, wasm check/Clippy 및 Python 8 tests 통과; 기기 수용 검증은 별도 잔여.

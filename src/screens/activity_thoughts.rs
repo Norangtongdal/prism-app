@@ -1,0 +1,249 @@
+//! Private thought-record Activity tab with read/edit/delete flows.
+use crate::{api, records::{ActivityTabs, Load, thought_date}, screens::states::{ConfirmDialog, DialogTone}, types::{Screen, ThoughtAnswer, ThoughtPayload, ThoughtRecord}};
+use leptos::{prelude::*, task::spawn_local};
+
+fn answer_label(answer: &Option<ThoughtAnswer>) -> String {
+    answer.as_ref().map(|item| item.value.clone()).unwrap_or_else(|| "아직 모르겠어요".into())
+}
+
+fn clock(seconds: i64) -> String {
+    let date = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(seconds as f64 * 1000.0));
+    format!("{:02}:{:02}", date.get_hours(), date.get_minutes())
+}
+
+#[component]
+pub fn ThoughtsActivity(
+    screen: RwSignal<Screen>, token: RwSignal<Option<String>>, selected: RwSignal<Option<crate::types::Article>>,
+    #[prop(optional)] dirty: Option<RwSignal<bool>>, #[prop(optional)] leave_to: Option<RwSignal<Option<Screen>>>,
+    positions: RwSignal<[i32; 3]>,
+) -> impl IntoView {
+    let records = RwSignal::new(Load::<Vec<ThoughtRecord>>::Loading);
+    let detail = RwSignal::new(None::<ThoughtRecord>);
+    let editing = RwSignal::new(false);
+    let q1 = RwSignal::new(None::<ThoughtAnswer>);
+    let q2 = RwSignal::new(String::new());
+    let q3 = RwSignal::new(None::<ThoughtAnswer>);
+    let q1_custom_mode = RwSignal::new(false);
+    let q3_custom_mode = RwSignal::new(false);
+    let q1_custom = RwSignal::new(String::new());
+    let q3_custom = RwSignal::new(String::new());
+    let retry = RwSignal::new(0_u32);
+    let generation = RwSignal::new(0_u64);
+    let saving = RwSignal::new(false);
+    let error = RwSignal::new(String::new());
+    let delete_open = RwSignal::new(false);
+    let toast = RwSignal::new(String::new());
+    #[cfg(debug_assertions)]
+    let fixture = crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::activity_fixture);
+    #[cfg(debug_assertions)]
+    if let Some(fixture) = fixture {
+        if let Some(record) = thought_fixture(fixture) {
+            records.set(Load::Ready(vec![record.clone()]));
+            if matches!(fixture, crate::debug::ActivityFixture::ThoughtRead | crate::debug::ActivityFixture::ThoughtEdit | crate::debug::ActivityFixture::ThoughtCustom | crate::debug::ActivityFixture::ThoughtSaving | crate::debug::ActivityFixture::ThoughtFailed) {
+                detail.set(Some(record.clone()));
+            }
+            if matches!(fixture, crate::debug::ActivityFixture::ThoughtEdit | crate::debug::ActivityFixture::ThoughtCustom | crate::debug::ActivityFixture::ThoughtSaving | crate::debug::ActivityFixture::ThoughtFailed) {
+                editing.set(true);
+                q1.set(record.q1.clone()); q2.set(record.q2_text.clone().unwrap_or_default()); q3.set(record.q3.clone());
+                q1_custom_mode.set(fixture == crate::debug::ActivityFixture::ThoughtCustom);
+                q3_custom_mode.set(fixture == crate::debug::ActivityFixture::ThoughtCustom);
+                if fixture == crate::debug::ActivityFixture::ThoughtCustom {
+                    q1_custom.set("주말 장보기 동선".into());
+                    q1.set(Some(ThoughtAnswer { kind:"custom".into(), value:"주말 장보기 동선".into() }));
+                    q3_custom.set("주말 장보기 동선".into());
+                    q3.set(Some(ThoughtAnswer { kind:"custom".into(), value:"주말 장보기 동선".into() }));
+                }
+                if fixture == crate::debug::ActivityFixture::ThoughtSaving { saving.set(true); }
+                if fixture == crate::debug::ActivityFixture::ThoughtFailed { error.set("저장하지 못했어요. 입력한 내용은 그대로 있어요.".into()); }
+            }
+        } else if fixture == crate::debug::ActivityFixture::ThoughtsEmpty {
+            records.set(Load::Ready(Vec::new()));
+        }
+    }
+
+    Effect::new(move |_| {
+        let _ = retry.get();
+        #[cfg(debug_assertions)]
+        if fixture.is_some() { return; }
+        let credential = token.get();
+        generation.update(|value| *value = value.wrapping_add(1));
+        let run = generation.get_untracked();
+        records.set(Load::Loading);
+        detail.set(None);
+        let Some(credential) = credential else { records.set(Load::Ready(Vec::new())); return; };
+        spawn_local(async move {
+            let result = api::fetch_thoughts(&credential).await;
+            if run == generation.get_untracked() && token.get_untracked().as_deref() == Some(credential.as_str()) {
+                records.set(result.map(|items| items.items).map_or_else(Load::Failed, Load::Ready));
+            }
+        });
+    });
+
+    Effect::new(move |_| {
+        let changed = editing.get() && detail.get().is_some_and(|record| {
+            q1.get() != record.q1 || q2.get() != record.q2_text.clone().unwrap_or_else(|| record.body.clone()) || q3.get() != record.q3
+        });
+        if let Some(signal) = dirty { signal.set(changed); }
+    });
+
+    let navigate = Callback::new(move |target: Screen| {
+        if dirty.is_some_and(|signal| signal.get_untracked()) {
+            if let Some(destination) = leave_to { destination.set(Some(target)); }
+        } else { screen.set(target); }
+    });
+    let begin_edit = move |record: ThoughtRecord| {
+        q1.set(record.q1.clone());
+        q1_custom_mode.set(record.q1.as_ref().is_some_and(|answer| answer.kind == "custom"));
+        q1_custom.set(record.q1.as_ref().filter(|answer| answer.kind == "custom").map(|answer| answer.value.clone()).unwrap_or_default());
+        q2.set(record.q2_text.clone().unwrap_or_else(|| record.body.clone()));
+        q3.set(record.q3.clone());
+        q3_custom_mode.set(record.q3.as_ref().is_some_and(|answer| answer.kind == "custom"));
+        q3_custom.set(record.q3.as_ref().filter(|answer| answer.kind == "custom").map(|answer| answer.value.clone()).unwrap_or_default());
+        error.set(String::new()); editing.set(true);
+    };
+
+    let save_edit = Callback::new(move |()| {
+        let Some(record) = detail.get_untracked() else { return; };
+        let Some(credential) = token.get_untracked() else { screen.set(Screen::Login); return; };
+        saving.set(true); error.set(String::new());
+        spawn_local(async move {
+            let result = if let Some(issue_id) = record.issue_id {
+                let payload = ThoughtPayload { issue_id, q1: q1.get_untracked(), q2_text: q2.get_untracked(), q3: q3.get_untracked().unwrap_or(ThoughtAnswer { kind: "choice".into(), value: "아직 모르겠어요".into() }) };
+                api::update_thought(record.id, &payload, &credential).await
+            } else {
+                api::update_legacy_thought(record.id, &q2.get_untracked(), &credential).await
+            };
+            saving.set(false);
+            match result {
+                Ok(updated) => { detail.set(Some(updated.clone())); records.update(|state| if let Load::Ready(items) = state {
+                    if let Some(index) = items.iter().position(|item| item.id == updated.id) { items[index] = updated; }
+                }); editing.set(false); if let Some(signal) = dirty { signal.set(false); } toast.set("생각 기록을 저장했어요".into()); }
+                Err(_) => error.set("저장하지 못했어요. 입력한 내용은 그대로 있어요.".into()),
+            }
+        });
+    });
+
+    let delete_record = move || {
+        let Some(record) = detail.get_untracked() else { return; };
+        let Some(credential) = token.get_untracked() else { screen.set(Screen::Login); return; };
+        delete_open.set(false); saving.set(true);
+        spawn_local(async move {
+            match api::delete_thought(record.id, &credential).await {
+                Ok(()) => { saving.set(false); detail.set(None); editing.set(false); records.update(|state| if let Load::Ready(items) = state { items.retain(|item| item.id != record.id); }); toast.set("생각 기록을 삭제했어요".into()); }
+                Err(message) => { saving.set(false); error.set(message); }
+            }
+        });
+    };
+
+    let open_issue = move |record: ThoughtRecord| {
+        let article_id = record.article_id;
+        let issue_id = record.issue_id;
+        spawn_local(async move {
+            let article = if let Some(article_id) = article_id {
+                api::request::<crate::types::Article>("GET", &format!("/v1/articles/{article_id}"), None, None::<&()>).await.ok()
+            } else if let (Some(issue_id), Ok(feed)) = (issue_id, api::fetch_issues(None).await) {
+                feed.items.into_iter().find(|issue| issue.id == issue_id).and_then(|issue| issue.articles.into_iter().next())
+            } else { None };
+            if let Some(article) = article { selected.set(Some(article)); navigate.run(Screen::Briefing); }
+        });
+    };
+
+    let list_view = move || match records.get() {
+        Load::Loading => view! { <p role="status" aria-busy="true">"생각 기록을 불러오는 중…"</p> }.into_any(),
+        Load::Failed(message) => view! { <div role="alert"><p>{message}</p><button type="button" on:click=move |_| retry.update(|value| *value = value.wrapping_add(1))>"다시 시도"</button></div> }.into_any(),
+        Load::Ready(items) if items.is_empty() => crate::records::empty_state("아직 남긴 생각 기록이 없어요", "이슈 상세에서 '내 생각 정리하기'로\n나만 보는 기록을 남길 수 있어요.", "이슈 둘러보기", screen, Screen::Home),
+        Load::Ready(items) => view! { <ul class="activity-thought-list">{items.into_iter().map(|record| {
+            let open_record = record.clone();
+            let preview = record.q2_text.clone().unwrap_or_else(|| record.body.clone());
+            let edited = record.updated_at > record.created_at;
+            let date = thought_date(if edited { record.updated_at } else { record.created_at });
+            view! { <li><button type="button" class="activity-thought-item" on:click=move |_| detail.set(Some(open_record.clone()))>
+                <span class="badge-private">"비공개"</span><strong>{record.title}</strong><p>{preview}</p>
+                <time>{if edited { format!("{date} · 수정됨") } else { date }}</time>
+            </button></li> }
+        }).collect_view()}</ul> }.into_any(),
+    };
+
+    let detail_view = move || detail.get().map(|record| {
+        let issue = record.clone();
+        let read_only = !editing.get();
+        view! { <section class="thought-record-detail">
+            <header><button type="button" class="text-button" on:click=move |_| { if editing.get() { navigate.run(Screen::Thoughts); } else { detail.set(None); } }>"‹ 목록"</button>
+                <h2>{if editing.get() { "생각 기록 수정" } else { "생각 기록" }}</h2><span class="badge-private">"비공개"</span></header>
+            <article class="thought-linked-issue"><span>"연결된 이슈"</span><strong>{record.title.clone()}</strong>
+                <button type="button" class="text-button" on:click=move |_| open_issue(issue.clone())>"이슈 다시 보기"</button></article>
+            {if read_only { view! { <>
+                <p class="thought-record-date">{format!("{} 작성 · {} 수정", thought_date(record.created_at), clock(record.updated_at))}</p>
+                <section class="thought-answer"><h3>"이 이슈에서 가장 중요하게 보는 점은 무엇인가요?"</h3><p>{answer_label(&record.q1)}</p></section>
+                <section class="thought-answer"><h3>"그렇게 생각하는 이유는 무엇인가요?"</h3><p>{record.q2_text.clone().unwrap_or_else(|| record.body.clone())}</p></section>
+                <section class="thought-answer"><h3>"다른 입장에서는 어떤 점을 우려할까요?"</h3><p>{answer_label(&record.q3)}</p></section>
+                <footer><button type="button" class="prism-button prism-button--danger" on:click=move |_| delete_open.set(true)>"삭제"</button>
+                    <button type="button" class="prism-button prism-button--primary" on:click=move |_| begin_edit(record.clone())>"수정하기"</button></footer>
+            </> }.into_any() } else { edit_view(ThoughtEditContext { record:record.clone(), q1, q2, q3, q1_custom_mode, q1_custom, q3_custom_mode, q3_custom, saving, error }, save_edit) }}
+        </section> }
+    });
+
+    view! { <section class="page activity">
+        <h1>"내 활동"</h1>
+        <ActivityTabs screen=screen current=Screen::Thoughts on_navigate=navigate/>
+        <crate::records::ActivityScrollPane index=2 positions=positions>
+        {move || if token.get().is_none() { crate::records::empty_state("로그인하고 내 활동을 모아보세요", "저장한 이슈와 내 댓글, 생각 기록을 한곳에서 볼 수 있어요.", "로그인하기", screen, Screen::Login) }
+            else if let Some(selected) = detail_view() { selected.into_any() } else { list_view() }}
+        </crate::records::ActivityScrollPane>
+        {move || if !toast.get().is_empty() { view! { <div class="toast" role="status">{toast.get()}<button type="button" on:click=move |_| toast.set(String::new())>"닫기"</button></div> }.into_any() } else { view! { <span></span> }.into_any() }}
+        {move || if !error.get().is_empty() && !editing.get() { view! { <p class="inline-alert" role="alert">{error.get()}</p> }.into_any() } else { view! { <span></span> }.into_any() }}
+        <ConfirmDialog open=Signal::derive(move || delete_open.get()) id="thought-delete" tone=DialogTone::Danger pending=Signal::derive(move || saving.get())
+            title="생각 기록을 삭제할까요?" message="삭제한 생각 기록은 되돌릴 수 없어요." confirm_label="삭제" cancel_label="취소"
+            on_confirm=Callback::new(move |()| delete_record()) on_cancel=Callback::new(move |()| delete_open.set(false))/>
+        <ConfirmDialog open=Signal::derive(move || leave_to.and_then(|state| state.get()).is_some()) id="thought-leave" tone=DialogTone::Confirm pending=Signal::derive(move || saving.get())
+            title="작성 중인 내용이 있어요" message="이 화면을 나가면 수정 중인 내용이 사라져요." confirm_label="나가기" cancel_label="계속 작성"
+            on_confirm=move |()| { editing.set(false); if let Some(signal)=dirty { signal.set(false); }
+                if let Some(destination)=leave_to { if let Some(target)=destination.get_untracked() { destination.set(None); screen.set(target); } } }
+            on_cancel=move |()| if let Some(destination)=leave_to { destination.set(None); }/>
+    </section> }
+}
+
+#[cfg(debug_assertions)]
+fn thought_fixture(fixture: crate::debug::ActivityFixture) -> Option<ThoughtRecord> {
+    use crate::debug::ActivityFixture as F;
+    matches!(fixture, F::ThoughtRead | F::ThoughtEdit | F::ThoughtCustom | F::ThoughtSaving | F::ThoughtFailed | F::Thoughts).then(|| ThoughtRecord {
+        id: 2201, issue_id: Some(90), article_id: Some(901),
+        q1: Some(ThoughtAnswer { kind: "choice".into(), value: "이동 편의".into() }),
+        q2_text: Some("대체 이동 수단과 접근성을 함께 살펴봐야 해요.".into()),
+        q3: Some(ThoughtAnswer { kind: "choice".into(), value: "주변 도로 혼잡".into() }),
+        body: "대체 이동 수단과 접근성을 함께 살펴봐야 해요.".into(),
+        created_at: 1_792_316_400, updated_at: 1_792_404_000, title: "주말 도심 차량 통행 제한 검토".into(),
+        q1_options: vec!["이동 편의".into(), "대기질 개선".into(), "지역 상권".into()], is_private: true,
+    })
+}
+
+#[derive(Clone)]
+struct ThoughtEditContext {
+    record: ThoughtRecord,
+    q1: RwSignal<Option<ThoughtAnswer>>, q2: RwSignal<String>, q3: RwSignal<Option<ThoughtAnswer>>,
+    q1_custom_mode: RwSignal<bool>, q1_custom: RwSignal<String>, q3_custom_mode: RwSignal<bool>, q3_custom: RwSignal<String>,
+    saving: RwSignal<bool>, error: RwSignal<String>,
+}
+
+fn edit_view(context: ThoughtEditContext, on_save: Callback<()>) -> AnyView {
+    let ThoughtEditContext { record, q1, q2, q3, q1_custom_mode, q1_custom, q3_custom_mode, q3_custom, saving, error } = context;
+    let options = record.q1_options.clone();
+    view! { <div class="thought-edit-form">
+        <section><h3>"이 이슈에서 가장 중요하게 보는 점은 무엇인가요?"</h3><div class="thought-buffer-chips">
+            {options.into_iter().map(|value| { let name=value.clone(); let selected=value.clone(); view! { <button type="button" class=move || if q1.get().as_ref().is_some_and(|answer| answer.value==name) { "thought-chip is-selected" } else { "thought-chip" }
+                on:click=move |_| { q1.set(Some(ThoughtAnswer {kind:"choice".into(),value:selected.clone()})); q1_custom_mode.set(false); }>{value}</button> } }).collect_view()}
+            <button type="button" class=move || if q1.get().as_ref().is_some_and(|answer| answer.value=="아직 모르겠어요") { "thought-chip is-selected" } else { "thought-chip" }
+                on:click=move |_| { q1.set(Some(ThoughtAnswer {kind:"choice".into(),value:"아직 모르겠어요".into()})); q1_custom_mode.set(false); } >"아직 모르겠어요"</button>
+            <button type="button" on:click=move |_| { q1_custom_mode.set(true); q1.set(None); } >"직접 입력"</button></div>
+            {move || if q1_custom_mode.get() { view! { <input maxlength="80" prop:value=move || q1_custom.get() on:input=move |event| { let value=event_target_value(&event); q1.set(Some(ThoughtAnswer {kind:"custom".into(),value:value.clone()})); q1_custom.set(value); }/> }.into_any() } else { view! { <span></span> }.into_any() }}
+        </section>
+        <section><h3>"그렇게 생각하는 이유는 무엇인가요?"</h3><textarea maxlength="500" prop:value=move || q2.get() on:input=move |event| q2.set(event_target_value(&event))></textarea><small>{move || format!("{} / 500", q2.get().chars().count())}</small></section>
+        <section><h3>"다른 입장에서는 어떤 점을 우려할까요?"</h3><div class="thought-buffer-chips">{["상권 위축", "주변 도로 혼잡", "아직 모르겠어요"].into_iter().map(|value| { let name=value.to_owned(); view! { <button type="button" class=move || if q3.get().as_ref().is_some_and(|answer| answer.value==name) { "thought-chip is-selected" } else { "thought-chip" }
+            on:click=move |_| { q3.set(Some(ThoughtAnswer {kind:"choice".into(),value:value.into()})); q3_custom_mode.set(false); }>{value}</button> } }).collect_view()}
+            <button type="button" on:click=move |_| { q3_custom_mode.set(true); q3.set(None); } >"직접 입력"</button></div>
+            {move || if q3_custom_mode.get() { view! { <input maxlength="80" prop:value=move || q3_custom.get() on:input=move |event| { let value=event_target_value(&event); q3.set(Some(ThoughtAnswer {kind:"custom".into(),value:value.clone()})); q3_custom.set(value); }/> }.into_any() } else { view! { <span></span> }.into_any() }}
+        </section>
+        <p class="form-error" role="alert">{move || error.get()}</p>
+        <button type="button" class="prism-button prism-button--primary" disabled=move || saving.get() on:click=move |_| on_save.run(())>{move || if saving.get() { "처리 중" } else { "저장" }}</button>
+    </div> }.into_any()
+}
