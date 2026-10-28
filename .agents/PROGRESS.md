@@ -15,7 +15,7 @@ updated: 2026-10-29
 - Briefing save/unsave now calls issue-level mutations and updates from the authoritative Activity list; related Briefing retry re-fetches live issue data. Debug saved-old fixture matches Figma's saved/no-new-story state and retains `activity-unsaved` as a query alias.
 - Follow-up review confirmed Q3 `kind:"custom"` is accepted and Q3 create/edit is API-tested; Activity comment edit/delete target `/v1/comments/:id`. The app helper now takes only `comment_id`, eliminating placeholder article ID `0`.
 - App API helper regression test pins the comment-ID route. After removing article-ID guards from edit/delete, debug/release WASM checks, 42 Rust tests and plain WASM Clippy pass.
-- App verification: debug and release WASM `cargo check`, 41 Rust tests, plain WASM Clippy `-D warnings`, Trunk build, and Python 8 tests passed. `cargo clippy --target wasm32-unknown-unknown --all-targets -- -D warnings` still flags existing `src/screens/terms.rs` test-module ordering.
+- App verification: debug and release WASM `cargo check`, 42 Rust tests, plain WASM Clippy `-D warnings`, Trunk build, and Python 8 tests passed. `cargo clippy --target wasm32-unknown-unknown --all-targets -- -D warnings` still flags existing `src/screens/terms.rs` test-module ordering.
 
 ### Blockers
 
@@ -29,7 +29,7 @@ updated: 2026-10-29
 
 ### Next
 
-- Commits: Activity `80af4f1`; local release integration `9fd53f9`. API-side commits are recorded in sibling `../prism-api/.agents/PROGRESS.md`. No push/deploy; continue with device acceptance only when a target is available.
+- Commits: Activity `80af4f1`; local release integration `9fd53f9`; comment-ID routing fix `612c8d3`. API-side commits are recorded in sibling `../prism-api/.agents/PROGRESS.md`. No push/deploy; continue with device acceptance only when a target is available.
 
 ## 2026-10-28 — Phase 5 Comments completion on `feat/comments-live`
 
