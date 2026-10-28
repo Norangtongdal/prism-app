@@ -236,13 +236,16 @@ pub fn App() -> impl IntoView {
               Screen::Notifications => view! { <Mock screen=screen title="알림"/> }.into_any(),
               Screen::Rewards => view! { <Mock screen=screen title="보상"/> }.into_any(),
           }}
-          {move || if !matches!(screen.get(), Screen::Splash | Screen::Onboarding(_) | Screen::Start | Screen::Login | Screen::Register | Screen::Terms | Screen::Interests | Screen::Home) {
-              view! { <nav class="tab-bar" aria-label="주요 메뉴">
-                  <button on:click=move |_| { query.set(String::new()); request_navigation(Screen::Home); }>"홈"</button>
-                  <button on:click=move |_| request_navigation(Screen::Search)>"탐색"</button>
-                  <button on:click=move |_| request_navigation(core::require_account(token.get().is_some(), Screen::Saved))>"저장"</button>
-                  <button on:click=move |_| request_navigation(core::require_account(token.get().is_some(), Screen::Thoughts))>"기록"</button>
-              </nav> }.into_any()
+          {move || if !matches!(screen.get(), Screen::Splash | Screen::Onboarding(_) | Screen::Start | Screen::Login | Screen::Register | Screen::Terms | Screen::Interests) {
+              view! {
+                  <crate::components::bottom_nav::BottomNav
+                      screen=screen
+                      token=token
+                      on_navigate=Callback::new(move |target: Screen| {
+                          if target == Screen::Home { query.set(String::new()); }
+                          request_navigation(target);
+                      })/>
+              }.into_any()
           } else { view! { <span></span> }.into_any() }}
       </main>
   }
