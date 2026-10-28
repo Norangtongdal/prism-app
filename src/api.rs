@@ -105,6 +105,49 @@ pub async fn fetch_issues(token: Option<&str>) -> Result<crate::types::Items<cra
     request("GET", "/v1/issues", token, None::<&()>).await
 }
 
+pub async fn fetch_saved_issues(token: &str) -> Result<crate::types::Items<crate::types::ActivitySavedIssue>, String> {
+    request("GET", "/v1/me/saved-issues", Some(token), None::<&()>).await
+}
+
+pub async fn unsave_issue(issue_id: i64, token: &str) -> Result<crate::types::Items<crate::types::ActivitySavedIssue>, String> {
+    request("DELETE", &format!("/v1/issues/{issue_id}/saved"), Some(token), None::<&()>).await
+}
+
+pub async fn save_issue(issue_id: i64, token: &str) -> Result<crate::types::Items<crate::types::ActivitySavedIssue>, String> {
+    request("POST", &format!("/v1/issues/{issue_id}/saved"), Some(token), None::<&()>).await
+}
+
+pub async fn unsave_saved_article(article_id: i64, token: &str) -> Result<crate::types::Items<crate::types::ActivitySavedIssue>, String> {
+    let _: serde_json::Value = request("DELETE", &format!("/v1/me/saved/{article_id}"), Some(token), None::<&()>).await?;
+    fetch_saved_issues(token).await
+}
+
+pub async fn fetch_my_comments(token: &str) -> Result<crate::types::Items<crate::types::ActivityComment>, String> {
+    request("GET", "/v1/me/comments", Some(token), None::<&()>).await
+}
+
+pub async fn fetch_thoughts(token: &str) -> Result<crate::types::Items<crate::types::ThoughtRecord>, String> {
+    request("GET", "/v1/me/thoughts", Some(token), None::<&()>).await
+}
+
+pub async fn create_thought(payload: &crate::types::ThoughtPayload, token: &str) -> Result<crate::types::ThoughtRecord, String> {
+    request("POST", "/v1/me/thoughts", Some(token), Some(payload)).await
+}
+
+pub async fn update_thought(id: i64, payload: &crate::types::ThoughtPayload, token: &str) -> Result<crate::types::ThoughtRecord, String> {
+    request("PATCH", &format!("/v1/me/thoughts/{id}"), Some(token), Some(payload)).await
+}
+
+pub async fn update_legacy_thought(id: i64, body: &str, token: &str) -> Result<crate::types::ThoughtRecord, String> {
+    let payload = serde_json::json!({ "body": body });
+    request("PATCH", &format!("/v1/me/thoughts/{id}"), Some(token), Some(&payload)).await
+}
+
+pub async fn delete_thought(id: i64, token: &str) -> Result<(), String> {
+    let result: Result<serde_json::Value, String> = request("DELETE", &format!("/v1/me/thoughts/{id}"), Some(token), None::<&()>).await;
+    result.map(|_| ())
+}
+
 pub async fn fetch_opinion_map(article_id: i64, token: Option<&str>, offset: usize) -> Result<crate::types::OpinionMapResponse, String> {
     let path = format!("/v1/articles/{article_id}/opinion-map?comments_offset={offset}");
     request("GET", &path, token, None::<&()>).await

@@ -233,6 +233,7 @@ pub struct ActivityCardData {
 pub fn ActivityCard(
     props: ActivityCardData,
     on_open_issue: Callback<()>,
+    on_open_comment: Callback<()>,
     on_react: Callback<()>,
     on_reply: Callback<()>,
     on_more: Callback<()>,
@@ -246,7 +247,9 @@ pub fn ActivityCard(
                 <time class="comment-time">{props.time}</time>
                 <button type="button" class="comment-more" aria-label="활동 메뉴" on:click=move |_| on_more.run(())>"⋯"</button>
             </header>
-            <p class="comment-body">{body_views(&props.body).into_iter().collect_view()}</p>
+            <button type="button" class="activity-comment-body" on:click=move |_| on_open_comment.run(())>
+                {body_views(&props.body).into_iter().collect_view()}
+            </button>
             <footer class="comment-footer">
                 <ReactionChip count=props.reaction_count selected=props.reacted on_toggle=on_react/>
                 <button type="button" class="comment-reply" on:click=move |_| on_reply.run(())>

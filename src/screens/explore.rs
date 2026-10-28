@@ -238,5 +238,6 @@ fn article_to_issue(article: &Article) -> Issue {
         comment_count: 0,
         recommendation_interest: None,
         articles: vec![article.clone()],
+        briefing: None,
     }
 }

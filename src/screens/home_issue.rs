@@ -10,7 +10,14 @@ use {
 };
 
 #[component]
-pub fn HomeIssueCard(context: HomeContext, issue: Issue) -> impl IntoView {
+pub fn HomeIssueCard(
+  context: HomeContext,
+  issue: Issue,
+  #[prop(default = false)] is_saved: bool,
+  #[prop(default = false)] is_new: bool,
+  #[prop(optional)] unsaving: Option<RwSignal<Option<i64>>>,
+  #[prop(optional)] on_unsave: Option<Callback<()>>,
+) -> impl IntoView {
   let issue_for_open = issue.clone();
   let on_open = move |_| {
     if let Some(article) = issue_for_open.articles.first().cloned() {
@@ -25,9 +32,12 @@ pub fn HomeIssueCard(context: HomeContext, issue: Issue) -> impl IntoView {
     .filter(|interest| context.state.interests.get().contains(interest));
   let show_reason = matched_interest.is_some();
   let title = issue.title.clone();
+  let issue_id = issue.id;
   let category = issue.category.clone();
-  let updated = relative_update_time(issue.updated_at, context.state.snapshot_at.get_untracked());
+  let reference_time = if is_saved { (js_sys::Date::now() / 1000.0) as i64 } else { context.state.snapshot_at.get_untracked() };
+  let updated = relative_update_time(issue.updated_at, reference_time);
   let source_count = issue.articles.len();
+  let meta = if is_saved && is_new { format!("새 소식 · {updated} · 출처 {source_count}") } else { format!("{updated} · 출처 {source_count}") };
   let comment_count = issue.comment_count;
   let interest = matched_interest;
   let fresh = fresh_issue_reason(issue.updated_at, context.state.snapshot_at.get_untracked());
@@ -49,7 +59,7 @@ pub fn HomeIssueCard(context: HomeContext, issue: Issue) -> impl IntoView {
               <div class="home-issue-meta">
                   <span class="home-issue-category">{category}</span>
                   <div class="home-issue-meta-right">
-                      <span class="home-issue-time">{updated} " · 출처 " {source_count}</span>
+                       <span class="home-issue-time">{meta}</span>
                       {show_reason.then(|| view! {
                           <button type="button" class="home-reason-trigger" aria-label="추천 이유 보기"
                               on:click=recommendation_click>
@@ -78,10 +88,20 @@ pub fn HomeIssueCard(context: HomeContext, issue: Issue) -> impl IntoView {
                   <span class="home-issue-action" role="img" aria-label="의견 지도">
                       <img src="public/brand/icons/waypoints.svg" alt=""/><span>"의견 지도"</span>
                   </span>
-                  // TODO: Resolve whether Home saves an issue or its source articles before enabling this control.
-                  <span class="home-issue-action home-save-placeholder" role="img" aria-label="저장 기능 결정 대기">
-                      <img src="public/brand/icons/bookmark.svg" alt=""/>
-                  </span>
+                   {if is_saved {
+                       let pending = unsaving;
+                       view! { <button type="button" class="home-issue-action home-save-active" aria-label="Saved=Yes, 저장 해제"
+                           disabled=move || pending.is_some_and(|signal| signal.get() == Some(issue_id))
+                           on:click=move |_| if let Some(callback) = on_unsave { callback.run(()); }>
+                           <img src="public/brand/icons/bookmark.svg" alt=""/>
+                           <span>{move || if pending.is_some_and(|signal| signal.get() == Some(issue_id)) { "해제 중…" } else { "저장됨" }}</span>
+                       </button> }.into_any()
+                   } else {
+                       // TODO: Home save behavior is outside this Activity task.
+                       view! { <span class="home-issue-action home-save-placeholder" role="img" aria-label="저장 기능 결정 대기">
+                           <img src="public/brand/icons/bookmark.svg" alt=""/>
+                       </span> }.into_any()
+                   }}
               </div>
               {fresh.then(|| view! { <span class="visually-hidden">"최근 1시간 안에 새 소식이 더해졌어요"</span> })}
           </article>

@@ -122,6 +122,7 @@ fn issue(sample: SampleIssue) -> Issue {
     summary_model: Some("debug-fixture".into()),
     comment_count: sample.comment_count,
     recommendation_interest: sample.recommendation_interest.map(str::to_owned),
+    briefing: None,
     articles: (0..sample.sources)
       .map(|index| Article {
         id:            sample.id * 10 + index as i64,

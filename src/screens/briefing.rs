@@ -3,182 +3,25 @@
 //! rendered (DEC-005).
 use {
     super::{
-        states::{ConfirmDialog, DialogTone, SectionError, SkeletonList},
-        summaries::safe_source,
+        states::{ConfirmDialog, DialogTone, SkeletonList},
     },
     crate::{
         api, core,
-        types::{Article, Items, Screen},
+        types::{Article, Screen},
     },
     leptos::{prelude::*, task::spawn_local},
 };
 
 const SOURCE_SKELETON_ROWS: usize = 2;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct BriefingContent {
-    title: String,
-    category: String,
-    provider: String,
-    updated_at: String,
-    source_count: usize,
-    hero_image: Option<String>,
-    hero_credit: Option<String>,
-    summary: Option<String>,
-    body: Vec<String>,
-    unconfirmed: Vec<String>,
-    perspectives: Vec<Perspective>,
-    related: Vec<Article>,
-    perspectives_expanded: bool,
-    sources_sheet_open: bool,
-    unavailable: bool,
-    loading: bool,
-    related_error: Option<String>,
-    updated_at_epoch: i64,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct Perspective {
-    name: String,
-    claim: String,
-    evidence: String,
-    alternative: Option<String>,
-    source: Option<Article>,
-}
-
-impl Default for BriefingContent {
-    fn default() -> Self {
-        Self {
-            title: String::new(),
-            category: String::new(),
-            provider: String::new(),
-            updated_at: String::new(),
-            source_count: 1,
-            hero_image: None,
-            hero_credit: None,
-            summary: None,
-            body: Vec::new(),
-            unconfirmed: Vec::new(),
-            perspectives: Vec::new(),
-            related: Vec::new(),
-            perspectives_expanded: false,
-            sources_sheet_open: false,
-            unavailable: false,
-            loading: false,
-            related_error: None,
-            updated_at_epoch: 0,
-        }
-    }
-}
-
-fn debug_content() -> Option<BriefingContent> {
-    #[cfg(debug_assertions)]
-    {
-        let fixture = crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::briefing_fixture)?;
-        Some(match fixture {
-            crate::debug::BriefingFixture::Collapsed => BriefingContent {
-                title: "주말 도심 차량 통행 제한 검토".into(),
-                category: "사회 · 환경".into(),
-                provider: "출처 1".into(),
-                updated_at: "2026-10-27T10:00:00Z".into(),
-                source_count: 4,
-                hero_image: Some("public/brand/character-wave.png".into()),
-                hero_credit: Some("출처 1".into()),
-                summary: Some("지자체가 대기질 개선을 위해 주말 통행 제한을 검토 중이다.".into()),
-                body: vec!["지자체는 주말 도심 차량 통행 제한을 검토하고 있다.".into(), "적용 구간과 예외 차량은 아직 정해지지 않았다.".into()],
-                unconfirmed: vec!["예외 차량 범위는 아직 확정되지 않았다.".into()],
-                perspectives: vec![
-                    Perspective { name: "환경 단체".into(), claim: "통행 제한이 대기질 개선에 효과적이다.".into(), evidence: "주말 차량 감소가 미세먼지 농도를 낮춘다.".into(), alternative: Some("대중교통 확충 병행".into()), source: None },
-                    Perspective { name: "상인 단체".into(), claim: "상권 매출이 감소할 수 있다.".into(), evidence: "주말 방문객이 차량 의존적이다.".into(), alternative: None, source: None },
-                ],
-                related: vec![],
-                perspectives_expanded: false,
-                sources_sheet_open: false,
-                unavailable: false,
-                loading: false,
-                related_error: None,
-                updated_at_epoch: js_sys::Date::parse("2026-10-28T01:20:00Z") as i64 / 1000,
-            },
-            crate::debug::BriefingFixture::Expanded => {
-                let mut c = debug_content_for(crate::debug::BriefingFixture::Collapsed);
-                c.perspectives_expanded = true;
-                c
-            },
-            crate::debug::BriefingFixture::Loading => BriefingContent { loading: true, title: "주말 도심 차량 통행 제한 검토".into(), category: "사회 · 환경".into(), provider: "출처 1".into(), updated_at: "2026-10-28T01:20:00Z".into(), updated_at_epoch: js_sys::Date::parse("2026-10-28T01:20:00Z") as i64 / 1000, source_count: 4, ..Default::default() },
-            crate::debug::BriefingFixture::RelatedError => {
-                let mut c = debug_content_for(crate::debug::BriefingFixture::Collapsed);
-                c.related_error = Some("관련 자료를 불러오지 못했어요".into());
-                c
-            },
-            crate::debug::BriefingFixture::Unavailable => BriefingContent { unavailable: true, ..Default::default() },
-            crate::debug::BriefingFixture::SourcesSheet => {
-                let mut c = debug_content_for(crate::debug::BriefingFixture::Collapsed);
-                c.sources_sheet_open = true;
-                c
-            },
-        })
-    }
-    #[cfg(not(debug_assertions))]
-    { None }
-}
-
-#[cfg(debug_assertions)]
-fn debug_content_for(f: crate::debug::BriefingFixture) -> BriefingContent {
-    // Re-enter debug_content by matching; simpler: rebuild collapsed.
-    let _ = f;
-    BriefingContent {
-        title: "주말 도심 차량 통행 제한 검토".into(),
-        category: "사회 · 환경".into(),
-        provider: "출처 1".into(),
-        updated_at: "2026-10-27T10:00:00Z".into(),
-        source_count: 4,
-        hero_image: Some("public/brand/character-wave.png".into()),
-        hero_credit: Some("출처 1".into()),
-        summary: Some("지자체가 대기질 개선을 위해 주말 통행 제한을 검토 중이다.".into()),
-        body: vec!["지자체는 주말 도심 차량 통행 제한을 검토하고 있다.".into(), "적용 구간과 예외 차량은 아직 정해지지 않았다.".into()],
-        unconfirmed: vec!["예외 차량 범위는 아직 확정되지 않았다.".into()],
-        perspectives: vec![
-            Perspective { name: "환경 단체".into(), claim: "통행 제한이 대기질 개선에 효과적이다.".into(), evidence: "주말 차량 감소가 미세먼지 농도를 낮춘다.".into(), alternative: Some("대중교통 확충 병행".into()), source: None },
-            Perspective { name: "상인 단체".into(), claim: "상권 매출이 감소할 수 있다.".into(), evidence: "주말 방문객이 차량 의존적이다.".into(), alternative: None, source: None },
-        ],
-        related: vec![],
-        perspectives_expanded: false,
-        sources_sheet_open: false,
-        unavailable: false,
-        loading: false,
-        related_error: None,
-        updated_at_epoch: js_sys::Date::parse("2026-10-28T01:20:00Z") as i64 / 1000,
-    }
-}
-
-fn from_article(article: &Article) -> BriefingContent {
-    BriefingContent {
-        title: article.title.clone(),
-        category: article.category.clone(),
-        provider: article.provider.clone(),
-        updated_at: article.published_at.clone(),
-        source_count: 1,
-        hero_image: None,
-        hero_credit: None,
-        summary: article.summary.clone(),
-        body: article.summary.clone().map(|s| vec![s]).unwrap_or_default(),
-        unconfirmed: Vec::new(),
-        perspectives: Vec::new(),
-        related: Vec::new(),
-        perspectives_expanded: false,
-        sources_sheet_open: false,
-        unavailable: false,
-        loading: false,
-        related_error: None,
-        updated_at_epoch: 0,
-    }
-}
+use super::{briefing_data::{debug_content, from_article, Perspective}, summaries::safe_source};
 
 #[component]
 pub fn Briefing(
     screen: RwSignal<Screen>,
     token: RwSignal<Option<String>>,
     selected: RwSignal<Option<Article>>,
+    thought_buffer_open: RwSignal<bool>,
 ) -> impl IntoView {
     #[cfg(debug_assertions)]
     if crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::comments_fixture).is_some() {
@@ -186,9 +29,23 @@ pub fn Briefing(
     }
     let login_prompt = RwSignal::new(false);
     let save = RwSignal::new(false);
+    let save_pending = RwSignal::new(false);
+    let save_error = RwSignal::new(String::new());
     let sources_sheet = RwSignal::new(false);
+    let source_target = RwSignal::new(None::<i64>);
     let perspectives_expanded = RwSignal::new(false);
     let retry = RwSignal::new(0_u32);
+
+    Effect::new(move |_| {
+        if sources_sheet.get() {
+            if let Some(id) = source_target.get() {
+                let element_id = format!("briefing-source-{id}");
+                if let Some(element) = web_sys::window().and_then(|window| window.document()).and_then(|document| document.get_element_by_id(&element_id)) {
+                    element.scroll_into_view();
+                }
+            }
+        }
+    });
 
     // Seed content from debug fixture or selected article.
     let initial_content = debug_content().unwrap_or_else(|| {
@@ -202,59 +59,109 @@ pub fn Briefing(
         sources_sheet.set(true);
     }
 
-    // Live data: fetch perspectives for the selected article when not a debug fixture.
+    // Load the current issue snapshot and retry on the related-content error action.
     #[cfg(debug_assertions)]
-    let is_debug = crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::briefing_fixture).is_some();
+    let is_debug = crate::debug::frame_from_query().is_some_and(|frame| frame.briefing_fixture().is_some() || frame.thought_buffer_fixture().is_some());
     #[cfg(not(debug_assertions))]
     let is_debug = false;
 
-    if !is_debug {
-        if let Some(article) = selected.get_untracked() {
-            let header_content = content;
-            spawn_local(async move {
-                if let Ok(issues) = api::fetch_issues(None).await {
+    let request_generation = RwSignal::new(0_u64);
+    Effect::new(move |_| {
+        let _ = retry.get();
+        if is_debug {
+            #[cfg(debug_assertions)]
+            if crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::briefing_fixture) == Some(crate::debug::BriefingFixture::RelatedError)
+                && retry.get_untracked() > 0 {
+                content.update(|value| {
+                    value.related_error = None;
+                    value.related = vec![Article {
+                        id: 902, url: "https://example.com/debug-related".into(), title: "도심 통행 제한 정책 사례".into(),
+                        provider: "샘플 매체".into(), category: "사회".into(), published_at: "2026-10-28".into(),
+                        summary: Some("다른 도시의 정책 사례를 다룹니다.".into()), ai_generated: false, summary_model: None,
+                    }];
+                });
+            }
+            return;
+        }
+        let Some(article) = selected.get() else { return; };
+        request_generation.update(|value| *value = value.wrapping_add(1));
+        let run = request_generation.get_untracked();
+        content.update(|value| { value.loading = true; value.related_error = None; });
+        spawn_local(async move {
+            match api::fetch_issues(None).await {
+                Ok(issues) => {
+                    if request_generation.get_untracked() != run { return; }
                     if let Some(issue) = issues.items.into_iter().find(|issue| issue.articles.iter().any(|item| item.id == article.id)) {
-                        header_content.update(|value| {
+                        content.update(|value| {
+                            value.loading = false;
+                            value.unavailable = false;
+                            value.issue_id = Some(issue.id);
                             value.category = issue.category;
                             value.title = issue.title;
                             value.source_count = issue.articles.len();
                             value.updated_at_epoch = issue.updated_at;
+                            value.updated_at = crate::components::issue_header::issue_update_label(issue.updated_at);
+                            value.sources = issue.articles.clone();
+                            value.summary = crate::types::visible_summary(issue.summary.as_deref(), issue.ai_generated).map(str::to_owned);
+                            if let Some(briefing) = issue.briefing {
+                                value.body = briefing.body;
+                                value.unconfirmed = briefing.unconfirmed;
+                                value.perspectives = briefing.perspectives.into_iter().map(|perspective| Perspective {
+                                    name: perspective.name,
+                                    keyword: perspective.keyword,
+                                    claim: perspective.claim,
+                                    evidence: perspective.evidence,
+                                    alternative: perspective.alternative,
+                                    source: issue.articles.iter().find(|source| source.id == perspective.source_ref).cloned(),
+                                }).collect();
+                                value.related = briefing.related;
+                            } else {
+                                value.body.clear(); value.unconfirmed.clear(); value.perspectives.clear(); value.related.clear();
+                            }
                         });
-                    }
-                }
-            });
-        }
-        // fetch perspectives
-        let sel = selected.get_untracked().clone();
-        if let Some(article) = sel {
-            spawn_local(async move {
-                let path = format!("/v1/articles/{}/perspectives", article.id);
-                let result = api::request::<Items<Article>>("GET", &path, None, None::<&()>).await;
-                if let Ok(items) = result {
-                    content.update(|c| {
-                        c.related = items.items.clone();
-                        if c.perspectives.is_empty() {
-                            c.perspectives = items.items.iter().map(|a| Perspective {
-                                name: a.provider.clone(),
-                                claim: a.title.clone(),
-                                evidence: a.summary.clone().unwrap_or_default(),
-                                alternative: None,
-                                source: Some(a.clone()),
-                            }).collect();
+                        if let Some(auth) = token.get_untracked() {
+                            let saved = api::fetch_saved_issues(&auth).await;
+                            if request_generation.get_untracked() == run {
+                                save.set(saved.is_ok_and(|items| items.items.iter().any(|item| item.issue_id == Some(issue.id))));
+                            }
+                        } else {
+                            save.set(false);
                         }
-                    });
-                }
-            });
-        }
-    }
+                    } else {
+                        content.update(|value| { value.loading = false; value.unavailable = true; });
+                    }
+                },
+                Err(message) if request_generation.get_untracked() == run => content.update(|value| {
+                    value.loading = false; value.related_error = Some(message);
+                }),
+                Err(_) => {},
+            }
+        });
+    });
 
     let gate = move |target: Screen| match core::require_account(token.get_untracked().is_some(), target) {
         Screen::Login if target != Screen::Login => login_prompt.set(true),
         next => screen.set(next),
     };
 
-    let toggle_perspectives = move |_| {
-        perspectives_expanded.update(|v| *v = !*v);
+    let toggle_saved_issue = move || {
+        if is_debug { save.update(|value| *value = !*value); return; }
+        let Some(auth) = token.get_untracked() else { login_prompt.set(true); return; };
+        let Some(issue_id) = content.get_untracked().issue_id else {
+            save_error.set("이슈 저장 정보를 불러오지 못했어요. 다시 시도해 주세요.".into());
+            return;
+        };
+        save_pending.set(true);
+        save_error.set(String::new());
+        let remove = save.get_untracked();
+        spawn_local(async move {
+            let result = if remove { api::unsave_issue(issue_id, &auth).await } else { api::save_issue(issue_id, &auth).await };
+            save_pending.set(false);
+            match result {
+                Ok(items) => save.set(items.items.iter().any(|item| item.issue_id == Some(issue_id))),
+                Err(message) => save_error.set(message),
+            }
+        });
     };
 
     view! { <section class="page briefing">
@@ -262,12 +169,12 @@ pub fn Briefing(
         <header class="briefing-bar">
             <button class="back" aria-label="목록으로" on:click=move |_| screen.set(Screen::Home)>"← 목록"</button>
             <button class="save-toggle" aria-pressed=move || save.get().to_string()
-                on:click=move |_| {
-                    if token.get_untracked().is_none() { login_prompt.set(true); } else { save.update(|v| *v = !*v); }
-                }>
-                {move || if save.get() { "저장 취소" } else { "저장하기" }}
+                disabled=move || save_pending.get()
+                on:click=move |_| toggle_saved_issue()>
+                {move || if save_pending.get() { "처리 중…" } else if save.get() { "저장 취소" } else { "저장하기" }}
             </button>
         </header>
+        {move || if save_error.get().is_empty() { view! { <span></span> }.into_any() } else { view! { <p class="form-error" role="alert">{save_error.get()}</p> }.into_any() }}
 
         // Tabs
         <crate::screens::issue_tabs::IssueTabs active=Screen::Briefing on_navigate=Callback::new(gate)/>
@@ -308,94 +215,18 @@ pub fn Briefing(
                         }
                     })}
 
-                    // 핵심 요약
-                    {c.summary.clone().map(|s| view! {
-                        <section class="summary-box" aria-label="핵심 요약">
-                            <h2>"핵심 요약"</h2>
-                            <p>{s}</p>
-                        </section>
-                    })}
-
-                    // 뉴스 본문
-                    {(!c.body.is_empty()).then(|| {
-                        let body = c.body.clone();
-                        view! {
-                            <section class="briefing-body" aria-label="뉴스 본문">
-                                <h2>"뉴스 본문"</h2>
-                                {body.into_iter().map(|p| view! { <p>{p}</p> }).collect_view()}
-                            </section>
-                        }
-                    })}
-
-                    // 아직 확인되지 않은 내용
-                    {(!c.unconfirmed.is_empty()).then(|| {
-                        let items = c.unconfirmed.clone();
-                        view! {
-                            <section class="unconfirmed" aria-label="아직 확인되지 않은 내용">
-                                <h2>"아직 확인되지 않은 내용"</h2>
-                                <ul>{items.into_iter().map(|u| view! { <li>{u}</li> }).collect_view()}</ul>
-                            </section>
-                        }
-                    })}
-
-                    // IA09 perspectives
-                    {let perspectives = c.perspectives.clone();
-                    (!perspectives.is_empty()).then(|| {
-                        let perspectives = perspectives.clone();
-                        view! {
-                            <section class="perspectives" aria-label="관점 비교">
-                                <button class="perspectives-toggle" on:click=toggle_perspectives>
-                                    {move || if perspectives_expanded.get() { "관점 비교 접기" } else { "관점 비교 펼치기" }}
-                                </button>
-                                {move || if perspectives_expanded.get() {
-                                    let perspectives = perspectives.clone();
-                                    view! { <div class="perspective-list">
-                                        {perspectives.into_iter().map(|pe| view! {
-                                            <article class="perspective-card">
-                                                <h3>{pe.name.clone()}</h3>
-                                                <p><strong>"주장"</strong> " " {pe.claim.clone()}</p>
-                                                <p><strong>"근거"</strong> " " {pe.evidence.clone()}</p>
-                                                {pe.alternative.clone().map(|a| view! { <p><strong>"대안"</strong> " " {a}</p> })}
-                                                {pe.source.clone().map(|_s| view! {
-                                                    <button class="source-link" on:click=move |_| sources_sheet.set(true)>"근거 출처 보기"</button>
-                                                })}
-                                            </article>
-                                        }).collect_view()}
-                                    </div> }.into_any()
-                                } else { view! { <span></span> }.into_any() }}
-                            </section>
-                        }
-                    })}
-
-                    // IA10 related
-                    {if c.related.is_empty() && c.related_error.is_none() {
-                        view! { <span></span> }.into_any()
-                    } else if let Some(msg) = c.related_error.clone() {
-                        view! { <section class="related">
-                            <h2>"관련 기사·영상"</h2>
-                            <SectionError message=msg retry_label="다시 시도"
-                                on_retry=move |()| retry.update(|n| *n = n.wrapping_add(1))/>
-                        </section> }.into_any()
-                    } else {
-                        let related = c.related.clone();
-                        view! { <section class="related" aria-label="관련 기사·영상">
-                            <h2>"관련 기사·영상"</h2>
-                            <ul class="related-list">
-                                {related.into_iter().map(|a| {
-                                    let href = safe_source(&a.url);
-                                    view! { <li class="related-card">
-                                        {href.clone().map(|u| view! { <a href=u target="_blank" rel="noopener noreferrer">
-                                            <span class="related-type">{a.provider.clone()}</span>
-                                            <strong>{a.title.clone()}</strong>
-                                        </a> })}
-                                    </li> }
-                                }).collect_view()}
-                            </ul>
-                        </section> }.into_any()
-                    }}
+                    <super::briefing_sections::BriefingSections
+                        content=c
+                        expanded=perspectives_expanded
+                        toggle=Callback::new(move |()| perspectives_expanded.update(|value| *value = !*value))
+                        open_source=Callback::new(move |id| { source_target.set(Some(id)); sources_sheet.set(true); })
+                        retry=Callback::new(move |()| retry.update(|value| *value = value.wrapping_add(1)))
+                    />
 
                     // Bottom CTA
-                    <button class="primary cta" on:click=move |_| gate(Screen::Thoughts)>"내 생각 정리하기"</button>
+                    <button class="primary cta" on:click=move |_| {
+                        if token.get_untracked().is_none() { login_prompt.set(true); } else { thought_buffer_open.set(true); }
+                    } >"내 생각 정리하기"</button>
                 </> }
             }}
         </Show>
@@ -409,8 +240,16 @@ pub fn Briefing(
                     <div class="sources-sheet-body">
                         <p>{format!("출처 {}개", c.source_count)}</p>
                         <p>{format!("최종 업데이트 {}", c.updated_at)}</p>
+                        <ul class="briefing-source-list">{c.sources.into_iter().map(|source| {
+                            let target_id = format!("briefing-source-{}", source.id);
+                            let href = safe_source(&source.url);
+                            view! { <li id=target_id>
+                                <strong>{source.provider}</strong><span>{source.title}</span>
+                                {href.map(|url| view! { <a href=url target="_blank" rel="noopener noreferrer">"기사 보기"</a> })}
+                            </li> }
+                        }).collect_view()}</ul>
                     </div>
-                    <button on:click=move |_| sources_sheet.set(false)>"닫기"</button>
+                    <button on:click=move |_| { sources_sheet.set(false); source_target.set(None); } >"닫기"</button>
                 </div>
             </div> }.into_any()
         } else { view! { <span></span> }.into_any() }}
