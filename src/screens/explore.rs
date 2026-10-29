@@ -27,6 +27,9 @@ pub fn Explore(
     loading: RwSignal<bool>,
     error: RwSignal<String>,
     refresh: RwSignal<u32>,
+    /// The parent's request epoch: the ownership basis for load-more
+    /// completions. Parent-scoped, so completions never read disposed state.
+    search_epoch: RwSignal<crate::core::RequestEpoch>,
 ) -> impl IntoView {
     #[cfg(debug_assertions)]
     let initial_draft = match crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::search_fixture) {
@@ -62,7 +65,11 @@ pub fn Explore(
         classify(
             &draft.get(),
             &query.get(),
-            false,
+            // The designed classify contract: a category filter alone is an
+            // active search, so the results view renders (and pages) even
+            // with an empty query — home_sheet's shared category signal
+            // reaches this screen without any typing.
+            !category.get().is_empty(),
             loading.get(),
             !error.get().is_empty(),
             articles.with(Vec::len),
@@ -153,10 +160,10 @@ pub fn Explore(
     let page = RwSignal::new(crate::pagination::Pagination::default());
     let loading_more = RwSignal::new(false);
     let load_more_error = RwSignal::new(String::new());
-    let load_more_generation = RwSignal::new(0_u64);
     // Any new page-1 request (query, filter, sort or error retry) makes the
-    // local pagination progress stale, so reset it with the parent request
-    // and invalidate any in-flight load-more's ownership.
+    // local pagination progress stale, so reset it with the parent request.
+    // Ownership of in-flight load-mores is tracked by the parent epoch, not
+    // by a local signal, so completions never read disposed state.
     Effect::new(move |_| {
         query.get();
         category.get();
@@ -165,13 +172,18 @@ pub fn Explore(
         page.set(crate::pagination::Pagination::default());
         loading_more.set(false);
         load_more_error.set(String::new());
-        load_more_generation.update(|generation| *generation += 1);
     });
     let load_more = move |_| {
         if loading_more.get_untracked() || is_search_fixture {
             return;
         }
-        let Some(term) = normalize_query(&query.get_untracked()) else { return; };
+        // Same active-key condition as the parent page-1 request: a
+        // committed query OR a category filter alone is paged.
+        let raw_query = query.get_untracked();
+        let filter_now = category.get_untracked();
+        if !super::explore_logic::has_active_search_key(&raw_query, &filter_now) {
+            return;
+        }
         let snapshot = page.get_untracked();
         if !snapshot.can_load_more() {
             return;
@@ -181,34 +193,42 @@ pub fn Explore(
         });
         let offset = page.get_untracked().offset();
         let captured = super::explore_logic::LoadMoreKey {
-            term: term.clone(),
-            filter: category.get_untracked(),
+            term: raw_query,
+            filter: filter_now,
             order: sort.get_untracked(),
             refresh: refresh.get_untracked(),
             offset,
         };
-        let run = load_more_generation.get_untracked();
+        let run_epoch = search_epoch.get_untracked().current();
         loading_more.set(true);
         load_more_error.set(String::new());
         spawn_local(async move {
             let result = api::search_articles(&captured.filter, &captured.term, &captured.order, offset).await;
+            // Lifecycle gate, first thing after the await: `screen` is a
+            // parent-scoped signal that outlives this component, so a
+            // completion resuming after its screen was unmounted returns
+            // before any other read — the disposed-signal panic reproduced
+            // at this site is structurally unreachable now.
+            if screen.get_untracked() != Screen::Search {
+                return;
+            }
             let context = super::explore_logic::LoadMoreContext {
-                term_now: normalize_query(&query.get_untracked()),
+                term_now: query.get_untracked(),
                 filter_now: category.get_untracked(),
                 order_now: sort.get_untracked(),
                 refresh_now: refresh.get_untracked(),
                 list_len: articles.with_untracked(|items| items.len()),
             };
             match super::explore_logic::classify_load_more_completion(
-                run,
-                load_more_generation.get_untracked(),
+                run_epoch,
+                search_epoch.get_untracked().current(),
                 &captured,
                 &context,
             ) {
                 super::explore_logic::LoadMoreOutcome::Discard => {
-                    // Ownership or context moved on: the scheduled reset (or
-                    // the new owner request) owns loading_more, the page and
-                    // the error — this completion writes nothing.
+                    // Ownership or context moved on: the parent request that
+                    // bumped the epoch owns loading_more, the page and the
+                    // error — this completion writes nothing.
                 }
                 super::explore_logic::LoadMoreOutcome::Apply => {
                     loading_more.set(false);

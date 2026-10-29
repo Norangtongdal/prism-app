@@ -71,10 +71,18 @@ pub struct LoadMoreKey {
     pub offset:  usize,
 }
 
+/// Is there an active search request key at all? Mirrors the parent page-1
+/// fetch condition: a committed query OR a category filter alone both count,
+/// so a category-only search can be paged like a term search.
+pub fn has_active_search_key(query: &str, filter: &str) -> bool {
+    !(query.is_empty() && filter.is_empty())
+}
+
 /// The live request context at completion time, read from the same signals
-/// the [`LoadMoreKey`] was captured from.
+/// the [`LoadMoreKey`] was captured from. The term is the raw committed
+/// query (empty for a category-only search), matching the page-1 key.
 pub struct LoadMoreContext {
-    pub term_now:    Option<String>,
+    pub term_now:    String,
     pub filter_now:  String,
     pub order_now:   String,
     pub refresh_now: u32,
@@ -87,7 +95,7 @@ pub struct LoadMoreContext {
 /// state, or an old filter's page merges into the new filter's list when
 /// both happen to render the same row count.
 pub fn load_more_is_stale(captured: &LoadMoreKey, context: &LoadMoreContext) -> bool {
-    if context.term_now.as_deref() != Some(captured.term.as_str()) {
+    if context.term_now != captured.term {
         return true;
     }
     if context.filter_now != captured.filter
@@ -114,17 +122,19 @@ pub enum LoadMoreOutcome {
 }
 
 /// Ownership + context gate for a finished load-more completion. The
-/// generation check comes first: once a newer parent request bumped the
-/// generation, an old completion must not even clear the spinner — a late A
-/// response that lowered B's in-flight load-more state would re-open a
-/// double-click window over B's request and let the next click skip a page.
+/// epoch check comes first: once a newer parent request (or a screen
+/// leave/re-entry) bumped the epoch, an old completion must not even clear
+/// the spinner — a late A response that lowered B's in-flight load-more
+/// state would re-open a double-click window over B's request and let the
+/// next click skip a page. `run`/`current` are parent-scoped epoch values,
+/// so both reads stay valid for the app's lifetime.
 pub fn classify_load_more_completion(
     run: u64,
-    current_generation: u64,
+    current: u64,
     captured: &LoadMoreKey,
     context: &LoadMoreContext,
 ) -> LoadMoreOutcome {
-    if run != current_generation {
+    if run != current {
         return LoadMoreOutcome::Discard;
     }
     if load_more_is_stale(captured, context) {
@@ -219,6 +229,14 @@ mod tests {
     }
 
     #[test]
+    fn active_search_key_covers_term_and_category_only_requests() {
+        assert!(has_active_search_key("검색 경계", ""));
+        assert!(has_active_search_key("", "사회"));
+        assert!(has_active_search_key("검색 경계", "사회"));
+        assert!(!has_active_search_key("", ""));
+    }
+
+    #[test]
     fn stale_load_more_checks_every_request_key_component() {
         let base = LoadMoreKey {
             term: "검색 경계".into(),
@@ -227,11 +245,11 @@ mod tests {
             refresh: 0,
             offset: 20,
         };
-        let stale = |term: Option<&str>, filter: &str, order: &str, refresh: u32, len: usize| {
+        let stale = |term: &str, filter: &str, order: &str, refresh: u32, len: usize| {
             load_more_is_stale(
                 &base,
                 &LoadMoreContext {
-                    term_now: term.map(str::to_owned),
+                    term_now: term.to_owned(),
                     filter_now: filter.to_owned(),
                     order_now: order.to_owned(),
                     refresh_now: refresh,
@@ -240,16 +258,17 @@ mod tests {
             )
         };
         // The same request context still applies its result.
-        assert!(!stale(Some("검색 경계"), "", "newest", 0, 20));
+        assert!(!stale("검색 경계", "", "newest", 0, 20));
         // Any key component change — even when the new list renders the
         // same 20 rows — makes the in-flight response stale.
-        assert!(stale(Some("대기질"), "", "newest", 0, 20));
-        assert!(stale(Some("검색 경계"), "환경", "newest", 0, 20));
-        assert!(stale(Some("검색 경계"), "", "recommended", 0, 20));
-        assert!(stale(Some("검색 경계"), "", "newest", 1, 20));
-        assert!(stale(None, "", "newest", 0, 20));
+        assert!(stale("대기질", "", "newest", 0, 20));
+        assert!(stale("검색 경계", "환경", "newest", 0, 20));
+        assert!(stale("검색 경계", "", "recommended", 0, 20));
+        assert!(stale("검색 경계", "", "newest", 1, 20));
+        // A cleared query is a different key than a term search.
+        assert!(stale("", "", "newest", 0, 20));
         // A replaced (reset or clobbered) list never accepts the old page.
-        assert!(stale(Some("검색 경계"), "", "newest", 0, 0));
+        assert!(stale("검색 경계", "", "newest", 0, 0));
     }
 
     #[test]
@@ -262,13 +281,13 @@ mod tests {
             offset: 20,
         };
         let classify =
-            |run: u64, gen: u64, term: Option<&str>, filter: &str, order: &str, refresh: u32, len: usize| {
+            |run: u64, epoch: u64, term: &str, filter: &str, order: &str, refresh: u32, len: usize| {
                 classify_load_more_completion(
                     run,
-                    gen,
+                    epoch,
                     &base,
                     &LoadMoreContext {
-                        term_now: term.map(str::to_owned),
+                        term_now: term.to_owned(),
                         filter_now: filter.to_owned(),
                         order_now: order.to_owned(),
                         refresh_now: refresh,
@@ -277,16 +296,17 @@ mod tests {
                 )
             };
         // The current owner with an unchanged context applies its result.
-        assert_eq!(classify(1, 1, Some("A"), "", "newest", 0, 20), LoadMoreOutcome::Apply);
-        // A late response after the context moved on (generation bumped by
-        // the reset effect) must not even lower the new request's spinner.
-        assert_eq!(classify(1, 2, Some("A"), "", "newest", 0, 20), LoadMoreOutcome::Discard);
-        // Even with the generation intact, any context change discards.
-        assert_eq!(classify(1, 1, Some("B"), "", "newest", 0, 20), LoadMoreOutcome::Discard);
-        assert_eq!(classify(1, 1, Some("A"), "환경", "newest", 0, 20), LoadMoreOutcome::Discard);
-        assert_eq!(classify(1, 1, Some("A"), "", "recommended", 0, 20), LoadMoreOutcome::Discard);
-        assert_eq!(classify(1, 1, Some("A"), "", "newest", 1, 20), LoadMoreOutcome::Discard);
-        assert_eq!(classify(1, 1, Some("A"), "", "newest", 0, 0), LoadMoreOutcome::Discard);
+        assert_eq!(classify(1, 1, "A", "", "newest", 0, 20), LoadMoreOutcome::Apply);
+        // A late response after the context moved on (epoch bumped by a
+        // newer parent request or a screen leave/re-entry) must not even
+        // lower the new request's spinner.
+        assert_eq!(classify(1, 2, "A", "", "newest", 0, 20), LoadMoreOutcome::Discard);
+        // Even with the epoch intact, any context change discards.
+        assert_eq!(classify(1, 1, "B", "", "newest", 0, 20), LoadMoreOutcome::Discard);
+        assert_eq!(classify(1, 1, "A", "환경", "newest", 0, 20), LoadMoreOutcome::Discard);
+        assert_eq!(classify(1, 1, "A", "", "recommended", 0, 20), LoadMoreOutcome::Discard);
+        assert_eq!(classify(1, 1, "A", "", "newest", 1, 20), LoadMoreOutcome::Discard);
+        assert_eq!(classify(1, 1, "A", "", "newest", 0, 0), LoadMoreOutcome::Discard);
     }
 
     #[test]

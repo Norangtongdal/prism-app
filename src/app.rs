@@ -140,7 +140,8 @@ pub fn App() -> impl IntoView {
     let search = query.get();
     let order = sort.get();
     let retry = refresh.get();
-    if screen_page != Screen::Search || (search.is_empty() && filter.is_empty()) {
+    if screen_page != Screen::Search || !explore_logic::has_active_search_key(&search, &filter) {
+
       request_epoch.update(|epoch| {
         epoch.next();
       });
@@ -210,7 +211,8 @@ pub fn App() -> impl IntoView {
               }.into_any(),
               Screen::Search => view! {
                   <Explore screen=screen articles=articles selected=selected category=category recent=recent
-                        query=query sort=sort loading=loading error=error refresh=refresh/>
+                        query=query sort=sort loading=loading error=error refresh=refresh
+                        search_epoch=request_epoch/>
               }.into_any(),
               Screen::Issues => view! { <Issues screen=screen/> }.into_any(),
               Screen::Briefing => view! { <Briefing screen=screen token=token selected=selected/> }.into_any(),
