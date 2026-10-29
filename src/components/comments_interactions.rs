@@ -1,5 +1,5 @@
 //! Composer and moderation interaction components for Comments.
-use leptos::prelude::*;
+use leptos::{html, prelude::*};
 use super::{MAX_COMMENT_LENGTH, has_reply_content, is_link_only};
 
 /// Replace the active textarea selection with text and sync the reactive draft.
@@ -44,6 +44,24 @@ pub fn Composer(
     let expected_mention = reply_target.as_ref().map(|nickname| format!("@{nickname} "));
     let ph = reply_target.as_ref().map(|nickname| format!("{nickname} 님에게 답글 남기기"))
         .unwrap_or_else(|| if is_reply { "답글을 입력해 주세요…".into() } else { "내 생각과 의견을 남겨 보세요".into() });
+    let field_ref = NodeRef::<html::Textarea>::new();
+    // Grow the pill field on every draft change — typing, suggestion
+    // insertion (insert_at_caret bypasses input events) and clears — inside
+    // the 40..120px bounds (CommentComposer 4009:539, min-height 40). The
+    // growth runs on the next animation frame so the template's own
+    // prop:value render has applied the new draft first.
+    Effect::new(move |_| {
+        use wasm_bindgen::JsCast;
+        text.get();
+        if let Some(field) = field_ref.get() {
+            let element = field.unchecked_ref::<web_sys::HtmlElement>().clone();
+            request_animation_frame(move || {
+                element.style().set_property("height", "auto").ok();
+                let grown = element.scroll_height().clamp(40, 120);
+                element.style().set_property("height", &format!("{grown}px")).ok();
+            });
+        }
+    });
     view! {
         <form class="comment-composer" on:submit=move |ev| {
             ev.prevent_default();
@@ -78,6 +96,7 @@ pub fn Composer(
             })}
                 <div class="composer-row">
                     <textarea id=if is_reply { "reply-composer-textarea" } else { "composer-textarea" } rows="1" maxlength=MAX_COMMENT_LENGTH
+                    node_ref=field_ref
                     prop:value=move || text.get()
                     aria-describedby="composer-count composer-error"
                     placeholder=ph
@@ -89,13 +108,6 @@ pub fn Composer(
                         if is_reply && expected_mention.as_ref().is_some_and(|mention| !value.starts_with(mention)) {
                             if let Some(cancel) = on_cancel { cancel.run(()); }
                         }
-                        // Grow with the content inside the 40..120px pill bounds.
-                        use wasm_bindgen::JsCast;
-                        let field = event_target::<web_sys::HtmlTextAreaElement>(&ev);
-                        let element = field.unchecked_ref::<web_sys::HtmlElement>();
-                        element.style().set_property("height", "auto").ok();
-                        let grown = field.scroll_height().min(120);
-                        element.style().set_property("height", &format!("{grown}px")).ok();
                     }></textarea>
                     {on_thought.map(|callback| view! { <button type="button" class="composer-thought" aria-label="내 생각 정리" on:click=move |_| callback.run(())>
                         <span class="composer-thought-pill">

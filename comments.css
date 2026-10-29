@@ -19,7 +19,7 @@
 .profile-stats { display: flex; justify-content: space-between; gap: 8px; margin-top: 24px; }
 .profile-stats p { display: flex; flex-direction: column; color: var(--prism-color-text-secondary); }
 .comment-composer { position: sticky; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 10; display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--prism-color-border-subtle); background: var(--prism-color-surface); }
-.comment-composer textarea { width: 100%; min-height: 40px; max-height: 120px; resize: vertical; border: 0; border-radius: 999px; padding: 10px 14px; font: inherit; background: var(--prism-color-surface-subtle); }
+.comment-composer textarea { width: 100%; min-height: 40px; max-height: 120px; border: 0; border-radius: 999px; padding: 10px 14px; font: inherit; background: var(--prism-color-surface-subtle); }
 .comment-composer textarea:focus { outline: 2px solid var(--prism-color-brand); }
 .edit-inline-wrapper textarea { width: 100%; min-height: 40px; max-height: 120px; resize: vertical; border: 1px solid var(--prism-color-border-subtle); border-radius: 24px; padding: 10px 14px; font: inherit; }
 .composer-row { display: flex; align-items: flex-end; gap: 6px; }
@@ -32,6 +32,7 @@
 .composer-send { display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; flex: none; border: 0; padding: 0; border-radius: 999px; background: transparent; cursor: pointer; }
 .composer-send-pill { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 18px; background: var(--prism-color-brand-subtle); }
 .composer-send-pill img { width: 18px; height: 18px; filter: none; }
+.composer-send:disabled { cursor: not-allowed; }
 .composer-send:disabled .composer-send-pill { background: var(--prism-color-disabled); }
 .composer-send:disabled .composer-send-pill img { opacity: .6; }
 .composer-spinner { display: grid; place-items: center; width: 44px; height: 44px; flex: none; color: var(--prism-color-brand); font-size: 24px; animation: prism-comments-spin 900ms linear infinite; }
