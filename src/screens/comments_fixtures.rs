@@ -45,7 +45,12 @@ pub(super) fn fixture_view(fixture: crate::debug::CommentsFixture, screen: RwSig
         <header class="comments-issue-header"><p class="eyebrow">"사회 · 환경"</p><h1>"주말 도심 차량 통행 제한 검토"</h1></header>
         <Composer is_reply=is_reply reply_target=if is_reply { Some("도심출근러".into()) } else { None }
             text=text error=error posting=posting on_submit=Callback::new(move |()| {}) on_cancel=None
-            question=Some(question) suggestions=Some(phrases) on_more=Some(Callback::new(move |()| {}))/>
+            question=Some(question) suggestions=Some(phrases) on_more=Some(Callback::new(move |()| {}))
+            on_suggestion=Some(Callback::new(move |phrase: String| {
+                // Local test double: exercise the real insertion path (no API
+                // traffic) so the auto-grow Effect is regression-tested.
+                crate::components::comments::insert_at_caret(text, &format!("{phrase} "), "composer-textarea");
+            }))/>
         {super::comments_fixture_states::overlay(fixture)}
     </section> }.into_any()
 }

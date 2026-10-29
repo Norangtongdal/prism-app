@@ -9,9 +9,10 @@ use {
         states::{EmptyState, ErrorState, LoadingState},
     },
     crate::{
+        api,
         types::{Article, Issue, Screen},
     },
-    leptos::{ev::SubmitEvent, html, prelude::*},
+    leptos::{ev::SubmitEvent, html, prelude::*, task::spawn_local},
 };
 
 #[component]
@@ -26,16 +27,23 @@ pub fn Explore(
     loading: RwSignal<bool>,
     error: RwSignal<String>,
     refresh: RwSignal<u32>,
+    /// The parent's request epoch: the ownership basis for load-more
+    /// completions. Parent-scoped, so completions never read disposed state.
+    search_epoch: RwSignal<crate::core::RequestEpoch>,
 ) -> impl IntoView {
+    // The draft starts as the committed query: a remount (Saved/other-tab
+    // round trip) must show the active search instead of hiding it behind a
+    // fresh typing state. Debug fixtures keep their own drafts; a live
+    // first entry still starts empty because the committed query is empty.
     #[cfg(debug_assertions)]
     let initial_draft = match crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::search_fixture) {
         Some(crate::debug::SearchFixture::Typing) => "통행".to_string(),
         Some(crate::debug::SearchFixture::Results) => "환경".to_string(),
         Some(crate::debug::SearchFixture::NoResults) => "우주 정거장".to_string(),
-        _ => String::new(),
+        _ => query.get_untracked(),
     };
     #[cfg(not(debug_assertions))]
-    let initial_draft = String::new();
+    let initial_draft = query.get_untracked();
     let draft = RwSignal::new(initial_draft);
     let input_ref = NodeRef::<html::Input>::new();
     let focus_input = move || {
@@ -61,7 +69,11 @@ pub fn Explore(
         classify(
             &draft.get(),
             &query.get(),
-            false,
+            // The designed classify contract: a category filter alone is an
+            // active search, so the results view renders (and pages) even
+            // with an empty query — home_sheet's shared category signal
+            // reaches this screen without any typing.
+            !category.get().is_empty(),
             loading.get(),
             !error.get().is_empty(),
             articles.with(Vec::len),
@@ -138,6 +150,108 @@ pub fn Explore(
         focus_input();
     };
 
+    // Live search: the parent effect in app.rs owns the page-1 request for
+    // the committed query. This component owns only the offset load-more:
+    // it fetches the next page directly, merges it, and on failure reverts
+    // its local pagination snapshot so a retry never skips a page. Debug
+    // fixtures bypass the API entirely (README policy).
+    #[cfg(debug_assertions)]
+    let is_search_fixture = crate::debug::frame_from_query()
+        .and_then(crate::debug::DebugFrame::search_fixture)
+        .is_some();
+    #[cfg(not(debug_assertions))]
+    let is_search_fixture = false;
+    let page = RwSignal::new(crate::pagination::Pagination::default());
+    let loading_more = RwSignal::new(false);
+    let load_more_error = RwSignal::new(String::new());
+    // Any new page-1 request (query, filter, sort or error retry) makes the
+    // local pagination progress stale, so reset it with the parent request.
+    // Ownership of in-flight load-mores is tracked by the parent epoch, not
+    // by a local signal, so completions never read disposed state.
+    Effect::new(move |_| {
+        query.get();
+        category.get();
+        sort.get();
+        refresh.get();
+        page.set(crate::pagination::Pagination::default());
+        loading_more.set(false);
+        load_more_error.set(String::new());
+    });
+    let load_more = move |_| {
+        if loading_more.get_untracked() || is_search_fixture {
+            return;
+        }
+        // Same active-key condition as the parent page-1 request: a
+        // committed query OR a category filter alone is paged.
+        let raw_query = query.get_untracked();
+        let filter_now = category.get_untracked();
+        if !super::explore_logic::has_active_search_key(&raw_query, &filter_now) {
+            return;
+        }
+        let snapshot = page.get_untracked();
+        if !snapshot.can_load_more() {
+            return;
+        }
+        page.update(|state| {
+            state.next_page();
+        });
+        let offset = page.get_untracked().offset();
+        let captured = super::explore_logic::LoadMoreKey {
+            term: raw_query,
+            filter: filter_now,
+            order: sort.get_untracked(),
+            refresh: refresh.get_untracked(),
+            offset,
+        };
+        let run_epoch = search_epoch.get_untracked().current();
+        loading_more.set(true);
+        load_more_error.set(String::new());
+        spawn_local(async move {
+            let result = api::search_articles(&captured.filter, &captured.term, &captured.order, offset).await;
+            // Lifecycle gate, first thing after the await: `screen` is a
+            // parent-scoped signal that outlives this component, so a
+            // completion resuming after its screen was unmounted returns
+            // before any other read — the disposed-signal panic reproduced
+            // at this site is structurally unreachable now.
+            if screen.get_untracked() != Screen::Search {
+                return;
+            }
+            let context = super::explore_logic::LoadMoreContext {
+                term_now: query.get_untracked(),
+                filter_now: category.get_untracked(),
+                order_now: sort.get_untracked(),
+                refresh_now: refresh.get_untracked(),
+                list_len: articles.with_untracked(|items| items.len()),
+            };
+            match super::explore_logic::classify_load_more_completion(
+                run_epoch,
+                search_epoch.get_untracked().current(),
+                &captured,
+                &context,
+            ) {
+                super::explore_logic::LoadMoreOutcome::Discard => {
+                    // Ownership or context moved on: the parent request that
+                    // bumped the epoch owns loading_more, the page and the
+                    // error — this completion writes nothing.
+                }
+                super::explore_logic::LoadMoreOutcome::Apply => {
+                    loading_more.set(false);
+                    match result {
+                        Ok(data) => {
+                            let count = data.items.len();
+                            articles.update(|items| crate::pagination::merge_page(items, data.items, offset));
+                            page.update(|state| state.accept_page(count));
+                        }
+                        Err(message) => {
+                            page.set(snapshot);
+                            load_more_error.set(message);
+                        }
+                    }
+                }
+            }
+        });
+    };
+
     view! {
         <section class="page explore" aria-labelledby="explore-title">
             <h1 id="explore-title">"검색"</h1>
@@ -203,6 +317,22 @@ pub fn Explore(
                         let issue = article_to_issue(&article);
                         view! { <HomeIssueCard context=home_context issue=issue/> }
                     }).collect_view()}</ul>
+                    {(!load_more_error.get().is_empty()).then(|| view! {
+                        <p class="home-cursor-warning" role="status">{load_more_error.get()}</p>
+                    })}
+                    {if is_search_fixture {
+                        view! { <p class="home-end-of-feed" role="status">"마지막 이슈입니다."</p> }.into_any()
+                    } else if loading_more.get() {
+                        view! { <div class="home-load-more" role="status" aria-live="polite">
+                            <img src="public/brand/spinner.png" alt=""/><span>"이슈를 더 불러오고 있어요"</span>
+                        </div> }.into_any()
+                    } else if page.with(crate::pagination::Pagination::can_load_more) {
+                        view! { <button type="button" class="home-load-more-button" on:click=load_more>
+                            "더 불러오기"
+                        </button> }.into_any()
+                    } else {
+                        view! { <p class="home-end-of-feed" role="status">"마지막 이슈입니다."</p> }.into_any()
+                    }}
                 }.into_any(),
                 ExploreState::Failed => view! {
                     <ErrorState title="검색하지 못했어요" message=error.get()
@@ -220,6 +350,22 @@ pub fn Explore(
                         let issue = article_to_issue(&article);
                         view! { <HomeIssueCard context=home_context issue=issue/> }
                     }).collect_view()}</ul>
+                    {(!load_more_error.get().is_empty()).then(|| view! {
+                        <p class="home-cursor-warning" role="status">{load_more_error.get()}</p>
+                    })}
+                    {if is_search_fixture {
+                        view! { <p class="home-end-of-feed" role="status">"마지막 이슈입니다."</p> }.into_any()
+                    } else if loading_more.get() {
+                        view! { <div class="home-load-more" role="status" aria-live="polite">
+                            <img src="public/brand/spinner.png" alt=""/><span>"이슈를 더 불러오고 있어요"</span>
+                        </div> }.into_any()
+                    } else if page.with(crate::pagination::Pagination::can_load_more) {
+                        view! { <button type="button" class="home-load-more-button" on:click=load_more>
+                            "더 불러오기"
+                        </button> }.into_any()
+                    } else {
+                        view! { <p class="home-end-of-feed" role="status">"마지막 이슈입니다."</p> }.into_any()
+                    }}
                 }.into_any(),
             }}
         </section>

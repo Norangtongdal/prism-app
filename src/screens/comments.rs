@@ -5,7 +5,7 @@ use wasm_bindgen::JsCast;
 use super::{comments_render::{find_comment, find_comment_mut, update_comment_reaction}, comments_state::{ActiveSheet, CommentsState, CommentsUiState}};
 #[component]
 pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSignal<Option<String>>>, #[prop(optional)] selected: Option<RwSignal<Option<crate::types::Article>>>, #[prop(optional)] login_return_to: Option<RwSignal<Option<Screen>>>, #[prop(optional)] draft_dirty: Option<RwSignal<bool>>, #[prop(optional)] leave_to: Option<RwSignal<Option<Screen>>>, #[prop(optional)] thought_draft: Option<RwSignal<Option<String>>>, #[prop(optional)] cluster_filter: Option<RwSignal<Option<String>>>, #[prop(optional)] thought_buffer_open: Option<RwSignal<bool>>, #[prop(optional)] initial_reply_id: Option<RwSignal<Option<i64>>>, #[prop(optional)] pending_comment_draft: Option<RwSignal<Option<String>>>) -> impl IntoView {
-    let CommentsUiState { comments, issue_header, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, composer_retryable, tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open, posting, comment_posted, generation, retry, login_prompt, active_sheet, reply_parent_id, reply_scroll_y, reply_text, reply_error, editing_id, editing_text, editing_error, delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id } = CommentsUiState::new();
+    let CommentsUiState { comments, issue_header, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, composer_retryable, tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open, posting, comment_posted, generation, retry, login_prompt, active_sheet, reply_parent_id, reply_scroll_y, reply_text, reply_error, reply_retryable, editing_id, editing_text, editing_error, delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id } = CommentsUiState::new();
     if cluster_filter.and_then(|filter| filter.get_untracked()).is_some() { sort.set(CommentSort::Diverse); }
     if let Some(target) = initial_reply_id {
         if let Some(comment_id) = target.get_untracked() { reply_parent_id.set(Some(comment_id)); target.set(None); }
@@ -84,7 +84,10 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
             posting.set(false);
             if generation.get_untracked() != run { return; }
             match result {
-                Ok(_) => {
+                // Both router branches (unlinked 200 list / linked 201
+                // single) mean success; the list is re-fetched below, which
+                // stays the single source of truth for both shapes.
+                Ok(api::CommentPostOutcome::Refreshed | api::CommentPostOutcome::Created) => {
                     composer_text.set(String::new());
                     sort.set(CommentSort::Newest);
                     comment_posted.set(true);
@@ -112,17 +115,26 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
         let run = generation.get_untracked();
         posting.set(true);
         reply_error.set(String::new());
+        reply_retryable.set(false);
         spawn_local(async move {
             let result = api::post_comment(article_id, &body, Some(parent), &tok).await;
             posting.set(false);
             if generation.get_untracked() != run { return; }
             match result {
-                Ok(_) => {
+                // Same dual contract as the root post; a linked article
+                // nests the reply server-side, an unlinked one records it
+                // as a root comment (recordRoute drops parent_id) — both
+                // are surfaced by the re-fetched list.
+                Ok(api::CommentPostOutcome::Refreshed | api::CommentPostOutcome::Created) => {
                     reply_parent_id.set(None);
                     reply_text.set(String::new());
+                    reply_retryable.set(false);
                     load_comments.run(());
                 },
-                Err(msg) => reply_error.set(msg),
+                Err(msg) => {
+                    reply_error.set(msg);
+                    reply_retryable.set(true);
+                },
             }
         });
     };
@@ -291,7 +303,7 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
     super::comments_view::view(
         super::comments_view::ViewState {
             screen, token, login_return_to, leave_to, selected, comments, issue_header, tab_navigation, cluster_filter, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, composer_retryable, posting, comment_posted, login_prompt,
-            active_sheet, reply_parent_id, reply_text, reply_error, editing_id, editing_text, editing_error,
+            active_sheet, reply_parent_id, reply_text, reply_error, reply_retryable, editing_id, editing_text, editing_error,
             delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id, tone_suggestion, tone_bypass,
             suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open,
         },

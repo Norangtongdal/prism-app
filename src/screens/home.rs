@@ -137,7 +137,6 @@ pub fn Home(context: HomeContext) -> impl IntoView {
               <HomeFilters context=context/>
               <super::home_feed::HomeFeedBody context=context/>
           </div>
-          <HomeBottomNav context=context/>
           <super::home_sheet::HomeSheet context=context/>
           {move || if context.state.new_issue_count.get() > 0 {
               view! { <button type="button" class="home-new-issues-pill" aria-label="새 이슈 목록 맨 위로"
@@ -238,26 +237,5 @@ fn HomeFilters(context: HomeContext) -> impl IntoView {
               <super::home_sheet::SortMenu context=context/>
           </div>
       </div>
-  }
-}
-
-#[component]
-fn HomeBottomNav(context: HomeContext) -> impl IntoView {
-  view! {
-      <nav class="home-bottom-nav" aria-label="주요 메뉴">
-          <button type="button" class="home-nav-item is-selected" aria-current="page" on:click=move |_| context.screen.set(Screen::Home)>
-              <img src="public/brand/icons/house-filled.svg" alt=""/><span>"피드"</span>
-          </button>
-          <button type="button" class="home-nav-item" on:click=move |_| context.screen.set(Screen::Search)>
-              <img src="public/brand/icons/search.svg" alt=""/><span>"검색"</span>
-          </button>
-          <button type="button" class="home-nav-item" on:click=move |_| context.screen.set(crate::core::require_account(context.token.get().is_some(), Screen::Saved))>
-              <img src="public/brand/icons/bookmark.svg" alt=""/><span>"내 활동"</span>
-          </button>
-          // TODO: Route to Settings when section 08 is in scope.
-          <button type="button" class="home-nav-item" aria-disabled="true">
-              <img src="public/brand/icons/settings.svg" alt=""/><span>"설정"</span>
-          </button>
-      </nav>
   }
 }

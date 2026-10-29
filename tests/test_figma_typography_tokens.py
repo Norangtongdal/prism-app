@@ -1,0 +1,670 @@
+"""Pin the Figma-confirmed briefing typography and surface values so the
+shipped app cannot drift from the design source again.
+
+Every pinned value was read from the final Figma file
+(Prism 디자인_전달용 (최종본), key tTZI0OhLwdCGmbT7RSi0Si):
+- Foundations 10:268 text scale uses only Regular 400 / Medium 500 / Bold 700;
+  no Semi Bold (600) exists anywhere in the scale.
+- Controls 8:9 Button labels are Button/16-Medium (500); Input fields use
+  Body/15-Regular.
+- Briefing frames 18:1708 / 18:1820 / 35:4491 and the sources sheet 19:1944
+  (Sheet/Header 10:260) fix the per-node styles asserted below.
+- Comments frame 4010:4448 (Issue header 4010:4453), map frame 4045:11891
+  (4045:11897-11900), Dropdown/CommentSort 4009:559 and Dropdown/CommentMenu
+  4041:9741 fix the shared header, menu and tab values asserted below.
+- Comment card nodes 4009:394-403 / 4022:549 / 4022:572 / 4017:651-652,
+  MapBubble states 4044:490-499, overlay dim 4011:5044, onboarding frame
+  41:4407 (44:4466-4467, 44:4676, effect_0f7bd9cd), SearchField 14:598/14:609
+  and FilterTrigger 9:53/9:58 fix the values asserted below.
+
+Stdlib only so it runs anywhere."""
+
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(relative):
+    return (ROOT / relative).read_text(encoding="utf-8")
+
+
+def rule(css, selector):
+    # Anchor on a rule boundary so "button" does not match the "button" inside
+    # a selector list like "input, button { ... }"; a leading comment is part
+    # of the rule and is allowed.
+    match = re.search(r"(?:^|\})\s*(?:/\*.*?\*/\s*)?" + re.escape(selector) + r"\s*\{([^}]*)\}", css, re.DOTALL)
+    return match.group(1) if match else None
+
+
+def compact(block):
+    """Whitespace-insensitive view: opinion-map.css writes `a:b`, the other
+    files write `a: b`."""
+    return re.sub(r"\s+", "", block)
+
+
+class TypeScaleTest(unittest.TestCase):
+    def test_weight_tokens_only_define_the_figma_scale(self):
+        tokens = read("design-system.css")
+        weights = re.findall(r"--prism-font-weight-([a-z]+):\s*(\d+)", tokens)
+        self.assertEqual(
+            sorted(weights),
+            [("bold", "700"), ("medium", "500"), ("regular", "400")],
+            "Figma Foundations 10:268 defines only 400/500/700",
+        )
+
+    def test_no_semi_bold_remains_on_pinned_rules(self):
+        styles = read("styles.css")
+        for selector in (
+            "button",
+            ".briefing-tabs .tab, .activity-tab",
+            ".state-title",
+            ".summary-box h2",
+            ".unconfirmed-text h2",
+            ".perspective-card h3",
+            ".briefing-sheet h2",
+            ".briefing-unavailable h1",
+        ):
+            block = rule(styles, selector)
+            self.assertIsNotNone(block, f"{selector} rule missing")
+            self.assertNotIn("font-weight: 600", block, selector)
+
+
+class ControlTypographyTest(unittest.TestCase):
+    def test_base_button_uses_the_figma_medium_label(self):
+        block = rule(read("styles.css"), "button")
+        self.assertIsNotNone(block)
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", block)
+
+    def test_input_uses_the_figma_body_15_field_text(self):
+        block = rule(read("styles.css"), "input")
+        self.assertIsNotNone(block)
+        self.assertIn("font-size: var(--prism-font-body-15)", block)
+
+    def test_issue_tabs_use_the_figma_medium_tab_label(self):
+        block = rule(read("styles.css"), ".briefing-tabs .tab, .activity-tab")
+        self.assertIsNotNone(block)
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", block)
+
+    def test_state_titles_use_the_empty_state_bold_title(self):
+        block = rule(read("styles.css"), ".state-title")
+        self.assertIsNotNone(block)
+        self.assertIn("font-weight: var(--prism-font-weight-bold)", block)
+        self.assertIn("line-height: var(--prism-line-title-16)", block)
+
+
+class BriefingSurfaceTest(unittest.TestCase):
+    def setUp(self):
+        self.styles = read("styles.css")
+
+    def test_summary_box_matches_frame_18_1737(self):
+        box = rule(self.styles, ".summary-box")
+        self.assertIn("background: var(--prism-brand-subtle)", box)
+        self.assertIn("border-radius: var(--prism-radius-lg)", box)
+        head = rule(self.styles, ".summary-box h2")
+        self.assertIn("font-size: var(--prism-font-caption-12)", head)
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", head)
+        self.assertIn("color: var(--prism-color-text-brand)", head)
+        body = rule(self.styles, ".summary-box p")
+        self.assertIn("font-size: var(--prism-font-body-15)", body)
+        self.assertIn("line-height: var(--prism-line-body-15-regular)", body)
+
+    def test_unconfirmed_box_matches_frame_18_1755(self):
+        box = rule(self.styles, ".unconfirmed")
+        self.assertIsNotNone(box, ".unconfirmed container rule missing")
+        self.assertIn("background: var(--prism-color-surface-subtle)", box)
+        self.assertIn("border-radius: var(--prism-radius-lg)", box)
+        head = rule(self.styles, ".unconfirmed-text h2")
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", head)
+
+    def test_perspectives_toggle_matches_frame_18_1765(self):
+        toggle = rule(self.styles, ".perspectives-toggle")
+        self.assertIn("padding: 12px 16px", toggle)
+        self.assertIn("background: var(--prism-color-surface-subtle)", toggle)
+        self.assertIn("border-radius: var(--prism-radius-lg)", toggle)
+        title = rule(self.styles, ".perspectives-title")
+        self.assertIn("font-size: var(--prism-font-title-16)", title)
+        self.assertIn("font-weight: var(--prism-font-weight-bold)", title)
+
+    def test_perspective_card_matches_component_17_1643(self):
+        card = rule(self.styles, ".perspective-card")
+        self.assertIn("border: 1px solid var(--prism-color-border-default)", card)
+        self.assertIn("border-radius: var(--prism-radius-lg)", card)
+        self.assertIn("padding: 14px 16px", card)
+        head = rule(self.styles, ".perspective-card h3")
+        self.assertIn("font-size: var(--prism-font-body-15)", head)
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", head)
+        body = rule(self.styles, ".perspective-card p")
+        self.assertIn("font-size: var(--prism-font-body-14)", body)
+        self.assertIn("line-height: var(--prism-line-body-14)", body)
+        link = rule(self.styles, ".source-link")
+        self.assertIn("font-size: var(--prism-font-caption-12)", link)
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", link)
+
+    def test_related_card_matches_frame_18_1775(self):
+        card = rule(self.styles, ".related-card")
+        self.assertIn("border: 1px solid var(--prism-color-border-default)", card)
+        self.assertIn("border-radius: var(--prism-radius-lg)", card)
+        kind = rule(self.styles, ".related-type")
+        self.assertIn("font-size: var(--prism-font-caption-12)", kind)
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", kind)
+        self.assertIn("color: var(--prism-color-text-brand)", kind)
+        title = rule(self.styles, ".related-card strong")
+        self.assertIsNotNone(title, ".related-card strong rule missing")
+        self.assertIn("font-size: var(--prism-font-body-14)", title)
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", title)
+
+    def test_sources_sheet_title_matches_sheet_header_10_260(self):
+        head = rule(self.styles, ".briefing-sheet h2")
+        self.assertIn("font-weight: var(--prism-font-weight-bold)", head)
+        self.assertIn("line-height: var(--prism-line-title-16)", head)
+
+    def test_unavailable_title_matches_empty_state_instance(self):
+        head = rule(self.styles, ".briefing-unavailable h1")
+        self.assertIn("font-size: var(--prism-font-title-16)", head)
+        self.assertIn("font-weight: var(--prism-font-weight-bold)", head)
+
+
+class SharedScreenFidelityTest(unittest.TestCase):
+    """Issue header, tabs, dialogs and menus are shared across briefing,
+    comments and opinion map (frames 18:1708, 4010:4448, 4045:11891)."""
+
+    def setUp(self):
+        self.styles = read("styles.css")
+
+    def test_no_undefined_heading_token_remains(self):
+        for name in ("styles.css", "design-system.css", "components.css",
+                     "home.css", "auth.css", "comments.css", "opinion-map.css"):
+            self.assertNotIn("--prism-font-heading", read(name), name)
+
+    def test_issue_header_title_is_title_18_bold_everywhere(self):
+        for name in ("opinion-map.css", "comments.css"):
+            head = rule(read(name), ".opinion-issue-header h1" if name == "opinion-map.css" else ".comments-issue-header h1")
+            self.assertIsNotNone(head, name)
+            flat = compact(head)
+            self.assertIn("font-size:var(--prism-font-title-18)", flat, name)
+            self.assertIn("font-weight:var(--prism-font-weight-bold)", flat, name)
+            self.assertIn("line-height:var(--prism-line-title-18)", flat, name)
+
+    def test_eyebrow_follows_the_figma_category_style(self):
+        block = rule(self.styles, ".eyebrow")
+        self.assertIn("color: var(--prism-color-text-brand)", block)
+        self.assertIn("font-size: var(--prism-font-body-14)", block)
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", block)
+        self.assertNotIn("letter-spacing", block)
+        # The per-screen overrides fought the Figma style; they must stay gone.
+        for name in ("comments.css", "opinion-map.css"):
+            self.assertNotIn(".eyebrow", read(name), name)
+
+    def test_tabs_match_the_figma_tab_states(self):
+        base = rule(self.styles, ".briefing-tabs .tab, .activity-tab")
+        self.assertIn("color: var(--prism-color-text-tertiary)", base)
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", base)
+        active = rule(self.styles, ".briefing-tabs .tab.active, .activity-tab.active")
+        self.assertIn("color: var(--prism-color-text-primary)", active)
+        self.assertIn("border-bottom: 2px solid var(--prism-brand)", active)
+
+    def test_dialog_matches_component_24_2196(self):
+        title = rule(self.styles, ".dialog-title")
+        self.assertIn("font-size: var(--prism-font-title-16)", title)
+        self.assertIn("font-weight: var(--prism-font-weight-bold)", title)
+        message = rule(self.styles, ".dialog-message")
+        self.assertIn("font-size: var(--prism-font-body-14)", message)
+
+
+class MenuAndSmallButtonTest(unittest.TestCase):
+    """Dropdown/Sort 16:1660, Dropdown/CommentSort 4009:559, Dropdown/CommentMenu
+    4041:9741, OptionRow 9:32, MenuItem 16:1659 and Button/Small 8:61."""
+
+    def test_home_sort_menu_matches_dropdown_sort(self):
+        home = read("home.css")
+        menu = rule(home, ".home-sort-menu")
+        self.assertIn("border-radius: var(--prism-radius-lg)", menu)
+        self.assertIn("box-shadow: var(--prism-shadow-floating)", menu)
+        option = rule(home, ".home-sort-option")
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", option)
+        self.assertIn("padding: 0 12px 0 16px", option)
+        category = rule(home, ".home-category-option")
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", category)
+
+    def test_small_button_uses_the_figma_regular_label(self):
+        block = rule(read("home.css"), ".home-attendance-button")
+        self.assertIn("font-weight: var(--prism-font-weight-regular)", block)
+
+    def test_comment_menus_use_the_floating_elevation(self):
+        comments = read("comments.css")
+        for selector in (".comment-menu", ".comments-sort-menu"):
+            block = rule(comments, selector)
+            self.assertIsNotNone(block, selector)
+            self.assertIn("box-shadow: var(--prism-shadow-floating)", block, selector)
+            self.assertIn("min-width: 176px", block, selector)
+        self.assertIn("padding: 0 12px 0 16px", rule(comments, ".sort-option"))
+        self.assertIn("padding: 0 12px 0 16px", rule(comments, ".comment-menu-item"))
+
+    def test_comment_sort_trigger_matches_filtertrigger(self):
+        block = rule(read("comments.css"), ".sort-chip")
+        self.assertIn("font-size: var(--prism-font-body-15)", block)
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", block)
+        self.assertIn("color: var(--prism-color-text-primary)", block)
+
+    def test_map_primary_uses_the_figma_button_label(self):
+        block = rule(read("opinion-map.css"), ".map-primary")
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", compact(block))
+
+
+class CommentCardFidelityTest(unittest.TestCase):
+    """CommentCard 4009:528 nodes and the dim overlay 4011:5044."""
+
+    def setUp(self):
+        self.components = read("components.css")
+
+    def test_overlays_use_the_figma_dim_token(self):
+        self.assertIn("background: var(--prism-color-bg-overlay)", rule(read("comments.css"), ".comments-sheet-overlay"))
+        self.assertIn("background:var(--prism-color-bg-overlay)", compact(rule(read("opinion-map.css"), ".map-sheet-overlay")))
+        self.assertIn("background: var(--prism-color-bg-overlay)", rule(read("styles.css"), ".dialog-overlay"))
+        self.assertIn("background: var(--prism-color-bg-overlay)", rule(read("styles.css"), ".briefing-sheet-overlay"))
+        for name, needle in (("comments.css", "rgb(20 25 40"), ("opinion-map.css", "rgb(20 25 40"), ("styles.css", "#0008"), ("styles.css", "rgba(0,0,0,0.4)")):
+            self.assertNotIn(needle, read(name), name)
+
+    def test_comment_time_uses_caption_12(self):
+        self.assertIn("font-size: var(--prism-font-caption-12)", rule(self.components, ".comment-time"))
+
+    def test_mine_badge_uses_the_figma_brand_chip(self):
+        block = compact(rule(self.components, ".comment-mine"))
+        self.assertIn("background:var(--prism-color-brand-subtle)", block)
+        self.assertIn("color:var(--prism-color-brand)", block)
+
+    def test_reply_link_uses_the_medium_caption(self):
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", rule(self.components, ".comment-footer .comment-reply"))
+        more = compact(rule(read("comments.css"), ".more-replies"))
+        self.assertIn("font-size:var(--prism-font-caption-12)", more)
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", more)
+        self.assertIn("padding:4px20px16px52px", more)
+        # The Figma row is 30px visual but the tap target stays >= 44px.
+        self.assertIn("min-height:var(--prism-touch-min)", more)
+        self.assertIn("chevron-right.svg", read("src/screens/comments_render.rs"))
+
+    def test_reaction_pill_keeps_44px_target_with_30px_visual(self):
+        chip = rule(self.components, ".reaction-chip")
+        self.assertIn("min-height: var(--prism-touch-min)", chip)
+        self.assertIn("background: transparent", chip)
+        pill = compact(rule(self.components, ".reaction-pill"))
+        self.assertIn("height:30px", pill)
+        self.assertIn("padding:4px10px", pill)
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", pill)
+        source = read("src/components/feedback.rs")
+        self.assertIn('class="reaction-chip"', source)
+        self.assertIn("reaction-pill is-selected", source)
+
+    def test_new_icons_keep_their_figma_ink_stroke(self):
+        # The global `button img { filter: brightness(0) }` must not blacken
+        # the new stroke icons; each reset restores the exported #262626 ink.
+        self.assertIn("filter: none", rule(self.components, ".reaction-pill img"))
+        self.assertIn("filter: none", rule(read("comments.css"), ".more-replies img"))
+        self.assertIn("filter: none", rule(read("styles.css"), ".perspectives-chevron"))
+
+    def test_source_link_is_a_44px_target_with_the_figma_icon(self):
+        styles = read("styles.css")
+        link = rule(styles, ".source-link")
+        self.assertIn("min-height: var(--prism-touch-min)", link)
+        self.assertIn("filter: none", rule(styles, ".source-link img"))
+        self.assertIn("public/brand/icons/file-text.svg", read("src/screens/briefing_sections.rs"))
+
+    def test_reaction_chip_announces_the_count(self):
+        source = read("src/components/feedback.rs")
+        self.assertIn('format!("생각이 생겼어요 {}개", count)', source)
+
+    def test_cluster_tag_carries_the_brand_dot(self):
+        cluster = rule(self.components, ".comment-cluster")
+        self.assertIn("background: var(--prism-color-brand)", rule(self.components, ".comment-cluster::before"))
+        self.assertIn("padding: 2px 8px 2px 6px", cluster)
+        self.assertIn("font-size: var(--prism-font-caption-11)", cluster)
+
+
+class SheetCloseBehaviorTest(unittest.TestCase):
+    """The briefing sources sheet must follow the home_sheet dialog close
+    contract: inner clicks do not close, the overlay click closes, Escape
+    closes (src/screens/home_sheet.rs:177-188)."""
+
+    def setUp(self):
+        self.source = read("src/screens/briefing.rs")
+
+    def test_inner_clicks_stop_propagation(self):
+        self.assertIn('on:click=move |event| event.stop_propagation()', self.source)
+
+    def test_overlay_closes_on_click(self):
+        self.assertIn('class="briefing-sheet-overlay" role="presentation"', self.source)
+        self.assertIn('on:click=move |_| sources_sheet.set(false)', self.source)
+
+    def test_escape_closes_the_sheet(self):
+        self.assertIn('event.key() == "Escape"', self.source)
+        self.assertIn("event.prevent_default()", self.source)
+        self.assertIn("on:keydown=keydown", self.source)
+        self.assertIn("leptos::{ev::KeyboardEvent, html, prelude::*, task::spawn_local}", self.source)
+
+    def test_sheet_keeps_the_dialog_semantics(self):
+        self.assertIn('role="dialog" aria-modal="true"', self.source)
+        self.assertIn('tabindex="-1"', self.source)
+
+    def test_live_composer_passes_the_retryable_signal(self):
+        # comments.rs:85 sets composer_retryable on posting failure; the live
+        # Composer must receive it or the retry button can never render.
+        source = read("src/screens/comments_view.rs")
+        self.assertIn("retryable=Some(composer_retryable)", source)
+
+    def test_reply_composer_retries_symmetrically(self):
+        # The review found the reply Composer lacked retryable/on_retry —
+        # replies now follow the same failure contract as the main composer.
+        source = read("src/screens/comments.rs")
+        self.assertIn("reply_error, reply_retryable, editing_id", source)
+        self.assertIn("reply_retryable.set(false)", source)
+        self.assertIn("reply_retryable.set(true)", source)
+        state = read("src/screens/comments_state.rs")
+        self.assertIn("reply_retryable: leptos::prelude::RwSignal<bool>", state)
+        self.assertIn("reply_retryable: RwSignal::new(false)", state)
+        view = read("src/screens/comments_view.rs")
+        self.assertIn("reply_error, reply_retryable, editing_id", view)
+        self.assertIn("retryable=Some(reply_retryable)", view)
+        self.assertIn("on_retry=Some(Callback::new(move |()| on_submit_reply.run(())))", view)
+
+    def test_open_moves_focus_and_locks_scroll_like_home_sheet(self):
+        # The home_sheet contract (home_sheet.rs:154-188) is reused, not
+        # paraphrased: opener capture, body lock, close-button focus,
+        # restore on close and on cleanup.
+        self.assertIn("home_sheet::{lock_body, restore_sheet}", self.source)
+        self.assertIn("opener.set(document().active_element())", self.source)
+        self.assertIn("lock_body(&prior_overflow)", self.source)
+        self.assertIn("let _ = button.focus()", self.source)
+        self.assertIn("restore_sheet(opener, prior_overflow, was_open)", self.source)
+        self.assertIn("on_cleanup(move || restore_sheet(opener, prior_overflow, was_open))", self.source)
+        self.assertIn("node_ref=close_ref", self.source)
+        self.assertIn("pub(crate) fn lock_body", read("src/screens/home_sheet.rs"))
+        self.assertIn("pub(crate) fn restore_sheet", read("src/screens/home_sheet.rs"))
+
+    def test_button_img_default_no_longer_recolors_icons(self):
+        block = rule(read("styles.css"), "button img")
+        self.assertIsNotNone(block, "button img rule missing")
+        self.assertNotIn("brightness", block)
+        self.assertIn("width: 18px", block)
+
+
+class PopupAndSettingsTest(unittest.TestCase):
+    """Dialog 24:2196 / 4091:13965, Badge/Private 30:2816, SettingsItem
+    4059:492 (icon 22) and ToneFilterChip 4007:419."""
+
+    def setUp(self):
+        self.styles = read("styles.css")
+
+    def test_dialog_centers_title_and_body(self):
+        self.assertIn("text-align: center", rule(self.styles, ".dialog"))
+
+    def test_dialog_cancel_uses_the_ghost_brand_label(self):
+        block = rule(self.styles, ".dialog-cancel")
+        self.assertIn("color: var(--prism-color-text-brand)", block)
+        self.assertNotIn("prism-ink", block)
+
+    def test_private_badge_uses_the_figma_muted_caption(self):
+        block = rule(self.styles, ".badge-private")
+        self.assertIn("font-size: 12px", block)
+        self.assertIn("color: var(--prism-color-text-secondary)", block)
+
+    def test_settings_icon_is_22px_like_the_figma_node(self):
+        components = read("components.css")
+        self.assertIn("width: 22px", rule(components, ".settings-icon img"))
+        self.assertIn("width: 20px", rule(components, ".settings-chevron"))
+
+    def test_tone_filter_trigger_matches_the_chip(self):
+        # ToneFilterChip 4007:419 renders a 30px pill inside the 44px touch
+        # target — the reaction-chip pattern, not a painted 44px button.
+        trigger = rule(read("comments.css"), ".comments-filter-trigger")
+        self.assertIn("min-height: var(--prism-touch-min)", trigger)
+        self.assertIn("background: transparent", trigger)
+        pill = compact(rule(read("comments.css"), ".comments-filter-pill"))
+        self.assertIn("height:30px", pill)
+        self.assertIn("padding:4px12px4px10px", pill)
+        self.assertIn("background:var(--prism-color-brand-subtle)", pill)
+        self.assertIn("color:var(--prism-color-text-brand)", pill)
+        self.assertIn("font-size:var(--prism-font-caption-12)", pill)
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", pill)
+        source = read("src/screens/comments_controls.rs")
+        self.assertIn('class="comments-filter-trigger"', source)
+        self.assertIn('class="comments-filter-pill"', source)
+        self.assertIn('aria-haspopup="dialog"', source)
+        self.assertIn("aria-expanded=move || filter_sheet_open.get().to_string()", source)
+
+    def test_dead_menu_trigger_is_gone_after_the_usage_audit(self):
+        self.assertNotIn(".menu-trigger {", read("styles.css"))
+        for f in (ROOT / "src").rglob("*.rs"):
+            self.assertNotIn("menu-trigger", f.read_text(encoding="utf-8"), str(f))
+
+
+class ComposerBarTest(unittest.TestCase):
+    """CommentComposer 4009:539: pill field + 36px thought/send buttons in a
+    bar with the subtle top border. Multiline input, suggestions, reply and
+    error paths are preserved."""
+
+    def setUp(self):
+        self.comments = read("comments.css")
+        self.source = read("src/components/comments_interactions.rs")
+
+    def test_composer_row_wraps_field_thought_and_send(self):
+        self.assertIn('class="composer-row"', self.source)
+        self.assertIn("public/brand/icons/lightbulb.svg", self.source)
+        self.assertIn("public/brand/icons/send.svg", self.source)
+        self.assertIn('class="composer-spinner" role="status"', self.source)
+        self.assertIn('aria-label=if is_reply { "답글 등록" } else { "댓글 등록" }', self.source)
+
+    def test_composer_field_is_the_figma_pill(self):
+        field = rule(self.comments, ".comment-composer textarea")
+        self.assertIn("min-height: 40px", field)
+        self.assertIn("max-height: 120px", field)
+        self.assertIn("border: 0", field)
+        self.assertIn("border-radius: 999px", field)
+        self.assertIn("background: var(--prism-color-surface-subtle)", field)
+        edit = rule(self.comments, ".edit-inline-wrapper textarea")
+        self.assertIn("border: 1px solid var(--prism-color-border-subtle)", edit)
+        self.assertIn("border-radius: 24px", edit)
+
+    def test_thought_and_send_keep_36px_visuals_in_44px_targets(self):
+        # The Figma buttons are 36px visuals; the approved reaction-chip
+        # pattern wraps them in transparent 44px touch targets.
+        thought = rule(self.comments, ".composer-thought")
+        self.assertIn("width: 44px", thought)
+        self.assertIn("height: 44px", thought)
+        self.assertIn("min-height: 44px", thought)
+        self.assertIn("background: transparent", thought)
+        thought_pill = rule(self.comments, ".composer-thought-pill")
+        self.assertIn("width: 36px", thought_pill)
+        self.assertIn("height: 36px", thought_pill)
+        self.assertIn("border-radius: 18px", thought_pill)
+        self.assertIn("background: var(--prism-color-surface-subtle)", thought_pill)
+        send = rule(self.comments, ".composer-send")
+        self.assertIn("width: 44px", send)
+        self.assertIn("height: 44px", send)
+        self.assertIn("background: transparent", send)
+        send_pill = rule(self.comments, ".composer-send-pill")
+        self.assertIn("width: 36px", send_pill)
+        self.assertIn("background: var(--prism-color-brand-subtle)", send_pill)
+        disabled_pill = rule(self.comments, ".composer-send:disabled .composer-send-pill")
+        self.assertIn("background: var(--prism-color-disabled)", disabled_pill)
+        self.assertIn("width: 44px", rule(self.comments, ".composer-spinner"))
+
+    def test_composer_bar_keeps_the_top_border_and_counter(self):
+        bar = rule(self.comments, ".comment-composer")
+        self.assertIn("border-top: 1px solid var(--prism-color-border-subtle)", bar)
+        self.assertIn("padding: 12px 0", bar)
+        self.assertIn('id="composer-count"', self.source)
+        self.assertIn('aria-describedby="composer-count composer-error"', self.source)
+
+    def test_auto_growth_follows_every_draft_change(self):
+        # insert_at_caret bypasses input events, so the growth must run in an
+        # Effect on the draft signal and clamp to the 40..120px bounds.
+        self.assertIn("node_ref=field_ref", self.source)
+        self.assertIn("scroll_height().clamp(40, 120)", self.source)
+        self.assertIn("request_animation_frame", self.source)
+        self.assertNotIn("event_target::<web_sys::HtmlTextAreaElement>", self.source)
+
+    def test_composer_pill_owns_growth_and_send_disabled_cursor(self):
+        field = rule(self.comments, ".comment-composer textarea")
+        self.assertNotIn("resize", field, "JS owns the pill growth; resize grip conflicts")
+        self.assertIn("resize: vertical", rule(self.comments, ".edit-inline-wrapper textarea"))
+        disabled = rule(self.comments, ".composer-send:disabled")
+        self.assertIn("cursor: not-allowed", disabled)
+
+
+class SearchPaginationTest(unittest.TestCase):
+    """Live search: the app.rs parent effect owns the guarded page-1 request
+    (offset fixed at 0) and explore.rs owns the offset load-more. The parent
+    effect once refetched itself forever because its own completion wrote the
+    tracked `offset` signal; the request-key guard pins that loop shut."""
+
+    def test_parent_page_one_request_is_guarded_and_offset_free(self):
+        app = read("src/app.rs")
+        # Page 1 only: the loop's self-trigger channel (tracked offset read +
+        # completion offset write) must stay out of the effect, and the page-1
+        # request must go through the shared search_articles builder so every
+        # page of one search carries the same filter/term/sort.
+        self.assertIn("api::search_articles(&filter, &search, &order, 0)", app)
+        self.assertNotIn("/v1/articles?category=", app)
+        self.assertIn(
+            "explore_logic::should_refetch(last_search.get_untracked().as_ref(), &key)", app
+        )
+        self.assertNotIn("offset.get()", app)
+        self.assertNotIn("offset.update", app)
+        self.assertNotIn("previous_feed", app)
+
+    def test_explore_owns_offset_load_more_with_revert(self):
+        source = read("src/screens/explore.rs")
+        # Load-more only: no local page-1 fetch, the request shares the
+        # parent's builder with the full filter/term/sort key.
+        self.assertIn(
+            "api::search_articles(&captured.filter, &captured.term, &captured.order, offset)", source
+        )
+        # Ownership: a superseded completion writes nothing, not even the
+        # spinner, and every write happens only under Apply. The ownership
+        # basis is the parent-scoped request epoch, and the lifecycle gate
+        # runs right after the await so no disposed signal is ever read.
+        self.assertIn("classify_load_more_completion(", source)
+        self.assertIn("LoadMoreOutcome::Discard =>", source)
+        self.assertIn("if screen.get_untracked() != Screen::Search {", source)
+        self.assertIn("run_epoch,", source)
+        self.assertIn("search_epoch.get_untracked().current(),", source)
+        # A category-only search is an active key and renders via classify.
+        self.assertIn("!category.get().is_empty()", source)
+        self.assertIn("has_active_search_key(&raw_query, &filter_now)", source)
+        # A failed page never skips ahead: the snapshot is restored.
+        self.assertIn("page.set(snapshot)", source)
+        self.assertIn("merge_page(items, data.items, offset)", source)
+        self.assertIn("home-load-more-button", source)
+        # Fixtures never reach the API.
+        self.assertIn("is_search_fixture {", source)
+
+    def test_search_api_pages_by_offset(self):
+        api = read("src/api.rs")
+        self.assertIn("pub async fn search_articles(", api)
+        self.assertIn("filter: &str,", api)
+        self.assertIn("order: &str,", api)
+        # The single origin for every page of one search.
+        self.assertIn("pub fn articles_search_path(filter: &str, term: &str, order: &str, offset: usize)", api)
+        self.assertIn('"/v1/articles?category={}&q={}&sort={}&offset={}"', api)
+
+
+class MapBubbleFidelityTest(unittest.TestCase):
+    """MapBubble 4044:490-499: components.css already matches every state;
+    the legacy opinion-map.css overrides must stay deleted."""
+
+    def test_legacy_bubble_overrides_are_gone(self):
+        opinion = read("opinion-map.css")
+        for needle in ("#e4ecff", "#2347aa", "#315bd0", "#243f9e", "#cad4ef", "opacity:.34"):
+            self.assertNotIn(needle, opinion, needle)
+        # The fixed 96px issue bubble keeps its line-break behaviour.
+        self.assertIn("white-space:pre-line", opinion)
+
+    def test_bubble_text_styles_match_the_figma_nodes(self):
+        components = read("components.css")
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", rule(components, ".map-bubble-label"))
+        self.assertIn("font-weight: var(--prism-font-weight-bold)", rule(components, ".map-bubble-value"))
+
+
+class OnboardingAndSearchTest(unittest.TestCase):
+    """Onboarding frame 41:4407, SearchField 14:598/14:609 and FilterTrigger."""
+
+    def test_onboard_copy_uses_display_and_body_medium(self):
+        styles = read("styles.css")
+        self.assertIn("font-weight: var(--prism-font-weight-bold)", rule(styles, ".onboard-title"))
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", rule(styles, ".onboard-body"))
+
+    def test_onboard_bubbles_use_the_figma_soft_shadow(self):
+        self.assertIn("box-shadow: 0 0 5px rgba(0, 0, 0, 0.25)", read("styles.css"))
+
+    def test_selected_chip_matches_the_ob01_instance(self):
+        block = rule(read("styles.css"), ".select-chip.is-selected, .select-chip.is-highlighted")
+        self.assertIn("border: 1.5px solid var(--prism-brand)", block)
+        self.assertIn("font-size: var(--prism-font-body-14)", block)
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", block)
+        self.assertIn("box-shadow: var(--prism-shadow-floating)", block)
+
+    def test_search_field_is_a_subtle_pill_with_brand_typing_border(self):
+        styles = read("styles.css")
+        field = rule(styles, ".search-row input")
+        self.assertIn("min-height: 44px", field)
+        self.assertIn("border-radius: 999px", field)
+        self.assertIn("background: var(--prism-color-surface-subtle)", field)
+        focus = rule(styles, ".search-row input:focus")
+        self.assertIn("border-width: 1.5px", focus)
+        self.assertIn("box-shadow: none", focus)
+
+    def test_filter_trigger_is_transparent_per_figma(self):
+        styles = read("styles.css")
+        base = rule(styles, ".filter-trigger")
+        self.assertIn("border: 0", base)
+        self.assertIn("background: transparent", base)
+        primary = rule(styles, ".filter-trigger.primary")
+        self.assertIn("font-size: var(--prism-font-body-15)", primary)
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", primary)
+        self.assertIn("color: var(--prism-color-text-primary)", primary)
+        secondary = rule(styles, ".filter-trigger.secondary")
+        self.assertIn("font-size: var(--prism-font-body-13)", secondary)
+        self.assertIn("color: var(--prism-color-text-secondary)", secondary)
+        home = read("home.css")
+        self.assertNotIn("brand-subtle", rule(home, ".filter-trigger.primary"))
+        self.assertIn("background: transparent", rule(home, ".filter-trigger"))
+
+
+class BriefingStructureTest(unittest.TestCase):
+    """Figma 18:1755 unconfirmed box and 17:1643 perspective fields."""
+
+    def test_unconfirmed_box_renders_icon_and_plain_paragraphs(self):
+        source = read("src/screens/briefing_sections.rs")
+        self.assertIn('class="unconfirmed-icon"', source)
+        self.assertIn("public/brand/icons/info.svg", source)
+        self.assertIn('class="unconfirmed-text"', source)
+        self.assertNotIn("<ul>{items", source)
+        styles = read("styles.css")
+        self.assertIn("padding: 12px 16px 12px 12px", rule(styles, ".unconfirmed"))
+        self.assertIn("width: 20px", rule(styles, ".unconfirmed-icon"))
+
+    def test_perspective_fields_use_separate_caption_labels(self):
+        source = read("src/screens/briefing_sections.rs")
+        self.assertIn('class="perspective-label"', source)
+        self.assertNotIn("<strong>\"주장\"</strong>", source)
+        styles = read("styles.css")
+        label = rule(styles, ".perspective-label")
+        self.assertIn("font-size: var(--prism-font-caption-12)", label)
+        self.assertIn("color: var(--prism-color-text-secondary)", label)
+
+    def test_perspectives_header_uses_title_sub_and_chevron(self):
+        source = read("src/screens/briefing_sections.rs")
+        self.assertIn('class="perspectives-title"', source)
+        self.assertIn('class="perspectives-sub"', source)
+        self.assertIn("chevron-down.svg", source)
+        self.assertIn("aria-expanded", source)
+        styles = read("styles.css")
+        toggle = rule(styles, ".perspectives-toggle")
+        self.assertIn("padding: 12px 16px", toggle)
+        self.assertIn("background: var(--prism-color-surface-subtle)", toggle)
+
+
+if __name__ == "__main__":
+    unittest.main()

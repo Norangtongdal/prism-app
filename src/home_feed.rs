@@ -140,29 +140,12 @@ pub fn connect(
 fn home_path(category: &str, sort: &str, offset: usize, since: Option<i64>) -> String {
   let mut path = format!(
     "/v1/home?category={}&sort={sort}&offset={offset}",
-    encode_query_component(category)
+    crate::api::encode_query_component(category)
   );
   if let Some(since) = since {
     path.push_str(&format!("&since={since}"));
   }
   path
-}
-
-fn encode_query_component(value: &str) -> String {
-  let mut encoded = String::with_capacity(value.len());
-  for byte in value.bytes() {
-    if byte.is_ascii_alphanumeric()
-      || matches!(
-        byte,
-        b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\'' | b'(' | b')'
-      )
-    {
-      encoded.push(char::from(byte));
-    } else {
-      encoded.push_str(&format!("%{byte:02X}"));
-    }
-  }
-  encoded
 }
 
 async fn accept_feed(feed: HomeFeed, offset: usize, state: HomeState, token: Option<String>) {

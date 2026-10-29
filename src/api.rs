@@ -148,6 +148,51 @@ pub async fn delete_thought(id: i64, token: &str) -> Result<(), String> {
     result.map(|_| ())
 }
 
+/// Shared percent-encoding for query components (moved from home_feed so
+/// every request path builds its arguments in one layer).
+pub(crate) fn encode_query_component(value: &str) -> String {
+    let mut encoded = String::with_capacity(value.len());
+    for byte in value.bytes() {
+        if byte.is_ascii_alphanumeric()
+            || matches!(
+                byte,
+                b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\'' | b'(' | b')'
+            )
+        {
+            encoded.push(char::from(byte));
+        } else {
+            encoded.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    encoded
+}
+
+/// The single origin for `/v1/articles` search paths: the parent page-1
+/// request and every offset load-more MUST build their request here, so all
+/// pages of one search mean the same filter, term, sort and offset.
+pub fn articles_search_path(filter: &str, term: &str, order: &str, offset: usize) -> String {
+    format!(
+        "/v1/articles?category={}&q={}&sort={}&offset={}",
+        encode_query_component(filter),
+        encode_query_component(term),
+        order,
+        offset
+    )
+}
+
+/// Search articles. The parent page-1 effect and the offset load-more both
+/// call this, so every page of one search shares one path builder — a
+/// load-more built without the filter and sort merged foreign rows into a
+/// filtered page 1.
+pub async fn search_articles(
+    filter: &str,
+    term: &str,
+    order: &str,
+    offset: usize,
+) -> Result<crate::types::Items<crate::types::Article>, String> {
+    request("GET", &articles_search_path(filter, term, order, offset), None, None::<&()>).await
+}
+
 pub async fn fetch_opinion_map(article_id: i64, token: Option<&str>, offset: usize) -> Result<crate::types::OpinionMapResponse, String> {
     let path = format!("/v1/articles/{article_id}/opinion-map?comments_offset={offset}");
     request("GET", &path, token, None::<&()>).await
@@ -169,16 +214,53 @@ pub async fn request_opinion_correction(comment_id: i64, requested_group: Option
     result.map(|_| ())
 }
 
-/// Post a new comment or reply.
+/// Outcome of `POST /v1/articles/:id/comments`. The route branches on the
+/// article's `issue_articles` linkage (prism-api `router.ts:125-166`): an
+/// article without an issue linkage returns the refreshed record list with
+/// status 200 (`recordRoute`, router.ts:245-253), while an issue-linked
+/// article returns the created comment alone with status 201
+/// (`createComment`, adapters/comments.ts:115). The markers carry no
+/// payload because the re-fetched list stays the single source of truth;
+/// parsing already validates the full shape against the typed models.
+#[derive(Debug)]
+pub enum CommentPostOutcome {
+    /// 200 `{items:[…]}` — the refreshed list from the unlinked branch.
+    Refreshed,
+    /// 201 single comment — the created comment from the linked branch.
+    Created,
+}
+
+/// Classify one POST response body into its router branch (see
+/// [`CommentPostOutcome`]). Pure, so both captured contracts stay pinned by
+/// unit tests without a network round trip.
+fn parse_comment_post(value: serde_json::Value) -> Result<CommentPostOutcome, String> {
+    if value.get("items").is_some() {
+        serde_json::from_value::<crate::types::Items<crate::types::Comment>>(value)
+            .map(|_| CommentPostOutcome::Refreshed)
+            .map_err(|_| "댓글 응답을 이해하지 못했어요. 다시 시도해 주세요.".into())
+    } else {
+        serde_json::from_value::<crate::types::Comment>(value)
+            .map(|_| CommentPostOutcome::Created)
+            .map_err(|_| "댓글 응답을 이해하지 못했어요. 다시 시도해 주세요.".into())
+    }
+}
+
+/// Post a new comment or reply. The API answers with two contracts by
+/// `issue_articles` linkage — the refreshed list (200) for an unlinked
+/// article and the created comment alone (201) for a linked one — so the
+/// outcome is reported as [`CommentPostOutcome`] instead of guessing one
+/// shape (parsing every response as the list made linked-article posts
+/// report a parse failure and re-posting created duplicates).
 pub async fn post_comment(
     article_id: i64,
     body: &str,
     parent_id: Option<i64>,
     token: &str,
-) -> Result<crate::types::Comment, String> {
+) -> Result<CommentPostOutcome, String> {
     let payload = crate::types::CommentPayload { body: body.to_owned(), parent_id };
     let path = format!("/v1/articles/{article_id}/comments");
-    request("POST", &path, Some(token), Some(&payload)).await
+    let value: serde_json::Value = request("POST", &path, Some(token), Some(&payload)).await?;
+    parse_comment_post(value)
 }
 
 /// Edit an existing comment body.
@@ -320,5 +402,73 @@ mod tests {
             error_message(418, None),
             "요청을 처리하지 못했습니다. 다시 시도해 주세요."
         );
+    }
+
+    #[test]
+    fn articles_search_path_carries_filter_term_sort_and_offset() {
+        assert_eq!(
+            super::articles_search_path("", "검색 경계", "newest", 0),
+            "/v1/articles?category=&q=%EA%B2%80%EC%83%89%20%EA%B2%BD%EA%B3%84&sort=newest&offset=0"
+        );
+        assert_eq!(
+            super::articles_search_path("사회", "검색", "recommended", 20),
+            "/v1/articles?category=%EC%82%AC%ED%9A%8C&q=%EA%B2%80%EC%83%89&sort=recommended&offset=20"
+        );
+    }
+
+    #[test]
+    fn page_one_and_load_more_paths_differ_only_in_offset() {
+        let page1 = super::articles_search_path("사회", "검색 경계", "newest", 0);
+        let page2 = super::articles_search_path("사회", "검색 경계", "newest", 20);
+        assert_eq!(
+            page1.strip_suffix("offset=0"),
+            page2.strip_suffix("offset=20"),
+            "every page of one search must share one path prefix"
+        );
+    }
+
+    #[test]
+    fn comment_post_response_parses_the_unlinked_branch_as_the_refreshed_list() {
+        // Ground truth captured from the local API (2026-10-29): POST
+        // /v1/articles/:id/comments on an article WITHOUT issue_articles
+        // linkage answers 200 with the refreshed record list (recordRoute,
+        // router.ts:245-253). Parsing it as one Comment made every
+        // successful post report a parse failure.
+        let captured = r#"{"items":[{"id":18,"article_id":1,"body":"검증-1793275539-uniq","created_at":1793275539,"title":"[샘플] 가상의 시의회, 회의록 공개 방식 논의"},{"id":17,"article_id":1,"body":"@ 실패 경로 답글입니다","created_at":1793274899,"title":"[샘플] 가상의 시의회, 회의록 공개 방식 논의"}]}"#;
+        let parsed: serde_json::Value = serde_json::from_str(captured).expect("captured body");
+        assert!(matches!(
+            super::parse_comment_post(parsed),
+            Ok(super::CommentPostOutcome::Refreshed)
+        ));
+        // Field-level pins: the full typed model accepts the captured rows.
+        let items: crate::types::Items<crate::types::Comment> =
+            serde_json::from_str(captured).expect("typed list parse");
+        assert_eq!(items.items.len(), 2);
+        assert_eq!(items.items[0].body, "검증-1793275539-uniq");
+    }
+
+    #[test]
+    fn comment_post_response_parses_the_linked_branch_as_the_created_comment() {
+        // Ground truth from the createComment handler (adapters/comments.ts
+        // :115, toComment :81): an issue-LINKED article answers 201 with the
+        // created comment alone — no items key. The live test article must
+        // be issue-linked for this branch to exist, which no local seed had
+        // until the 2026-10-29 branch verification.
+        let captured = r#"{"id":92,"issue_id":9100,"parent_id":91,"user_id":5,"nickname":"e2e-fidelity","author_id":5,"mine":true,"toned":false,"deleted":false,"body":"검증-연결-답글-uniq","toned_body":null,"created_at":1795000001,"edited_at":null,"deleted_at":null,"reaction_count":0,"reacted":false,"reply_count":0,"blocked":false}"#;
+        let parsed: serde_json::Value = serde_json::from_str(captured).expect("captured body");
+        assert!(matches!(
+            super::parse_comment_post(parsed),
+            Ok(super::CommentPostOutcome::Created)
+        ));
+        // Field-level pins: the captured shape carries BOTH user_id and
+        // author_id (toComment), so the typed model must accept the pair —
+        // a serde alias on author_id rejected the whole response before.
+        let comment: crate::types::Comment =
+            serde_json::from_str(captured).expect("typed comment parse");
+        assert_eq!(comment.id, 92);
+        assert_eq!(comment.parent_id, Some(91));
+        assert_eq!(comment.body, "검증-연결-답글-uniq");
+        assert_eq!(comment.author, "e2e-fidelity");
+        assert!(comment.mine);
     }
 }

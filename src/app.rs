@@ -2,11 +2,10 @@
 use {
   crate::{
     api, core,
-    pagination::{self, Pagination},
     records::Records,
     screens::*,
     session,
-    types::{Article, Items, Screen},
+    types::{Article, Screen},
   },
   leptos::{prelude::*, task::spawn_local},
   wasm_bindgen::{JsCast, closure::Closure},
@@ -68,8 +67,7 @@ pub fn App() -> impl IntoView {
   let restore_error = RwSignal::new(String::new());
   let refresh = RwSignal::new(0_u32);
   let request_epoch = RwSignal::new(core::RequestEpoch::default());
-  let offset = RwSignal::new(Pagination::default());
-  let previous_feed = RwSignal::new(None::<(Screen, String, String, String)>);
+  let last_search = RwSignal::new(None::<explore_logic::SearchKey>);
   let request_navigation = move |target: Screen| {
     if screen.get_untracked() == Screen::Comments && comments_draft_dirty.get_untracked() {
       comments_leave_destination.set(Some(target));
@@ -132,7 +130,6 @@ pub fn App() -> impl IntoView {
     articles.set(Vec::new());
     home_state.clear();
     selected.set(None);
-    offset.set(Pagination::default());
     spawn_local(async move {
       if let Err(message) = session::delete(Some(&expired_token)).await {
         leptos::logging::error!("session expired but keychain cleanup failed: {message}");
@@ -150,51 +147,45 @@ pub fn App() -> impl IntoView {
     let filter = category.get();
     let search = query.get();
     let order = sort.get();
-    let page_state = offset.get();
-    let _generation = refresh.get();
+    let retry = refresh.get();
+    if screen_page != Screen::Search || !explore_logic::has_active_search_key(&search, &filter) {
+
+      request_epoch.update(|epoch| {
+        epoch.next();
+      });
+      loading.set(false);
+      last_search.set(None);
+      return;
+    }
+    let key = explore_logic::SearchKey {
+      filter: filter.clone(),
+      search: search.clone(),
+      order: order.clone(),
+      refresh: retry,
+    };
+    // The effect is re-run by writes from its own completion and by
+    // same-value signal sets; only a changed request key may issue a
+    // request (home_feed::connect guards the same way).
+    if !explore_logic::should_refetch(last_search.get_untracked().as_ref(), &key) {
+      return;
+    }
+    last_search.set(Some(key));
     request_epoch.update(|epoch| {
       epoch.next();
     });
     let generation = request_epoch.get_untracked().current();
-    if screen_page != Screen::Search || (search.is_empty() && filter.is_empty()) {
-      loading.set(false);
-      return;
-    }
-    let key = (screen_page, filter.clone(), search.clone(), order.clone());
-    if previous_feed.get_untracked().as_ref() != Some(&key) {
-      previous_feed.set(Some(key));
-      articles.set(Vec::new());
-      if page_state.offset() != 0 {
-        offset.set(Pagination::default());
-        loading.set(false);
-        return;
-      }
-      offset.set(Pagination::default());
-    }
-    loading.set(true);
+    articles.set(Vec::new());
     error.set(String::new());
-    let path = format!(
-      "/v1/articles?category={}&q={}&sort={}&offset={}",
-      js_sys::encode_uri_component(&filter),
-      js_sys::encode_uri_component(&search),
-      order,
-      page_state.offset()
-    );
+    loading.set(true);
     spawn_local(async move {
-      let result = api::request::<Items<Article>>("GET", &path, None, None::<&()>).await;
+      let result = api::search_articles(&filter, &search, &order, 0).await;
       if !request_epoch.get_untracked().accepts(generation) {
         return;
       }
       match result {
-        Ok(data) => {
-          let count = data.items.len();
-          pagination::merge_page(&mut *articles.write(), data.items, page_state.offset());
-          offset.update(|state| state.accept_page(count));
-        },
+        Ok(data) => articles.set(data.items),
         Err(message) => {
-          if page_state.offset() == 0 {
-            articles.set(Vec::new());
-          }
+          articles.set(Vec::new());
           error.set(message);
         },
       }
@@ -228,7 +219,8 @@ pub fn App() -> impl IntoView {
               }.into_any(),
               Screen::Search => view! {
                   <Explore screen=screen articles=articles selected=selected category=category recent=recent
-                        query=query sort=sort loading=loading error=error refresh=refresh/>
+                        query=query sort=sort loading=loading error=error refresh=refresh
+                        search_epoch=request_epoch/>
               }.into_any(),
               Screen::Issues => view! { <Issues screen=screen/> }.into_any(),
               Screen::Briefing => view! { <Briefing screen=screen token=token selected=selected thought_buffer_open=m01_open/> }.into_any(),
@@ -244,16 +236,19 @@ pub fn App() -> impl IntoView {
                Screen::Thoughts => view! { <Records screen=screen token=token selected=selected thoughts=true dirty=comments_draft_dirty leave_to=comments_leave_destination positions=activity_scroll/> }.into_any(),
               Screen::Notifications => view! { <Mock screen=screen title="알림"/> }.into_any(),
               Screen::Rewards => view! { <Mock screen=screen title="보상"/> }.into_any(),
-           }}
-           <crate::screens::thought_buffer::ThoughtBuffer open=m01_open token=token selected=selected screen=screen
-               comment_draft=pending_comment_draft saved_notice=m01_saved_notice/>
-           {move || if !matches!(screen.get(), Screen::Splash | Screen::Onboarding(_) | Screen::Start | Screen::Login | Screen::Register | Screen::Terms | Screen::Interests | Screen::Home) {
-              view! { <nav class="tab-bar" aria-label="주요 메뉴">
-                  <button on:click=move |_| { query.set(String::new()); request_navigation(Screen::Home); }>"홈"</button>
-                  <button on:click=move |_| request_navigation(Screen::Search)>"탐색"</button>
-                  <button on:click=move |_| request_navigation(core::require_account(token.get().is_some(), Screen::Saved))>"저장"</button>
-                  <button on:click=move |_| request_navigation(core::require_account(token.get().is_some(), Screen::Thoughts))>"기록"</button>
-              </nav> }.into_any()
+          }}
+          <crate::screens::thought_buffer::ThoughtBuffer open=m01_open token=token selected=selected screen=screen
+              comment_draft=pending_comment_draft saved_notice=m01_saved_notice/>
+          {move || if !matches!(screen.get(), Screen::Splash | Screen::Onboarding(_) | Screen::Start | Screen::Login | Screen::Register | Screen::Terms | Screen::Interests) {
+              view! {
+                  <crate::components::bottom_nav::BottomNav
+                      screen=screen
+                      token=token
+                      on_navigate=Callback::new(move |target: Screen| {
+                          if target == Screen::Home { query.set(String::new()); }
+                          request_navigation(target);
+                      })/>
+              }.into_any()
           } else { view! { <span></span> }.into_any() }}
       </main>
   }
