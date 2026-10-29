@@ -71,7 +71,10 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
             posting.set(false);
             if generation.get_untracked() != run { return; }
             match result {
-                Ok(_) => {
+                // Both router branches (unlinked 200 list / linked 201
+                // single) mean success; the list is re-fetched below, which
+                // stays the single source of truth for both shapes.
+                Ok(api::CommentPostOutcome::Refreshed | api::CommentPostOutcome::Created) => {
                     composer_text.set(String::new());
                     sort.set(CommentSort::Newest);
                     comment_posted.set(true);
@@ -105,7 +108,11 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
             posting.set(false);
             if generation.get_untracked() != run { return; }
             match result {
-                Ok(_) => {
+                // Same dual contract as the root post; a linked article
+                // nests the reply server-side, an unlinked one records it
+                // as a root comment (recordRoute drops parent_id) — both
+                // are surfaced by the re-fetched list.
+                Ok(api::CommentPostOutcome::Refreshed | api::CommentPostOutcome::Created) => {
                     reply_parent_id.set(None);
                     reply_text.set(String::new());
                     reply_retryable.set(false);
