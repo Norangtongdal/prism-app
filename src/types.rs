@@ -20,6 +20,7 @@ pub enum Screen {
   ActivityComments,
   Comments,
   Thoughts,
+  Settings,
   #[allow(dead_code)] // Figma marks notification behavior as additional scope.
   Notifications,
   #[allow(dead_code)] // Figma attendance-reward policy is undecided.
@@ -76,6 +77,14 @@ pub struct BriefingPerspective {
   pub evidence: String,
   pub alternative: Option<String>,
   pub source_ref: i64,
+}
+
+/// One row of `GET /v1/me/blocks` (Figma IA26 차단 목록).
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct BlockedUser {
+  pub user_id: i64,
+  pub nickname: String,
+  pub created_at: i64,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]

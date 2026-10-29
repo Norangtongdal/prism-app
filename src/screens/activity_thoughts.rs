@@ -19,6 +19,13 @@ const MAX_REASON_CHARS: usize = 500;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum IssueTarget { Article(i64), Issue(i64), Unavailable }
 
+/// The leave prompt must not outlive the draft it guards: once editing ends
+/// (saved, deleted, or discarded) there is no draft left to protect, so the
+/// pending destination is dropped instead of leaving a stale dialog open.
+fn leave_prompt_destination(editing: bool, pending: Option<Screen>) -> Option<Screen> {
+    if editing { pending } else { None }
+}
+
 fn issue_target(article_id: Option<i64>, issue_id: Option<i64>) -> IssueTarget {
     match (article_id, issue_id) {
         (Some(article_id), _) => IssueTarget::Article(article_id),
@@ -124,6 +131,13 @@ pub fn ThoughtsActivity(
         if dirty.is_some_and(|signal| signal.get_untracked()) {
             if let Some(destination) = leave_to { destination.set(Some(target)); }
         } else { screen.set(target); }
+    });
+    // A save or delete that finishes while the leave prompt is open clears the
+    // pending destination, so the dialog cannot outlive the draft.
+    Effect::new(move |_| {
+        if let Some(destination) = leave_to {
+            destination.set(leave_prompt_destination(editing.get(), destination.get_untracked()));
+        }
     });
     let begin_edit = move |record: ThoughtRecord| {
         q1.set(record.q1.clone());
@@ -298,8 +312,15 @@ fn edit_view(context: ThoughtEditContext, on_save: Callback<()>) -> AnyView {
 
 #[cfg(test)]
 mod tests {
-    use super::{issue_target, validate_thought_edit, IssueTarget};
-    use crate::types::ThoughtAnswer;
+    use super::{issue_target, leave_prompt_destination, validate_thought_edit, IssueTarget};
+    use crate::types::{Screen, ThoughtAnswer};
+
+    #[test]
+    fn leave_prompt_closes_once_editing_ends() {
+        assert_eq!(leave_prompt_destination(true, Some(Screen::Home)), Some(Screen::Home));
+        assert_eq!(leave_prompt_destination(false, Some(Screen::Home)), None);
+        assert_eq!(leave_prompt_destination(false, None), None);
+    }
 
     fn choice(value: &str) -> Option<ThoughtAnswer> {
         Some(ThoughtAnswer { kind: "choice".into(), value: value.into() })

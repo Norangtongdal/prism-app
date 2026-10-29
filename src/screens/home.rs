@@ -3,10 +3,34 @@
 use {
   crate::{
     pagination::Pagination,
-    types::{Article, Issue, Screen},
+    types::{ActivitySavedIssue, Article, Issue, Screen},
   },
   leptos::{html, prelude::*},
 };
+
+/// Saved issue ids carried by a `/v1/me/saved-issues` payload. Items without an
+/// `issue_id` are article-only saves and cannot match a Home issue card, so
+/// they are dropped here (briefing.rs:126 matches the same `issue_id` field).
+pub fn saved_issue_ids(items: &[ActivitySavedIssue]) -> Vec<i64> {
+  items.iter().filter_map(|item| item.issue_id).collect()
+}
+
+/// Whether `issue_id` is currently in the saved set.
+pub fn is_issue_saved(ids: &[i64], issue_id: i64) -> bool {
+  ids.contains(&issue_id)
+}
+
+/// Apply one optimistic save/unsave to the saved set without duplicates. The
+/// same call restores the prior state on failure, so rollback is exact.
+pub fn apply_saved_toggle(ids: &mut Vec<i64>, issue_id: i64, saved: bool) {
+  if saved {
+    if !ids.contains(&issue_id) {
+      ids.push(issue_id);
+    }
+  } else {
+    ids.retain(|id| *id != issue_id);
+  }
+}
 
 #[allow(dead_code)] // Home frames are constructed exclusively by debug-only URL fixtures.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -37,6 +61,7 @@ pub struct HomeState {
   pub issues:          RwSignal<Vec<Issue>>,
   pub new_issue_count: RwSignal<usize>,
   pub interests:       RwSignal<Vec<String>>,
+  pub saved_issue_ids: RwSignal<Vec<i64>>,
   pub loading:         RwSignal<bool>,
   pub loading_more:    RwSignal<bool>,
   pub error:           RwSignal<String>,
@@ -57,6 +82,7 @@ impl HomeState {
       issues: RwSignal::new(Vec::new()),
       new_issue_count: RwSignal::new(0),
       interests: RwSignal::new(Vec::new()),
+      saved_issue_ids: RwSignal::new(Vec::new()),
       loading: RwSignal::new(true),
       loading_more: RwSignal::new(false),
       error: RwSignal::new(String::new()),
@@ -84,6 +110,7 @@ impl HomeState {
     self.issues.set(Vec::new());
     self.new_issue_count.set(0);
     self.interests.set(Vec::new());
+    self.saved_issue_ids.set(Vec::new());
     self.loading.set(false);
     self.loading_more.set(false);
     self.error.set(String::new());
@@ -237,5 +264,73 @@ fn HomeFilters(context: HomeContext) -> impl IntoView {
               <super::home_sheet::SortMenu context=context/>
           </div>
       </div>
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use {
+    super::{apply_saved_toggle, is_issue_saved, saved_issue_ids},
+    crate::types::{ActivitySavedIssue, Article, Issue},
+  };
+
+  fn saved_item(id: i64, issue_id: Option<i64>) -> ActivitySavedIssue {
+    ActivitySavedIssue {
+      issue: Issue {
+        id,
+        title: "제목".into(),
+        category: "사회".into(),
+        updated_at: 0,
+        summary: None,
+        ai_generated: false,
+        summary_model: None,
+        comment_count: 0,
+        recommendation_interest: None,
+        articles: vec![Article {
+          id,
+          title: "기사".into(),
+          url: "https://example.com/a".into(),
+          provider: "출처".into(),
+          category: "사회".into(),
+          published_at: "2026-10-29".into(),
+          summary: None,
+          ai_generated: false,
+          summary_model: None,
+        }],
+        briefing: None,
+      },
+      issue_id,
+      saved_at: Some(0),
+      is_new: false,
+    }
+  }
+
+  #[test]
+  fn saved_ids_keep_only_issue_level_saves() {
+    let items = vec![saved_item(90, Some(90)), saved_item(91, None), saved_item(92, Some(92))];
+    assert_eq!(saved_issue_ids(&items), vec![90, 92]);
+  }
+
+  #[test]
+  fn toggle_adds_then_removes_without_duplicates() {
+    let mut ids = Vec::new();
+    apply_saved_toggle(&mut ids, 5, true);
+    apply_saved_toggle(&mut ids, 5, true);
+    assert_eq!(ids, vec![5]);
+    assert!(is_issue_saved(&ids, 5));
+
+    apply_saved_toggle(&mut ids, 5, false);
+    assert!(ids.is_empty());
+    assert!(!is_issue_saved(&ids, 5));
+  }
+
+  #[test]
+  fn rollback_reuses_the_same_toggle_to_restore_prior_state() {
+    let mut ids = vec![7];
+    // Optimistic unsave, then a failed request restores exactly one entry.
+    apply_saved_toggle(&mut ids, 7, false);
+    assert!(!is_issue_saved(&ids, 7));
+    apply_saved_toggle(&mut ids, 7, true);
+    assert_eq!(ids, vec![7]);
   }
 }

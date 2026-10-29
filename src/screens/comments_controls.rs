@@ -1,5 +1,5 @@
 //! Comments sort dropdown and tone-filter sheet controls.
-use crate::types::CommentSort;
+use crate::types::{CommentSort, Screen};
 use leptos::prelude::*;
 
 pub(super) struct ControlsState {
@@ -8,10 +8,11 @@ pub(super) struct ControlsState {
     pub tone_filter: RwSignal<bool>,
     pub filter_sheet_open: RwSignal<bool>,
     pub block_count: RwSignal<u32>,
+    pub screen: RwSignal<Screen>,
 }
 
 pub(super) fn render(state: ControlsState) -> AnyView {
-    let ControlsState { sort, sort_menu_open, tone_filter, filter_sheet_open, block_count } = state;
+    let ControlsState { sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, screen } = state;
     let options = [
         (CommentSort::Newest, "최신순"),
         (CommentSort::Reactions, "반응순"),
@@ -55,10 +56,10 @@ pub(super) fn render(state: ControlsState) -> AnyView {
                             {move || if tone_filter.get() { "☑ 공격적인 표현 숨기기" } else { "□ 공격적인 표현 숨기기" }}
                         </button>
                         <p>"욕설·혐오·인신공격이 담긴 댓글을 가려요. 가려진 댓글은 '허용 범위 내 보기'로 다듬어진 문장을 볼 수 있어요."</p>
-                        <button type="button" class="blocked-users-row" on:click=move |_| {}>
+                        <button type="button" class="blocked-users-row"
+                            on:click=move |_| { filter_sheet_open.set(false); screen.set(Screen::Settings); }>
                             <span>"차단한 사용자 관리"</span><span>{format!("{}명", block_count.get())}</span>
                         </button>
-                        // TODO: Navigate to the Settings block-list screen when that phase is implemented.
                         <button type="button" on:click=move |_| filter_sheet_open.set(false)>"닫기"</button>
                     </section>
                 </div>

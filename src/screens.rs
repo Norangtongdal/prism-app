@@ -47,6 +47,7 @@ pub mod start;
 pub mod states;
 mod summaries;
 pub mod terms;
+pub mod settings;
 
 use {crate::types::Screen, leptos::prelude::*};
 pub use {
@@ -56,6 +57,7 @@ pub use {
   home::{Home, HomeContext, HomeState},
   home_issue::HomeIssueCard,
   interests::Interests,
+  settings::Settings,
   issues::Issues,
   logout::{Logout, LogoutContext},
   onboarding::{Onboarding, Splash},
