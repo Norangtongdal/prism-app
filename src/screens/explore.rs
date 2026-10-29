@@ -177,13 +177,29 @@ pub fn Explore(
             state.next_page();
         });
         let offset = page.get_untracked().offset();
+        let captured = super::explore_logic::LoadMoreKey {
+            term: term.clone(),
+            filter: category.get_untracked(),
+            order: sort.get_untracked(),
+            refresh: refresh.get_untracked(),
+            offset,
+        };
         loading_more.set(true);
         load_more_error.set(String::new());
         spawn_local(async move {
             let result = api::search_articles(&term, offset).await;
-            let query_changed = normalize_query(&query.get_untracked()).as_ref() != Some(&term);
-            let list_reset = articles.with_untracked(|items| items.len() != offset);
-            if query_changed || list_reset {
+            let term_now = normalize_query(&query.get_untracked());
+            let stale = super::explore_logic::load_more_is_stale(
+                &captured,
+                term_now.as_deref(),
+                &category.get_untracked(),
+                &sort.get_untracked(),
+                refresh.get_untracked(),
+                articles.with_untracked(|items| items.len()),
+            );
+            if stale {
+                // A newer parent request owns the list now: neither the
+                // success nor the failure state of this request may touch it.
                 loading_more.set(false);
                 return;
             }
