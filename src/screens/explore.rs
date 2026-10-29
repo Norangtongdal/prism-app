@@ -139,45 +139,68 @@ pub fn Explore(
         focus_input();
     };
 
-    // Live search: GET /v1/articles?q= serves 20 rows per page (offset cap
-    // 1000). Debug fixtures bypass the API entirely (README policy). The
-    // offset load-more is deferred: the first wiring reproduced an infinite
-    // re-render/GET loop in the live results view (see TODO).
+    // Live search: the parent effect in app.rs owns the page-1 request for
+    // the committed query. This component owns only the offset load-more:
+    // it fetches the next page directly, merges it, and on failure reverts
+    // its local pagination snapshot so a retry never skips a page. Debug
+    // fixtures bypass the API entirely (README policy).
     #[cfg(debug_assertions)]
     let is_search_fixture = crate::debug::frame_from_query()
         .and_then(crate::debug::DebugFrame::search_fixture)
         .is_some();
     #[cfg(not(debug_assertions))]
     let is_search_fixture = false;
-    let generation = RwSignal::new(0_u64);
-    let fetch_page = move |fresh: bool| {
-        let Some(term) = normalize_query(&query.get_untracked()) else { return; };
-        generation.update(|g| *g += 1);
-        let run = generation.get_untracked();
-        if fresh {
-            articles.set(Vec::new());
-            error.set(String::new());
+    let page = RwSignal::new(crate::pagination::Pagination::default());
+    let loading_more = RwSignal::new(false);
+    let load_more_error = RwSignal::new(String::new());
+    // Any new page-1 request (query, filter, sort or error retry) makes the
+    // local pagination progress stale, so reset it with the parent request.
+    Effect::new(move |_| {
+        query.get();
+        category.get();
+        sort.get();
+        refresh.get();
+        page.set(crate::pagination::Pagination::default());
+        loading_more.set(false);
+        load_more_error.set(String::new());
+    });
+    let load_more = move |_| {
+        if loading_more.get_untracked() || is_search_fixture {
+            return;
         }
-        loading.set(true);
+        let Some(term) = normalize_query(&query.get_untracked()) else { return; };
+        let snapshot = page.get_untracked();
+        if !snapshot.can_load_more() {
+            return;
+        }
+        page.update(|state| {
+            state.next_page();
+        });
+        let offset = page.get_untracked().offset();
+        loading_more.set(true);
+        load_more_error.set(String::new());
         spawn_local(async move {
-            let result = api::search_articles(&term, 0).await;
-            if generation.get_untracked() != run { return; }
-            loading.set(false);
+            let result = api::search_articles(&term, offset).await;
+            let query_changed = normalize_query(&query.get_untracked()).as_ref() != Some(&term);
+            let list_reset = articles.with_untracked(|items| items.len() != offset);
+            if query_changed || list_reset {
+                loading_more.set(false);
+                return;
+            }
+            loading_more.set(false);
             match result {
-                Ok(data) => articles.set(data.items),
+                Ok(data) => {
+                    let count = data.items.len();
+                    articles.update(|items| crate::pagination::merge_page(items, data.items, offset));
+                    page.update(|state| state.accept_page(count));
+                }
                 Err(message) => {
-                    if fresh { error.set(message); }
+                    page.set(snapshot);
+                    load_more_error.set(message);
                 }
             }
         });
     };
-    // Committed searches always fetch page 1; debug fixtures keep their data.
-    Effect::new(move |_| {
-        let committed = query.get();
-        if !committed.is_empty() && !is_search_fixture {
-            fetch_page(true);
-        }
-    });
 
     view! {
         <section class="page explore" aria-labelledby="explore-title">
@@ -244,6 +267,22 @@ pub fn Explore(
                         let issue = article_to_issue(&article);
                         view! { <HomeIssueCard context=home_context issue=issue/> }
                     }).collect_view()}</ul>
+                    {(!load_more_error.get().is_empty()).then(|| view! {
+                        <p class="home-cursor-warning" role="status">{load_more_error.get()}</p>
+                    })}
+                    {if is_search_fixture {
+                        view! { <p class="home-end-of-feed" role="status">"마지막 이슈입니다."</p> }.into_any()
+                    } else if loading_more.get() {
+                        view! { <div class="home-load-more" role="status" aria-live="polite">
+                            <img src="public/brand/spinner.png" alt=""/><span>"이슈를 더 불러오고 있어요"</span>
+                        </div> }.into_any()
+                    } else if page.with(crate::pagination::Pagination::can_load_more) {
+                        view! { <button type="button" class="home-load-more-button" on:click=load_more>
+                            "더 불러오기"
+                        </button> }.into_any()
+                    } else {
+                        view! { <p class="home-end-of-feed" role="status">"마지막 이슈입니다."</p> }.into_any()
+                    }}
                 }.into_any(),
                 ExploreState::Failed => view! {
                     <ErrorState title="검색하지 못했어요" message=error.get()
@@ -256,15 +295,27 @@ pub fn Explore(
                         action_label="검색어 바꾸기" on_action=move |()| focus_input()/>
                 }.into_any(),
                 ExploreState::Results => view! {
-                    <p class="result-count" role="status">{move || {
-                        let n = articles.with(Vec::len);
-                        web_sys::console::log_1(&format!("[e2e] count closure n={n}").into());
-                        format!("검색 결과 {n}")
-                    }}</p>
+                    <p class="result-count" role="status">{move || format!("검색 결과 {}", articles.with(Vec::len))}</p>
                     <ul class="home-issue-list">{move || articles.get().into_iter().map(|article| {
                         let issue = article_to_issue(&article);
                         view! { <HomeIssueCard context=home_context issue=issue/> }
                     }).collect_view()}</ul>
+                    {(!load_more_error.get().is_empty()).then(|| view! {
+                        <p class="home-cursor-warning" role="status">{load_more_error.get()}</p>
+                    })}
+                    {if is_search_fixture {
+                        view! { <p class="home-end-of-feed" role="status">"마지막 이슈입니다."</p> }.into_any()
+                    } else if loading_more.get() {
+                        view! { <div class="home-load-more" role="status" aria-live="polite">
+                            <img src="public/brand/spinner.png" alt=""/><span>"이슈를 더 불러오고 있어요"</span>
+                        </div> }.into_any()
+                    } else if page.with(crate::pagination::Pagination::can_load_more) {
+                        view! { <button type="button" class="home-load-more-button" on:click=load_more>
+                            "더 불러오기"
+                        </button> }.into_any()
+                    } else {
+                        view! { <p class="home-end-of-feed" role="status">"마지막 이슈입니다."</p> }.into_any()
+                    }}
                 }.into_any(),
             }}
         </section>

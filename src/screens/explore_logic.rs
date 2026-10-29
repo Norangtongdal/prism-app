@@ -42,6 +42,23 @@ pub fn remember(recent: &mut Vec<String>, term: &str) {
     recent.truncate(MAX_RECENT);
 }
 
+/// Identity of the parent-owned page-1 search request (app.rs). The fetch
+/// effect is re-run by writes from its own completion and by same-value
+/// signal sets, so only a changed key may issue the next request.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SearchKey {
+    pub filter:  String,
+    pub search:  String,
+    pub order:   String,
+    pub refresh: u32,
+}
+
+/// Fetch guard mirroring `home_feed::connect`: an identical key — however
+/// many times the effect re-runs — never issues another request.
+pub fn should_refetch(last: Option<&SearchKey>, next: &SearchKey) -> bool {
+    last != Some(next)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -95,6 +112,36 @@ mod tests {
             normalize_query(&"가".repeat(85)).map(|s| s.chars().count()),
             Some(MAX_QUERY_CHARS)
         );
+    }
+
+    #[test]
+    fn identical_request_keys_never_refetch() {
+        let key = SearchKey {
+            filter: String::new(),
+            search: "검색 경계".into(),
+            order: "newest".into(),
+            refresh: 0,
+        };
+        assert!(should_refetch(None, &key));
+        assert!(!should_refetch(Some(&key), &key));
+        assert!(!should_refetch(Some(&key.clone()), &key));
+    }
+
+    #[test]
+    fn any_request_key_component_change_refetches() {
+        let base = SearchKey {
+            filter: String::new(),
+            search: "검색 경계".into(),
+            order: "newest".into(),
+            refresh: 0,
+        };
+        let query_changed = SearchKey { search: "대기질".into(), ..base.clone() };
+        let filter_changed = SearchKey { filter: "환경".into(), ..base.clone() };
+        let sort_changed = SearchKey { order: "recommended".into(), ..base.clone() };
+        let retry_changed = SearchKey { refresh: 1, ..base.clone() };
+        for changed in [query_changed, filter_changed, sort_changed, retry_changed] {
+            assert!(should_refetch(Some(&base), &changed));
+        }
     }
 
     #[test]

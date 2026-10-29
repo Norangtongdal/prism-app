@@ -2,7 +2,6 @@
 use {
   crate::{
     api, core,
-    pagination::{self, Pagination},
     records::Records,
     screens::*,
     session,
@@ -60,8 +59,7 @@ pub fn App() -> impl IntoView {
   let restore_error = RwSignal::new(String::new());
   let refresh = RwSignal::new(0_u32);
   let request_epoch = RwSignal::new(core::RequestEpoch::default());
-  let offset = RwSignal::new(Pagination::default());
-  let previous_feed = RwSignal::new(None::<(Screen, String, String, String)>);
+  let last_search = RwSignal::new(None::<explore_logic::SearchKey>);
   let request_navigation = move |target: Screen| {
     if screen.get_untracked() == Screen::Comments && comments_draft_dirty.get_untracked() {
       comments_leave_destination.set(Some(target));
@@ -124,7 +122,6 @@ pub fn App() -> impl IntoView {
     articles.set(Vec::new());
     home_state.clear();
     selected.set(None);
-    offset.set(Pagination::default());
     spawn_local(async move {
       if let Err(message) = session::delete(Some(&expired_token)).await {
         leptos::logging::error!("session expired but keychain cleanup failed: {message}");
@@ -142,35 +139,40 @@ pub fn App() -> impl IntoView {
     let filter = category.get();
     let search = query.get();
     let order = sort.get();
-    let page_state = offset.get();
-    let _generation = refresh.get();
+    let retry = refresh.get();
+    if screen_page != Screen::Search || (search.is_empty() && filter.is_empty()) {
+      request_epoch.update(|epoch| {
+        epoch.next();
+      });
+      loading.set(false);
+      last_search.set(None);
+      return;
+    }
+    let key = explore_logic::SearchKey {
+      filter: filter.clone(),
+      search: search.clone(),
+      order: order.clone(),
+      refresh: retry,
+    };
+    // The effect is re-run by writes from its own completion and by
+    // same-value signal sets; only a changed request key may issue a
+    // request (home_feed::connect guards the same way).
+    if !explore_logic::should_refetch(last_search.get_untracked().as_ref(), &key) {
+      return;
+    }
+    last_search.set(Some(key));
     request_epoch.update(|epoch| {
       epoch.next();
     });
     let generation = request_epoch.get_untracked().current();
-    if screen_page != Screen::Search || (search.is_empty() && filter.is_empty()) {
-      loading.set(false);
-      return;
-    }
-    let key = (screen_page, filter.clone(), search.clone(), order.clone());
-    if previous_feed.get_untracked().as_ref() != Some(&key) {
-      previous_feed.set(Some(key));
-      articles.set(Vec::new());
-      if page_state.offset() != 0 {
-        offset.set(Pagination::default());
-        loading.set(false);
-        return;
-      }
-      offset.set(Pagination::default());
-    }
-    loading.set(true);
+    articles.set(Vec::new());
     error.set(String::new());
+    loading.set(true);
     let path = format!(
-      "/v1/articles?category={}&q={}&sort={}&offset={}",
+      "/v1/articles?category={}&q={}&sort={}&offset=0",
       js_sys::encode_uri_component(&filter),
       js_sys::encode_uri_component(&search),
-      order,
-      page_state.offset()
+      order
     );
     spawn_local(async move {
       let result = api::request::<Items<Article>>("GET", &path, None, None::<&()>).await;
@@ -178,15 +180,9 @@ pub fn App() -> impl IntoView {
         return;
       }
       match result {
-        Ok(data) => {
-          let count = data.items.len();
-          pagination::merge_page(&mut *articles.write(), data.items, page_state.offset());
-          offset.update(|state| state.accept_page(count));
-        },
+        Ok(data) => articles.set(data.items),
         Err(message) => {
-          if page_state.offset() == 0 {
-            articles.set(Vec::new());
-          }
+          articles.set(Vec::new());
           error.set(message);
         },
       }
