@@ -2,6 +2,8 @@
 
 Prism is an iOS-oriented Tauri 2 + Leptos application. Screens are split into components under `src/screens/` and use the sibling `../prism-api` where available. Phase 1 implements the final Figma start/login journey. Phase 2 Home is implemented from Figma section `4091:13920`; its member cursor, guest device timestamp, all-issue count, update timing, and recommendation contract are in `.agents/DECISION.md` DEC-012. Phase 3 Search is implemented from Figma section `4091:13925` and reuses the Home IssuePost card. Phase 4 Briefing is implemented from Figma section `4091:13928` (IA08–10, M04 sources sheet). Phase 5 Comments is implemented from Figma section `4091:13932` with 38 debug fixtures and live API-backed flows. Phase 6 Opinion Map is implemented from `4091:13946`; frame maps and remaining gaps are recorded below and in `.agents/TODO.md`. Sections 07–09 remain follow-up work.
 
+Every authenticated screen shares one floating bottom nav (Figma BottomNav `9:218`): 피드·검색·내 활동·설정 in `src/components/bottom_nav.rs`; 설정 shows an accessible 준비 중 status notice until section 08 ships. All empty/error state characters use the Figma EmptyState illustration instance size (110×130, `object-fit: contain`); the Home greeting keeps its 89×89 instance. On iOS, pinch zoom is locked via the viewport meta (`maximum-scale=1, user-scalable=no`) plus `touch-action: manipulation`; the trade-off is that OS-level accessibility zoom still applies. Desktop/macOS WKWebView behavior is not pinned by this policy.
+
 ## Design source
 
 [Prism 디자인_전달용 (최종본)](https://www.figma.com/design/tTZI0OhLwdCGmbT7RSi0Si) is the sole design source. The prior `kJ0dQTLBozbP1P5T2S0FQo` reference is superseded. It has three pages:

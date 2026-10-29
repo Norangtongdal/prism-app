@@ -4,7 +4,7 @@ use leptos::prelude::*;
 #[component]
 pub fn CommentsEmptyState() -> impl IntoView {
     view! { <div class="comments-empty" role="status">
-        <img src="public/brand/character-surprised.png" alt=""/>
+        <img class="empty-character" src="public/brand/character-surprised.png" alt=""/>
         <p>"아직 남겨진 의견이 없어요"</p>
         <span>"첫 의견을 남겨 대화를 시작해 보세요"</span>
     </div> }

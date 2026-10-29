@@ -9,21 +9,26 @@
 .reply-card { padding: 12px 20px 12px 52px; }
 .comment-header, .comment-footer, .activity-header { display: flex; align-items: center; gap: var(--prism-space-8); }
 .comment-avatar { display: grid; width: 32px; height: 32px; flex: none; place-items: center; border-radius: 50%; background: var(--prism-color-brand-subtle); color: var(--prism-color-brand); font-weight: 700; }
-.comment-mine, .comment-cluster { padding: 2px 8px; border-radius: var(--prism-radius-full); background: var(--prism-color-surface-subtle); color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-11); }
-.comment-cluster { width: fit-content; }
-.comment-time { margin-left: auto; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-11); white-space: nowrap; }
+/* Figma ClusterTag 4044:502: 6px brand dot + Caption/11 label. */
+.comment-cluster { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; border-radius: var(--prism-radius-full); background: var(--prism-color-surface-subtle); color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-11); width: fit-content; }
+.comment-cluster::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: var(--prism-radius-full); background: var(--prism-color-brand); }
+.comment-mine { padding: 2px 9px; border-radius: var(--prism-radius-full); background: var(--prism-color-brand-subtle); color: var(--prism-color-brand); font-size: var(--prism-font-caption-11); }
+.comment-time { margin-left: auto; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-12); white-space: nowrap; }
 .comment-more { width: 44px; min-width: 44px; min-height: var(--prism-touch-min); padding: 0; background: transparent; color: var(--prism-color-text-secondary); }
 .comment-body { margin: 0; color: var(--prism-color-text-primary); font-size: var(--prism-font-body-15); line-height: var(--prism-line-body-15-regular); white-space: pre-wrap; overflow-wrap: anywhere; }
 .comment-card.is-toned .comment-body { color: var(--prism-color-text-secondary); }
 .comment-footer { min-height: 30px; }
-.comment-footer .comment-reply { min-height: var(--prism-touch-min); padding: 0 8px; background: transparent; color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); }
+.comment-footer .comment-reply { min-height: var(--prism-touch-min); padding: 0 8px; background: transparent; color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); }
 .reply-mention { color: var(--prism-color-brand); font-weight: 500; }
 .activity-header { min-height: 32px; }
 .activity-issue-link { width: auto; min-height: var(--prism-touch-min); padding: 0; background: transparent; color: var(--prism-color-text-primary); font-size: var(--prism-font-body-14); text-align: left; }
 
-.reaction-chip { display: inline-flex; width: auto; min-height: var(--prism-touch-min); align-items: center; gap: 4px; padding: 4px 10px; border-radius: var(--prism-radius-full); background: var(--prism-color-surface-subtle); color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); }
-.reaction-chip img { width: 16px; height: 16px; }
-.reaction-chip.is-selected { border: 1px solid var(--prism-color-brand); background: var(--prism-color-brand-subtle); color: var(--prism-color-brand); }
+/* Figma ReactionChip (4007:418) renders a 30px pill; the button keeps the
+   44px minimum touch target around it. */
+.reaction-chip { display: inline-flex; width: auto; min-height: var(--prism-touch-min); align-items: center; padding: 0; background: transparent; }
+.reaction-pill { display: inline-flex; height: 30px; min-height: 30px; align-items: center; gap: 4px; padding: 4px 10px; border-radius: var(--prism-radius-full); background: var(--prism-color-surface-subtle); color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); }
+.reaction-pill img { width: 16px; height: 16px; filter: none; }
+.reaction-pill.is-selected { border: 1px solid var(--prism-color-brand); background: var(--prism-color-brand-subtle); color: var(--prism-color-brand); }
 
 .suggest-bar { display: flex; width: 100%; min-height: var(--prism-touch-min); align-items: center; background: var(--prism-color-surface-subtle); border-top: 1px solid var(--prism-color-border-subtle); }
 .suggest-question { justify-content: space-between; gap: var(--prism-space-8); padding: 0 4px 0 12px; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-13); }
@@ -33,8 +38,8 @@
 .suggest-item + .suggest-item { border-left: 1px solid var(--prism-color-border); }
 
 .map-bubble { display: flex; flex: none; flex-direction: column; justify-content: center; align-items: center; gap: 2px; padding: 0 8px; border: 0; border-radius: 50%; background: var(--prism-color-brand-subtle); color: var(--prism-color-text-strong); font-size: var(--prism-font-caption-12); text-align: center; }
-.map-bubble-label { font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
-.map-bubble-value { color: var(--prism-color-brand); font-size: var(--prism-font-title-18); line-height: var(--prism-line-title-18); }
+.map-bubble-label { font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-caption-12); }
+.map-bubble-value { color: var(--prism-color-brand); font-size: var(--prism-font-title-18); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-18); }
 .map-bubble.is-selected { border: 2px solid var(--prism-color-brand); background: var(--prism-color-brand); color: var(--prism-color-text-on-brand); }
 .map-bubble.is-selected .map-bubble-value { color: var(--prism-color-text-on-brand); }
 .map-bubble.is-dim { background: var(--prism-color-surface-subtle); color: var(--prism-color-text-tertiary); }
@@ -45,7 +50,8 @@
 .settings-item, .settings-toggle-item { display: flex; width: 100%; min-height: 80px; align-items: center; gap: 14px; padding: 18px 16px 18px 20px; border: 0; border-radius: 0; background: var(--prism-color-surface); color: var(--prism-color-text-primary); text-align: left; }
 .settings-toggle-item { justify-content: space-between; padding-right: 20px; }
 .settings-icon { display: grid; width: 44px; height: 44px; flex: none; place-items: center; border-radius: 22px; background: var(--prism-color-brand-subtle); }
-.settings-icon img, .settings-chevron { width: 20px; height: 20px; }
+.settings-icon img { width: 22px; height: 22px; }
+.settings-chevron { width: 20px; height: 20px; }
 .settings-copy { display: grid; min-width: 0; flex: 1; gap: 4px; }
 .settings-label { font-size: var(--prism-font-body-16); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-16); }
 .settings-description, .settings-value { color: var(--prism-color-text-tertiary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }

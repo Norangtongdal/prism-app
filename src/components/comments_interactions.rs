@@ -1,5 +1,5 @@
 //! Composer and moderation interaction components for Comments.
-use leptos::prelude::*;
+use leptos::{html, prelude::*};
 use super::{MAX_COMMENT_LENGTH, has_reply_content, is_link_only};
 
 /// Replace the active textarea selection with text and sync the reactive draft.
@@ -44,6 +44,24 @@ pub fn Composer(
     let expected_mention = reply_target.as_ref().map(|nickname| format!("@{nickname} "));
     let ph = reply_target.as_ref().map(|nickname| format!("{nickname} 님에게 답글 남기기"))
         .unwrap_or_else(|| if is_reply { "답글을 입력해 주세요…".into() } else { "내 생각과 의견을 남겨 보세요".into() });
+    let field_ref = NodeRef::<html::Textarea>::new();
+    // Grow the pill field on every draft change — typing, suggestion
+    // insertion (insert_at_caret bypasses input events) and clears — inside
+    // the 40..120px bounds (CommentComposer 4009:539, min-height 40). The
+    // growth runs on the next animation frame so the template's own
+    // prop:value render has applied the new draft first.
+    Effect::new(move |_| {
+        use wasm_bindgen::JsCast;
+        text.get();
+        if let Some(field) = field_ref.get() {
+            let element = field.unchecked_ref::<web_sys::HtmlElement>().clone();
+            request_animation_frame(move || {
+                element.style().set_property("height", "auto").ok();
+                let grown = element.scroll_height().clamp(40, 120);
+                element.style().set_property("height", &format!("{grown}px")).ok();
+            });
+        }
+    });
     view! {
         <form class="comment-composer" on:submit=move |ev| {
             ev.prevent_default();
@@ -76,19 +94,37 @@ pub fn Composer(
                     })}
                 </div>
             })}
-                <textarea id=if is_reply { "reply-composer-textarea" } else { "composer-textarea" } maxlength=MAX_COMMENT_LENGTH
-                prop:value=move || text.get()
-                aria-describedby="composer-count composer-error"
-                placeholder=ph
-                disabled=move || posting.get()
-                on:focus=move |_| if let Some(callback) = on_focus { callback.run(()); }
-                on:input=move |ev| {
-                    let value = event_target_value(&ev);
-                    text.set(value.clone());
-                    if is_reply && expected_mention.as_ref().is_some_and(|mention| !value.starts_with(mention)) {
-                        if let Some(cancel) = on_cancel { cancel.run(()); }
-                    }
-                }></textarea>
+                <div class="composer-row">
+                    <textarea id=if is_reply { "reply-composer-textarea" } else { "composer-textarea" } rows="1" maxlength=MAX_COMMENT_LENGTH
+                    node_ref=field_ref
+                    prop:value=move || text.get()
+                    aria-describedby="composer-count composer-error"
+                    placeholder=ph
+                    disabled=move || posting.get()
+                    on:focus=move |_| if let Some(callback) = on_focus { callback.run(()); }
+                    on:input=move |ev| {
+                        let value = event_target_value(&ev);
+                        text.set(value.clone());
+                        if is_reply && expected_mention.as_ref().is_some_and(|mention| !value.starts_with(mention)) {
+                            if let Some(cancel) = on_cancel { cancel.run(()); }
+                        }
+                    }></textarea>
+                    {on_thought.map(|callback| view! { <button type="button" class="composer-thought" aria-label="내 생각 정리" on:click=move |_| callback.run(())>
+                        <span class="composer-thought-pill">
+                            <img src="public/brand/icons/lightbulb.svg" alt=""/>
+                        </span>
+                    </button> })}
+                    {move || if posting.get() {
+                        view! { <span class="composer-spinner" role="status" aria-label="게시 중"><span aria-hidden="true">"◌"</span></span> }.into_any()
+                    } else {
+                        view! { <button type="submit" disabled=text.get().trim().is_empty() || is_link_only(&text.get()) || (is_reply && !has_reply_content(&text.get()))
+                            class="composer-send" aria-label=if is_reply { "답글 등록" } else { "댓글 등록" }>
+                            <span class="composer-send-pill">
+                                <img src="public/brand/icons/send.svg" alt=""/>
+                            </span>
+                        </button> }.into_any()
+                    }}
+                </div>
             <small id="composer-count" class="counter">
                 {move || format!("{} / {MAX_COMMENT_LENGTH}", text.get().trim().chars().count())}
             </small>
@@ -99,17 +135,6 @@ pub fn Composer(
             {move || if !error.get().is_empty() && retryable.map(|state| state.get()).unwrap_or(false) {
                 on_retry.map(|callback| view! { <button type="button" class="composer-retry" on:click=move |_| callback.run(())>"다시 시도"</button> })
             } else { None }}
-            <div class="composer-actions">
-                {on_thought.map(|callback| view! { <button type="button" class="composer-thought" aria-label="내 생각 정리" on:click=move |_| callback.run(())>"💡"</button> })}
-                {move || if posting.get() {
-                    view! { <span class="composer-spinner" role="status" aria-label="게시 중"><span aria-hidden="true">"◌"</span></span> }.into_any()
-                } else {
-                    view! { <button type="submit" disabled=text.get().trim().is_empty() || is_link_only(&text.get()) || (is_reply && !has_reply_content(&text.get()))
-                        class="prism-button prism-button--primary">
-                        {if is_reply { "답글 등록" } else { "댓글 등록" }}
-                    </button> }.into_any()
-                }}
-            </div>
         </form>
     }
 }

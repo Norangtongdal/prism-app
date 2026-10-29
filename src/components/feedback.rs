@@ -9,11 +9,15 @@ pub fn ReactionChip(
     on_toggle: Callback<()>,
 ) -> impl IntoView {
     let label = if count > 0 { count.to_string() } else { String::new() };
+    // The count must be announced with the accessible name (4007:418).
+    let accessible = if count > 0 { format!("생각이 생겼어요 {}개", count) } else { "생각이 생겼어요".to_string() };
     view! {
-        <button type="button" class=if selected { "reaction-chip is-selected" } else { "reaction-chip" }
-            aria-label="생각이 생겼어요" aria-pressed=selected on:click=move |_| on_toggle.run(())>
-            <img src=if selected { "public/brand/icons/lightbulb-filled.svg" } else { "public/brand/icons/lightbulb.svg" } alt=""/>
-            {(!label.is_empty()).then(|| view! { <span>{label}</span> })}
+        <button type="button" class="reaction-chip"
+            aria-label=accessible aria-pressed=selected on:click=move |_| on_toggle.run(())>
+            <span class=if selected { "reaction-pill is-selected" } else { "reaction-pill" }>
+                <img src=if selected { "public/brand/icons/lightbulb-filled.svg" } else { "public/brand/icons/lightbulb.svg" } alt=""/>
+                {(!label.is_empty()).then(|| view! { <span>{label}</span> })}
+            </span>
         </button>
     }
 }

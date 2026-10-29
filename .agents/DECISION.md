@@ -1,12 +1,142 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-10-27
-decision_count: 12
-decisions: [DEC-012, DEC-011, DEC-010, DEC-009, DEC-008, DEC-007, DEC-006, DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
+updated: 2026-10-29
+decision_count: 18
+decisions: [DEC-018, DEC-017, DEC-016, DEC-015, DEC-014, DEC-013, DEC-012, DEC-011, DEC-010, DEC-009, DEC-008, DEC-007, DEC-006, DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
 ---
 
 # Decisions
+
+## DEC-018 — 검색 요청 경로는 단일 발원 빌더에서 만든다
+
+- **Date**: 2026-10-29
+- **Status**: Active
+
+### Context (배경)
+
+같은 `/v1/articles` 검색 요청에 경로 작성 로직이 둘 있었다: app.rs 페이지-1은 category&q&sort&offset을 인라인 format으로, api::search_articles는 q&offset만 — 필터링된 검색의 load-more가 무필터 다음 페이지를 가져와 필터링된 1페이지에 이질 행을 병합할 수 있었다(독립 리뷰 no-ship). 또한 load-more 완료가 stale 판정 후에도 `loading_more=false`를 써 늦은 A 응답이 B의 진행 중 spinner를 내리고 더블클릭 창을 열 수 있었다.
+
+### Decision (결정사항)
+
+경로/인자 작성의 발원을 api.rs의 순수 함수 `articles_search_path(filter, term, order, offset)` 하나로 두고(퍼센트 인코더를 home_feed에서 api로 이동해 네이티브 테스트 가능), 페이지-1 Effect와 load-more 모두 `api::search_articles(filter, term, order, offset)`를 호출한다 — 한 검색의 모든 페이지는 offset 숫자 외 동일 문자열이다. load-more 완료는 `classify_load_more_completion(run, generation, key, LoadMoreContext)` 단일 게이트로 소유권(리셋 Effect가 generation을 bump)과 문맥을 판정하며, Discard면 spinner·페이지·경고 포함 **어떤 상태도 쓰지 않는다** — 성공/실패/spinner 해제 전부 소유자만 쓴다.
+
+### Consequences (영향)
+
+필터·정렬이 바뀐 검색의 모든 페이지가 같은 의미를 유지하고(실측: 사회 필터 page-1/offset=20 URL offset 외 동일, 병합 22 사회행·경제 0행), 늦은 완료가 새 요청의 상태를 오염시키지 않는다(실측: A 늦은 완료 후 B spinner 유지·무기록, B 병합 정상). 새 요청 경로가 필요하면 이 발원에 모수를 추가해야 한다 — 호출부의 인라인 경로 format은 회귀 핀이 금지한다.
+
+### Alternatives (대안)
+
+- search_articles에 인자만 추가하고 app.rs 인라인 format 유지 — 발원이 둘이면 다시 갈라져 기각(이번 결함의 원인 그 자체).
+- 소유권 없이 stale 값 비교만 — 신호 변경과 완료 사이 배치 창에서 spinner를 잘못 내릴 수 있어 generation 소유권을 선행 판정으로 기각.
+
+## DEC-017 — 댓글 POST 응답은 연결 여부 두 계약으로 분류한다
+
+- **Date**: 2026-10-29
+- **Status**: Active
+
+### Context (배경)
+
+앱의 실호 엔드포인트 `POST /v1/articles/:id/comments`(articleCommentsRoute, router.ts:125-166)는 `issue_articles` 연결 여부로 응답이 갈린다: 미연결 기사는 `recordRoute`의 200+`{items:[갱신 목록]}`, 연결 기사는 `createComment`의 201+단일 comment. 263e6fd가 목록 파싱으로 수정했지만 당시 로컬 D1 기사가 전부 미연결이라 연결 분기는 검증되지 않았고, 새 캡처 테스트는 연결 분기의 201 셰이프가 `Comment` 역직렬화에 실패함(`toComment`가 `user_id`와 `author_id`를 둘 다 보내 serde alias가 동일 필드 중복으로 거부 — GET 목록도 함께 깨짐)을 밝혔다.
+
+### Decision (결정사항)
+
+`api.rs`는 응답 본문의 `items` 키 존재로 분기를 분류하는 `CommentPostOutcome{Refreshed, Created}`를 반환하고(`parse_comment_post` 순수 함수 — 양쪽 모두 전체 타입 역직렬화로 검증), `Comment.author_id`의 `alias = "user_id"`는 제거한다(API가 두 필드를 항상 같이 보내므로). 호출부는 양 분기를 성공으로 명시 매치하며, 목록의 권위는 POST 응답 소비가 아니라 기존 GET 재조회(load_comments)로 유지한다 — GET은 양 분기 모두 정상 응답이므로 단일 데이터 흐름이 유지된다. 미연결 기사의 reply는 API가 parent_id를 저장하지 않아 루트로 기록되는데, 앱은 이를 재조회 목록 그대로 렌더하며 오류를 만들지 않는다(API 측 계약, prism-api 과제 후보로 기록).
+
+### Consequences (영향)
+
+연결 기사의 루트/답글 게시가 처음으로 정상 동작하고(실측 4/4, POST 각 1회 — 중복 없음), 연결 기사의 댓글 목록 GET도 파싱된다. 응답 본문을 소비하지 않는 호출부 구조 덕에 마커 변형만으로 충분하다. 미연결 기사 댓글의 작성자 표시 공백은 API 레코드 셰이프 한계로 남는다.
+
+### Alternatives (대안)
+
+- 상태에 POST 응답을 직접 적용(목록 교체/답글 삽입) — GET은 톤 필터·답글 슬라이스·정렬을 서버에서 처리하므로 셰이프 차이가 생기고 데이터 흐름이 둘로 갈라져 기각.
+- alias를 유지하고 커스텀 역직렬러 — 표준 파서로 해결되는 문제에 불필요한 복잡도라 기각.
+
+## DEC-016 — 검색 fetch 소유 분리와 요청 키 가드
+
+- **Date**: 2026-10-29
+- **Status**: Active
+
+### Context (배경)
+
+app.rs의 검색 fetch Effect가 `offset`을 추적(read)하는 동시에 자기 비동기 완료에서 같은 `offset`에 `accept_page`를 썼다. `accept_page`는 offset 값을 바꾸지 않지만 Leptos 0.8은 동일값 write도 통지하므로 Effect가 스스로 재발화해 ~8ms 간격 offset=0 GET을 무한 반복했다. 격리 재현 실측(2b6b079 워크트리): 3초에 400회 실행, 호출 위치 마커로 396/396이 app.rs 경로(`src=app`), 추적 deps 6종 전부 불변, explore 로컬 fetch는 1회뿐 — writer와 트리거가 모두 실측으로 확정됐다. home 피드는 동일한 Effect+완료-쓰기 구조에서 루프가 없는데, 그 차이는 `last_filter`/`last_request` 요청 키 가드였다.
+
+### Decision (결정사항)
+
+페이지-1 검색 요청의 소유를 app.rs 부모 Effect로 한고 offset 추적/쓰기 채널을 Effect에서 제거한다(page-1은 offset=0 고정). 재발화 차단은 home_feed::connect와 동일한 요청 키 가드(`explore_logic::SearchKey` + `should_refetch` — 동일 키는 몇 번 재실행돼도 재요청하지 않음)로 한다. 오프셋 load-more는 explore.rs 컴포넌트 로컬 소유로 복원한다: 클릭 시 로컬 Pagination 스냅샷을 찍고 전진하며, 실패 시 스냅샷을 복원해 재시도가 페이지를 건너뛰지 않게 하고, 실패를 목록을 지우지 않는 인라인 경고(home의 `cursor_error` 패턴 재사용)로 표시한다. 부모 page-1 재요청(query/filter/sort/refresh)마다 로컬 페이지 상태를 리셋하는 Effect를 둔다. 죽은 신호(`offset`, `previous_feed`)는 제거한다.
+
+### Consequences (영향)
+
+동일 쿼리 재제출은 0 fetch(결과 유지), 쿼리/필터/정렬/재시도 변경은 정확히 1회 page-1 fetch다. 유휴 검색 결과 화면의 fetch는 0이 됐다(수정 전 ~140 req/s). 실브라우저 회귀 16/16으로 고정했다. 남은 미해명 항목: 공통 fetch URL의 후행 `&`(home/articles 공통, API 파싱 무해) — 원인은 미특정이며 기록만 남긴다.
+
+### Alternatives (대안)
+
+- offset 추적을 유지하되 값 변경을 피하기 — 관측된 동일값 통지로는 재발화가 막히지 않아 기각.
+- 검색을 Resource로 전환 — classify 상태 머신과의 통합 변경이 이번 결함 수정 범위를 넘어 기각. 필요 시 별도 과제로.
+
+- **Date**: 2026-10-29
+- **Status**: Active
+
+### Context (배경)
+
+브리핑 출처 시트가 오버레이 클릭만으로 닫혀 시트 내부 클릭도 닫기를 유발했고, Escape는 시트 요소에 바인딩돼 있었지만 포커스 이동이 없어 열린 직후 동작하지 않았다(독립 리뷰 no-ship). 홈 카테고리 시트의 `SheetFrame`은 opener 캡처·body 스크롤 잠금·닫기 버튼 포커스·복원을 이미 구현하고 있었다.
+
+### Decision (결정사항)
+
+`home_sheet.rs`의 `lock_body`/`restore_sheet`를 `pub(crate)`로 공개하고 모달 시트는 이를 재사용한다. 시트 마크업은 `role="dialog"`+`aria-modal`+`tabindex="-1"`, 내부 클릭 `stop_propagation`, 오버레이 클릭 닫기, Escape `prevent_default`+닫기를 포함한다. 브리핑 출처 시트를 첫 적용처로 삼고, 새 시트는 이 계약을 따른다.
+
+### Consequences (영향)
+
+이 계약을 채택한 시트(홈 `SheetFrame`과 브리핑 출처 시트)는 동일한 포커스/스크롤/Escape 동작을 갖는다. 새 모달 시트도 이를 따른다. 댓글·지도 시트는 아직 미적용이고, `ConfirmDialog`는 등가 계약을 자체 구현해 유지한다 — 이들의 전환은 별도 과제다(TODO 참조).
+
+### Alternatives (대안)
+
+- 시트마다 계약을 인라인 재구현 — 표준화가 깨져 재리뷰에서 반복 지적될 수 있어 제외한다.
+- 포커스 트랩 라이브러리 도입 — 현재 요구(포커스 이동·복원·잠금)는 기존 헬퍼로 충족되어 제외한다.
+
+## DEC-014 — Figma 시각 칩은 44px 타깃 안의 30px pill로 구현
+
+- **Date**: 2026-10-29
+- **Status**: Active
+
+### Context (배경)
+
+Figma `ReactionChip 4007:418`과 `ToneFilterChip 4007:419`은 시각 높이 30px이지만, 앱 전역 불변량은 44px 최소 터치 타깃이다(README/PLAN 제약). 첫 구현은 44px 버튼 자체를 칩 배경으로 칠해 시각·터치 기하가 모두 어긋났다.
+
+### Decision (결정사항)
+
+시각 칩은 내부 30px pill(컴포넌트 배경·라벨)로 렌더하고, 바깥 버튼은 배경 없는 44px 인터랙션 타깃으로 둔다(`.reaction-chip > .reaction-pill`, `.comments-filter-trigger > .comments-filter-pill`). 접근성 속성(aria-label 개수 포함, aria-pressed, aria-haspopup/expanded)은 버튼에 유지한다.
+
+### Consequences (영향)
+
+마크업에 pill 래퍼 한 단계가 추가되지만 시각·터치·접근성이 동시 충족된다. 같은 패턴을 쓰는 새 칩은 이 구조를 따른다. Figma 시각 높이가 30px 미만으로 더 작아지는 컴포넌트가 나오면 동일 원칙을 적용한다.
+
+### Alternatives (대안)
+
+- Figma대로 30px 버튼으로 축소 — 44px 터치 불변량 위반이라 제외한다.
+- 44px를 유지하되 배경만 30px 높이로 칠하는 방식 — 배경이 버튼을 채워 동일 문제가 재발해 제외한다.
+
+## DEC-013 — Figma 충실도 수정은 노드 근거로만 적용한다
+
+- **Date**: 2026-10-29
+- **Status**: Active
+
+### Context (배경)
+
+사용자 요청("그림자나 폰트가 너무 단초롭고 조화롭지가 못함")을 계기로 CSS를 Figma와 맞추는 과정에서, 근거 없는 일괄 치환이 다른 화면의 승인된 스타일을 훼손할 위험이 확인됐다. 실제로 Foundations 스케일에 없는 600이 코드 곳곳에 있었고, 전역 치환은 미확정 표면(`.page label`, `.ai-summary a`)을 건드린다.
+
+### Decision (결정사항)
+
+충실도 수정은 (1) Figma 노드 ID(프레임·컴포넌트) 근거를 커밋 메시지/주석에 남기고, (2) 근거 없는 속성(무게·색·포커스)은 바꾸지 않으며, (3) 근거가 있으면 Foundations 토큰/컴포넌트 값을 우선 사용한다. 결정된 예외(DEC-009 대비 예외, 유지된 600 2곳)는 TODO/MEMORY에 기록한다.
+
+### Consequences (영향)
+
+수정 속도는 느려지지만 독립 재검토가 노드 단위로 가능해진다. 회귀 테스트(`tests/test_figma_typography_tokens.py`)가 근거 값을 고정해 재발을 막는다. 노드 근거가 없는 항목은 TODO로 남긴다.
+
+### Alternatives (대안)
+
+- Foundations 토큰으로 일괄 치환 — 근거 없는 화면 변경과 토큰 스케일 밖 값(예: Body/16-Medium) 처리 문제로 제외한다.
+- 디자이너 확인 없이 Figma 샘플 카피를 문구로 승격 — README의 샘플 데이터 금지 규정과 충돌해 제외한다.
 
 ## DEC-012 — Phase 2 홈 cursor 및 추천 근거 계약
 

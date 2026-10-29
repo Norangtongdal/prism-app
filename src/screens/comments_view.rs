@@ -27,6 +27,7 @@ pub(super) struct ViewState {
     pub reply_parent_id: RwSignal<Option<i64>>,
     pub reply_text: RwSignal<String>,
     pub reply_error: RwSignal<String>,
+    pub reply_retryable: RwSignal<bool>,
     pub editing_id: RwSignal<Option<i64>>,
     pub editing_text: RwSignal<String>,
     pub editing_error: RwSignal<String>,
@@ -61,7 +62,7 @@ pub(super) struct ViewActions {
 }
 pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
     let ViewState { screen, token, login_return_to, leave_to, selected, comments, issue_header, tab_navigation, cluster_filter, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, composer_retryable, posting, comment_posted,
-        login_prompt, active_sheet, reply_parent_id, reply_text, reply_error, editing_id,
+        login_prompt, active_sheet, reply_parent_id, reply_text, reply_error, reply_retryable, editing_id,
         editing_text, editing_error, delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id,
         tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open } = state;
     let ViewActions { submit_comment: on_submit_comment, submit_reply: on_submit_reply,
@@ -101,6 +102,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                 on_refresh=Some(refresh_suggestions)
                 on_thought=Some(open_thought)
                 on_retry=Some(Callback::new(move |()| if composer_retryable.get() { on_submit_comment.run(()); }))
+                retryable=Some(composer_retryable)
             />
                 </> }.into_any()
             }}
@@ -125,6 +127,8 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                                 reply_error.set(String::new());
                             }))
                             on_focus=Some(Callback::new(move |()| if token.and_then(|state| state.get_untracked()).is_none() { login_prompt.set(true); }))
+                            retryable=Some(reply_retryable)
+                            on_retry=Some(Callback::new(move |()| on_submit_reply.run(())))
                             question=Some(suggestion_question)
                             suggestions=Some(phrase_suggestions)
                             on_suggestion=Some(Callback::new(move |phrase: String| crate::components::comments::insert_at_caret(reply_text, &format!("{phrase} "), "reply-composer-textarea")))

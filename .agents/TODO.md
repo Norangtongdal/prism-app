@@ -1,13 +1,23 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-10-29
+updated: 2026-10-30
 ---
 
 # TODO
 
 ## Current Session
 
+- [ ] ASC export/upload 재개 — **재시도(35936eb 이후 두 번째 원실행)도 동일 차단**: Xcode 계정 세션 부재(No Accounts)와 Apple Distribution 인증서+개인키 부재가 **동시에** 남아 있음(login·System keychain 모두 0개). 재개 조건: Xcode GUI에서 ①ASC 계정 로그인 ②Manage Certificates에서 + Apple Distribution 생성(이 머신 CSR 필요 — 웹 생성 인증서는 개인키 없음) → 재시도 승인 → export → IPA 검증 → 1회 업로드. 원실행: `ios_020_export_ipa.*`, `ios_020_export_retry2.*`(exit=70, 동일 2 error), `ios_020_export_retry2_identities.txt`.
+- [x] 2026-10-30 — 엔드포인트 컴파일 구성 증거 체인 완성: archive 커맨드 `env -u PRISM_API_URL` + option_env! 폴백 + prod/local wasm 문자열·해시 대조(prod는 bdev만, local은 local만, 해시 상이) + prod 재빌드 결정론(f6ccef59 재현). version 0.2.0 5소스+archive plist 최종 검증.
+- [x] 2026-10-30 — 복귀 draft 복원 수정(마운트 draft=committed query, fixture 우선·typing 격리 유지) + 하니스 18/18(재제출 없는 복귀 렌더·input 동일성·첫 진입 빈 검색·복귀 후 load-more 성공/실패) + 전체 스윙 재통과. **수정 HEAD 4913383 운영 엔드포인트 iOS archive 재생성(원실행 보존) — 부모 final review 전 export/upload HOLD. 이전 archive 전부 obsolete.**
+- [x] 2026-10-30 — 독립 리뷰 no-ship 2건 재현·수정: 카테고리 전용 검색 렌더+페이징(memo has_category 실값·가드 단일화·원시 query 키, 5/5), 폐기 화면 패닉 제거(부모 epoch 소유권+await 직후 screen 게이트, 13/13 — 수정 전 패닉/무반응 재현 확증). Home 탭 쿼리 리셋은 설계 동작으로 분류. **archive 2건(0aa5161·dfa8634) obsolete — 재아카이브 필수** / 35936eb.
+- [x] 2026-10-30 — 독립 리뷰 no-ship 2건 재현·수정: 카테고리 전용 검색 렌더+페이징(memo has_category 실값·가드 단일화·원시 query 키, 5/5), 폐기 화면 패닉 제거(부모 epoch 소유권+await 직후 screen 게이트, 13/13 — 수정 전 패닉/무반응 재현 확증). Home 탭 쿼리 리셋은 설계 동작으로 분류. **archive 2건(0aa5161·dfa8634) obsolete — 재아카이브 필수** / 35936eb.
+- [x] 2026-10-29 — 독립 리뷰 no-ship 2건 수정: 검색 요청 경로 단일 발원(`articles_search_path` — 페이지-1/load-more가 offset 외 동일 URL, 실측 6/6), load-more 완료의 소유권+문맥 게이트(Discard 시 spinner 포함 무기록, 실측 8/8), wasm-opt off 릴리스 아티팩트 스모크 7/7. **archive(0aa5161 트리)는 수정 이전 산출물로 업로드 금지 — 게이트 통과 후 수정 HEAD로 재아카이브 필수** / DEC-018.
+- [x] 2026-10-29 — 0.2.0 릴리스 체크포인트: 5파일 버전 bump 일관성 검증, 전체 체크 통과, wasm-opt 빌드 결함 우회(data-wasm-opt=0, binaryen 123-133 검증 실패 기록), iOS `prism_iOS.xcarchive` 생성 + 코드서명/버전/export-compliance 증거. 업로드는 부모 검증 게이트 대기 (e956f85, cb3e5fb).
+- [x] 2026-10-29 — 검색 load-more stale 응답 차단 완료(독립 리뷰 결함): 전체 요청 키 캡처(term+filter+sort+refresh+offset)와 성공/실패 양쪽 적용 전 단일 폐기 게이트, 순수 함수 회귀 테스트, route-hold 브라우저 증거 11/11(S1 성공-스테일 차단·S2 실패 무해·S3 대조 병합 유지) / DEC-016 원칙 적용.
+- [x] 2026-10-29 — 댓글 POST 양 분기(연결/미연결)+reply 경로 근원 수정 완료: `CommentPostOutcome` 이중 계약 파싱 + `author_id` alias 중복 제거(연결 기사 GET 목록도 함께 복구), 고유 시드(기사 46 미연결/47 연결) 실브라우저 4/4, DB 확증(연결 답글 parent_id 영속·미연결 parent_id 드롭), 263e6fd 범위 과대 서술 정정 / DEC-017.
+- [x] 2026-10-29 — Figma 충실도 패스 1차: 그림자 토큰화(시트/오버레이/메뉴), 미정의 `--prism-font-heading-20` 교체, 전역 600 정리, 30px pill+44px 타깃 패턴(DEC-014), 시트 닫기 계약 표준화(DEC-015), 다이얼로그/배지/설정 아이콘/톤 칩 수정 — `fix/figma-sheet-shadow` 14커밋, e2e 실측 증거 포함, 로컬 전용.
 - [x] 2026-10-27 — Phase 2 Home Figma states, account/guest cursors, server-wide issue count, successful-load cursor update, interest-match reasons, API/app tests, and local-only migration complete; merged to develop / DEC-012.
 - [x] 2026-10-27 — Phase 3 Search section 4091:13925 implemented: recent/empty/typing/results/no-results frames, Home IssuePost card reuse, 5 debug fixtures, API q tests; clippy warning-free follow-up (SORTS/sort_label/pagination dead code removed) on develop.
 - [x] 2026-10-27 — Phase 4 Briefing section 4091:13928 implemented: collapsed/expanded/loading/related-error/unavailable/sources-sheet frames, tabs, perspectives, related cards, sources sheet; 6 debug fixtures; clippy warning-free.
@@ -16,11 +26,22 @@ updated: 2026-10-29
 - [x] 2026-10-27 — Replace app/API category contract with Figma taxonomy, validate local migration, and merge both repos; no remote D1 migration / DEC-010.
 - [x] 2026-10-27 — Implemented 13 Phase 1 frame states and debug fixtures on `feat/onboarding-auth`; feature commit `386beac` and aspect-ratio fix `eecb4d7` fast-forward merged, all five app checks pass on `develop` / DEC-011.
 
-TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `AGENTS.md`에는 기록하지 않음). 새 이슈 생성은 승인받고, 여기에는 기존 이슈 번호를 추측해 붙이지 않는다.
+TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `AGENTS.md`에는 기록하지 않음). 새 이슈 생성은 승인받고, 여기에는 기존 이슈 번호를 추측해 붙이지 않는다. 2026-10-29 신규 TODO 9건(아래 High Priority)은 `/ticket` 연동이 아직 이뤄지지 않았다 — balanced 모드에서는 신규 TODO가 티켓 절차를 거쳐야 하므로, 승인 후 `/ticket`로 연동하기 전까지 이 항목들은 미연결 상태임을 명시한다.
 
 ## High Priority
 
-- [ ] Apply API D1 migrations `0009_home_view_cursors.sql`–`0014_activity_briefing.sql` remotely only after separate approval, verified backup, and rehearsed data checks; none are applied remotely.
+- [ ] `fix/figma-sheet-shadow`(3caa9ea..f533094) 독립 재검토를 통과시킨 뒤 사용자 승인을 받아 develop에 fast-forward-only 병합한다 — 재검토 범위 전체 hunk 분류와 병합 후 5가지 앱 체크 재실행 / DEC-013.
+- [x] 2026-10-29 — 댓글 작성 바를 Figma CommentComposer 4009:539 구조로 재구성 완료(40px pill 성장형 필드+생각/전송 44px 타깃·36px 시각 pill, 다중 줄·제안·답글 흐름 보존, a4676e8) / DEC-014.
+- [ ] 활동 화면(IA19 `31:2859`)의 저장 목록을 IssuePost(Saved=Yes) 카드 구조로 교체한다 — 타이틀 크기(`.activity h1` Title/20-Bold)는 2026-10-29 수정 완료; 남은 부분은 기존 article-card 소비처(saved-item) 정리와 저장 해제/빈 상태 흐름 보존이다. Figma 도구 재접근 후 행 노드 세부를 먼저 확인한다 / DEC-013.
+- [ ] IA20(내 댓글)·IA21(생각 기록) 프레임과 구현을 노드 단위로 대조한다 — ThoughtItem `30:2846`, ActivityComment 변형 라인 대조 포함.
+- [ ] 브리핑/댓글 시트에 Figma Sheet/Header(핸들+닫기, `10:260`/`4011:5046`) 적용 여부를 결정한다 — 홈 시트와의 통일성과 마크업 추가 범위를 먼저 확정 / DEC-015.
+- [x] 2026-10-29 — 라이브 댓글 플로우 전 경로 실브라우저 검증 완료(성공/실패/재시도/thought, 12/12, 고유 body로 이번 실행 직접 증명): 검증 중 live Composer `retryable` prop 누락(51e5064)과 댓글 POST 응답 파싱 결함(263e6fd)을 근원 수정.
+- [x] 2026-10-29 — 검색 offset load-more 무한 GET 루프 근원 규명·수정 완료: 격리 재현 실측으로 writer=app.rs 전역 Effect(자기 완료의 offset 동일값 write가 재발화, src=app 마커 396/396)를 확정했고, 수정은 offset 채널 제거+요청 키 가드(DEC-016)다. load-more는 explore 로컬 소유로 복원(스냅샷 복원·실패 인라인 경고·fixture API 차단). 실브라우저 16/16(유휴 0 fetch, 20→23, 중복 제출 0회, 양 실패 경로 회복).
+- [ ] 형제 API 저장소 문서 불일치를 정리권한자에게 전달한다 — `../prism-api/README.md:57`의 "원격 미적용" 목록이 `:98`(0014 운영 적용, pending 없음)과 모순된다(API 소유 문서).
+- [ ] `lightbulb-filled.svg`를 선택 상태의 brand 아이콘으로 재익스포트를 디자이너에게 요청한다 — 현재 fill이 #262626이라 4007:384와 다르다.
+- [ ] 데드 CSS 규칙 6건(`.briefing-header`, `.briefing-head`, `.sources-updates`, `.chips`, `.pill-button`, `.page h1`/h1 32px 출처 확인)을 정리한다 — 제거 전 src 사용처 재감사 포함.
+- [ ] `.page label`/`.ai-summary a`의 font-weight 600에 대한 Figma 프레임 근거를 확인한다 — 근거가 생기면 스케일 값으로 정렬, 없으면 유지 / DEC-013.
+- [x] 2026-10-29 — 운영 D1 migration 상태 갱신: API 기록 기준 0009–0014가 운영에 적용됐다(0014는 승인·검증 백업·리허설 후 적용, `wrangler d1 migrations list --remote` pending 없음 — `../prism-api/README.md:98`, `../prism-api/.agents/PROGRESS.md:14`). 이전 "none applied remotely" 기록은 폐기된 과거 기록이었다. 이후 원격 작업은 개별 승인을 유지한다.
 - [ ] Decide unsafe-link allowed domains, accumulated-report auto-hide criteria, and report-result notifications; current Figma policy is unspecified.
 - [ ] Add Settings block-list navigation after the Settings phase; the Comments M06 count row is present but intentionally has a `TODO` to navigate.
 - [ ] Implement Opinion Map group generation/contract in Phase 6; diverse-comment sort currently falls back to latest order when no groups exist.

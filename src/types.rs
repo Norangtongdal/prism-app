@@ -212,7 +212,11 @@ pub struct Comment {
     pub parent_id: Option<i64>,
     #[serde(default, alias = "nickname")]
     pub author: String,
-    #[serde(default, alias = "user_id")]
+    // NOTE: the API sends both `user_id` and `author_id` with the same
+    // value (toComment, adapters/comments.ts:81), so no alias here — a
+    // serde alias would see the pair as a duplicate field and reject the
+    // whole response.
+    #[serde(default)]
     pub author_id: Option<i64>,
     pub body: String,
     #[serde(default)]

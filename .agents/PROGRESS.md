@@ -1,10 +1,220 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-10-29
+updated: 2026-10-30
 ---
 
 # Progress
+
+## 2026-10-30 — ASC export 재시도도 동일 차단: 인증서 미설치·계정 세션 없음 (NEEDS_INPUT 유지)
+
+### Completed
+
+- 사용자의 "설치 완료·재시도 승인"에 따라 export를 재시도했다(원실행 보존, 기존 실패 파일 미덮어쓰기): **exit=70 — 동일 bounded error 2건 지속** (`error: exportArchive No Accounts` 2행 / `error: exportArchive No signing certificate "iOS Distribution" found` 5행). 증거: `ios_020_export_retry2.{stdout,stderr,exit}.*`.
+- 사전 검증(read-only, 비밀 추출 없음): `security find-identity` — **login·System 양쪽 keychain 모두 Apple Distribution identity 0개**(Apple Development 2개뿐), provisioning profiles 디렉터리도 비어 있음. 즉 인증서 생성이 이 머신의 개인키와 함께 이루어지지 않았거나 다른 keychain/계정에 설치되었다. 직전 실패의 두 오류 라인(2행 No Accounts / 5행 인증서)도 원본에서 확정. 증거: `ios_020_export_retry2_identities.txt`.
+- 업로드는 실행하지 않았다(export 실패로 도달 불가 — 원격 변이 0 유지).
+
+### Blockers
+
+- **NEEDS_INPUT(경계 명확화)**: ① Xcode 계정 세션 부재 — Xcode GUI에서 Settings → Accounts → ASC 권한 있는 Apple ID 로그인 필요; ② Apple Distribution 인증서+개인키 부재 — 반드시 **Xcode의 Manage Certificates에서 + Apple Distribution 생성**(ASC 웹에서 이 머신 CSR 없이 생성하면 개인키가 이 머신에 없어 identity가 안 잡힘 — 이번 실패의 유력 원인). ①② 완료 후 재시도 승인 → export 재시도 → IPA 검증 → 1회 업로드.
+
+### Notes
+
+- export 시도는 로컬 연산; 재시도도 파라미터 동일한 새 시도로 기록. upload 1회 원칙·원실행 보존 유지.
+
+## 2026-10-30 — 복귀 draft 복원 수정과 0.2.0 재아카이브 (업로드 HOLD 유지)
+
+### Completed
+
+- 사용자 승인(export+1회 upload)으로 ASC export를 시도했다: `xcodebuild -exportArchive`(method app-store-connect, destination export, teamID SVRJUE76G4, -allowProvisioningUpdates) → **exit=70 EXPORT FAILED — `No signing certificate "iOS Distribution" found`**. keychain read-only 확인(비밀값 추출 없음): codesigning identity가 **Apple Development 2개뿐** — Distribution 인증서(개인키)가 없어 **기존 Xcode 인증만으로는 ASC export/upload 불가**. 원실행 증거 보존: `ios_020_export_ipa.{stdout,stderr,exit}.*`, `ios_020_keychain_identities.txt`. 업로드는 실행하지 않았다(원격 변이 0).
+- 부모 요구의 **엔드포인트 컴파일 구성 증거 체인 완성**: archive 커맨드는 `env -u PRISM_API_URL`(기록) → `option_env!` 폴백으로 운영 base 선택; prod-config 재빌드가 archive 시점 해시 `f6ccef59`를 그대로 재현(빌드 결정론 확증); **prod-config wasm에는 `prism.bdev.io`만 존재하고 local URL은 컴파일러 상시접힘으로 부재**, local-config wasm은 정반대 — 해시도 상이. 증거: `ios_020_endpoint_compile_evidence.txt`, `ios_020_endpoint_{prod_rebuild,local}_hash.txt`, `ios_020_endpoint_dist_prod_hash.txt`, prod wasm 보존 사본. 한계: archive 임베드는 압축 저장이라 바이트 직접 추출 불가 — 커맨드 기록+의미론+결정론 체인으로 증명.
+- version 최종 검증 통합: 5소스 전부 0.2.0 + 최종 archive plist 0.2.0/0.2.0/compliance false(`ios_020_final_version_check.txt`) — 재bump/임의 0.2.1 없음.
+
+### Blockers
+
+- **NEEDS_INPUT — Apple Distribution 인증서(개인키 포함, Team SVRJUE76G4) 부재**: 사용자 조치 필요 — Xcode → Settings → Accounts → 해당 Apple ID → Manage Certificates → + Apple Distribution 생성(또는 ASC 웹 CSR 후 설치). 승인되면 동일 커맨드로 export 재시도(새 원실행 파일) → IPA 검증(Distribution 서명/0.2.0/compliance) → `destination=upload`로 1회 업로드.
+
+### Notes
+
+- 업로드 성공 ≠ processing 완료 ≠ TestFlight 제공 — 단계별로 구분 기록. ASC 처리 상태는 이 세션에서 read-only 조회 불가(인증 미승인).
+- export 시도는 로컬 연산(원격 변이 아님) — 실패 후 재시도는 파라미터 변경된 새 시도로 문서화; upload 1회 원칙은 유지.
+- `/sync-decisions` 실행 불가 환경(커맨드 미노출) — 다음 세션 동기화 대기.
+
+### Next
+
+- 인증서 승인 수신 → export/IPA 검증 → 1회 업로드 → 업로드/processing/TestFlight 구분 보고.
+
+## 2026-10-30 — 복귀 draft 복원 수정과 0.2.0 재아카이브 (업로드 HOLD 유지)
+
+### Completed
+
+- 최종 리뷰(6b9921f) 잔여 no-ship 해소: Saved→Search 복귀 시 committed query가 유지되지만 마운트 draft가 빈 문자열이라 classify(Typing)가 결과를 가렸다. 발원 수정: 마운트 초기 draft를 committed query에서 복원(`query.get_untracked()`, 양 cfg 분기) — 디버그 fixture 우선순위 유지, typing 중 미제출 draft 격리와 clear/cancel은 기존 그대로, 첫 진입은 committed가 비어 있어 기존과 동일. 커밋 `4913383`.
+- 브라우저 하니스 18/18(`evidence/verify_dispose_and_aba.*`): A 첫 진입 빈 검색(요청 0+Initial 뷰), B **재제출 없이** Search→Saved→Search 복귀 20행 렌더+input 동일성('검색 경계')+복귀 전 지연 응답 폐기+신귝 load-more 가용, C same-key ABA 지연 폐기+실API 병합 23, D 복귀 후 load-more 실패(목록 보존+인라인 경고+스냅샷 복원)→API 복구 후 재시도 23. 전체 스윙: category-only 5/5, filter-pages 6/6, stale-ownership 8/8, loop-fix 16/16.
+- 검사 통과 후 **수정 HEAD 4913383에서 운영 엔드포인트 iOS archive 재생성(원실행 1회, exit=0)**: `src-tauri/gen/apple/build/prism_iOS.xcarchive` — 증거 `ios_020_head_fixed_archive.{stdout,stderr,exit}.*`, 코드서명(Apple Development 9J34UESP87/Team SVRJUE76G4, verify-deep Designated Requirement 충족) `ios_020_head_fixed_codesign_*`, 버전 0.2.0/0.2.0+ITSAppUsesNonExemptEncryption=false `ios_020_head_fixed_plist.txt`, 운영 엔드포인트 문자열 확인 `ios_020_head_fixed_endpoint_prod.txt`, 프론트엔드 `prism-ui-f6ccef59e1d85481_bg.wasm`(HEAD 빌드, wasm-opt absent) `ios_020_head_fixed_frontend_hash.txt`, 소스 HEAD 기록 `ios_020_head_fixed_source_head.txt`.
+- **archive 상태**: 이전 archive 3건(0aa5161·dfa8634 트리와 그 이전)은 모두 obsolete(업로드 금지). **현행 유효 archive = 4913383 트리 산출물** — 부모 final review/검증 전 export/upload HOLD 유지. git push/태그/원격 병합/운영 DB/secret 없음. API Worker 배포는 API child 담당.
+
+### Blockers
+
+- 부모 final review/export-upload 게이트 대기. ASC 상태 조회 불가(인증 미승인) — 업로드 시점 (0.2.0, 0.2.0) 중복 여부는 기록 근거 기반.
+
+### Notes — 0.2.0 알려진 갭 (과장 금지)
+
+- Figma MCP 도구 부재 미대조 항목(saved-list IssuePost/IA20/IA21/시트 헤더/필터 행), 톤체크 플래그 경로 미검증, 미연결 기사 댓글 작성자 공백·parent_id 드롭(API 셰이프 한계), TODO `/ticket` 연동 대기, 검색 필터 행(15:1522) 미구현 — **0.2.0은 전체 완성이 아닌 체크포인트**.
+
+## 2026-10-30 — 독립 리뷰 no-ship 2건 재현·수정: 카테고리 전용 검색과 폐기 화면 패닉 (로컬 전용)
+
+### Completed
+
+- **재현 우선, 추정 금지** 원칙으로 두 청구를 실측했다(`evidence/probe_category_and_dispose.*`). (A) 카테고리 전용: 홈 분야 선택→검색에서 page-1 fetch는 발화(`category=사회&q=&offset=0`)했지만 UI는 Initial(최근 검색어) 뷰 유지 — `cards=0, resultCount=0` 실측. 원인: state memo가 `has_category=false` 하드코딩 — classify의 기존 계약 테스트(`classify("","",true,…)`가 Initial을 건너뜀)가 원본 의결을 증명해 memo를 실제 값으로 수정. (B) 폐기 신호: route-hold로 unmount 후 지연 완료를 재현 — `panicked at reactive_graph traits.rs:361 (explore.rs disposed 접근)` + `PAGEERROR: unreachable` 콘솔 실측, ABA(같은 키 지연)에선 **이후 검색 내비게이션이 무반응**(사용자 가시 결함, 추정 아님).
+- **발원 수정(35936eb)**: (1) memo에 실제 `!category.get().is_empty()` 전달, (2) load-more 가드를 부모 page-1 조건과 단일화(`has_active_search_key(query, filter)` — 카테고리 전용도 페이징, load-more term은 원시 committed query로 page-1 키와 동일), (3) 소유권 기준을 부모 수명 `request_epoch`(search_epoch prop)으로 교체하고 완료의 await 직후 첫 읽기를 부모 소유 `screen` 신호로 — **폐기 신호 접근이 구조적으로 불가능**해짐(leave는 screen 변경 또는 epoch bump 둘 중 하나로 감지).
+- 회귀: 단위 — `has_active_search_key` 카테고리 전용 커버, stale/ownership 전표 갱신(cargo **54**), unittest **92**, clippy 기존 terms.rs 1건만 보존. 실브라우저 — 카테고리 전용 전체 페이징 20→40→52(마지막 이슈) 5/5(`verify_category_only_search.*`), dispose/ABA 13/13(패닉 0·ABA 폐기·신귝 화면 실API 병합, `verify_dispose_and_aba.*`), 기존 스윕 filter-pages 6/6·stale-ownership 8/8·loop-fix 16/16 전부 재통과.
+- **ABA 분류**: Saved 탭 경로(쿼리 보존)의 same-key 지연 응답은 **실제 위험(수정 전 패닉+무반응 재현)**; Home 탭 경로는 BottomNav가 query를 리셋하는 **설계 동작**(키 자체가 소멸)으로 구분 — `if target == Screen::Home { query.set(String::new()) }`.
+- 검색어 쿼리 리셋 조사 중 발생한 환경 사고도 기록: 운영 엔드포인트로 빌드한 dist가 trunk serve에 재서빙되어 로그인이 운영 API로 향한 적 있음(401, 오염 없음) — dist 재빌드 후 복구. **이전 archive 2건(0aa5161·dfa8634 트리)은 본 수정 이전 산출물로 obsolete — 업로드 금지, 게이트 통과 후 수정 HEAD 재아카이브 필수.**
+
+### Blockers
+
+- 업로드 HOLD 유지(부모 검증 게이트). 독립 재리뷰(ses_e782f00…) 진행 중 — 결과 대기.
+
+## 2026-10-29 — 독립 리뷰 no-ship 수정: 검색 경로 단일 발원+소유권 게이트, 업로드 HOLD 유지
+
+### Completed
+
+- 부모 독립 리뷰 no-ship 2건을 근원 계층에서 수정했다(0f73976). (1) **경로 발원 단일화**: app.rs 페이지-1은 category&q&sort&offset=0, api::search_articles는 q&offset만 보내 필터링된 검색의 다음 페이지가 무필터로 병합될 수 있었다 — `api::articles_search_path(filter, term, order, offset)` 공용 순수 빌더를 발원으로 두고 페이지-1과 load-more가 모두 `api::search_articles(filter, term, order, offset)` 하나를 호출한다(퍼센트 인코더를 home_feed에서 api로 이동해 네이티브 테스트 가능). (2) **소유권 게이트**: stale completion이 `loading_more=false`로 새 load-more의 소유 상태를 내려 더블클릭 창과 페이지 스킵을 열 수 있었다 — 리셋 Effect가 generation을 bump하고, 완료는 `classify_load_more_completion(run, generation, key, LoadMoreContext)` 단일 분류기로 소유권+문맥을 판정해 **Discard 시 아무것도 쓰지 않는다(spinner 포함)**.
+- 회귀: 단위 테스트 — 빌더 출력, 페이지-1/페이지-2가 offset 외 동일, 소유권+문맥 판정 전표(cargo 53). 실브라우저 — (A) 카테고리 필터 실제 요청: 사회 필터 page-1(offset=0)과 load-more(offset=20) URL이 **offset 외 동일**(category=%EC%82%AC%ED%9A%8C&sort=newest), 병합 결과 22 사회행·경제 0행·마지막 이슈(6/6, `evidence/verify_search_filter_pages.*`, 고유 시드 22 사회+12 경제 추가 전용). (B) 소유권 경합: A load-more 보류→B 쿼리 전환·page-1→B load-more(spinner)→**A 늦게 완료해도 B spinner 유지·버튼 은닉·스테일/경고 0**, 이후 소유자 B 병합 정상(8/8, `evidence/verify_search_stale_ownership.*`, route-hold 방식).
+- **릴리스 아티팩트 스모크(wasm-opt off)**: trunk --release(dist, 로컬 엔드포인트 임베드)를 정적 서빙해 실브라우저에서 부팅→로그인→홈 피드→검색 20행→load-more 병합(23)→댓글 화면까지 7/7 PASS, pageerror 0(`evidence/verify_release_smoke.*`, `release_dist_smoke_build.*`, release-smoke-final.png) — dev-only 검증 한계 해소.
+- 업로드 HOLD 기록: **현재 `prism_iOS.xcarchive`는 0aa5161 트리(이번 수정 이전)산출물로 업로드 금지**. 부모 검증 게이트 통과 후 **수정 HEAD(현 0f73976 이후)로 새 archive 필수** — 동일 커맨드·원실행 보존 원칙. 스모크 빌드와 archive의 유일한 차이는 임베드된 엔드포인트 상수(스모크=로컬, archive=운영 https)다.
+
+### Blockers
+
+- 업로드는 부모 검증 게이트 대기(원실행 보존·재실행 금지 원칙 동일 적용). ASC 조회 불가(인증 미승인)는 기존대로.
+
+## 2026-10-29 — 0.2.0 릴리스 체크포인트: 버전 bump·전체 체크·iOS archive (업로드는 게이트 대기)
+
+### Completed
+
+- 사용자 지시 "이쯤에서 한번 0.2.0 으로 빌드하고 배포까지 진행해줘야돼"(대상: iOS와 API Worker) — 앱 측 0.2.0 릴리스 체크포인트 수행. 신규 기능 확장 중단, 진행 중 major 수정(댓글 양 분기 47c213a/fa24b49·검색 루프+stale 54b5dc9/4904855)만 완료 후 릴리스 준비.
+- 버전 bump(0.1.6→0.2.0, fdfb49d 컨벤션 동일 5파일): `Cargo.toml`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `src-tauri/gen/apple/project.yml`(CFBundleShortVersionString+CFBundleVersion), `src-tauri/gen/apple/prism_iOS/Info.plist`(동일 2키) — e956f85. 일관성 검증: 5파일 7키 전부 0.2.0, 잔여 0.1.6 없음. ASC 빌드 번호 중복 회피: 과거 업로드(0.1.1~0.1.6, PROGRESS 기록)는 빌드번호==마케팅버전 관례이므로 (0.2.0, 0.2.0) 쌍은 신규 — ASC 상태 자체는 인증 없이 조회 불가(secret_exec 미승인)라 기록 근거 기반 추정으로 보고.
+- 릴리스 체크: unittest 91, `cargo test --workspace` 50, clippy(기존 terms.rs:58 1건만), wasm check, `git diff --check` 전부 통과.
+- **wasm-opt 빌드 결함과 우회(cb3e5fb)**: release 프론트엔드 빌드가 trunk wasm-opt 단계에서 실패 — rustc 1.99.1(2026-10-13)의 memory.copy 출력을 binaryen이 검증 거부(123/124/126/133 전부 "error validating input"; 0.1.6 이후 도구체인/출력 변화). rustc 다운그레이드는 코드 요구 버전 미달로 불가. `index.html`의 `data-wasm-opt="z"`→`"0"`으로 wasm-opt 단계 비활성 — 출하 wasm은 최적화되지 않은 rustc release 출력(브라우저 검증은 dev와 동일, 크기만 증가, 동작 동일). binaryen이 현 도구체인 출력을 수용하면 재검토. 1차 archive 실패 증거 보존: `evidence/ios_020_archive.{stdout,stderr,exit}.*`.
+- **iOS archive 성공(원 실행 1회, stdout/stderr/exit 원본 보존)**: `cargo tauri ios build --ci --archive-only --export-method app-store-connect` exit=0 — `src-tauri/gen/apple/build/prism_iOS.xcarchive` 생성. 증거: `evidence/ios_020_archive_attempt2.{stdout,stderr,exit}.*`. 코드서명(read-only): `Apple Development: Dogyun Kim (9J34UESP87)`, TeamIdentifier `SVRJUE76G4`, `codesign --verify --deep` = valid on disk + Designated Requirement 충족(`evidence/ios_020_codesign_dv.txt`, `ios_020_codesign_verify.txt`). 아카이브 Info.plist: CFBundleShortVersionString=0.2.0, CFBundleVersion=0.2.0, ITSAppUsesNonExemptEncryption=false 유지(`evidence/ios_020_plist_versions.txt`). 서명 Authority는 Apple Development — App Store export 단계(`xcodebuild -exportArchive`)에서 Apple Distribution으로 재서명되는 기존 0.1.2 플로우와 동일하며 export는 부모 게이트 이후.
+- **업로드 게이트 유지**: 사용자가 업로드를 승인했으나 부모 검증 게이트 전까지 업로드/export·원격 변이 없음. git push/태그 push/원격 병합/운영 DB 없음. API Worker 배포는 API child 담당(파일 겹침 없음).
+
+### Blockers
+
+- ASC 빌드 번호/처리 상태의 read-only 조회는 인증 필요(secret_exec 미승인) — 불가 능력 보고. 업로드 시점에 (0.2.0, 0.2.0)이 거부되면 빌드번호 상향이 후속 결정.
+
+### Notes — 0.2.0 알려진 갭 (과장 금지)
+
+- Figma MCP 도구 부재로 미대조: saved-list IssuePost 교체, IA20/IA21, 시트 핸들/헤더, 검색 필터 행.
+- 톤체크 플래그 경로 미검증(로컬 워커에 OPENROUTER_API_KEY 없음 — 이번 실측도 비플래그 경로만).
+- 미연결 기사 댓글의 작성자 공백·parent_id 드롭은 API 레코드 셰이프 한계(prism-api 과제 후보, DEC-017 기록).
+- TODO의 High Priority 항목(독립 재검토·develop 병합·나머지 Figma 항목)은 0.2.0에 미포함 — 전체 완성이 아님.
+
+### Next
+
+- 부모 검증 게이트 통과 후: Apple Distribution export/upload(원 실행 증거 보존 원칙 동일), develop fast-forward-only 병합은 별도 승인 절차 유지.
+
+## 2026-10-29 — 검색 load-more stale 응답 차단(독립 리뷰 결함 수정) (로컬 전용)
+
+### Completed
+
+- 독립 리뷰 결함: load-more가 query/목록 길이만 비교해 category/sort 변경 후 동일 길이의 새 목록에 이전 조건의 지연 응답이 병합될 수 있고, 실패 경로도 새 요청이 소유한 상태를 되돌릴 수 있었다. 수정: 클릭 시 전체 요청 키(`LoadMoreKey` = term+filter+sort+refresh+offset)를 캡처하고 완료 시 성공/실패 **양쪽 적용 전** `load_more_is_stale` 단일 게이트로 판정 — 불일치 시 목록·스냅샷·경고 어디도 건드리지 않고 폐기(DEC-016 가드 원칙의 load-more 방향 적용).
+- 결정론 회귀: 순수 함수 단위 테스트가 모든 키 구성요소(query/category/sort/refresh/목록 교체)를 고정 — cargo test 50(+1).
+- 브라우저 증거(route hold 방식 — 응답 착지 시점 완전 제어, 타이밍 경쟁 없음): S1 카테고리 전환 후 동일 20행 페이지에 캔버스 스테일 응답 폐기(20행, 캔버스 행 부재), S2 스테일 실패 무해(경고·오염 없음), S3 대조군 — 문맥 불변 시 병합 유지(23행, 캔버스 행 포함). 11/11 PASS(`evidence/verify_search_stale_guard.{py,stdout.txt}`, stale-s*.png).
+- 로컬 커밋(`54b5dc9`). push/병합/배포 없음.
+
+### Next
+
+- 0.2.0 릴리스 체크포인트: 버전 정합성(Cargo/tauri/iOS marketing·build), 전체 체크, iOS release archive/codesign 증거 — 업로드는 부모 검증 게이트 후.
+
+## 2026-10-29 — 댓글 POST 양 분기(연결/미연결)·reply 경로 근원 수정과 실측 (로컬 전용)
+
+### Completed
+
+- 사용자 지시(최우선): "이슈 연결/미연결 기사 모두의 POST 응답과 reply 경로를 정확하게 처리하고 각각 고유 데이터로 실측·영구 테스트, 과대 문서 정정" — router.ts:125-166 근거로 수행했다. 상태 확인에서 **로컬 D1의 기사 45건 전부 `issue_articles` 미연결**임을 확인해, 지금까지의 실측(12/12, 8/8)이 미연결 분기(200+Items)만 통과했고 연결 분기(201+단일)는 전혀 검증되지 않았음을 확정했다.
+- 근원 수정 2건: (1) `api.rs`에 `CommentPostOutcome{Refreshed, Created}` 도입 — 응답 본문에 `items` 키 존재로 분기를 분류하고 양쪽 모두 전체 타입 역직렬화로 검증(`parse_comment_post` 순수 함수). 호출부(comments.rs 루트/답글)는 양 분기를 성공으로 명시 매치하고 목록 권위는 기존 GET 재조희를 유지. (2) **`types.rs`의 `Comment.author_id`에서 `alias = "user_id"` 제거** — API의 `toComment`는 `user_id`와 `author_id`를 **둘 다** 보내므로 serde alias가 동일 필드 중복으로 전체 응답을 거부했다. 이 결함은 연결 기사의 **GET 목록 파싱도 함께 깨고 있었다**(새 캡처 테스트가 발견).
+- 영구 테스트: 미연결 분기(263e6fd 캡처 재사용) + 연결 분기(toComment 셰이프 캡처, parent_id/user_id+author_id 병존 포함) 회귀 2건 — cargo test 49(+1). 기존 테스트명도 분기 범위를 정확히 하도록 갱신(`..._unlinked_branch_...`).
+- 고유 데이터 실측(추가 전용 시드, 기존 데이터 보존): 미연결 기사 46·연결 기사 47(신규 이슈 1)을 추가하고 실브라우저 4/4 PASS — 미연결 루트/답글 게시 오류 없음+렌더, **연결 루트/답글 게시 오류 없음+렌더(수정 전이면 파싱 실패+재시도 버튼)**, POST 1회씩(중복 없음). DB 확증: 연결 답글 `parent_id=루트 id`, `issue_id=1` 영속 — 서버 측 네스팅 정상; 미연결 답글은 `parent_id NULL`(recordRoute가 parent_id를 저장하지 않는 API 계약)로 루트 기록 — 앱은 재조회 목록을 그대로 렌더해 오류를 만들지 않았다. 증거: `evidence/verify_comment_branches.{py,stdout.txt}`, 스크린샷 branch-*.png.
+- 과대 문서 정정: 위 263e6fd 범위 정정 2건 + `api.rs` post_comment 주석의 "The API answers with the refreshed comment list" 단일 계약 서술을 양 분기 문서로 교체. DEC-017 신설.
+
+### Blockers
+
+- 기존 유지: Figma MCP 부재, 톤체크 플래그 경로 미검증(로컬 워커 키 없음 — 이번 실측도 톤체크는 비플래그 경로만 통과), TODO `/ticket` 연동 대기.
+
+### Notes
+
+- API 측 관찰(앱 수정 대상 아님, prism-api 과제 후보): 미연결 기사의 comments GET/POST 응답이 최소 레코드 셰이프(id, article_id, body, created_at, title — 작성자/답글/반응 필드 없음)라 댓글 UI 작성자 표시가 비고 있고 parent_id가 드롭된다. 기록만 남긴다.
+- 시드 추가: 기사 2건 + 이슈 1건 + issue_articles 1행(로컬 전용, 기존 45건·댓글 보존).
+
+### Next
+
+- 검색 load-more의 stale 응답 차단(독립 리뷰 결함: explore.rs load-more가 query/목록 길이만 비교 — category/sort 변경 후 새 목록에 이전 조건의 지연 응답 병합 가능) — 성공/실패 양쪽 차단, 결정론 회귀, 브라우저 증거.
+
+## 2026-10-29 — 검색 GET 루프 근원 규명·수정과 offset load-more 복원 (로컬 전용)
+
+### Completed
+
+- 격리 재현 워크트리(`search-loop-repro`, 2b6b079)에서 네트워크+signal 인과를 실측으로 확정했다: 루프 writer는 app.rs 전역 Effect(호출 위치 마커 `src=app` 396/396, ~8ms 간격, offset=0 고정), explore 로컬 fetch는 무관(E=3/F=1), Explore 재생성 없음(B=1), home 가드 경로는 2초 0 fetch. 메커니즘: Effect가 추적하는 `offset`을 자기 완료가 `accept_page`로 동일값 write하면 Leptos 0.8이 통지해 재발화 — 추적 deps 6종 전부 불변인데 400회 재실행된 A-line 에코로 입증(이전 보고의 추정 원인들은 배제됨).
+- 근원 수정: app.rs Effect에서 offset 추적/쓰기 채널 제거(page-1 전용, offset=0 고정) + `SearchKey`/`should_refetch` 요청 키 가드(home_feed::connect 패턴 준용) + 죽은 `offset`/`previous_feed` 신호 제거. explore.rs는 이중 writer였던 로컬 page-1 fetch를 삭제하고 오프셋 load-more를 로컬 소유로 복원했다: 클릭 스냅샷→실패 시 복원(페이지 스킵 방지), 부모 page-1 재요청마다 로컬 리셋, 실패 인라인 경고는 home `cursor_error` 패턴 재사용, fixture는 API 도달 차단. b3bba0d 잔여 디버그 콘솔 로그 제거.
+- 영구 테스트: `should_refetch` 동일 키 불재요청 회귀(cargo test 46→48), unittest 구조 핀을 새 아키텍처로 갱신(부모 Effect offset-free+가드, explore load-more+스냅샷 복원) — unittest 91/91, wasm check/clippy 신규 경고 없음(기존 terms.rs:58 1건만 유지).
+- 실브라우저 회귀 16/16 PASS(증거: `evidence/verify_search_loop_fix.{py,stdout.txt}`): 유휴 3초 0 fetch(수정 전 ~140 req/s), 세션 총 4 fetch, load-more 20→23(offset=20 1회)+마지막 이슈입니다+버튼 소멸, 중복 제출 0회, 쿼리 변경 1회, load-more 실패 시 목록 보존+경고+API 복구 후 재시도 성공, page-1 실패 ErrorState+다시 시도 회복.
+- 로컬 커밋만 수행. push/병합/배포 없음. 원격 D1/운영 변경 없음(로컬 합성 시드 23건 그대로 사용).
+
+### Blockers
+
+- 기존 유지: Figma MCP 도구 부재(saved-list IssuePost/IA20/IA21/시트 헤더/필터 행 대조 불가), 톤체크 플래그 경로 미검증(로컬 워커 키 없음), 신규 TODO `/ticket` 연동 대기.
+
+### Notes
+
+- 미해명 소소 항목: 공통 fetch URL의 후행 `&`(home/articles 공통 — API 파싱 무해, 원인 미특정, 기록만 남김).
+- 재현 워크트리 `search-loop-repro`(2b6b079+계측, 미커밋)는 인과 증거 보존용으로 남긴다.
+
+### Next
+
+- `fix/figma-sheet-shadow` 전체 독립 재검토 → 사용자 승인 후 develop fast-forward-only 병합(기존 계획 유지).
+
+## 2026-10-29 — Figma 충실도 패스 on `fix/figma-sheet-shadow` (로컬 전용)
+
+### Completed
+
+- 사용자 요청 "그림자나 폰트가 너무 단초롭고 조화롭지가 못함"을 Figma 노드 근거 기반 충실도 패스로 진행했다. Foundations `10:268`, Content `10:135`, Controls `8:9`, 브리핑/댓글/지도/온보딩/검색 프레임과 컴포넌트 노드를 대조해 styles/components/comments/opinion-map/home/auth CSS와 briefing·feedback·comments_render 마크업을 수정했다. 스코어: Foundations 텍스트 스케일에 600이 없음을 확인해 전역 버튼/입력/탭 무게를 정렬하고, 이슈 헤더의 미정의 토큰 `--prism-font-heading-20`(상속 16px 렌더 버그)을 `Title/18-Bold` 토큰으로 교체했다.
+- 그림자: 브리핑 출처 시트 15%→공유 `--prism-shadow-sheet` 토큰, comments/map/dialog 오버레이를 `--prism-color-bg-overlay`로 정규화, 메뉴 드롭다운을 Floating elevation+16px 반경으로 정렬, 지도 버블 레거시 하드코딩 팔레트 삭제(components.css 베이스가 `4044:490-499` 4상태와 일치).
+- 44px 터치 불변량 유지: ReactionChip/ToneFilterChip을 30px 시각 pill + 44px 투명 타깃 구조로 재작업(DEC-014), more-replies/source-link 44px 회복, comments-filter-trigger의 기존 44px 미만 결함 수정.
+- 시트 닫기 계약 표준화: briefing 출처 시트가 `home_sheet::lock_body/restore_sheet`(pub(crate) 공개)를 재사용해 opener 캡처·스크롤 잠금·닫기 버튼 포커스·복원을 수행(DEC-015). Escape/내부 클릭 차단/오버레이 닫기 포함.
+- 댓글 작성 바(4009:539) 재구성: 필드를 bg/subtle 40px pill(입력에 따라 120px까지 성장, 다중 줄 보존)로, 액션을 생각/전송 44px 타깃+36px 시각 pill 쌍으로 교체하고 상단 보더를 추가했다. suggest/reply/counter/error 흐름 보존.
+- 댓글 POST 응답 파싱 근원 결함 수정(실측 중 발견): API의 `POST /v1/articles/:id/comments`는 이슈 미연결 기사에 한해 갱신된 댓글 목록(`{items:[…]}`)을 반환하고, 앱이 단일 `Comment`로 파싱해 **미연결 기사의 게시(메인·답글)가 성공임에도 실패로 보고**되었고, 재시도 버튼이 중복 게시를 낳았다(로컬 D1에 동일 댓글 4건 확인). `post_comment`를 `Items<Comment>` 파싱으로 수정(263e6fd) — 수정 후 실측: 게시 시 오류 부재 + 댓글 즉시 렌더. **범위 정정(2026-10-29 이후): 이 수정과 그 실측은 이슈 미연결 분기만 다룬다 — 당시 로컬 D1의 모든 기사가 미연결이라 연결 분기는 검증 대상에 없었다.**
+- 댓글 POST 응답 계약 상충을 고유 식별자 실측으로 해소: 독립 리뷰 간 "단일 comment vs 목록" 상충 — 실측 당시 도달한 미연결 분기는 **200 + `{items:[갱신 목록]}`**(recordRoute, router.ts:245-253)이고, `issue_articles`로 연결된 기사는 **201 + 단일 comment**(createComment, adapters/comments.ts:115)를 반환한다. **과대 서술 정정: "앱 파싱 수정(263e6fd)이 실호 엔드포인트 기준으로 옳음"은 연결 분기까지 확정한 것으로 읽혀서는 안 된다 — 32c37f2의 캡처 응답도 미연결 분기 고정이었다.** 양 분기는 같은 앱 엔드포인트(router.ts:125-166)의 연결 여부 분기이며, 연결 분기는 2026-10-29 분기 실측(아래)까지 파싱 결함 상태로 남아 있었다.
+- 답글 재시도 계약 대칭 구현(재검토 지적): reply Composer에 `retryable`/`on_retry`가 없어 답글 실패 시 재시도가 불가했다 — `reply_retryable` 신호 추가, 실패 시 재시도 버튼, 재시도가 답글 제출을 재실행(6a820d1).
+- 검색(Explore) 라이브 fetch 구현: GET `/v1/articles?q=&offset=`(기존 공용 pagination 모듈, PAGE_SIZE 20/상한 1000)을 연결해 라이브 검색이 결과를 렌더하도록 했다 — offset load-more 와이어링은 무한 재렌더/GET 루프를 재현하여 UI를 안전 상태(1페이지)로 되돌렸고 근원 규명을 TODO로 남겼다.
+- 활동 타이틀(IA19 `31:2863`)을 `Title/20-Bold`로 수정(`.activity h1`) — 이전 TODO의 "타이틀 미렌더"는 saved.rs에 h1이 존재해 크기 문제로 정정했다.
+- 검증: unittest 91/91, cargo test 46, wasm check 통과. playwright(시스템 Chrome) 실브라우저 검증: 시트 계약 11/11+확장 14/14(반복 open/unmount 6사이클 포함), 톤 칩 geometry 7/7, 다이얼로그 실렌더 5/5, 작성 바 14/14, 작성 버튼 타깃 7/7, 자동 성장 6/6, 검색 페이지네이션, **라이브 댓글 플로우 12/12(고유 body로 이번 실행 직접 증명)**, **답글 플로우 8/8(성공/실패/재시도)** — raw stdout/exit 코드를 `/Users/hacker/.local/state/opencode/worktrees/evidence/`에 저장. `cargo clippy --all-targets`는 기존 경고 1건(`src/screens/terms.rs:58:1` items after a test module)만 보고.
+- 로컬 커밋(`3caa9ea`…`26aa51b`)을 `fix/figma-sheet-shadow` 브랜치에 쌓았다. push/병합/배포 없음. 부모 .agents 문서는 교차 프로젝트 내용이 없어 수정하지 않았다.
+- 로컬 격리 검증 데이터: 합성 시드(0006 legacy 패턴 준용, 로컬 전용 — 이슈 9001+샘플 기사 6건)와 테스트 계정으로 전 경로를 검증했다. 파싱 결함 수정 전의 재시도로 로컬 D1에 동일 댓글 4건 중복 존재 — 정리 방법은 prism-api `.wrangler/state/v3/d1` 삭제(로컬 전용). 톤 체크 플래그 경로는 로컬 워커에 OPENROUTER_API_KEY가 없어 skip되어 미검증.
+
+### Blockers
+
+- 검색 offset load-more의 무한 재렌더/GET 루프 미규명 — 첫 와이어링을 안전 상태로 되돌렸고, 루프 재현·근원 추적이 필요하다(TODO 참조).
+- 톤 체크 플래그 경로 검증은 OPENROUTER_API_KEY 구성이 필요하다(사용자 승인·secret_exec 경로).
+
+### Notes
+
+- 워크트리 위치가 tmp에서 안정 경로로 바뀌었다: `/Users/hacker/.local/state/opencode/worktrees/prism-release/app`. 세션 재시작 때 tmp가 두 번 초기화됐었고, 이후 편집은 즉시 커밋해 보호했다. 증거 스크린샷 일부는 초기화로 유실되어 재생성분만 존재한다.
+- 독립 재검토 3회(357d782..4b8b4b3, 598db06, 2f4c043/f533094, 이후 지적)의 블로커를 모두 근원 수정했고, e2e 드라이버는 저장소 stdlib-only 컨벤션 유지를 위해 저장소 외부에 둔다.
+
+### Next
+
+- 독립 재검토(범위 `3caa9ea..26aa51b` + 문서 커밋) 통과 후 사용자 승인을 받아 fast-forward-only 병합을 검토한다. push/원격 작업은 별도 승인이 필요하다.
+- 잔여 Figma 범위(저장 목록 IssuePost 교체, IA20/IA21 세부, 시트 핸들/헤더 구조, 데드 룰 정리, `.page label`/`.ai-summary a` 600 근거 확인, lightbulb-filled 재익스포트 요청)는 TODO 참조.
+
+### Notes
+
+- 워크트리 위치가 tmp에서 안정 경로로 바뀌었다: `/Users/hacker/.local/state/opencode/worktrees/prism-release/app`. 세션 재시작 때 tmp가 두 번 초기화됐었고, 이후 편집은 즉시 커밋해 보호했다. 증거 스크린샷 일부는 초기화로 유실되어 재생성분만 존재한다.
+- 독립 재검토 3회(357d782..4b8b4b3, 598db06, 2f4c043/f533094, 이후 지적)의 블로커를 모두 근원 수정했고, e2e 드라이버는 저장소 stdlib-only 컨벤션 유지를 위해 저장소 외부에 둔다.
+
+### Next
+
+- 독립 재검토(범위 `3caa9ea..f1c4460` + 문서 커밋) 통과 후 사용자 승인을 받아 fast-forward-only 병합을 검토한다. push/원격 작업은 별도 승인이 필요하다.
+- 잔여 Figma 범위(저장 목록 IssuePost 교체 — Figma 도구 재접근 필요, IA20/IA21 세부, 시트 핸들/헤더 구조, 데드 룰 정리, `.page label`/`.ai-summary a` 600 근거 확인, lightbulb-filled 재익스포트 요청)는 TODO 참조.
 
 ## 2026-10-29 — Activity, M01, structured Briefing on `feat/activity`
 
