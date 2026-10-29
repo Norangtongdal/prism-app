@@ -482,6 +482,21 @@ class ComposerBarTest(unittest.TestCase):
         self.assertIn("font-weight: var(--prism-font-weight-bold)", title)
         self.assertIn("line-height: var(--prism-line-title-20)", title)
 
+    def test_auto_growth_follows_every_draft_change(self):
+        # insert_at_caret bypasses input events, so the growth must run in an
+        # Effect on the draft signal and clamp to the 40..120px bounds.
+        self.assertIn("node_ref=field_ref", self.source)
+        self.assertIn("scroll_height().clamp(40, 120)", self.source)
+        self.assertIn("request_animation_frame", self.source)
+        self.assertNotIn("event_target::<web_sys::HtmlTextAreaElement>", self.source)
+
+    def test_composer_pill_owns_growth_and_send_disabled_cursor(self):
+        field = rule(self.comments, ".comment-composer textarea")
+        self.assertNotIn("resize", field, "JS owns the pill growth; resize grip conflicts")
+        self.assertIn("resize: vertical", rule(self.comments, ".edit-inline-wrapper textarea"))
+        disabled = rule(self.comments, ".composer-send:disabled")
+        self.assertIn("cursor: not-allowed", disabled)
+
 
 class MapBubbleFidelityTest(unittest.TestCase):
     """MapBubble 4044:490-499: components.css already matches every state;
