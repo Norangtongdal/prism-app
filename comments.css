@@ -23,13 +23,18 @@
 .comment-composer textarea:focus { outline: 2px solid var(--prism-color-brand); }
 .edit-inline-wrapper textarea { width: 100%; min-height: 40px; max-height: 120px; resize: vertical; border: 1px solid var(--prism-color-border-subtle); border-radius: 24px; padding: 10px 14px; font: inherit; }
 .composer-row { display: flex; align-items: flex-end; gap: 6px; }
-.composer-thought { display: grid; place-items: center; width: 36px; height: 36px; min-height: 36px; flex: none; border: 0; border-radius: 18px; background: var(--prism-color-surface-subtle); cursor: pointer; }
-.composer-thought img { width: 18px; height: 18px; filter: none; }
-.composer-send { display: grid; place-items: center; width: 36px; height: 36px; min-height: 36px; flex: none; border: 0; border-radius: 18px; background: var(--prism-color-brand-subtle); cursor: pointer; }
-.composer-send img { width: 18px; height: 18px; filter: none; }
-.composer-send:disabled { background: var(--prism-color-disabled); cursor: not-allowed; }
-.composer-send:disabled img { opacity: .6; }
-.composer-spinner { display: grid; place-items: center; width: 36px; height: 36px; flex: none; color: var(--prism-color-brand); font-size: 24px; animation: prism-comments-spin 900ms linear infinite; }
+/* Figma CommentComposer 4009:539 buttons are 36px visuals inside the 44px
+   touch targets — the approved .reaction-chip/.reaction-pill pattern. The
+   44px targets sit side by side with a 6px gap and never overlap. */
+.composer-thought { display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; flex: none; border: 0; padding: 0; border-radius: 999px; background: transparent; cursor: pointer; }
+.composer-thought-pill { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 18px; background: var(--prism-color-surface-subtle); }
+.composer-thought-pill img { width: 18px; height: 18px; filter: none; }
+.composer-send { display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; flex: none; border: 0; padding: 0; border-radius: 999px; background: transparent; cursor: pointer; }
+.composer-send-pill { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 18px; background: var(--prism-color-brand-subtle); }
+.composer-send-pill img { width: 18px; height: 18px; filter: none; }
+.composer-send:disabled .composer-send-pill { background: var(--prism-color-disabled); }
+.composer-send:disabled .composer-send-pill img { opacity: .6; }
+.composer-spinner { display: grid; place-items: center; width: 44px; height: 44px; flex: none; color: var(--prism-color-brand); font-size: 24px; animation: prism-comments-spin 900ms linear infinite; }
 .edit-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .suggest-bar { display: flex; align-items: center; gap: 8px; min-height: 40px; overflow-x: auto; border-radius: var(--prism-radius-md); padding: 0 12px; background: var(--prism-color-surface-subtle); color: var(--prism-color-brand); }
 .suggest-bar button { flex: 0 0 auto; min-height: 36px; border: 0; border-radius: var(--prism-radius-full); padding: 0 10px; background: transparent; color: var(--prism-color-brand); }
