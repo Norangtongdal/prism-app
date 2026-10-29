@@ -263,7 +263,8 @@ class CommentCardFidelityTest(unittest.TestCase):
         self.assertIn("background: var(--prism-color-bg-overlay)", rule(read("comments.css"), ".comments-sheet-overlay"))
         self.assertIn("background:var(--prism-color-bg-overlay)", compact(rule(read("opinion-map.css"), ".map-sheet-overlay")))
         self.assertIn("background: var(--prism-color-bg-overlay)", rule(read("styles.css"), ".dialog-overlay"))
-        for name, needle in (("comments.css", "rgb(20 25 40"), ("opinion-map.css", "rgb(20 25 40"), ("styles.css", "#0008")):
+        self.assertIn("background: var(--prism-color-bg-overlay)", rule(read("styles.css"), ".briefing-sheet-overlay"))
+        for name, needle in (("comments.css", "rgb(20 25 40"), ("opinion-map.css", "rgb(20 25 40"), ("styles.css", "#0008"), ("styles.css", "rgba(0,0,0,0.4)")):
             self.assertNotIn(needle, read(name), name)
 
     def test_comment_time_uses_caption_12(self):
@@ -340,11 +341,31 @@ class SheetCloseBehaviorTest(unittest.TestCase):
         self.assertIn('event.key() == "Escape"', self.source)
         self.assertIn("event.prevent_default()", self.source)
         self.assertIn("on:keydown=keydown", self.source)
-        self.assertIn("leptos::{ev::KeyboardEvent, prelude::*, task::spawn_local}", self.source)
+        self.assertIn("leptos::{ev::KeyboardEvent, html, prelude::*, task::spawn_local}", self.source)
 
     def test_sheet_keeps_the_dialog_semantics(self):
         self.assertIn('role="dialog" aria-modal="true"', self.source)
         self.assertIn('tabindex="-1"', self.source)
+
+    def test_open_moves_focus_and_locks_scroll_like_home_sheet(self):
+        # The home_sheet contract (home_sheet.rs:154-188) is reused, not
+        # paraphrased: opener capture, body lock, close-button focus,
+        # restore on close and on cleanup.
+        self.assertIn("home_sheet::{lock_body, restore_sheet}", self.source)
+        self.assertIn("opener.set(document().active_element())", self.source)
+        self.assertIn("lock_body(&prior_overflow)", self.source)
+        self.assertIn("let _ = button.focus()", self.source)
+        self.assertIn("restore_sheet(opener, prior_overflow, was_open)", self.source)
+        self.assertIn("on_cleanup(move || restore_sheet(opener, prior_overflow, was_open))", self.source)
+        self.assertIn("node_ref=close_ref", self.source)
+        self.assertIn("pub(crate) fn lock_body", read("src/screens/home_sheet.rs"))
+        self.assertIn("pub(crate) fn restore_sheet", read("src/screens/home_sheet.rs"))
+
+    def test_button_img_default_no_longer_recolors_icons(self):
+        block = rule(read("styles.css"), "button img")
+        self.assertIsNotNone(block, "button img rule missing")
+        self.assertNotIn("brightness", block)
+        self.assertIn("width: 18px", block)
 
 
 class MapBubbleFidelityTest(unittest.TestCase):

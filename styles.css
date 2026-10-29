@@ -75,7 +75,9 @@ input::placeholder { color: var(--prism-muted); }
 button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; border: 0; color: #10101c; background: var(--prism-brand); font-weight: var(--prism-font-weight-medium); cursor: pointer; transition: transform .18s, filter .18s; }
 button:hover { filter: brightness(.92); transform: translateY(-1px); }
 button:active { transform: translateY(0); }
-button img { width: 18px; height: 18px; filter: brightness(0); }
+/* Sizing default only: icon recoloring is per-component (assets carry their
+   Figma stroke colors; blanket filters blackened them to #000). */
+button img { width: 18px; height: 18px; }
 .greet-message { min-height: 24px; margin: 18px 0 0; color: var(--prism-ink); }
 
 .container { max-width: 540px; margin: 0 auto; padding-bottom: calc(env(safe-area-inset-bottom) + 90px); }
@@ -297,7 +299,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .related-card { border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-lg); padding: 12px; margin: 8px 0; }
 .related-type { font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); color: var(--prism-color-text-brand); }
 .related-card strong { font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-14); }
-.briefing-sheet-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: flex-end; z-index: 50; }
+.briefing-sheet-overlay { position: fixed; inset: 0; background: var(--prism-color-bg-overlay); display: flex; align-items: flex-end; z-index: 50; }
 .briefing-sheet { background: #fff; border-radius: 24px 24px 0 0; width: 100%; max-height: 720px; overflow: auto; padding: 20px; box-shadow: var(--prism-shadow-sheet); }
 .briefing-sheet h2 { font-size: 16px; font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); margin: 0 0 12px; }
 .briefing-unavailable { text-align: center; padding: 40px 20px; }
