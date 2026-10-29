@@ -418,6 +418,59 @@ class PopupAndSettingsTest(unittest.TestCase):
             self.assertNotIn("menu-trigger", f.read_text(encoding="utf-8"), str(f))
 
 
+class ComposerBarTest(unittest.TestCase):
+    """CommentComposer 4009:539: pill field + 36px thought/send buttons in a
+    bar with the subtle top border. Multiline input, suggestions, reply and
+    error paths are preserved."""
+
+    def setUp(self):
+        self.comments = read("comments.css")
+        self.source = read("src/components/comments_interactions.rs")
+
+    def test_composer_row_wraps_field_thought_and_send(self):
+        self.assertIn('class="composer-row"', self.source)
+        self.assertIn("public/brand/icons/lightbulb.svg", self.source)
+        self.assertIn("public/brand/icons/send.svg", self.source)
+        self.assertIn('class="composer-spinner" role="status"', self.source)
+        self.assertIn('aria-label=if is_reply { "답글 등록" } else { "댓글 등록" }', self.source)
+
+    def test_composer_field_is_the_figma_pill(self):
+        field = rule(self.comments, ".comment-composer textarea")
+        self.assertIn("min-height: 40px", field)
+        self.assertIn("max-height: 120px", field)
+        self.assertIn("border: 0", field)
+        self.assertIn("border-radius: 999px", field)
+        self.assertIn("background: var(--prism-color-surface-subtle)", field)
+        edit = rule(self.comments, ".edit-inline-wrapper textarea")
+        self.assertIn("border: 1px solid var(--prism-color-border-subtle)", edit)
+        self.assertIn("border-radius: 24px", edit)
+
+    def test_thought_and_send_are_the_figma_36px_buttons(self):
+        thought = rule(self.comments, ".composer-thought")
+        self.assertIn("width: 36px", thought)
+        self.assertIn("height: 36px", thought)
+        self.assertIn("border-radius: 18px", thought)
+        self.assertIn("background: var(--prism-color-surface-subtle)", thought)
+        send = rule(self.comments, ".composer-send")
+        self.assertIn("width: 36px", send)
+        self.assertIn("background: var(--prism-color-brand-subtle)", send)
+        disabled = rule(self.comments, ".composer-send:disabled")
+        self.assertIn("background: var(--prism-color-disabled)", disabled)
+
+    def test_composer_bar_keeps_the_top_border_and_counter(self):
+        bar = rule(self.comments, ".comment-composer")
+        self.assertIn("border-top: 1px solid var(--prism-color-border-subtle)", bar)
+        self.assertIn("padding: 12px 0", bar)
+        self.assertIn('id="composer-count"', self.source)
+        self.assertIn('aria-describedby="composer-count composer-error"', self.source)
+
+    def test_activity_title_matches_ia19(self):
+        title = rule(read("styles.css"), ".activity h1")
+        self.assertIn("font-size: var(--prism-font-title-20)", title)
+        self.assertIn("font-weight: var(--prism-font-weight-bold)", title)
+        self.assertIn("line-height: var(--prism-line-title-20)", title)
+
+
 class MapBubbleFidelityTest(unittest.TestCase):
     """MapBubble 4044:490-499: components.css already matches every state;
     the legacy opinion-map.css overrides must stay deleted."""
