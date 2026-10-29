@@ -522,8 +522,11 @@ class SearchPaginationTest(unittest.TestCase):
     def test_parent_page_one_request_is_guarded_and_offset_free(self):
         app = read("src/app.rs")
         # Page 1 only: the loop's self-trigger channel (tracked offset read +
-        # completion offset write) must stay out of the effect.
-        self.assertIn('"/v1/articles?category={}&q={}&sort={}&offset=0"', app)
+        # completion offset write) must stay out of the effect, and the page-1
+        # request must go through the shared search_articles builder so every
+        # page of one search carries the same filter/term/sort.
+        self.assertIn("api::search_articles(&filter, &search, &order, 0)", app)
+        self.assertNotIn("/v1/articles?category=", app)
         self.assertIn(
             "explore_logic::should_refetch(last_search.get_untracked().as_ref(), &key)", app
         )
@@ -533,9 +536,16 @@ class SearchPaginationTest(unittest.TestCase):
 
     def test_explore_owns_offset_load_more_with_revert(self):
         source = read("src/screens/explore.rs")
-        # Load-more only: no local page-1 fetch, offset comes from pagination.
-        self.assertIn("api::search_articles(&term, offset)", source)
-        self.assertNotIn("api::search_articles(&term, 0)", source)
+        # Load-more only: no local page-1 fetch, the request shares the
+        # parent's builder with the full filter/term/sort key.
+        self.assertIn(
+            "api::search_articles(&captured.filter, &captured.term, &captured.order, offset)", source
+        )
+        # Ownership: a superseded completion writes nothing, not even the
+        # spinner, and every write happens only under Apply.
+        self.assertIn("classify_load_more_completion(", source)
+        self.assertIn("LoadMoreOutcome::Discard =>", source)
+        self.assertIn("load_more_generation.update(|generation| *generation += 1)", source)
         # A failed page never skips ahead: the snapshot is restored.
         self.assertIn("page.set(snapshot)", source)
         self.assertIn("merge_page(items, data.items, offset)", source)
@@ -545,8 +555,12 @@ class SearchPaginationTest(unittest.TestCase):
 
     def test_search_api_pages_by_offset(self):
         api = read("src/api.rs")
-        self.assertIn("pub async fn search_articles(term: &str, offset: usize)", api)
-        self.assertIn("/v1/articles?q={term}&offset={offset}", api)
+        self.assertIn("pub async fn search_articles(", api)
+        self.assertIn("filter: &str,", api)
+        self.assertIn("order: &str,", api)
+        # The single origin for every page of one search.
+        self.assertIn("pub fn articles_search_path(filter: &str, term: &str, order: &str, offset: usize)", api)
+        self.assertIn('"/v1/articles?category={}&q={}&sort={}&offset={}"', api)
 
 
 class MapBubbleFidelityTest(unittest.TestCase):

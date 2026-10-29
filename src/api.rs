@@ -105,12 +105,49 @@ pub async fn fetch_issues(token: Option<&str>) -> Result<crate::types::Items<cra
     request("GET", "/v1/issues", token, None::<&()>).await
 }
 
-/// Search articles by title keyword with offset pagination (`/v1/articles`
-/// serves 20 rows per page and caps offset at 1000).
-pub async fn search_articles(term: &str, offset: usize) -> Result<crate::types::Items<crate::types::Article>, String> {
-    let term = js_sys::encode_uri_component(term);
-    let path = format!("/v1/articles?q={term}&offset={offset}");
-    request("GET", &path, None, None::<&()>).await
+/// Shared percent-encoding for query components (moved from home_feed so
+/// every request path builds its arguments in one layer).
+pub(crate) fn encode_query_component(value: &str) -> String {
+    let mut encoded = String::with_capacity(value.len());
+    for byte in value.bytes() {
+        if byte.is_ascii_alphanumeric()
+            || matches!(
+                byte,
+                b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\'' | b'(' | b')'
+            )
+        {
+            encoded.push(char::from(byte));
+        } else {
+            encoded.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    encoded
+}
+
+/// The single origin for `/v1/articles` search paths: the parent page-1
+/// request and every offset load-more MUST build their request here, so all
+/// pages of one search mean the same filter, term, sort and offset.
+pub fn articles_search_path(filter: &str, term: &str, order: &str, offset: usize) -> String {
+    format!(
+        "/v1/articles?category={}&q={}&sort={}&offset={}",
+        encode_query_component(filter),
+        encode_query_component(term),
+        order,
+        offset
+    )
+}
+
+/// Search articles. The parent page-1 effect and the offset load-more both
+/// call this, so every page of one search shares one path builder — a
+/// load-more built without the filter and sort merged foreign rows into a
+/// filtered page 1.
+pub async fn search_articles(
+    filter: &str,
+    term: &str,
+    order: &str,
+    offset: usize,
+) -> Result<crate::types::Items<crate::types::Article>, String> {
+    request("GET", &articles_search_path(filter, term, order, offset), None, None::<&()>).await
 }
 
 pub async fn fetch_opinion_map(article_id: i64, token: Option<&str>, offset: usize) -> Result<crate::types::OpinionMapResponse, String> {
@@ -316,6 +353,29 @@ mod tests {
         assert_eq!(
             error_message(418, None),
             "요청을 처리하지 못했습니다. 다시 시도해 주세요."
+        );
+    }
+
+    #[test]
+    fn articles_search_path_carries_filter_term_sort_and_offset() {
+        assert_eq!(
+            super::articles_search_path("", "검색 경계", "newest", 0),
+            "/v1/articles?category=&q=%EA%B2%80%EC%83%89%20%EA%B2%BD%EA%B3%84&sort=newest&offset=0"
+        );
+        assert_eq!(
+            super::articles_search_path("사회", "검색", "recommended", 20),
+            "/v1/articles?category=%EC%82%AC%ED%9A%8C&q=%EA%B2%80%EC%83%89&sort=recommended&offset=20"
+        );
+    }
+
+    #[test]
+    fn page_one_and_load_more_paths_differ_only_in_offset() {
+        let page1 = super::articles_search_path("사회", "검색 경계", "newest", 0);
+        let page2 = super::articles_search_path("사회", "검색 경계", "newest", 20);
+        assert_eq!(
+            page1.strip_suffix("offset=0"),
+            page2.strip_suffix("offset=20"),
+            "every page of one search must share one path prefix"
         );
     }
 
