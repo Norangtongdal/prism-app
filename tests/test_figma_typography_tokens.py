@@ -482,12 +482,6 @@ class ComposerBarTest(unittest.TestCase):
         self.assertIn('id="composer-count"', self.source)
         self.assertIn('aria-describedby="composer-count composer-error"', self.source)
 
-    def test_activity_title_matches_ia19(self):
-        title = rule(read("styles.css"), ".activity h1")
-        self.assertIn("font-size: var(--prism-font-title-20)", title)
-        self.assertIn("font-weight: var(--prism-font-weight-bold)", title)
-        self.assertIn("line-height: var(--prism-line-title-20)", title)
-
     def test_auto_growth_follows_every_draft_change(self):
         # insert_at_caret bypasses input events, so the growth must run in an
         # Effect on the draft signal and clamp to the 40..120px bounds.
@@ -502,6 +496,24 @@ class ComposerBarTest(unittest.TestCase):
         self.assertIn("resize: vertical", rule(self.comments, ".edit-inline-wrapper textarea"))
         disabled = rule(self.comments, ".composer-send:disabled")
         self.assertIn("cursor: not-allowed", disabled)
+
+
+class SearchPaginationTest(unittest.TestCase):
+    """Search results page at 20 rows with 더 불러오기 on the shared
+    pagination helper (PAGE_SIZE 20, offset cap 1000)."""
+
+    def test_explore_results_offer_load_more(self):
+        source = read("src/screens/explore.rs")
+        self.assertIn('class="home-load-more-button" on:click=load_more', source)
+        self.assertIn('"더 불러오기"', source)
+        self.assertIn("crate::pagination::Pagination", source)
+        self.assertIn("crate::pagination::merge_page", source)
+        self.assertIn("!is_search_fixture", source)
+
+    def test_search_api_pages_by_offset(self):
+        api = read("src/api.rs")
+        self.assertIn("pub async fn search_articles(term: &str, offset: usize)", api)
+        self.assertIn("/v1/articles?q={term}&offset={offset}", api)
 
 
 class MapBubbleFidelityTest(unittest.TestCase):

@@ -105,6 +105,14 @@ pub async fn fetch_issues(token: Option<&str>) -> Result<crate::types::Items<cra
     request("GET", "/v1/issues", token, None::<&()>).await
 }
 
+/// Search articles by title keyword with offset pagination (`/v1/articles`
+/// serves 20 rows per page and caps offset at 1000).
+pub async fn search_articles(term: &str, offset: usize) -> Result<crate::types::Items<crate::types::Article>, String> {
+    let term = js_sys::encode_uri_component(term);
+    let path = format!("/v1/articles?q={term}&offset={offset}");
+    request("GET", &path, None, None::<&()>).await
+}
+
 pub async fn fetch_opinion_map(article_id: i64, token: Option<&str>, offset: usize) -> Result<crate::types::OpinionMapResponse, String> {
     let path = format!("/v1/articles/{article_id}/opinion-map?comments_offset={offset}");
     request("GET", &path, token, None::<&()>).await
