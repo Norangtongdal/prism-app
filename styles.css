@@ -83,6 +83,8 @@ button img { width: 18px; height: 18px; }
 .container { max-width: 540px; margin: 0 auto; padding-bottom: calc(env(safe-area-inset-bottom) + 90px); }
 .page { width: 100%; flex: 1; padding: 25px 0; }
 .page h1 { font-size: 28px; margin-bottom: 20px; }
+/* Figma IA19 31:2863: the activity title is Title/20-Bold. */
+.activity h1 { font-size: var(--prism-font-title-20); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-20); margin-bottom: 8px; }
 .page h2 { font-size: 19px; margin: 25px 0 12px; }
 .page label { display: block; margin: 14px 0 7px; font-weight: 600; }
 .page input, .page textarea { width: 100%; }
