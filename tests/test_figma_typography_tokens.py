@@ -353,6 +353,21 @@ class SheetCloseBehaviorTest(unittest.TestCase):
         source = read("src/screens/comments_view.rs")
         self.assertIn("retryable=Some(composer_retryable)", source)
 
+    def test_reply_composer_retries_symmetrically(self):
+        # The review found the reply Composer lacked retryable/on_retry —
+        # replies now follow the same failure contract as the main composer.
+        source = read("src/screens/comments.rs")
+        self.assertIn("reply_error, reply_retryable, editing_id", source)
+        self.assertIn("reply_retryable.set(false)", source)
+        self.assertIn("reply_retryable.set(true)", source)
+        state = read("src/screens/comments_state.rs")
+        self.assertIn("reply_retryable: leptos::prelude::RwSignal<bool>", state)
+        self.assertIn("reply_retryable: RwSignal::new(false)", state)
+        view = read("src/screens/comments_view.rs")
+        self.assertIn("reply_error, reply_retryable, editing_id", view)
+        self.assertIn("retryable=Some(reply_retryable)", view)
+        self.assertIn("on_retry=Some(Callback::new(move |()| on_submit_reply.run(())))", view)
+
     def test_open_moves_focus_and_locks_scroll_like_home_sheet(self):
         # The home_sheet contract (home_sheet.rs:154-188) is reused, not
         # paraphrased: opener capture, body lock, close-button focus,
