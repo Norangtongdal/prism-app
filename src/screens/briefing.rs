@@ -10,7 +10,7 @@ use {
         api, core,
         types::{Article, Items, Screen},
     },
-    leptos::{prelude::*, task::spawn_local},
+    leptos::{ev::KeyboardEvent, prelude::*, task::spawn_local},
 };
 
 const SOURCE_SKELETON_ROWS: usize = 2;
@@ -376,7 +376,10 @@ pub fn Briefing(
                                                     </div>
                                                 })}
                                                 {pe.source.clone().map(|_s| view! {
-                                                    <button class="source-link" on:click=move |_| sources_sheet.set(true)>"근거 출처 보기"</button>
+                                                    <button class="source-link" on:click=move |_| sources_sheet.set(true)>
+                                                        <img src="public/brand/icons/file-text.svg" alt=""/>
+                                                        "근거 출처 보기"
+                                                    </button>
                                                 })}
                                             </article>
                                         }).collect_view()}
@@ -419,11 +422,19 @@ pub fn Briefing(
             }}
         </Show>
 
-        // Sources sheet
+        // Sources sheet — same close contract as home_sheet: overlay click
+        // closes, clicks inside the dialog stop propagating, Escape closes.
         {move || if sources_sheet.get() {
             let c = content.get();
-            view! { <div class="briefing-sheet-overlay" on:click=move |_| sources_sheet.set(false)>
-                <div class="briefing-sheet" role="dialog" aria-label="출처 · 업데이트">
+            let keydown = move |event: KeyboardEvent| {
+                if event.key() == "Escape" {
+                    event.prevent_default();
+                    sources_sheet.set(false);
+                }
+            };
+            view! { <div class="briefing-sheet-overlay" role="presentation" on:click=move |_| sources_sheet.set(false)>
+                <div class="briefing-sheet" role="dialog" aria-modal="true" aria-label="출처 · 업데이트"
+                    tabindex="-1" on:click=move |event| event.stop_propagation() on:keydown=keydown>
                     <h2>"출처 · 업데이트"</h2>
                     <div class="sources-sheet-body">
                         <p>{format!("출처 {}개", c.source_count)}</p>

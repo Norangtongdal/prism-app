@@ -25,7 +25,7 @@
    44px minimum touch target around it. */
 .reaction-chip { display: inline-flex; width: auto; min-height: var(--prism-touch-min); align-items: center; padding: 0; background: transparent; }
 .reaction-pill { display: inline-flex; height: 30px; min-height: 30px; align-items: center; gap: 4px; padding: 4px 10px; border-radius: var(--prism-radius-full); background: var(--prism-color-surface-subtle); color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); }
-.reaction-pill img { width: 16px; height: 16px; }
+.reaction-pill img { width: 16px; height: 16px; filter: none; }
 .reaction-pill.is-selected { border: 1px solid var(--prism-color-brand); background: var(--prism-color-brand-subtle); color: var(--prism-color-brand); }
 
 .suggest-bar { display: flex; width: 100%; min-height: var(--prism-touch-min); align-items: center; background: var(--prism-color-surface-subtle); border-top: 1px solid var(--prism-color-border-subtle); }

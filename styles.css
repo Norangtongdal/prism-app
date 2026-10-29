@@ -282,7 +282,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .perspectives-copy { display: grid; gap: 2px; }
 .perspectives-title { font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); color: var(--prism-color-text-primary); }
 .perspectives-sub { font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-regular); line-height: var(--prism-line-caption-12); color: var(--prism-color-text-secondary); }
-.perspectives-chevron { width: 20px; height: 20px; flex: none; }
+.perspectives-chevron { width: 20px; height: 20px; flex: none; filter: none; }
 .perspective-card { border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-lg); padding: 14px 16px; margin: 8px 0; }
 .perspective-card h3 { font-size: var(--prism-font-body-15); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-15-medium); margin: 0 0 8px; }
 .perspective-card p { font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); margin: 4px 0; }
@@ -291,7 +291,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .perspective-field + .perspective-field { margin-top: 8px; }
 .perspective-field p { margin: 0; }
 .perspective-label { font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); color: var(--prism-color-text-secondary); }
-.source-link { background: none; border: none; color: var(--prism-primary, #6478FF); cursor: pointer; padding: 0; font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); }
+.source-link { display: inline-flex; align-items: center; gap: 4px; min-height: var(--prism-touch-min); background: none; border: none; color: var(--prism-primary, #6478FF); cursor: pointer; padding: 0; font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); }
+.source-link img { width: 16px; height: 16px; filter: none; }
 .related-list { list-style: none; padding: 0; }
 .related-card { border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-lg); padding: 12px; margin: 8px 0; }
 .related-type { font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); color: var(--prism-color-text-brand); }
