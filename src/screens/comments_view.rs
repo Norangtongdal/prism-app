@@ -101,6 +101,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                 on_refresh=Some(refresh_suggestions)
                 on_thought=Some(open_thought)
                 on_retry=Some(Callback::new(move |()| if composer_retryable.get() { on_submit_comment.run(()); }))
+                retryable=Some(composer_retryable)
             />
                 </> }.into_any()
             }}
