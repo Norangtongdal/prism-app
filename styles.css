@@ -131,18 +131,18 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .icon-button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 10px; border-radius: 50%; background: transparent; }
 .icon-button img { width: 22px; height: 22px; }
 .onboard-copy { padding: 24px 20px 0; }
-.onboard-title { font-size: 24px; line-height: 32px; color: #454342; letter-spacing: normal; }
-.onboard-body { color: var(--prism-muted); font-size: 15px; line-height: 20px; }
+.onboard-title { font-size: 24px; font-weight: var(--prism-font-weight-bold); line-height: 32px; color: #454342; letter-spacing: normal; }
+.onboard-body { color: var(--prism-muted); font-size: 15px; font-weight: var(--prism-font-weight-medium); line-height: 20px; }
 .onboard-illustration { position: relative; flex: 1; min-height: 280px; overflow: hidden; }
 .onboard-character, .onboard-bubble, .onboard-bubble-dot, .onboard-chips, .onboard-note { position: absolute; }
 .onboard-character.is-faded { opacity: .25; }
-.onboard-bubble, .onboard-bubble-dot { display: grid; place-items: center; border-radius: 50%; background: white; box-shadow: 0 0 5px #0004; }
+.onboard-bubble, .onboard-bubble-dot { display: grid; place-items: center; border-radius: 50%; background: white; box-shadow: 0 0 5px rgba(0, 0, 0, 0.25); }
 .onboard-bubble img { width: 48%; height: 48%; }
 .onboard-chips { display: flex; gap: 8px; }
 .select-chip { display: inline-flex; gap: 3px; padding: 6px 8px; border-radius: 999px; background: white; font-size: 12px; }
 .select-chip.is-decorative { pointer-events: none; opacity: .85; }
-.select-chip.is-selected, .select-chip.is-highlighted { background: var(--prism-brand-subtle); border: 1px solid var(--prism-brand); color: var(--prism-brand); }
-.select-chip.is-highlighted { background: var(--prism-brand-subtle); border: 1px solid var(--prism-brand); color: var(--prism-brand); }
+.select-chip.is-selected, .select-chip.is-highlighted { background: var(--prism-brand-subtle); border: 1.5px solid var(--prism-brand); color: var(--prism-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); box-shadow: var(--prism-shadow-floating); }
+.select-chip.is-highlighted { background: var(--prism-brand-subtle); border: 1.5px solid var(--prism-brand); color: var(--prism-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); box-shadow: var(--prism-shadow-floating); }
 .select-chip img { width: 13px; }
 .onboard-note { display: grid; gap: 8px; padding: 12px 16px 16px; background: var(--prism-color-surface); border-radius: var(--prism-radius-lg); box-shadow: var(--prism-shadow-floating); }
 .onboard-note-head { display: flex; align-items: center; gap: 4px; font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
@@ -162,12 +162,19 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .home-banner { padding: 8px 12px 8px 16px; border-radius: 10px; background: var(--prism-brand-subtle); }
 .pill-button { min-height: 44px; border-radius: 999px; font-size: 12px; }
 .home-filters { position: sticky; top: 0; z-index: 2; padding: 8px 0; background: white; border-bottom: 1px solid #dadada; }
-.filter-trigger, .menu-trigger { min-height: 44px; border-radius: 999px; border: 1px solid var(--prism-border); background: white; color: var(--prism-ink); }
-.filter-trigger.primary, .menu-trigger.active { border-color: var(--prism-brand); color: var(--prism-brand); }
+/* Figma FilterTrigger (9:53/9:58) is a borderless transparent trigger. */
+.filter-trigger { min-height: 44px; border-radius: 999px; border: 0; background: transparent; }
+.filter-trigger.primary { color: var(--prism-color-text-primary); font-size: var(--prism-font-body-15); font-weight: var(--prism-font-weight-medium); }
+.filter-trigger.secondary { color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-13); font-weight: var(--prism-font-weight-regular); }
+.menu-trigger { min-height: 44px; border-radius: 999px; border: 1px solid var(--prism-border); background: white; color: var(--prism-ink); }
+.menu-trigger.active { border-color: var(--prism-brand); color: var(--prism-brand); }
 .issue-list, .recent-list, .saved-list, .record-list, .source-list { list-style: none; padding: 0; }
 .issue-category { color: var(--prism-brand); }
 .search-row { display: flex; gap: 8px; align-items: center; margin: 16px 0; }
-.search-row input { min-width: 0; }
+/* Figma SearchField (14:598/14:609): 44px pill on bg/subtle, brand border
+   only while typing. */
+.search-row input { min-width: 0; min-height: 44px; border: 1px solid transparent; border-radius: 999px; background: var(--prism-color-surface-subtle); }
+.search-row input:focus { border-width: 1.5px; box-shadow: none; }
 .explore-controls { flex-wrap: wrap; }
 .menu { position: relative; }
 .menu-list { position: absolute; top: 100%; left: 0; z-index: 4; display: grid; min-width: 180px; max-height: 55svh; overflow-y: auto; padding: 6px; background: white; border: 1px solid var(--prism-border); border-radius: 12px; box-shadow: 0 8px 25px #0002; }
@@ -220,7 +227,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .skeleton-line { height: 12px; border-radius: 8px; background: #dadada; }
 .skeleton-line.short { width: 40%; }
 .section-error, .inline-alert { padding: 14px; margin: 12px 0; border-radius: 12px; background: #ffeded; color: #b4232c; }
-.dialog-overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: #0008; }
+.dialog-overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: var(--prism-color-bg-overlay); }
 .dialog { width: min(313px, 100%); display: grid; gap: 8px; padding: 24px 20px 20px; border-radius: 24px; background: white; }
 .dialog-title { margin: 0; font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); }
 .dialog-message { color: var(--prism-muted); font-size: var(--prism-font-body-14); }
@@ -264,13 +271,26 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .summary-box h2 { font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); color: var(--prism-color-text-brand); line-height: var(--prism-line-caption-12); margin: 0 0 6px; }
 .summary-box p { margin: 0; font-size: var(--prism-font-body-15); line-height: var(--prism-line-body-15-regular); color: var(--prism-color-text-primary); }
 .briefing-body p { font-size: 15px; line-height: 1.6; margin: 8px 0; }
-.unconfirmed { padding: 16px; background: var(--prism-color-surface-subtle); border-radius: var(--prism-radius-lg); }
-.unconfirmed h2 { font-size: 14px; font-weight: var(--prism-font-weight-medium); margin: 12px 0 4px; }
-.unconfirmed li { font-size: 14px; line-height: var(--prism-line-body-14); color: var(--prism-muted); }
-.perspectives-toggle { width: 100%; padding: 12px; background: var(--prism-color-surface-subtle); border: none; border-radius: var(--prism-radius-lg); cursor: pointer; font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); }
+/* Figma 18:1755: info icon + text column, no bullet list. */
+.unconfirmed { display: flex; gap: 8px; padding: 12px 16px 12px 12px; background: var(--prism-color-surface-subtle); border-radius: var(--prism-radius-lg); }
+.unconfirmed-icon { width: 20px; height: 20px; flex: none; }
+.unconfirmed-text { display: grid; gap: 2px; min-width: 0; }
+.unconfirmed-text h2 { font-size: 14px; font-weight: var(--prism-font-weight-medium); margin: 0; }
+.unconfirmed-text p { margin: 0; font-size: 14px; line-height: var(--prism-line-body-14); color: var(--prism-muted); }
+/* Figma 18:1765 perspectives header: title + caption + chevron on bg/subtle. */
+.perspectives-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 12px 16px; background: var(--prism-color-surface-subtle); border: none; border-radius: var(--prism-radius-lg); cursor: pointer; text-align: left; }
+.perspectives-copy { display: grid; gap: 2px; }
+.perspectives-title { font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); color: var(--prism-color-text-primary); }
+.perspectives-sub { font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-regular); line-height: var(--prism-line-caption-12); color: var(--prism-color-text-secondary); }
+.perspectives-chevron { width: 20px; height: 20px; flex: none; }
 .perspective-card { border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-lg); padding: 14px 16px; margin: 8px 0; }
-.perspective-card h3 { font-size: var(--prism-font-body-15); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-15-medium); margin: 0 0 6px; }
+.perspective-card h3 { font-size: var(--prism-font-body-15); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-15-medium); margin: 0 0 8px; }
 .perspective-card p { font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); margin: 4px 0; }
+/* Figma 17:1643: caption label above each field value. */
+.perspective-field { display: grid; gap: 2px; }
+.perspective-field + .perspective-field { margin-top: 8px; }
+.perspective-field p { margin: 0; }
+.perspective-label { font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); color: var(--prism-color-text-secondary); }
 .source-link { background: none; border: none; color: var(--prism-primary, #6478FF); cursor: pointer; padding: 0; font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); }
 .related-list { list-style: none; padding: 0; }
 .related-card { border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-lg); padding: 12px; margin: 8px 0; }

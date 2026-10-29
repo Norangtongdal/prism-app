@@ -13,7 +13,7 @@
 .comment-menu-item { display: block; width: 100%; min-height: 44px; border: 0; padding: 0 12px 0 16px; text-align: left; background: transparent; }
 .comment-menu-item.danger, .danger-text { color: #e5484d; }
 .bottom-sheet, .comments-sheet { align-self: end; width: 100%; max-height: 80dvh; overflow: auto; padding: 24px 20px calc(24px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: var(--prism-color-surface); box-shadow: var(--prism-shadow-sheet); }
-.comments-sheet-overlay { background: rgb(20 25 40 / 18%); }
+.comments-sheet-overlay { background: var(--prism-color-bg-overlay); }
 .comments-sheet header { display: flex; align-items: center; justify-content: space-between; }
 .comments-sheet button, .bottom-sheet button { min-height: 44px; }
 .profile-stats { display: flex; justify-content: space-between; gap: 8px; margin-top: 24px; }
@@ -25,7 +25,8 @@
 .suggest-bar { display: flex; align-items: center; gap: 8px; min-height: 40px; overflow-x: auto; border-radius: var(--prism-radius-md); padding: 0 12px; background: var(--prism-color-surface-subtle); color: var(--prism-color-brand); }
 .suggest-bar button { flex: 0 0 auto; min-height: 36px; border: 0; border-radius: var(--prism-radius-full); padding: 0 10px; background: transparent; color: var(--prism-color-brand); }
 .reply-composer-wrapper, .edit-inline-wrapper { margin: 12px 0; padding: 12px; border-radius: var(--prism-radius-lg); background: var(--prism-color-brand-subtle); }
-.more-replies { border: 0; padding: 8px 0; background: transparent; color: var(--prism-color-brand); }
+.more-replies { display: inline-flex; min-height: 30px; align-items: center; gap: 4px; border: 0; padding: 4px 20px 16px 52px; background: transparent; color: var(--prism-color-brand); font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); }
+.more-replies img { width: 14px; height: 14px; }
 .comments-empty, .comments-error, .comments-loading { padding: 36px 0; text-align: center; }
 .comments-error { color: var(--prism-color-text-danger, #e5484d); }
 .feedback-banner { position: sticky; bottom: 150px; padding: 12px 16px; border-radius: var(--prism-radius-lg); background: var(--prism-color-surface-subtle); }
