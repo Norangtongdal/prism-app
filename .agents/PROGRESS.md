@@ -14,22 +14,30 @@ updated: 2026-10-29
 - 그림자: 브리핑 출처 시트 15%→공유 `--prism-shadow-sheet` 토큰, comments/map/dialog 오버레이를 `--prism-color-bg-overlay`로 정규화, 메뉴 드롭다운을 Floating elevation+16px 반경으로 정렬, 지도 버블 레거시 하드코딩 팔레트 삭제(components.css 베이스가 `4044:490-499` 4상태와 일치).
 - 44px 터치 불변량 유지: ReactionChip/ToneFilterChip을 30px 시각 pill + 44px 투명 타깃 구조로 재작업(DEC-014), more-replies/source-link 44px 회복, comments-filter-trigger의 기존 44px 미만 결함 수정.
 - 시트 닫기 계약 표준화: briefing 출처 시트가 `home_sheet::lock_body/restore_sheet`(pub(crate) 공개)를 재사용해 opener 캡처·스크롤 잠금·닫기 버튼 포커스·복원을 수행(DEC-015). Escape/내부 클릭 차단/오버레이 닫기 포함.
-- 댓글 작성 바(4009:539) 재구성: 필드를 bg/subtle 40px pill(입력에 따라 120px까지 성장, 다중 줄 보존)로, 액션을 36px 생각/전송 버튼 쌍으로 교체하고 상단 보더를 추가했다. suggest/reply/counter/error 흐름 보존. 실브라우저 회귀 14/14 PASS(compose-empty fixture; fixture 제출은 live 전용 no-op 확인).
-- 작성 바 버튼 터치 회귀 수정(재검토 지적): 생각/전송 36px 버튼이 44px 불변량을 깼다 — 승인된 reaction-chip 패턴(투명 44px 원형 타깃+36px 시각 pill, 간격 6px로 hit area 비겹침)으로 재구성하고 disabled pill 배경과 `cursor: not-allowed`를 pill에 적용했다. 실측: 하니스 7/7(타깃 44×44 비겹침, pill 36×36), fixture 15/15(빈 상태 #E6E6E9→입력 시 #DCEBFF).
-- 자동 성장 근원 수정(재검토 지적): `insert_at_caret`이 input 이벤트를 우회해 제안 삽입 후 높이가 stale로 남았다 — 성장을 `Effect`(draft 신호)+`request_animation_frame`(렌더 이후)으로 이동하고 `scroll_height().clamp(40, 120)`로 하한/상한을 고정했다. fixture 더블로 `on_suggestion`을 연결해(순수 로컬, API 트래픽 없음) 프로그램 삽입 경로를 회귀 검증: 6/6 PASS(40 하한, 3줄 77, clear 복원, 삽입 성장 58, 상한 120). `resize: vertical`은 JS 성장과 충돌해 pill에서 제거(판정: 편집 textarea는 유지).
-- 활동 타이틀(IA19 `31:2863`)을 `Title/20-Bold`로 수정(`.activity h1`) — 이전 TODO의 "타이틀 미렌더"는 saved.rs에 h1이 존재해 크기 문제로 정정했다.
-- 댓글 POST 응답 파싱 근원 결함 수정(재검토·실측 중 발견): API의 `POST /v1/articles/:id/comments`는 갱신된 댓글 목록(`{items:[…]}`)을 반환하지만 앱이 단일 `Comment`로 파싱해 **모든 게시(메인·답글)가 성공임에도 파싱 실패로 보고**되었고, 재시도 버튼이 중복 게시를 낳았다(로컬 D1에 동일 댓글 4건 확인). `post_comment`를 `Items<Comment>` 파싱으로 수정(263e6fd) — 수정 후 실측: 게시 시 오류 부재 + 댓글 즉시 렌더 확인.
+- 댓글 작성 바(4009:539) 재구성: 필드를 bg/subtle 40px pill(입력에 따라 120px까지 성장, 다중 줄 보존)로, 액션을 생각/전송 44px 타깃+36px 시각 pill 쌍으로 교체하고 상단 보더를 추가했다. suggest/reply/counter/error 흐름 보존.
+- 댓글 POST 응답 파싱 근원 결함 수정(실측 중 발견): API의 `POST /v1/articles/:id/comments`는 갱신된 댓글 목록(`{items:[…]}`)을 반환하지만 앱이 단일 `Comment`로 파싱해 **모든 게시(메인·답글)가 성공임에도 실패로 보고**되었고, 재시도 버튼이 중복 게시를 낳았다(로컬 D1에 동일 댓글 4건 확인). `post_comment`를 `Items<Comment>` 파싱으로 수정(263e6fd) — 수정 후 실측: 게시 시 오류 부재 + 댓글 즉시 렌더.
+- 댓글 POST 응답 계약 상충을 고유 식별자 실측으로 해소: 독립 리뷰 간 "단일 comment vs 목록" 상충 — 실호 엔드포인트는 **200 + `{items:[갱신 목록]}`**(recordRoute, router.ts:245-259; 고유 body "검증-…-uniq" 신규 행 실측)이고 이슈 엔드포인트(`issueCommentsRoute`, router.ts:160-172)는 **201 + 단일 comment**로 서로 다른 계약이었다. 앱 파싱 수정(263e6fd)이 실호 엔드포인트 기준으로 옳음을 확정하고, 캡처한 응답을 영구 회귀 테스트로 고정(32c37f2).
 - 답글 재시도 계약 대칭 구현(재검토 지적): reply Composer에 `retryable`/`on_retry`가 없어 답글 실패 시 재시도가 불가했다 — `reply_retryable` 신호 추가, 실패 시 재시도 버튼, 재시도가 답글 제출을 재실행(6a820d1).
-- 라이브 게시 플로우(posting/spinner/retry/error/thought wiring) 실브라우저 검증 완료: 자기완결 스크립트가 양쪽 서버를 직접 소유·기동 — 로그인(이메일→비밀번호 2단계)→홈 피드의 로컬 테스트 이슈→브리핑→댓글 탭→게시 성공(오류 부재+댓글 렌더)→API 차단 후 게시 실패(오류+재시도 버튼)→다운 상태 재시도 유지→재기동 후 재시도 성공→thought 버튼이 내 활동 기록 폼으로 네비게이션. 12/12 PASS, exit=0(verify_live_flow_selfcontained). 답글 플로우 8/8 PASS(verify_reply_retry): 답글 성공/실패(네트워크 오류 메시지)/재시도 버튼/다운 유지/재기동 후 재시도 성공.
-- 검증 중 발견·보고: 로컬 격리 검증 중 합성 시드(0006 legacy 패턴 준용, 로컬 전용 — 이슈 9001+샘플 기사 6건)와 테스트 계정으로 전 경로를 검증했다. 파싱 결함 수정 전의 재시도로 로컬 D1에 동일 댓글 4건 중복 존재 — 정리 방법은 prism-api `.wrangler/state/v3/d1` 삭제(로컬 전용). 톤 체크 플래그 경로는 로컬 워커에 OPENROUTER_API_KEY가 없어 skip되어 미검증.
-- 검증: unittest 86/86, cargo test 45, wasm check 통과. playwright(시스템 Chrome) 실브라우저 상호작용 시트 계약 11/11 + 확장 14/14(반복 open/unmount 6사이클, fixture-open, 아이콘 잉크) — raw stdout/exit 코드를 `/Users/hacker/.local/state/opencode/worktrees/evidence/`에 저장. 톤 칩 geometry 하니스 7/7, 다이얼로그 실렌더 5/5, 작성 바 14/14. `cargo clippy --all-targets`는 기존 경고 1건(`src/screens/terms.rs:58:1` items after a test module)만 보고.
-- 로컬 커밋(`3caa9ea`…`7bc0af2`)을 `fix/figma-sheet-shadow` 브랜치에 쌓았다. push/병합/배포 없음. 부모 .agents 문서는 교차 프로젝트 내용이 없어 수정하지 않았다.
-- 활동 타이틀·작성 바 재검토 라운드: 저장 목록 교체는 Figma 도구 재접근 필요로 유예하고, 작성 바 버튼 44px 타깃+자동 성장을 추가 수정했다(위 항목). 활동 타이틀 크기 수정 반영.
-- 라이브 게시 플로우(posting/spinner/retry/error/thought wiring) 실브라우저 검증 완료: 자기완결 스크립트가 양쪽 서버를 직접 소유·기동 — 로그인(이메일→비밀번호 2단계)→홈 피드의 로컬 테스트 이슈→브리핑→댓글 탭→게시 성공(댓글 렌더)→API 차단 후 게시 실패(오류+재시도 버튼)→다운 상태 재시도 유지→재기동 후 재시도 성공→thought 버튼이 내 활동 기록 폼으로 네비게이션. 11/11 PASS, exit=0(verify_live_flow_selfcontained). 검증 중 발견·수정: live Composer에 `retryable` prop 미전달로 재시도 버튼이 영구 미렌더(51e5064 근원 수정). 로컬 데이터: 테스트 계정(e2e-fidelity@test.local)·테스트 이슈 9001·게시 댓글 4건 — 정리 방법은 prism-api `.wrangler/state/v3/d1` 삭제(로컬 전용).
+- 검색(Explore) 라이브 fetch 구현: GET `/v1/articles?q=&offset=`(기존 공용 pagination 모듈, PAGE_SIZE 20/상한 1000)을 연결해 라이브 검색이 결과를 렌더하도록 했다 — offset load-more 와이어링은 무한 재렌더/GET 루프를 재현하여 UI를 안전 상태(1페이지)로 되돌렸고 근원 규명을 TODO로 남겼다.
+- 활동 타이틀(IA19 `31:2863`)을 `Title/20-Bold`로 수정(`.activity h1`) — 이전 TODO의 "타이틀 미렌더"는 saved.rs에 h1이 존재해 크기 문제로 정정했다.
+- 검증: unittest 91/91, cargo test 46, wasm check 통과. playwright(시스템 Chrome) 실브라우저 검증: 시트 계약 11/11+확장 14/14(반복 open/unmount 6사이클 포함), 톤 칩 geometry 7/7, 다이얼로그 실렌더 5/5, 작성 바 14/14, 작성 버튼 타깃 7/7, 자동 성장 6/6, 검색 페이지네이션, **라이브 댓글 플로우 12/12(고유 body로 이번 실행 직접 증명)**, **답글 플로우 8/8(성공/실패/재시도)** — raw stdout/exit 코드를 `/Users/hacker/.local/state/opencode/worktrees/evidence/`에 저장. `cargo clippy --all-targets`는 기존 경고 1건(`src/screens/terms.rs:58:1` items after a test module)만 보고.
+- 로컬 커밋(`3caa9ea`…`26aa51b`)을 `fix/figma-sheet-shadow` 브랜치에 쌓았다. push/병합/배포 없음. 부모 .agents 문서는 교차 프로젝트 내용이 없어 수정하지 않았다.
+- 로컬 격리 검증 데이터: 합성 시드(0006 legacy 패턴 준용, 로컬 전용 — 이슈 9001+샘플 기사 6건)와 테스트 계정으로 전 경로를 검증했다. 파싱 결함 수정 전의 재시도로 로컬 D1에 동일 댓글 4건 중복 존재 — 정리 방법은 prism-api `.wrangler/state/v3/d1` 삭제(로컬 전용). 톤 체크 플래그 경로는 로컬 워커에 OPENROUTER_API_KEY가 없어 skip되어 미검증.
 
 ### Blockers
 
-- Figma MCP 도구가 세션 후반 카탈로그에서 제거되어(search 0건 실확인) 노드 fetch가 불가하다 — 저장 목록 행 노드(31:2859 rows) 등 도구 재접근 후 확인 항목이 남는다.
+- 검색 offset load-more의 무한 재렌더/GET 루프 미규명 — 첫 와이어링을 안전 상태로 되돌렸고, 루프 재현·근원 추적이 필요하다(TODO 참조).
+- 톤 체크 플래그 경로 검증은 OPENROUTER_API_KEY 구성이 필요하다(사용자 승인·secret_exec 경로).
+
+### Notes
+
+- 워크트리 위치가 tmp에서 안정 경로로 바뀌었다: `/Users/hacker/.local/state/opencode/worktrees/prism-release/app`. 세션 재시작 때 tmp가 두 번 초기화됐었고, 이후 편집은 즉시 커밋해 보호했다. 증거 스크린샷 일부는 초기화로 유실되어 재생성분만 존재한다.
+- 독립 재검토 3회(357d782..4b8b4b3, 598db06, 2f4c043/f533094, 이후 지적)의 블로커를 모두 근원 수정했고, e2e 드라이버는 저장소 stdlib-only 컨벤션 유지를 위해 저장소 외부에 둔다.
+
+### Next
+
+- 독립 재검토(범위 `3caa9ea..26aa51b` + 문서 커밋) 통과 후 사용자 승인을 받아 fast-forward-only 병합을 검토한다. push/원격 작업은 별도 승인이 필요하다.
+- 잔여 Figma 범위(저장 목록 IssuePost 교체, IA20/IA21 세부, 시트 핸들/헤더 구조, 데드 룰 정리, `.page label`/`.ai-summary a` 600 근거 확인, lightbulb-filled 재익스포트 요청)는 TODO 참조.
 
 ### Notes
 

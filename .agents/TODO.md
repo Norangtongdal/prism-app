@@ -22,11 +22,12 @@ TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `A
 ## High Priority
 
 - [ ] `fix/figma-sheet-shadow`(3caa9ea..f533094) 독립 재검토를 통과시킨 뒤 사용자 승인을 받아 develop에 fast-forward-only 병합한다 — 재검토 범위 전체 hunk 분류와 병합 후 5가지 앱 체크 재실행 / DEC-013.
-- [ ] 댓글 작성 바를 Figma CommentComposer 4009:539 구조(하단 고정 40px 필+생각/전송 버튼)로 맞출지 결정하고 구현한다 — textarea 다중 줄 입력 유지 여부와 M01 드래프트 흐름 호환을 먼저 결정 / DEC-014.
+- [x] 2026-10-29 — 댓글 작성 바를 Figma CommentComposer 4009:539 구조로 재구성 완료(40px pill 성장형 필드+생각/전송 44px 타깃·36px 시각 pill, 다중 줄·제안·답글 흐름 보존, a4676e8) / DEC-014.
 - [ ] 활동 화면(IA19 `31:2859`)의 저장 목록을 IssuePost(Saved=Yes) 카드 구조로 교체한다 — 타이틀 크기(`.activity h1` Title/20-Bold)는 2026-10-29 수정 완료; 남은 부분은 기존 article-card 소비처(saved-item) 정리와 저장 해제/빈 상태 흐름 보존이다. Figma 도구 재접근 후 행 노드 세부를 먼저 확인한다 / DEC-013.
 - [ ] IA20(내 댓글)·IA21(생각 기록) 프레임과 구현을 노드 단위로 대조한다 — ThoughtItem `30:2846`, ActivityComment 변형 라인 대조 포함.
 - [ ] 브리핑/댓글 시트에 Figma Sheet/Header(핸들+닫기, `10:260`/`4011:5046`) 적용 여부를 결정한다 — 홈 시트와의 통일성과 마크업 추가 범위를 먼저 확정 / DEC-015.
-- [x] 2026-10-29 — 라이브 댓글 플로우 전 경로 실브라우저 검증 완료(성공/실패/재시도/thought, 11/11): 검증 중 live Composer `retryable` prop 누락 근원 수정(51e5064). 로컬 격리 데이터는 합성 이슈 9001+샘플 기사 시드로 확보(0006 legacy 패턴 준용, 로컬 전용).
+- [x] 2026-10-29 — 라이브 댓글 플로우 전 경로 실브라우저 검증 완료(성공/실패/재시도/thought, 12/12, 고유 body로 이번 실행 직접 증명): 검증 중 live Composer `retryable` prop 누락(51e5064)과 댓글 POST 응답 파싱 결함(263e6fd)을 근원 수정.
+- [ ] 검색 offset load-more의 무한 재렌더/GET 루프를 근원 규명한 뒤 안전하게 재구현한다 — 첫 와이어링(공용 Pagination+merge_page)은 결과 뷰에서 8ms 간격 offset=0 GET 루프와 count 23→20 회귀를 재현했고, UI는 안전 상태(라이브 1페이지)로 되돌려져 있다. 재현: 검색 결과 화면에서 더 불러오기 클릭 후 resource 카운트 추적 / DEC-013.
 - [ ] 형제 API 저장소 문서 불일치를 정리권한자에게 전달한다 — `../prism-api/README.md:57`의 "원격 미적용" 목록이 `:98`(0014 운영 적용, pending 없음)과 모순된다(API 소유 문서).
 - [ ] `lightbulb-filled.svg`를 선택 상태의 brand 아이콘으로 재익스포트를 디자이너에게 요청한다 — 현재 fill이 #262626이라 4007:384와 다르다.
 - [ ] 데드 CSS 규칙 6건(`.briefing-header`, `.briefing-head`, `.sources-updates`, `.chips`, `.pill-button`, `.page h1`/h1 32px 출처 확인)을 정리한다 — 제거 전 src 사용처 재감사 포함.
