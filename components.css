@@ -9,7 +9,9 @@
 .reply-card { padding: 12px 20px 12px 52px; }
 .comment-header, .comment-footer, .activity-header { display: flex; align-items: center; gap: var(--prism-space-8); }
 .comment-avatar { display: grid; width: 32px; height: 32px; flex: none; place-items: center; border-radius: 50%; background: var(--prism-color-brand-subtle); color: var(--prism-color-brand); font-weight: 700; }
-.comment-cluster { padding: 2px 8px; border-radius: var(--prism-radius-full); background: var(--prism-color-surface-subtle); color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-11); width: fit-content; }
+/* Figma ClusterTag 4044:502: 6px brand dot + Caption/11 label. */
+.comment-cluster { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; border-radius: var(--prism-radius-full); background: var(--prism-color-surface-subtle); color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-11); width: fit-content; }
+.comment-cluster::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: var(--prism-radius-full); background: var(--prism-color-brand); }
 .comment-mine { padding: 2px 9px; border-radius: var(--prism-radius-full); background: var(--prism-color-brand-subtle); color: var(--prism-color-brand); font-size: var(--prism-font-caption-11); }
 .comment-time { margin-left: auto; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-12); white-space: nowrap; }
 .comment-more { width: 44px; min-width: 44px; min-height: var(--prism-touch-min); padding: 0; background: transparent; color: var(--prism-color-text-secondary); }
