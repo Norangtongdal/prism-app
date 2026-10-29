@@ -542,10 +542,17 @@ class SearchPaginationTest(unittest.TestCase):
             "api::search_articles(&captured.filter, &captured.term, &captured.order, offset)", source
         )
         # Ownership: a superseded completion writes nothing, not even the
-        # spinner, and every write happens only under Apply.
+        # spinner, and every write happens only under Apply. The ownership
+        # basis is the parent-scoped request epoch, and the lifecycle gate
+        # runs right after the await so no disposed signal is ever read.
         self.assertIn("classify_load_more_completion(", source)
         self.assertIn("LoadMoreOutcome::Discard =>", source)
-        self.assertIn("load_more_generation.update(|generation| *generation += 1)", source)
+        self.assertIn("if screen.get_untracked() != Screen::Search {", source)
+        self.assertIn("run_epoch,", source)
+        self.assertIn("search_epoch.get_untracked().current(),", source)
+        # A category-only search is an active key and renders via classify.
+        self.assertIn("!category.get().is_empty()", source)
+        self.assertIn("has_active_search_key(&raw_query, &filter_now)", source)
         # A failed page never skips ahead: the snapshot is restored.
         self.assertIn("page.set(snapshot)", source)
         self.assertIn("merge_page(items, data.items, offset)", source)
