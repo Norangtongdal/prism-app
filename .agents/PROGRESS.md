@@ -15,15 +15,16 @@ updated: 2026-10-29
 - 44px 터치 불변량 유지: ReactionChip/ToneFilterChip을 30px 시각 pill + 44px 투명 타깃 구조로 재작업(DEC-014), more-replies/source-link 44px 회복, comments-filter-trigger의 기존 44px 미만 결함 수정.
 - 시트 닫기 계약 표준화: briefing 출처 시트가 `home_sheet::lock_body/restore_sheet`(pub(crate) 공개)를 재사용해 opener 캡처·스크롤 잠금·닫기 버튼 포커스·복원을 수행(DEC-015). Escape/내부 클릭 차단/오버레이 닫기 포함.
 - 댓글 작성 바(4009:539) 재구성: 필드를 bg/subtle 40px pill(입력에 따라 120px까지 성장, 다중 줄 보존)로, 액션을 36px 생각/전송 버튼 쌍으로 교체하고 상단 보더를 추가했다. suggest/reply/counter/error 흐름 보존. 실브라우저 회귀 14/14 PASS(compose-empty fixture; fixture 제출은 live 전용 no-op 확인).
+- 작성 바 버튼 터치 회귀 수정(재검토 지적): 생각/전송 36px 버튼이 44px 불변량을 깼다 — 승인된 reaction-chip 패턴(투명 44px 원형 타깃+36px 시각 pill, 간격 6px로 hit area 비겹침)으로 재구성하고 disabled pill 배경과 `cursor: not-allowed`를 pill에 적용했다. 실측: 하니스 7/7(타깃 44×44 비겹침, pill 36×36), fixture 15/15(빈 상태 #E6E6E9→입력 시 #DCEBFF).
+- 자동 성장 근원 수정(재검토 지적): `insert_at_caret`이 input 이벤트를 우회해 제안 삽입 후 높이가 stale로 남았다 — 성장을 `Effect`(draft 신호)+`request_animation_frame`(렌더 이후)으로 이동하고 `scroll_height().clamp(40, 120)`로 하한/상한을 고정했다. fixture 더블로 `on_suggestion`을 연결해(순수 로컬, API 트래픽 없음) 프로그램 삽입 경로를 회귀 검증: 6/6 PASS(40 하한, 3줄 77, clear 복원, 삽입 성장 58, 상한 120). `resize: vertical`은 JS 성장과 충돌해 pill에서 제거(판정: 편집 textarea는 유지).
 - 활동 타이틀(IA19 `31:2863`)을 `Title/20-Bold`로 수정(`.activity h1`) — 이전 TODO의 "타이틀 미렌더"는 saved.rs에 h1이 존재해 크기 문제로 정정했다.
 - 검증: unittest 86/86, cargo test 45, wasm check 통과. playwright(시스템 Chrome) 실브라우저 상호작용 시트 계약 11/11 + 확장 14/14(반복 open/unmount 6사이클, fixture-open, 아이콘 잉크) — raw stdout/exit 코드를 `/Users/hacker/.local/state/opencode/worktrees/evidence/`에 저장. 톤 칩 geometry 하니스 7/7, 다이얼로그 실렌더 5/5, 작성 바 14/14. `cargo clippy --all-targets`는 기존 경고 1건(`src/screens/terms.rs:58:1` items after a test module)만 보고.
 - 로컬 커밋(`3caa9ea`…`7bc0af2`)을 `fix/figma-sheet-shadow` 브랜치에 쌓았다. push/병합/배포 없음. 부모 .agents 문서는 교차 프로젝트 내용이 없어 수정하지 않았다.
 
 ### Blockers
 
-- 톤 칩 누름 동작의 라이브 e2e는 댓글 컨트롤이 live 렌더 전용(`comments_view.rs:87`, 38개 fixture 미포함)이라 로컬 API+인증 경로가 필요하다.
-- 설정 화면이 미구현(08 준비 중)이라 settings-icon 22px의 라이브 실측 불가(서빙 CSS 규칙만 확인).
-- 활동 화면 구조 갭: 화면 타이틀(`Title/20-Bold`) 미렌더, 저장 목록이 IssuePost 대신 구형 article-card 사용(31:2859). compose 작성 바도 Figma 40px 필과 textarea 구조 차이(4009:539).
+- 라이브 게시 플로우(posting/spinner/retry/error/thought wiring)의 브라우저 검증은 로컬 격리 환경에서 데이터 전제가 미충족: 로컬 API(wrangler dev, local D1)는 정상(health 200, `/v1/auth/register` 테스트 계정 토큰 발급)이고 scheduled 크롤 3회 실행으로 기사 15건이 로컬 D1에 저장됐으나 `clusters: 0`라 이슈가 형성되지 않았다(`/v1/issues` 0건 — 클러스터링 초기 휴리스틱 미달). 직접 DB 삽입은 "API DB 변경 금지"로 수행하지 않았고, 운영·호스팅 사용은 금지다. 원격이 아닌 로컬 D1에 테스트 이슈 데이터가 생기면 재검증 가능하다.
+- Figma MCP 도구가 세션 후반 카탈로그에서 제거되어(search 0건 실확인) 노드 fetch가 불가하다 — 저장 목록 행 노드(31:2859 rows) 등 도구 재접근 후 확인 항목이 남는다.
 - 세션 재시작 때 tmp 워크트리가 두 번 소실되어 워크트리·증거를 안정 경로로 옮겼다(`/Users/hacker/.local/state/opencode/worktrees/`). 이전 라운드 스크린샷 일부는 유실되어 재생성분만 존재한다.
 
 ### Notes
