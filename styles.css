@@ -210,7 +210,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .record-context, .counter, .record-preview { color: var(--prism-muted); font-size: 13px; }
 .record-detail { white-space: pre-wrap; }
 .record-body { line-height: 1.6; overflow-wrap: anywhere; }
-.badge-private { font-size: 12px; color: var(--prism-brand); }
+.badge-private { font-size: 12px; color: var(--prism-color-text-secondary); }
 .saved-item { display: flex; gap: 8px; align-items: stretch; margin: 10px 0; }
 .saved-item .article-card { min-width: 0; }
 .saved-remove { flex: 0 0 auto; }
@@ -230,13 +230,14 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .skeleton-line.short { width: 40%; }
 .section-error, .inline-alert { padding: 14px; margin: 12px 0; border-radius: 12px; background: #ffeded; color: #b4232c; }
 .dialog-overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: var(--prism-color-bg-overlay); }
-.dialog { width: min(313px, 100%); display: grid; gap: 8px; padding: 24px 20px 20px; border-radius: 24px; background: white; }
+/* Figma Dialog 24:2196 / 4091:13965: centered title and body on a 313px card. */
+.dialog { width: min(313px, 100%); display: grid; gap: 8px; padding: 24px 20px 20px; border-radius: 24px; background: white; text-align: center; }
 .dialog-title { margin: 0; font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); }
 .dialog-message { color: var(--prism-muted); font-size: var(--prism-font-body-14); }
 .dialog-actions { display: grid; gap: 8px; }
 .dialog-confirm { color: white; }
 .dialog-confirm.danger { background: #e5484d; }
-.dialog-cancel { background: transparent; color: var(--prism-ink); }
+.dialog-cancel { background: transparent; color: var(--prism-color-text-brand); }
 .ai-summary { margin: 8px 0 14px; padding: 14px; border: 1px solid #dce2ff; border-radius: 14px; background: #f7f8ff; }
 .ai-summary p { margin: 8px 0; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ai-label { display: inline-block; color: #4056d8; font-size: 12px; }
