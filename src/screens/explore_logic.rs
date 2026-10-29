@@ -71,26 +71,66 @@ pub struct LoadMoreKey {
     pub offset:  usize,
 }
 
+/// The live request context at completion time, read from the same signals
+/// the [`LoadMoreKey`] was captured from.
+pub struct LoadMoreContext {
+    pub term_now:    Option<String>,
+    pub filter_now:  String,
+    pub order_now:   String,
+    pub refresh_now: u32,
+    pub list_len:    usize,
+}
+
 /// A delayed load-more response may land after the parent page-1 request
 /// changed (query, category, sort or retry) or after the list was replaced.
 /// Stale responses must be discarded before applying success OR failure
 /// state, or an old filter's page merges into the new filter's list when
 /// both happen to render the same row count.
-pub fn load_more_is_stale(
+pub fn load_more_is_stale(captured: &LoadMoreKey, context: &LoadMoreContext) -> bool {
+    if context.term_now.as_deref() != Some(captured.term.as_str()) {
+        return true;
+    }
+    if context.filter_now != captured.filter
+        || context.order_now != captured.order
+        || context.refresh_now != captured.refresh
+    {
+        return true;
+    }
+    context.list_len != captured.offset
+}
+
+/// Verdict for one finished load-more request: only the current owner may
+/// apply its result.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LoadMoreOutcome {
+    /// This request still owns the load-more state and the context is
+    /// unchanged: apply success or failure.
+    Apply,
+    /// Ownership was superseded (a newer parent request bumped the
+    /// generation) or the list context changed: write nothing — the reset
+    /// effect or the new owner request manages loading_more, the page and
+    /// the error.
+    Discard,
+}
+
+/// Ownership + context gate for a finished load-more completion. The
+/// generation check comes first: once a newer parent request bumped the
+/// generation, an old completion must not even clear the spinner — a late A
+/// response that lowered B's in-flight load-more state would re-open a
+/// double-click window over B's request and let the next click skip a page.
+pub fn classify_load_more_completion(
+    run: u64,
+    current_generation: u64,
     captured: &LoadMoreKey,
-    term_now: Option<&str>,
-    filter_now: &str,
-    order_now: &str,
-    refresh_now: u32,
-    list_len: usize,
-) -> bool {
-    if term_now != Some(captured.term.as_str()) {
-        return true;
+    context: &LoadMoreContext,
+) -> LoadMoreOutcome {
+    if run != current_generation {
+        return LoadMoreOutcome::Discard;
     }
-    if filter_now != captured.filter || order_now != captured.order || refresh_now != captured.refresh {
-        return true;
+    if load_more_is_stale(captured, context) {
+        return LoadMoreOutcome::Discard;
     }
-    list_len != captured.offset
+    LoadMoreOutcome::Apply
 }
 
 #[cfg(test)]
@@ -188,7 +228,16 @@ mod tests {
             offset: 20,
         };
         let stale = |term: Option<&str>, filter: &str, order: &str, refresh: u32, len: usize| {
-            load_more_is_stale(&base, term, filter, order, refresh, len)
+            load_more_is_stale(
+                &base,
+                &LoadMoreContext {
+                    term_now: term.map(str::to_owned),
+                    filter_now: filter.to_owned(),
+                    order_now: order.to_owned(),
+                    refresh_now: refresh,
+                    list_len: len,
+                },
+            )
         };
         // The same request context still applies its result.
         assert!(!stale(Some("검색 경계"), "", "newest", 0, 20));
@@ -201,6 +250,43 @@ mod tests {
         assert!(stale(None, "", "newest", 0, 20));
         // A replaced (reset or clobbered) list never accepts the old page.
         assert!(stale(Some("검색 경계"), "", "newest", 0, 0));
+    }
+
+    #[test]
+    fn load_more_completion_applies_only_for_the_current_owner_and_context() {
+        let base = LoadMoreKey {
+            term: "A".into(),
+            filter: String::new(),
+            order: "newest".into(),
+            refresh: 0,
+            offset: 20,
+        };
+        let classify =
+            |run: u64, gen: u64, term: Option<&str>, filter: &str, order: &str, refresh: u32, len: usize| {
+                classify_load_more_completion(
+                    run,
+                    gen,
+                    &base,
+                    &LoadMoreContext {
+                        term_now: term.map(str::to_owned),
+                        filter_now: filter.to_owned(),
+                        order_now: order.to_owned(),
+                        refresh_now: refresh,
+                        list_len: len,
+                    },
+                )
+            };
+        // The current owner with an unchanged context applies its result.
+        assert_eq!(classify(1, 1, Some("A"), "", "newest", 0, 20), LoadMoreOutcome::Apply);
+        // A late response after the context moved on (generation bumped by
+        // the reset effect) must not even lower the new request's spinner.
+        assert_eq!(classify(1, 2, Some("A"), "", "newest", 0, 20), LoadMoreOutcome::Discard);
+        // Even with the generation intact, any context change discards.
+        assert_eq!(classify(1, 1, Some("B"), "", "newest", 0, 20), LoadMoreOutcome::Discard);
+        assert_eq!(classify(1, 1, Some("A"), "환경", "newest", 0, 20), LoadMoreOutcome::Discard);
+        assert_eq!(classify(1, 1, Some("A"), "", "recommended", 0, 20), LoadMoreOutcome::Discard);
+        assert_eq!(classify(1, 1, Some("A"), "", "newest", 1, 20), LoadMoreOutcome::Discard);
+        assert_eq!(classify(1, 1, Some("A"), "", "newest", 0, 0), LoadMoreOutcome::Discard);
     }
 
     #[test]

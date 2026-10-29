@@ -5,7 +5,7 @@ use {
     records::Records,
     screens::*,
     session,
-    types::{Article, Items, Screen},
+    types::{Article, Screen},
   },
   leptos::{prelude::*, task::spawn_local},
   wasm_bindgen::{JsCast, closure::Closure},
@@ -168,14 +168,8 @@ pub fn App() -> impl IntoView {
     articles.set(Vec::new());
     error.set(String::new());
     loading.set(true);
-    let path = format!(
-      "/v1/articles?category={}&q={}&sort={}&offset=0",
-      js_sys::encode_uri_component(&filter),
-      js_sys::encode_uri_component(&search),
-      order
-    );
     spawn_local(async move {
-      let result = api::request::<Items<Article>>("GET", &path, None, None::<&()>).await;
+      let result = api::search_articles(&filter, &search, &order, 0).await;
       if !request_epoch.get_untracked().accepts(generation) {
         return;
       }

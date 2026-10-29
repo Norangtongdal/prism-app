@@ -153,8 +153,10 @@ pub fn Explore(
     let page = RwSignal::new(crate::pagination::Pagination::default());
     let loading_more = RwSignal::new(false);
     let load_more_error = RwSignal::new(String::new());
+    let load_more_generation = RwSignal::new(0_u64);
     // Any new page-1 request (query, filter, sort or error retry) makes the
-    // local pagination progress stale, so reset it with the parent request.
+    // local pagination progress stale, so reset it with the parent request
+    // and invalidate any in-flight load-more's ownership.
     Effect::new(move |_| {
         query.get();
         category.get();
@@ -163,6 +165,7 @@ pub fn Explore(
         page.set(crate::pagination::Pagination::default());
         loading_more.set(false);
         load_more_error.set(String::new());
+        load_more_generation.update(|generation| *generation += 1);
     });
     let load_more = move |_| {
         if loading_more.get_untracked() || is_search_fixture {
@@ -184,35 +187,42 @@ pub fn Explore(
             refresh: refresh.get_untracked(),
             offset,
         };
+        let run = load_more_generation.get_untracked();
         loading_more.set(true);
         load_more_error.set(String::new());
         spawn_local(async move {
-            let result = api::search_articles(&term, offset).await;
-            let term_now = normalize_query(&query.get_untracked());
-            let stale = super::explore_logic::load_more_is_stale(
+            let result = api::search_articles(&captured.filter, &captured.term, &captured.order, offset).await;
+            let context = super::explore_logic::LoadMoreContext {
+                term_now: normalize_query(&query.get_untracked()),
+                filter_now: category.get_untracked(),
+                order_now: sort.get_untracked(),
+                refresh_now: refresh.get_untracked(),
+                list_len: articles.with_untracked(|items| items.len()),
+            };
+            match super::explore_logic::classify_load_more_completion(
+                run,
+                load_more_generation.get_untracked(),
                 &captured,
-                term_now.as_deref(),
-                &category.get_untracked(),
-                &sort.get_untracked(),
-                refresh.get_untracked(),
-                articles.with_untracked(|items| items.len()),
-            );
-            if stale {
-                // A newer parent request owns the list now: neither the
-                // success nor the failure state of this request may touch it.
-                loading_more.set(false);
-                return;
-            }
-            loading_more.set(false);
-            match result {
-                Ok(data) => {
-                    let count = data.items.len();
-                    articles.update(|items| crate::pagination::merge_page(items, data.items, offset));
-                    page.update(|state| state.accept_page(count));
+                &context,
+            ) {
+                super::explore_logic::LoadMoreOutcome::Discard => {
+                    // Ownership or context moved on: the scheduled reset (or
+                    // the new owner request) owns loading_more, the page and
+                    // the error — this completion writes nothing.
                 }
-                Err(message) => {
-                    page.set(snapshot);
-                    load_more_error.set(message);
+                super::explore_logic::LoadMoreOutcome::Apply => {
+                    loading_more.set(false);
+                    match result {
+                        Ok(data) => {
+                            let count = data.items.len();
+                            articles.update(|items| crate::pagination::merge_page(items, data.items, offset));
+                            page.update(|state| state.accept_page(count));
+                        }
+                        Err(message) => {
+                            page.set(snapshot);
+                            load_more_error.set(message);
+                        }
+                    }
                 }
             }
         });
