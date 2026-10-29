@@ -17,7 +17,7 @@ updated: 2026-10-29
 - [x] 2026-10-27 — Replace app/API category contract with Figma taxonomy, validate local migration, and merge both repos; no remote D1 migration / DEC-010.
 - [x] 2026-10-27 — Implemented 13 Phase 1 frame states and debug fixtures on `feat/onboarding-auth`; feature commit `386beac` and aspect-ratio fix `eecb4d7` fast-forward merged, all five app checks pass on `develop` / DEC-011.
 
-TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `AGENTS.md`에는 기록하지 않음). 새 이슈 생성은 승인받고, 여기에는 기존 이슈 번호를 추측해 붙이지 않는다.
+TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `AGENTS.md`에는 기록하지 않음). 새 이슈 생성은 승인받고, 여기에는 기존 이슈 번호를 추측해 붙이지 않는다. 2026-10-29 신규 TODO 9건(아래 High Priority)은 `/ticket` 연동이 아직 이뤄지지 않았다 — balanced 모드에서는 신규 TODO가 티켓 절차를 거쳐야 하므로, 승인 후 `/ticket`로 연동하기 전까지 이 항목들은 미연결 상태임을 명시한다.
 
 ## High Priority
 
@@ -30,7 +30,7 @@ TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `A
 - [ ] `lightbulb-filled.svg`를 선택 상태의 brand 아이콘으로 재익스포트를 디자이너에게 요청한다 — 현재 fill이 #262626이라 4007:384와 다르다.
 - [ ] 데드 CSS 규칙 6건(`.briefing-header`, `.briefing-head`, `.sources-updates`, `.chips`, `.pill-button`, `.page h1`/h1 32px 출처 확인)을 정리한다 — 제거 전 src 사용처 재감사 포함.
 - [ ] `.page label`/`.ai-summary a`의 font-weight 600에 대한 Figma 프레임 근거를 확인한다 — 근거가 생기면 스케일 값으로 정렬, 없으면 유지 / DEC-013.
-- [ ] Apply D1 migrations `0009_home_view_cursors.sql`–`0012_comments_edited_at.sql` remotely only after separate approval, verified backup, and rehearsed data checks; none are applied remotely.
+- [x] 2026-10-29 — 운영 D1 migration 상태 갱신: API 기록 기준 0009–0014가 운영에 적용됐다(0014는 승인·검증 백업·리허설 후 적용, `wrangler d1 migrations list --remote` pending 없음 — `../prism-api/README.md:98`, `../prism-api/.agents/PROGRESS.md:14`). 이전 "none applied remotely" 기록은 폐기된 과거 기록이었다. 이후 원격 작업은 개별 승인을 유지한다.
 - [ ] Decide unsafe-link allowed domains, accumulated-report auto-hide criteria, and report-result notifications; current Figma policy is unspecified.
 - [ ] Add Settings block-list navigation after the Settings phase; the Comments M06 count row is present but intentionally has a `TODO` to navigate.
 - [ ] Implement Opinion Map group generation/contract in Phase 6; diverse-comment sort currently falls back to latest order when no groups exist.

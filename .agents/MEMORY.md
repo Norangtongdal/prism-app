@@ -13,7 +13,7 @@ updated: 2026-10-29
 - Figma 충실도 수정은 노드 ID 근거를 커밋/주석에 남기고, 근거 없는 속성은 바꾸지 않는다. 결정된 예외는 TODO에 남긴다 (DEC-013).
 - CSS 토큰을 이름 변경/삭제할 때는 `var(--prism-*)` 참조 전수를 먼저 grep한다. 미정의 토큰은 오류 없이 상속값으로 렌더돼 `--prism-font-heading-20` 사례처럼 제목이 16px로 조용히 깨졌다.
 - API와 앱은 최종 Figma taxonomy를 동일한 순서로 유지한다: 정치, 사회, 경제, 국제, 환경, 과학·기술, 교육, 문화 (앱 DEC-010, parent DEC-009). Daum environment/education mapping이 검증되기 전 selectable-but-unmapped로 둔다.
-- 기사 본문 수집·D1 저장 및 OpenRouter 기사/이슈 요약은 확정된 목표지만 아직 구현되지 않았다. 현재 API runtime은 migration 전 metadata-only 상태다 (`../.agents/HANDOFF.md`).
+- API는 최종 Figma 범위로 확장됐다: 연구 범위 기사 본문을 plain text로 저장(공개 API는 절대 반환하지 않고 30일 후 null), OpenRouter 기사/이슈 요약, 클러스터링, 댓글 AI, Opinion Map이 구현돼 있다(`../prism-api/README.md:5,15,66,88` — 2026-10-29 기준). "metadata-only"는 폐기된 과거 기록이다. 본문 비공개 원칙은 DEC-005를 따른다.
 - 최종 전달용 Figma 파일 ID는 `tTZI0OhLwdCGmbT7RSi0Si`; Handoff `38:4393`, component `38:4392`, Prism UI `3:311`이다. 최신 화면 섹션 9개는 README 표에서 관리한다. 공용 CSS 변수는 `design-system.css`, 공유 컴포넌트 CSS는 `components.css`, Leptos primitives는 `src/components.rs`와 해당 하위 모듈에 둔다. 모든 Figma 색 조합을 그대로 유지하는 사용자의 일괄 대비 예외 결정은 DEC-009를 따른다.
 - 컴포넌트의 `Logo/*` 이미지, `Character/*` 이미지, `Icon/*` SVG를 `public/brand/`에 보관한다. Tauri 번들 아이콘은 동일한 심볼에서 여러 크기로 만든다.
 - iOS/macOS session token은 `keyring` Apple-native Keychain backend의 exact pin `=3.6.3`을 사용한다. 토큰 저장 외의 Web Storage 사용을 피하고, logout/401 삭제 시 기대 토큰과 현재 Keychain 값이 같은지 비교해 새 세션의 키를 지우지 않도록 한다 (DEC-007).
