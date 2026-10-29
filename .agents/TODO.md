@@ -23,7 +23,7 @@ TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `A
 
 - [ ] `fix/figma-sheet-shadow`(3caa9ea..f533094) 독립 재검토를 통과시킨 뒤 사용자 승인을 받아 develop에 fast-forward-only 병합한다 — 재검토 범위 전체 hunk 분류와 병합 후 5가지 앱 체크 재실행 / DEC-013.
 - [ ] 댓글 작성 바를 Figma CommentComposer 4009:539 구조(하단 고정 40px 필+생각/전송 버튼)로 맞출지 결정하고 구현한다 — textarea 다중 줄 입력 유지 여부와 M01 드래프트 흐름 호환을 먼저 결정 / DEC-014.
-- [ ] 활동 화면(IA19 `31:2859`)에 `Title/20-Bold` 타이틀을 추가하고 저장 목록을 IssuePost(Saved=Yes) 카드로 교체한다 — 기존 article-card 소비처(saved-item) 정리와 저장 해제/빈 상태 포함.
+- [ ] 활동 화면(IA19 `31:2859`)의 저장 목록을 IssuePost(Saved=Yes) 카드 구조로 교체한다 — 타이틀 크기(`.activity h1` Title/20-Bold)는 2026-10-29 수정 완료; 남은 부분은 기존 article-card 소비처(saved-item) 정리와 저장 해제/빈 상태 흐름 보존이다. Figma 도구 재접근 후 행 노드 세부를 먼저 확인한다 / DEC-013.
 - [ ] IA20(내 댓글)·IA21(생각 기록) 프레임과 구현을 노드 단위로 대조한다 — ThoughtItem `30:2846`, ActivityComment 변형 라인 대조 포함.
 - [ ] 브리핑/댓글 시트에 Figma Sheet/Header(핸들+닫기, `10:260`/`4011:5046`) 적용 여부를 결정한다 — 홈 시트와의 통일성과 마크업 추가 범위를 먼저 확정 / DEC-015.
 - [ ] 톤 칩 누름 동작의 라이브 e2e를 로컬 API(`wrangler dev --port 8787`)+인증 경로에서 실행한다 — fixture가 controls를 렌더하지 않아 live 경로가 유일하다.

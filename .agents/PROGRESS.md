@@ -14,8 +14,10 @@ updated: 2026-10-29
 - 그림자: 브리핑 출처 시트 15%→공유 `--prism-shadow-sheet` 토큰, comments/map/dialog 오버레이를 `--prism-color-bg-overlay`로 정규화, 메뉴 드롭다운을 Floating elevation+16px 반경으로 정렬, 지도 버블 레거시 하드코딩 팔레트 삭제(components.css 베이스가 `4044:490-499` 4상태와 일치).
 - 44px 터치 불변량 유지: ReactionChip/ToneFilterChip을 30px 시각 pill + 44px 투명 타깃 구조로 재작업(DEC-014), more-replies/source-link 44px 회복, comments-filter-trigger의 기존 44px 미만 결함 수정.
 - 시트 닫기 계약 표준화: briefing 출처 시트가 `home_sheet::lock_body/restore_sheet`(pub(crate) 공개)를 재사용해 opener 캡처·스크롤 잠금·닫기 버튼 포커스·복원을 수행(DEC-015). Escape/내부 클릭 차단/오버레이 닫기 포함.
-- 검증: unittest 81/81, cargo test 45, wasm check 통과. playwright(시스템 Chrome) 실브라우저 상호작용 시트 계약 11/11 + 확장 14/14(반복 open/unmount 6사이클, fixture-open, 아이콘 잉크) — raw stdout/exit 코드를 `/Users/hacker/.local/state/opencode/worktrees/evidence/`에 저장. 톤 칩 geometry 하니스 7/7, 다이얼로그 실렌더 5/5. `cargo clippy --all-targets`는 기존 경고 1건(`src/screens/terms.rs:58:1` items after a test module)만 보고.
-- 로컬 커밋 14개(`3caa9ea`…`f533094`)를 `fix/figma-sheet-shadow` 브랜치에 쌓았다. push/병합/배포 없음. 부모 .agents 문서는 교차 프로젝트 내용이 없어 수정하지 않았다.
+- 댓글 작성 바(4009:539) 재구성: 필드를 bg/subtle 40px pill(입력에 따라 120px까지 성장, 다중 줄 보존)로, 액션을 36px 생각/전송 버튼 쌍으로 교체하고 상단 보더를 추가했다. suggest/reply/counter/error 흐름 보존. 실브라우저 회귀 14/14 PASS(compose-empty fixture; fixture 제출은 live 전용 no-op 확인).
+- 활동 타이틀(IA19 `31:2863`)을 `Title/20-Bold`로 수정(`.activity h1`) — 이전 TODO의 "타이틀 미렌더"는 saved.rs에 h1이 존재해 크기 문제로 정정했다.
+- 검증: unittest 86/86, cargo test 45, wasm check 통과. playwright(시스템 Chrome) 실브라우저 상호작용 시트 계약 11/11 + 확장 14/14(반복 open/unmount 6사이클, fixture-open, 아이콘 잉크) — raw stdout/exit 코드를 `/Users/hacker/.local/state/opencode/worktrees/evidence/`에 저장. 톤 칩 geometry 하니스 7/7, 다이얼로그 실렌더 5/5, 작성 바 14/14. `cargo clippy --all-targets`는 기존 경고 1건(`src/screens/terms.rs:58:1` items after a test module)만 보고.
+- 로컬 커밋(`3caa9ea`…`7bc0af2`)을 `fix/figma-sheet-shadow` 브랜치에 쌓았다. push/병합/배포 없음. 부모 .agents 문서는 교차 프로젝트 내용이 없어 수정하지 않았다.
 
 ### Blockers
 
