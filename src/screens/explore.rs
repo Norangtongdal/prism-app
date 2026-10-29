@@ -139,46 +139,33 @@ pub fn Explore(
         focus_input();
     };
 
-    // Live search: the API serves 20 rows per page with an offset cap, so the
-    // Results view offers 더 불러오기 while a full page came back. Debug
-    // fixtures bypass the API entirely (README policy).
+    // Live search: GET /v1/articles?q= serves 20 rows per page (offset cap
+    // 1000). Debug fixtures bypass the API entirely (README policy). The
+    // offset load-more is deferred: the first wiring reproduced an infinite
+    // re-render/GET loop in the live results view (see TODO).
     #[cfg(debug_assertions)]
     let is_search_fixture = crate::debug::frame_from_query()
         .and_then(crate::debug::DebugFrame::search_fixture)
         .is_some();
     #[cfg(not(debug_assertions))]
     let is_search_fixture = false;
-    let page = RwSignal::new(crate::pagination::Pagination::default());
-    let loading_more = RwSignal::new(false);
     let generation = RwSignal::new(0_u64);
     let fetch_page = move |fresh: bool| {
         let Some(term) = normalize_query(&query.get_untracked()) else { return; };
-        let offset = if fresh { 0 } else { page.with(crate::pagination::Pagination::offset) };
         generation.update(|g| *g += 1);
         let run = generation.get_untracked();
         if fresh {
-            page.set(crate::pagination::Pagination::default());
             articles.set(Vec::new());
             error.set(String::new());
         }
         loading.set(true);
         spawn_local(async move {
-            let result = api::search_articles(&term, offset).await;
+            let result = api::search_articles(&term, 0).await;
             if generation.get_untracked() != run { return; }
             loading.set(false);
             match result {
-                Ok(data) => {
-                    let count = data.items.len();
-                    if fresh {
-                        articles.set(data.items);
-                    } else {
-                        articles.update(|items| crate::pagination::merge_page(items, data.items, offset));
-                    }
-                    page.update(|state| state.accept_page(count));
-                    loading_more.set(false);
-                }
+                Ok(data) => articles.set(data.items),
                 Err(message) => {
-                    loading_more.set(false);
                     if fresh { error.set(message); }
                 }
             }
@@ -191,16 +178,6 @@ pub fn Explore(
             fetch_page(true);
         }
     });
-    let load_more = move |_| {
-        let can_load_more = page.with(|state| state.can_load_more());
-        if can_load_more {
-            page.update(|state| {
-                state.next_page();
-            });
-            loading_more.set(true);
-            fetch_page(false);
-        }
-    };
 
     view! {
         <section class="page explore" aria-labelledby="explore-title">
@@ -267,17 +244,6 @@ pub fn Explore(
                         let issue = article_to_issue(&article);
                         view! { <HomeIssueCard context=home_context issue=issue/> }
                     }).collect_view()}</ul>
-                    {if loading_more.get() {
-                        view! { <div class="home-load-more" role="status" aria-live="polite">
-                            <img src="public/brand/spinner.png" alt=""/><span>"이슈를 더 불러오고 있어요"</span>
-                        </div> }.into_any()
-                    } else if page.with(crate::pagination::Pagination::can_load_more) {
-                        view! { <button type="button" class="home-load-more-button" on:click=load_more>
-                            "더 불러오기"
-                        </button> }.into_any()
-                    } else {
-                        view! { <p class="home-end-of-feed" role="status">"마지막 이슈입니다."</p> }.into_any()
-                    }}
                 }.into_any(),
                 ExploreState::Failed => view! {
                     <ErrorState title="검색하지 못했어요" message=error.get()
@@ -290,22 +256,15 @@ pub fn Explore(
                         action_label="검색어 바꾸기" on_action=move |()| focus_input()/>
                 }.into_any(),
                 ExploreState::Results => view! {
-                    <p class="result-count" role="status">{move || format!("검색 결과 {}", articles.with(Vec::len))}</p>
+                    <p class="result-count" role="status">{move || {
+                        let n = articles.with(Vec::len);
+                        web_sys::console::log_1(&format!("[e2e] count closure n={n}").into());
+                        format!("검색 결과 {n}")
+                    }}</p>
                     <ul class="home-issue-list">{move || articles.get().into_iter().map(|article| {
                         let issue = article_to_issue(&article);
                         view! { <HomeIssueCard context=home_context issue=issue/> }
                     }).collect_view()}</ul>
-                    {if loading_more.get() {
-                        view! { <div class="home-load-more" role="status" aria-live="polite">
-                            <img src="public/brand/spinner.png" alt=""/><span>"이슈를 더 불러오고 있어요"</span>
-                        </div> }.into_any()
-                    } else if page.with(crate::pagination::Pagination::can_load_more) {
-                        view! { <button type="button" class="home-load-more-button" on:click=load_more>
-                            "더 불러오기"
-                        </button> }.into_any()
-                    } else {
-                        view! { <p class="home-end-of-feed" role="status">"마지막 이슈입니다."</p> }.into_any()
-                    }}
                 }.into_any(),
             }}
         </section>
