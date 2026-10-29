@@ -8,6 +8,7 @@ updated: 2026-10-29
 
 ## Current Session
 
+- [x] 2026-10-30 — 독립 리뷰 no-ship 2건 재현·수정: 카테고리 전용 검색 렌더+페이징(memo has_category 실값·가드 단일화·원시 query 키, 5/5), 폐기 화면 패닉 제거(부모 epoch 소유권+await 직후 screen 게이트, 13/13 — 수정 전 패닉/무반응 재현 확증). Home 탭 쿼리 리셋은 설계 동작으로 분류. **archive 2건(0aa5161·dfa8634) obsolete — 재아카이브 필수** / 35936eb.
 - [x] 2026-10-29 — 독립 리뷰 no-ship 2건 수정: 검색 요청 경로 단일 발원(`articles_search_path` — 페이지-1/load-more가 offset 외 동일 URL, 실측 6/6), load-more 완료의 소유권+문맥 게이트(Discard 시 spinner 포함 무기록, 실측 8/8), wasm-opt off 릴리스 아티팩트 스모크 7/7. **archive(0aa5161 트리)는 수정 이전 산출물로 업로드 금지 — 게이트 통과 후 수정 HEAD로 재아카이브 필수** / DEC-018.
 - [x] 2026-10-29 — 0.2.0 릴리스 체크포인트: 5파일 버전 bump 일관성 검증, 전체 체크 통과, wasm-opt 빌드 결함 우회(data-wasm-opt=0, binaryen 123-133 검증 실패 기록), iOS `prism_iOS.xcarchive` 생성 + 코드서명/버전/export-compliance 증거. 업로드는 부모 검증 게이트 대기 (e956f85, cb3e5fb).
 - [x] 2026-10-29 — 검색 load-more stale 응답 차단 완료(독립 리뷰 결함): 전체 요청 키 캡처(term+filter+sort+refresh+offset)와 성공/실패 양쪽 적용 전 단일 폐기 게이트, 순수 함수 회귀 테스트, route-hold 브라우저 증거 11/11(S1 성공-스테일 차단·S2 실패 무해·S3 대조 병합 유지) / DEC-016 원칙 적용.

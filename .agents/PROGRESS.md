@@ -6,6 +6,20 @@ updated: 2026-10-29
 
 # Progress
 
+## 2026-10-30 — 독립 리뷰 no-ship 2건 재현·수정: 카테고리 전용 검색과 폐기 화면 패닉 (로컬 전용)
+
+### Completed
+
+- **재현 우선, 추정 금지** 원칙으로 두 청구를 실측했다(`evidence/probe_category_and_dispose.*`). (A) 카테고리 전용: 홈 분야 선택→검색에서 page-1 fetch는 발화(`category=사회&q=&offset=0`)했지만 UI는 Initial(최근 검색어) 뷰 유지 — `cards=0, resultCount=0` 실측. 원인: state memo가 `has_category=false` 하드코딩 — classify의 기존 계약 테스트(`classify("","",true,…)`가 Initial을 건너뜀)가 원본 의결을 증명해 memo를 실제 값으로 수정. (B) 폐기 신호: route-hold로 unmount 후 지연 완료를 재현 — `panicked at reactive_graph traits.rs:361 (explore.rs disposed 접근)` + `PAGEERROR: unreachable` 콘솔 실측, ABA(같은 키 지연)에선 **이후 검색 내비게이션이 무반응**(사용자 가시 결함, 추정 아님).
+- **발원 수정(35936eb)**: (1) memo에 실제 `!category.get().is_empty()` 전달, (2) load-more 가드를 부모 page-1 조건과 단일화(`has_active_search_key(query, filter)` — 카테고리 전용도 페이징, load-more term은 원시 committed query로 page-1 키와 동일), (3) 소유권 기준을 부모 수명 `request_epoch`(search_epoch prop)으로 교체하고 완료의 await 직후 첫 읽기를 부모 소유 `screen` 신호로 — **폐기 신호 접근이 구조적으로 불가능**해짐(leave는 screen 변경 또는 epoch bump 둘 중 하나로 감지).
+- 회귀: 단위 — `has_active_search_key` 카테고리 전용 커버, stale/ownership 전표 갱신(cargo **54**), unittest **92**, clippy 기존 terms.rs 1건만 보존. 실브라우저 — 카테고리 전용 전체 페이징 20→40→52(마지막 이슈) 5/5(`verify_category_only_search.*`), dispose/ABA 13/13(패닉 0·ABA 폐기·신귝 화면 실API 병합, `verify_dispose_and_aba.*`), 기존 스윕 filter-pages 6/6·stale-ownership 8/8·loop-fix 16/16 전부 재통과.
+- **ABA 분류**: Saved 탭 경로(쿼리 보존)의 same-key 지연 응답은 **실제 위험(수정 전 패닉+무반응 재현)**; Home 탭 경로는 BottomNav가 query를 리셋하는 **설계 동작**(키 자체가 소멸)으로 구분 — `if target == Screen::Home { query.set(String::new()) }`.
+- 검색어 쿼리 리셋 조사 중 발생한 환경 사고도 기록: 운영 엔드포인트로 빌드한 dist가 trunk serve에 재서빙되어 로그인이 운영 API로 향한 적 있음(401, 오염 없음) — dist 재빌드 후 복구. **이전 archive 2건(0aa5161·dfa8634 트리)은 본 수정 이전 산출물로 obsolete — 업로드 금지, 게이트 통과 후 수정 HEAD 재아카이브 필수.**
+
+### Blockers
+
+- 업로드 HOLD 유지(부모 검증 게이트). 독립 재리뷰(ses_e782f00…) 진행 중 — 결과 대기.
+
 ## 2026-10-29 — 독립 리뷰 no-ship 수정: 검색 경로 단일 발원+소유권 게이트, 업로드 HOLD 유지
 
 ### Completed

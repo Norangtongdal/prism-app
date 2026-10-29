@@ -8,6 +8,9 @@ updated: 2026-10-29
 
 ## Patterns
 
+- Leptos 0.8에서 컴포넌트 폐기 후 `spawn_local` 완료가 로컬 arena 신호를 `get_untracked`로 읽으면 **실제 패닉**(reactive_graph traits.rs:361)이고, ABA 타이밍에선 이후 내비게이션까지 무반응이 된다(재현 실측). 비동기 완료의 await 직후 첫 동작은 부모 수명 신호 게이트(screen/epoch)로 하고, 소유권 기준도 부모 신호로 둔다 — 로컬 신호는 마운트 중에만 쓴다.
+- 화면 분기 신호(screen)와 검색 키 신호(query)의 수명이 다르면 "같은 키 재진입" 경로를 정확히 따져야 한다: BottomNav의 Home 진입은 query를 리셋한다(설계) — same-key ABA 재현은 쿼리를 보존하는 Saved 탭 경로로 해야 한다.
+- 스크래치 계측은 커밋 전 반드시 제거하고, route-hold 브라우저 테스트는 검증 후 `page.unroute`로 정리한다(홀드 누수는 후속 정상 요청까지 붙잡아 가짜 실패를 만든다).
 - `POST /v1/articles/:id/comments`는 `issue_articles` 연결 여부로 응답이 갈린다: 미연결 200+`{items:[목록]}`(recordRoute — parent_id 저장 안 함, 레코드 최소 셰이프), 연결 201+단일 comment(createComment). `toComment`는 `user_id`+`author_id`를 **둘 다** 보내므로 serde alias로 같은 필드를 두 번 받으면 전체 응답이 거부된다 — alias 중복은 캡처 응답 테스트로만 잡힌다 (DEC-017).
 - "단일 엔드포인트 = 단일 계약" 가정 금지: 연결 여부 분기가 같은 라우트 안에 있으면 로컬 시드가 한쪽 분기만 만들 때 다른 쪽은 영구 테스트가 있어도 미검증이다. 분기 실측에는 각 분기의 데이터(연결/미연결 기사)를 고유 식별자로 새로 만든다 (DEC-017).
 - Leptos 0.8에서 Effect는 자기 비동기 완료가 추적 신호에 **동일값**을 write해도 재발화된다(실측: `Pagination::accept_page`의 {0,true}→{0,true} write 후 ~8ms 무한 재실행). fetch Effect는 home_feed::connect처럼 요청 키 가드(`should_refetch` 스타일, `get_untracked` 비교)로 막고, Effect가 자기 완료에서 쓰는 신호를 추적하지 않는다 (DEC-016).
