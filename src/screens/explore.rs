@@ -31,15 +31,19 @@ pub fn Explore(
     /// completions. Parent-scoped, so completions never read disposed state.
     search_epoch: RwSignal<crate::core::RequestEpoch>,
 ) -> impl IntoView {
+    // The draft starts as the committed query: a remount (Saved/other-tab
+    // round trip) must show the active search instead of hiding it behind a
+    // fresh typing state. Debug fixtures keep their own drafts; a live
+    // first entry still starts empty because the committed query is empty.
     #[cfg(debug_assertions)]
     let initial_draft = match crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::search_fixture) {
         Some(crate::debug::SearchFixture::Typing) => "통행".to_string(),
         Some(crate::debug::SearchFixture::Results) => "환경".to_string(),
         Some(crate::debug::SearchFixture::NoResults) => "우주 정거장".to_string(),
-        _ => String::new(),
+        _ => query.get_untracked(),
     };
     #[cfg(not(debug_assertions))]
-    let initial_draft = String::new();
+    let initial_draft = query.get_untracked();
     let draft = RwSignal::new(initial_draft);
     let input_ref = NodeRef::<html::Input>::new();
     let focus_input = move || {
