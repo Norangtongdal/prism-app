@@ -191,14 +191,14 @@ fn SheetFrame(title: &'static str, open: Signal<bool>, on_close: Callback<()>, c
   }
 }
 
-fn lock_body(prior_overflow: &RwSignal<Option<String>>) {
+pub(crate) fn lock_body(prior_overflow: &RwSignal<Option<String>>) {
   if let Some(body) = document().body() {
     prior_overflow.set(body.style().get_property_value("overflow").ok());
     let _ = body.style().set_property("overflow", "hidden");
   }
 }
 
-fn restore_sheet(
+pub(crate) fn restore_sheet(
   opener: RwSignal<Option<web_sys::Element>>,
   prior_overflow: RwSignal<Option<String>>,
   was_open: RwSignal<bool>,

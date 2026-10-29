@@ -3,6 +3,7 @@
 //! rendered (DEC-005).
 use {
     super::{
+        home_sheet::{lock_body, restore_sheet},
         states::{ConfirmDialog, DialogTone, SectionError, SkeletonList},
         summaries::safe_source,
     },
@@ -10,7 +11,7 @@ use {
         api, core,
         types::{Article, Items, Screen},
     },
-    leptos::{ev::KeyboardEvent, prelude::*, task::spawn_local},
+    leptos::{ev::KeyboardEvent, html, prelude::*, task::spawn_local},
 };
 
 const SOURCE_SKELETON_ROWS: usize = 2;
@@ -422,10 +423,28 @@ pub fn Briefing(
             }}
         </Show>
 
-        // Sources sheet — same close contract as home_sheet: overlay click
-        // closes, clicks inside the dialog stop propagating, Escape closes.
+        // Sources sheet — the home_sheet dialog contract (home_sheet.rs:154-188):
+        // focus moves to the close button with the body scroll locked, and on
+        // close the opener is refocused and the prior overflow restored.
         {move || if sources_sheet.get() {
             let c = content.get();
+            let close_ref = NodeRef::<html::Button>::new();
+            let opener = RwSignal::new(None::<web_sys::Element>);
+            let prior_overflow = RwSignal::new(None::<String>);
+            let was_open = RwSignal::new(false);
+            Effect::new(move |_| match (sources_sheet.get(), was_open.get_untracked()) {
+                (true, false) => {
+                    was_open.set(true);
+                    opener.set(document().active_element());
+                    lock_body(&prior_overflow);
+                    if let Some(button) = close_ref.get() {
+                        let _ = button.focus();
+                    }
+                },
+                (false, true) => restore_sheet(opener, prior_overflow, was_open),
+                _ => {},
+            });
+            on_cleanup(move || restore_sheet(opener, prior_overflow, was_open));
             let keydown = move |event: KeyboardEvent| {
                 if event.key() == "Escape" {
                     event.prevent_default();
@@ -440,7 +459,7 @@ pub fn Briefing(
                         <p>{format!("출처 {}개", c.source_count)}</p>
                         <p>{format!("최종 업데이트 {}", c.updated_at)}</p>
                     </div>
-                    <button on:click=move |_| sources_sheet.set(false)>"닫기"</button>
+                    <button node_ref=close_ref on:click=move |_| sources_sheet.set(false)>"닫기"</button>
                 </div>
             </div> }.into_any()
         } else { view! { <span></span> }.into_any() }}
