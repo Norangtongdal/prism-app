@@ -274,7 +274,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .related-card { border: 1px solid var(--prism-border, #e5e5ea); border-radius: 12px; padding: 12px; margin: 8px 0; }
 .related-type { font-size: 11px; color: var(--prism-muted); }
 .briefing-sheet-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: flex-end; z-index: 50; }
-.briefing-sheet { background: #fff; border-radius: 24px 24px 0 0; width: 100%; max-height: 720px; overflow: auto; padding: 20px; box-shadow: 0 -4px 24px rgba(0,0,0,0.15); }
+.briefing-sheet { background: #fff; border-radius: 24px 24px 0 0; width: 100%; max-height: 720px; overflow: auto; padding: 20px; box-shadow: var(--prism-shadow-sheet); }
 .briefing-sheet h2 { font-size: 16px; font-weight: 600; margin: 0 0 12px; }
 .briefing-unavailable { text-align: center; padding: 40px 20px; }
 .briefing-unavailable h1 { font-size: 18px; font-weight: 600; margin: 12px 0; }
