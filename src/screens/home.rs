@@ -91,6 +91,44 @@ impl SavedState {
   }
 }
 
+/// Spawn one issue-unit save/unsave shared by Home, Explore and Briefing. The
+/// request owns exactly one per-issue override, and the response is accepted
+/// only for the same session — so overlapping requests cannot clobber each other
+/// and a session switch cannot apply a stale result.
+pub fn spawn_issue_save(
+  saved: RwSignal<SavedState>,
+  token: RwSignal<Option<String>>,
+  screen: RwSignal<Screen>,
+  issue_id: i64,
+  save: bool,
+  on_error: Callback<String>,
+) {
+  let Some(credential) = token.get_untracked() else { screen.set(Screen::Login); return; };
+  if saved.with(|state| state.is_pending(issue_id)) { return; }
+  let generation = crate::session::generation();
+  saved.update(|state| state.begin(issue_id, save));
+  leptos::task::spawn_local(async move {
+    let result = if save {
+      crate::api::save_issue(issue_id, &credential).await
+    } else {
+      crate::api::unsave_issue(issue_id, &credential).await
+    };
+    if crate::session::generation() != generation || token.get_untracked().as_deref() != Some(credential.as_str()) {
+      return;
+    }
+    match result {
+      Ok(items) => saved.update(|state| {
+        state.apply_snapshot(saved_issue_ids(&items.items));
+        state.settle(issue_id);
+      }),
+      Err(message) => {
+        saved.update(|state| state.settle(issue_id));
+        on_error.run(message);
+      },
+    }
+  });
+}
+
 #[allow(dead_code)] // Home frames are constructed exclusively by debug-only URL fixtures.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HomeFixture {

@@ -4,7 +4,7 @@
 use {
     super::{
         explore_logic::{ExploreState, MAX_QUERY_CHARS, classify, normalize_query, remember},
-        home::{HomeContext, HomeState},
+        home::{HomeContext, HomeOverlay, HomeState},
         home_issue::HomeIssueCard,
         states::{EmptyState, ErrorState, LoadingState},
     },
@@ -14,6 +14,12 @@ use {
     },
     leptos::{ev::SubmitEvent, html, prelude::*, task::spawn_local},
 };
+
+/// Figma `15:1522` filter-row label: the active category, or "전체 분야" when the
+/// search is unfiltered.
+pub fn category_filter_label(category: &str) -> String {
+    if category.trim().is_empty() { "전체 분야".to_owned() } else { category.to_owned() }
+}
 
 #[component]
 pub fn Explore(
@@ -164,6 +170,16 @@ pub fn Explore(
     let page = RwSignal::new(crate::pagination::Pagination::default());
     let loading_more = RwSignal::new(false);
     let load_more_error = RwSignal::new(String::new());
+    let save_error = RwSignal::new(String::new());
+    // Search results are issue cards, so they share the issue-unit save contract
+    // (and the session-scoped saved set) with Home, Saved and Briefing.
+    let save_issue = move |issue: crate::types::Issue, save: bool| {
+        save_error.set(String::new());
+        super::home::spawn_issue_save(
+            home_context.state.saved, home_context.token, home_context.screen, issue.id, save,
+            Callback::new(move |message| save_error.set(message)),
+        );
+    };
     // Any new page-1 request (query, filter, sort or error retry) makes the
     // local pagination progress stale, so reset it with the parent request.
     // Ownership of in-flight load-mores is tracked by the parent epoch, not
@@ -275,6 +291,20 @@ pub fn Explore(
                 </Show>
             </form>
 
+            // Figma 15:1522 category-filter row: reuses the shared `category`
+            // signal and the Home category-sheet entry point (IA05). The row
+            // itself is the FilterTrigger `Type=Primary` contract — label plus a
+            // 16px chevron icon at `Prism/Body/15-Medium`.
+            <div class="home-filters" role="group" aria-label="검색 분야 필터">
+                <button type="button" class="filter-trigger primary"
+                    aria-haspopup="dialog"
+                    aria-expanded=move || (home_context.state.overlay.get() == HomeOverlay::Category).to_string()
+                    on:click=move |_| home_context.state.overlay.set(HomeOverlay::Category)>
+                    <span>{move || category_filter_label(&home_context.category.get())}</span>
+                    <img src="public/brand/icons/chevron-down.svg" alt=""/>
+                </button>
+            </div>
+
             {move || match state.get() {
                 ExploreState::Initial => view! {
                     <div class="recent" aria-labelledby="recent-title">
@@ -315,10 +345,22 @@ pub fn Explore(
                     <p class="result-count" role="status">{move || format!("검색 결과 {}", articles.with(Vec::len))}</p>
                     <ul class="home-issue-list">{move || articles.get().into_iter().map(|article| {
                         let issue = article_to_issue(&article);
-                        view! { <HomeIssueCard context=home_context issue=issue/> }
+                        let issue_id = issue.id;
+                        let is_saved = home_context.state.saved.with(|state| state.is_saved(issue_id));
+                        let pending = Signal::derive(move || home_context.state.saved.with(|state| state.is_pending(issue_id)));
+                        let for_save = issue.clone();
+                        let for_unsave = issue.clone();
+                        view! { <HomeIssueCard context=home_context issue=issue
+                            is_saved=is_saved
+                            pending=pending
+                            on_save=Callback::new(move |()| save_issue(for_save.clone(), true))
+                            on_unsave=Callback::new(move |()| save_issue(for_unsave.clone(), false))/> }
                     }).collect_view()}</ul>
                     {(!load_more_error.get().is_empty()).then(|| view! {
                         <p class="home-cursor-warning" role="status">{load_more_error.get()}</p>
+                    })}
+                    {(!save_error.get().is_empty()).then(|| view! {
+                        <p class="home-cursor-warning" role="alert">{save_error.get()}</p>
                     })}
                     {if is_search_fixture {
                         view! { <p class="home-end-of-feed" role="status">"마지막 이슈입니다."</p> }.into_any()
@@ -348,10 +390,22 @@ pub fn Explore(
                     <p class="result-count" role="status">{move || format!("검색 결과 {}", articles.with(Vec::len))}</p>
                     <ul class="home-issue-list">{move || articles.get().into_iter().map(|article| {
                         let issue = article_to_issue(&article);
-                        view! { <HomeIssueCard context=home_context issue=issue/> }
+                        let issue_id = issue.id;
+                        let is_saved = home_context.state.saved.with(|state| state.is_saved(issue_id));
+                        let pending = Signal::derive(move || home_context.state.saved.with(|state| state.is_pending(issue_id)));
+                        let for_save = issue.clone();
+                        let for_unsave = issue.clone();
+                        view! { <HomeIssueCard context=home_context issue=issue
+                            is_saved=is_saved
+                            pending=pending
+                            on_save=Callback::new(move |()| save_issue(for_save.clone(), true))
+                            on_unsave=Callback::new(move |()| save_issue(for_unsave.clone(), false))/> }
                     }).collect_view()}</ul>
                     {(!load_more_error.get().is_empty()).then(|| view! {
                         <p class="home-cursor-warning" role="status">{load_more_error.get()}</p>
+                    })}
+                    {(!save_error.get().is_empty()).then(|| view! {
+                        <p class="home-cursor-warning" role="alert">{save_error.get()}</p>
                     })}
                     {if is_search_fixture {
                         view! { <p class="home-end-of-feed" role="status">"마지막 이슈입니다."</p> }.into_any()
@@ -368,6 +422,7 @@ pub fn Explore(
                     }}
                 }.into_any(),
             }}
+            <super::home_sheet::HomeSheet context=home_context/>
         </section>
     }
 }
@@ -385,5 +440,17 @@ fn article_to_issue(article: &Article) -> Issue {
         recommendation_interest: None,
         articles: vec![article.clone()],
         briefing: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::category_filter_label;
+
+    #[test]
+    fn the_filter_row_labels_the_active_category_or_all_categories() {
+        assert_eq!(category_filter_label(""), "전체 분야");
+        assert_eq!(category_filter_label("   "), "전체 분야");
+        assert_eq!(category_filter_label("환경"), "환경");
     }
 }

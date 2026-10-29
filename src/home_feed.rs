@@ -3,7 +3,7 @@
 use {
   crate::{
     api, core, pagination,
-    screens::home::HomeState,
+    screens::home::{saved_issue_ids, HomeState, SavedState},
     session,
     types::{HomeFeed, HomeViewUpdated, Screen},
   },
@@ -37,6 +37,24 @@ pub fn connect(
   let last_filter = RwSignal::new(None::<FilterKey>);
   let last_request = RwSignal::new(None::<RequestKey>);
   let previous_screen = RwSignal::new(None::<Screen>);
+
+  // The saved-issue set is session-scoped and shared by Home, Explore, Saved and
+  // Briefing. It lives here, at the shell level, so every screen sees one
+  // authoritative set. Invalidation happens first, so a previous account's
+  // private saves are never on screen while this session loads — or if it fails.
+  Effect::new(move |_| {
+    let credential = token.get();
+    state.saved.update(SavedState::begin_load);
+    let Some(credential) = credential else { return; };
+    let generation = session::generation();
+    spawn_local(async move {
+      if let Ok(items) = api::fetch_saved_issues(&credential).await {
+        if session::generation() == generation && token.get_untracked().as_deref() == Some(credential.as_str()) {
+          state.saved.update(|saved| saved.apply_snapshot(saved_issue_ids(&items.items)));
+        }
+      }
+    });
+  });
 
   Effect::new(move |_| {
     let current_screen = screen.get();
