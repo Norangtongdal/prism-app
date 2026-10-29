@@ -364,6 +364,19 @@ pub async fn fetch_block_count(token: &str) -> Result<serde_json::Value, String>
     request("GET", "/v1/me/blocks", Some(token), None::<&()>).await
 }
 
+/// Blocked users for the Settings block list (Figma IA26). The same route backs
+/// `fetch_block_count`; both read `GET /v1/me/blocks`.
+pub async fn fetch_blocked_users(token: &str) -> Result<crate::types::Items<crate::types::BlockedUser>, String> {
+    request("GET", "/v1/me/blocks", Some(token), None::<&()>).await
+}
+
+/// Release a block by the blocked user's id (Settings 차단 해제). Idempotent on
+/// the server (`DELETE /v1/users/:id/block`).
+pub async fn unblock_user(user_id: i64, token: &str) -> Result<(), String> {
+    let result: Result<serde_json::Value, String> = request("DELETE", &format!("/v1/users/{user_id}/block"), Some(token), None::<&()>).await;
+    result.map(|_| ())
+}
+
 #[cfg(test)]
 mod tests {
     use super::{comment_path, error_message};

@@ -50,17 +50,16 @@ class BottomNavTest(unittest.TestCase):
         self.assertIn("components::bottom_nav::BottomNav", app)
         self.assertIn("request_navigation", app)
 
-    def test_settings_item_keeps_accessible_coming_soon_notice(self):
+    def test_settings_item_navigates_to_the_settings_screen(self):
         nav = read("src/components/bottom_nav.rs")
-        # The button stays functionally disabled (aria-disabled, no navigation)
-        # but must announce 준비 중 accessibly and show a visible status notice.
-        self.assertIn('aria-disabled="true"', nav)
-        self.assertIn('aria-label="설정 준비 중"', nav)
-        self.assertIn('role="status"', nav)
-        self.assertIn("설정은 준비 중입니다", nav)
-        self.assertIn("set_timeout", nav)
-        home_css = read("home.css")
-        self.assertIn(".home-nav-notice", home_css)
+        # Section 08 landed: the item is a real destination, not a 준비 중 no-op.
+        self.assertIn("on_navigate.run(Screen::Settings)", nav)
+        self.assertIn("settings_selected", nav)
+        self.assertNotIn('aria-label="설정 준비 중"', nav)
+        self.assertNotIn("설정은 준비 중입니다", nav)
+        app = read("src/app.rs")
+        self.assertIn("Screen::Settings =>", app)
+        self.assertIn("settings::Settings", read("src/screens.rs"))
 
 
 class CharacterSizeTest(unittest.TestCase):

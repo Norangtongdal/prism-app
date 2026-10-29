@@ -1,8 +1,16 @@
 //! Home feed state presentations from Figma frames 35:3640, 35:3879, 35:3933,
 //! and 35:4139.
 use {
-  super::{home::HomeContext, home_issue::HomeIssueCard, states::SectionError},
-  leptos::prelude::*,
+  super::{
+    home::{apply_saved_toggle, is_issue_saved, saved_issue_ids, HomeContext},
+    home_issue::HomeIssueCard,
+    states::SectionError,
+  },
+  crate::{
+    api,
+    types::{Issue, Screen},
+  },
+  leptos::{prelude::*, task::spawn_local},
 };
 
 #[component]
@@ -12,6 +20,53 @@ pub fn HomeFeedBody(context: HomeContext) -> impl IntoView {
       page.next_page();
     });
   };
+  let saved_generation = RwSignal::new(0_u64);
+  let saving = RwSignal::new(None::<i64>);
+  let save_error = RwSignal::new(String::new());
+
+  // The card's Saved=Yes state comes from `/v1/me/saved-issues`; load it once per
+  // session so the feed agrees with the Saved tab and Briefing (briefing.rs
+  // matches the same `issue_id` field).
+  Effect::new(move |_| {
+    let token = context.token.get();
+    saved_generation.update(|value| *value = value.wrapping_add(1));
+    let run = saved_generation.get_untracked();
+    let Some(token) = token else {
+      context.state.saved_issue_ids.set(Vec::new());
+      return;
+    };
+    spawn_local(async move {
+      if let Ok(items) = api::fetch_saved_issues(&token).await {
+        if run == saved_generation.get_untracked() && context.token.get_untracked().as_deref() == Some(token.as_str()) {
+          context.state.saved_issue_ids.set(saved_issue_ids(&items.items));
+        }
+      }
+    });
+  });
+
+  // Issue-unit save/unsave: optimistic update with an exact rollback, guarded by
+  // the same generation/session check the feed requests use.
+  let toggle_save = move |issue: Issue, save: bool| {
+    let Some(token) = context.token.get_untracked() else { context.screen.set(Screen::Login); return; };
+    let issue_id = issue.id;
+    let run = saved_generation.get_untracked();
+    saving.set(Some(issue_id));
+    save_error.set(String::new());
+    context.state.saved_issue_ids.update(|ids| apply_saved_toggle(ids, issue_id, save));
+    spawn_local(async move {
+      let result = if save { api::save_issue(issue_id, &token).await } else { api::unsave_issue(issue_id, &token).await };
+      if run != saved_generation.get_untracked() || context.token.get_untracked().as_deref() != Some(token.as_str()) { return; }
+      saving.set(None);
+      match result {
+        Ok(items) => context.state.saved_issue_ids.set(saved_issue_ids(&items.items)),
+        Err(message) => {
+          context.state.saved_issue_ids.update(|ids| apply_saved_toggle(ids, issue_id, !save));
+          save_error.set(message);
+        },
+      }
+    });
+  };
+
   view! {
       {move || {
           let issues = context.state.issues.get();
@@ -36,7 +91,17 @@ pub fn HomeFeedBody(context: HomeContext) -> impl IntoView {
                   <HomeEmptyState title=title on_all=move |_| context.category.set(String::new())/>
               }.into_any();
           }
-          let cards = issues.into_iter().map(|issue| view! { <HomeIssueCard context=context issue/> }).collect_view();
+          let cards = issues.into_iter().map(|issue| {
+              let issue_id = issue.id;
+              let saved = is_issue_saved(&context.state.saved_issue_ids.get(), issue_id);
+              let for_save = issue.clone();
+              let for_unsave = issue.clone();
+              view! { <HomeIssueCard context=context issue
+                  is_saved=saved
+                  unsaving=saving
+                  on_save=Callback::new(move |()| toggle_save(for_save.clone(), true))
+                  on_unsave=Callback::new(move |()| toggle_save(for_unsave.clone(), false))/> }
+          }).collect_view();
           let can_load_more = context.state.pagination.with(crate::pagination::Pagination::can_load_more);
           view! {
               <ul class="home-issue-list" aria-label="이슈 피드">{cards}</ul>
@@ -57,6 +122,9 @@ pub fn HomeFeedBody(context: HomeContext) -> impl IntoView {
               }}
               {(!context.state.cursor_error.get().is_empty()).then(|| view! {
                   <p class="home-cursor-warning" role="status">{context.state.cursor_error.get()}</p>
+              })}
+              {(!save_error.get().is_empty()).then(|| view! {
+                  <p class="home-cursor-warning" role="alert">{save_error.get()}</p>
               })}
           }.into_any()
       }}

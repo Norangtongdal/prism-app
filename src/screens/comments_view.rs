@@ -86,7 +86,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                 view! { <>
             <crate::screens::issue_tabs::IssueTabs active=Screen::Comments on_navigate=tab_navigation/>
             {super::comments_controls::render(super::comments_controls::ControlsState {
-                sort, sort_menu_open, tone_filter, filter_sheet_open, block_count,
+                sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, screen,
             })}
             <Composer
                 text=composer_text

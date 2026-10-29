@@ -54,6 +54,13 @@ fn debug_checked() -> [bool; MOCK_TERMS.len()] {
     [false; MOCK_TERMS.len()]
 }
 
+fn required_agreements_checked(checked: &[bool]) -> bool {
+    MOCK_TERMS
+        .iter()
+        .zip(checked.iter().copied())
+        .all(|((_, required, _), value)| !required || value)
+}
+
 #[cfg(test)]
 mod tests {
     use super::required_agreements_checked;
@@ -63,11 +70,4 @@ mod tests {
         assert!(required_agreements_checked(&[true, true, true, false]));
         assert!(!required_agreements_checked(&[true, false, true, false]));
     }
-}
-
-fn required_agreements_checked(checked: &[bool]) -> bool {
-    MOCK_TERMS
-        .iter()
-        .zip(checked.iter().copied())
-        .all(|((_, required, _), value)| !required || value)
 }

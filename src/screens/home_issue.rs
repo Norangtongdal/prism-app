@@ -5,9 +5,16 @@ use {
     home::HomeContext,
     home_logic::{fresh_issue_reason, relative_update_time},
   },
-  crate::types::{Issue, Screen, visible_summary},
+  crate::types::{Article, Issue, Screen, visible_summary},
   leptos::prelude::*,
 };
+
+/// The article every Home issue-card navigation opens with: the issue's first
+/// article is its canonical entry point (Figma IA04 cards always carry at least
+/// one). An issue without articles cannot open a detail screen.
+pub fn navigation_target_article(issue: &Issue) -> Option<Article> {
+  issue.articles.first().cloned()
+}
 
 #[component]
 pub fn HomeIssueCard(
@@ -17,12 +24,27 @@ pub fn HomeIssueCard(
   #[prop(default = false)] is_new: bool,
   #[prop(optional)] unsaving: Option<RwSignal<Option<i64>>>,
   #[prop(optional)] on_unsave: Option<Callback<()>>,
+  #[prop(optional)] on_save: Option<Callback<()>>,
 ) -> impl IntoView {
   let issue_for_open = issue.clone();
   let on_open = move |_| {
-    if let Some(article) = issue_for_open.articles.first().cloned() {
+    if let Some(article) = navigation_target_article(&issue_for_open) {
       context.selected_article.set(Some(article));
       context.screen.set(Screen::Briefing);
+    }
+  };
+  let issue_for_comments = issue.clone();
+  let on_comments = move |_| {
+    if let Some(article) = navigation_target_article(&issue_for_comments) {
+      context.selected_article.set(Some(article));
+      context.screen.set(Screen::Comments);
+    }
+  };
+  let issue_for_map = issue.clone();
+  let on_opinion_map = move |_| {
+    if let Some(article) = navigation_target_article(&issue_for_map) {
+      context.selected_article.set(Some(article));
+      context.screen.set(Screen::OpinionMap);
     }
   };
   let issue_for_reason = issue.clone();
@@ -81,13 +103,14 @@ pub fn HomeIssueCard(
                   <span class="visually-hidden">{format!("관심 분야 {category}와 일치하는 추천 이슈")}</span>
               })}
               <div class="home-issue-actions" aria-label="이슈 활동">
-                  // TODO: Link these Home affordances when the out-of-scope Comments and Opinion Map sections are implemented.
-                  <span class="home-issue-action" role="img" aria-label=format!("댓글 {comment_count}개")>
+                  <button type="button" class="home-issue-action" aria-label=format!("댓글 {comment_count}개")
+                      on:click=on_comments>
                       <img src="public/brand/icons/message-circle.svg" alt=""/><span>{comment_count}</span>
-                  </span>
-                  <span class="home-issue-action" role="img" aria-label="의견 지도">
+                  </button>
+                  <button type="button" class="home-issue-action" aria-label="의견 지도"
+                      on:click=on_opinion_map>
                       <img src="public/brand/icons/waypoints.svg" alt=""/><span>"의견 지도"</span>
-                  </span>
+                  </button>
                    {if is_saved {
                        let pending = unsaving;
                        view! { <button type="button" class="home-issue-action home-save-active" aria-label="Saved=Yes, 저장 해제"
@@ -96,8 +119,17 @@ pub fn HomeIssueCard(
                            <img src="public/brand/icons/bookmark.svg" alt=""/>
                            <span>{move || if pending.is_some_and(|signal| signal.get() == Some(issue_id)) { "해제 중…" } else { "저장됨" }}</span>
                        </button> }.into_any()
+                   } else if let Some(callback) = on_save {
+                       let pending = unsaving;
+                       view! { <button type="button" class="home-issue-action home-save" aria-label="저장하기"
+                           disabled=move || pending.is_some_and(|signal| signal.get() == Some(issue_id))
+                           on:click=move |_| callback.run(())>
+                           <img src="public/brand/icons/bookmark.svg" alt=""/>
+                           <span>{move || if pending.is_some_and(|signal| signal.get() == Some(issue_id)) { "저장 중…" } else { "저장" }}</span>
+                       </button> }.into_any()
                    } else {
-                       // TODO: Home save behavior is outside this Activity task.
+                       // Call sites without a save handler (Saved, Explore) keep the
+                       // inert placeholder instead of an active-looking control.
                        view! { <span class="home-issue-action home-save-placeholder" role="img" aria-label="저장 기능 결정 대기">
                            <img src="public/brand/icons/bookmark.svg" alt=""/>
                        </span> }.into_any()
@@ -106,5 +138,52 @@ pub fn HomeIssueCard(
               {fresh.then(|| view! { <span class="visually-hidden">"최근 1시간 안에 새 소식이 더해졌어요"</span> })}
           </article>
       </li>
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::navigation_target_article;
+  use crate::types::{Article, Issue};
+
+  fn article(id: i64) -> Article {
+    Article {
+      id,
+      title: "기사".into(),
+      url: "https://example.com/a".into(),
+      provider: "출처".into(),
+      category: "사회".into(),
+      published_at: "2026-10-29".into(),
+      summary: None,
+      ai_generated: false,
+      summary_model: None,
+    }
+  }
+
+  fn issue(articles: Vec<Article>) -> Issue {
+    Issue {
+      id: 90,
+      title: "이슈".into(),
+      category: "사회".into(),
+      updated_at: 0,
+      summary: None,
+      ai_generated: false,
+      summary_model: None,
+      comment_count: 0,
+      recommendation_interest: None,
+      articles,
+      briefing: None,
+    }
+  }
+
+  #[test]
+  fn navigation_target_uses_the_first_article() {
+    let target = navigation_target_article(&issue(vec![article(901), article(902)]));
+    assert_eq!(target.map(|article| article.id), Some(901));
+  }
+
+  #[test]
+  fn navigation_target_is_none_without_articles() {
+    assert!(navigation_target_article(&issue(Vec::new())).is_none());
   }
 }

@@ -11,6 +11,14 @@ use {
   wasm_bindgen::{JsCast, closure::Closure},
 };
 
+/// Screens whose in-progress draft is tracked by `comments_draft_dirty`. The
+/// shell must route their exits through the leave prompt instead of discarding
+/// the draft silently; the private thought editor shares this signal with
+/// Comments, so a bottom-nav exit from either screen is guarded.
+fn draft_guard_screen(screen: Screen) -> bool {
+  matches!(screen, Screen::Comments | Screen::Thoughts)
+}
+
 #[component]
 pub fn App() -> impl IntoView {
   let onboarded_marker = web_sys::window()
@@ -69,7 +77,7 @@ pub fn App() -> impl IntoView {
   let request_epoch = RwSignal::new(core::RequestEpoch::default());
   let last_search = RwSignal::new(None::<explore_logic::SearchKey>);
   let request_navigation = move |target: Screen| {
-    if screen.get_untracked() == Screen::Comments && comments_draft_dirty.get_untracked() {
+    if draft_guard_screen(screen.get_untracked()) && comments_draft_dirty.get_untracked() {
       comments_leave_destination.set(Some(target));
     } else { screen.set(target); }
   };
@@ -234,6 +242,7 @@ pub fn App() -> impl IntoView {
               Screen::Comments => view! { <crate::screens::comments::Comments screen=screen token=token selected=selected login_return_to=comments_login_return draft_dirty=comments_draft_dirty leave_to=comments_leave_destination thought_draft=thought_draft cluster_filter=opinion_group_filter thought_buffer_open=m01_open initial_reply_id=activity_reply_target pending_comment_draft=pending_comment_draft/> }.into_any(),
                Screen::OpinionMap => view! { <crate::screens::opinion_map::OpinionMap screen=screen token=token selected=selected group_filter=opinion_group_filter/> }.into_any(),
                Screen::Thoughts => view! { <Records screen=screen token=token selected=selected thoughts=true dirty=comments_draft_dirty leave_to=comments_leave_destination positions=activity_scroll/> }.into_any(),
+               Screen::Settings => view! { <Settings screen=screen token=token interest_return_to=interest_return_to/> }.into_any(),
               Screen::Notifications => view! { <Mock screen=screen title="알림"/> }.into_any(),
               Screen::Rewards => view! { <Mock screen=screen title="보상"/> }.into_any(),
           }}
@@ -251,5 +260,21 @@ pub fn App() -> impl IntoView {
               }.into_any()
           } else { view! { <span></span> }.into_any() }}
       </main>
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::draft_guard_screen;
+  use crate::types::Screen;
+
+  #[test]
+  fn draft_exits_are_guarded_on_comments_and_thoughts() {
+    assert!(draft_guard_screen(Screen::Comments));
+    assert!(draft_guard_screen(Screen::Thoughts));
+    // Screens without a shared draft signal navigate directly.
+    assert!(!draft_guard_screen(Screen::Home));
+    assert!(!draft_guard_screen(Screen::Saved));
+    assert!(!draft_guard_screen(Screen::ActivityComments));
   }
 }
