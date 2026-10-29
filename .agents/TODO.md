@@ -8,7 +8,7 @@ updated: 2026-10-30
 
 ## Current Session
 
-- [ ] ASC export/upload 재개 — **Apple Distribution 인증서(개인키, Team SVRJUE76G4) 부재가 차단**: 사용자가 Xcode에서 인증서 생성/설치 후 승인하면 동일 커맨드로 export 재시도(새 원실행 파일) → IPA 검증(Distribution 서명·0.2.0/compliance) → destination=upload 1회 업로드. 원실행 증거: `ios_020_export_ipa.*`(exit=70), `ios_020_keychain_identities.txt` / 엔드포인트 증거 체인 완성: `ios_020_endpoint_compile_evidence.txt`.
+- [ ] ASC export/upload 재개 — **재시도(35936eb 이후 두 번째 원실행)도 동일 차단**: Xcode 계정 세션 부재(No Accounts)와 Apple Distribution 인증서+개인키 부재가 **동시에** 남아 있음(login·System keychain 모두 0개). 재개 조건: Xcode GUI에서 ①ASC 계정 로그인 ②Manage Certificates에서 + Apple Distribution 생성(이 머신 CSR 필요 — 웹 생성 인증서는 개인키 없음) → 재시도 승인 → export → IPA 검증 → 1회 업로드. 원실행: `ios_020_export_ipa.*`, `ios_020_export_retry2.*`(exit=70, 동일 2 error), `ios_020_export_retry2_identities.txt`.
 - [x] 2026-10-30 — 엔드포인트 컴파일 구성 증거 체인 완성: archive 커맨드 `env -u PRISM_API_URL` + option_env! 폴백 + prod/local wasm 문자열·해시 대조(prod는 bdev만, local은 local만, 해시 상이) + prod 재빌드 결정론(f6ccef59 재현). version 0.2.0 5소스+archive plist 최종 검증.
 - [x] 2026-10-30 — 복귀 draft 복원 수정(마운트 draft=committed query, fixture 우선·typing 격리 유지) + 하니스 18/18(재제출 없는 복귀 렌더·input 동일성·첫 진입 빈 검색·복귀 후 load-more 성공/실패) + 전체 스윙 재통과. **수정 HEAD 4913383 운영 엔드포인트 iOS archive 재생성(원실행 보존) — 부모 final review 전 export/upload HOLD. 이전 archive 전부 obsolete.**
 - [x] 2026-10-30 — 독립 리뷰 no-ship 2건 재현·수정: 카테고리 전용 검색 렌더+페이징(memo has_category 실값·가드 단일화·원시 query 키, 5/5), 폐기 화면 패닉 제거(부모 epoch 소유권+await 직후 screen 게이트, 13/13 — 수정 전 패닉/무반응 재현 확증). Home 탭 쿼리 리셋은 설계 동작으로 분류. **archive 2건(0aa5161·dfa8634) obsolete — 재아카이브 필수** / 35936eb.

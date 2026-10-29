@@ -6,7 +6,23 @@ updated: 2026-10-30
 
 # Progress
 
-## 2026-10-30 — ASC export 차단: Distribution 인증서 부재 (NEEDS_INPUT) + 엔드포인트 증거 체인
+## 2026-10-30 — ASC export 재시도도 동일 차단: 인증서 미설치·계정 세션 없음 (NEEDS_INPUT 유지)
+
+### Completed
+
+- 사용자의 "설치 완료·재시도 승인"에 따라 export를 재시도했다(원실행 보존, 기존 실패 파일 미덮어쓰기): **exit=70 — 동일 bounded error 2건 지속** (`error: exportArchive No Accounts` 2행 / `error: exportArchive No signing certificate "iOS Distribution" found` 5행). 증거: `ios_020_export_retry2.{stdout,stderr,exit}.*`.
+- 사전 검증(read-only, 비밀 추출 없음): `security find-identity` — **login·System 양쪽 keychain 모두 Apple Distribution identity 0개**(Apple Development 2개뿐), provisioning profiles 디렉터리도 비어 있음. 즉 인증서 생성이 이 머신의 개인키와 함께 이루어지지 않았거나 다른 keychain/계정에 설치되었다. 직전 실패의 두 오류 라인(2행 No Accounts / 5행 인증서)도 원본에서 확정. 증거: `ios_020_export_retry2_identities.txt`.
+- 업로드는 실행하지 않았다(export 실패로 도달 불가 — 원격 변이 0 유지).
+
+### Blockers
+
+- **NEEDS_INPUT(경계 명확화)**: ① Xcode 계정 세션 부재 — Xcode GUI에서 Settings → Accounts → ASC 권한 있는 Apple ID 로그인 필요; ② Apple Distribution 인증서+개인키 부재 — 반드시 **Xcode의 Manage Certificates에서 + Apple Distribution 생성**(ASC 웹에서 이 머신 CSR 없이 생성하면 개인키가 이 머신에 없어 identity가 안 잡힘 — 이번 실패의 유력 원인). ①② 완료 후 재시도 승인 → export 재시도 → IPA 검증 → 1회 업로드.
+
+### Notes
+
+- export 시도는 로컬 연산; 재시도도 파라미터 동일한 새 시도로 기록. upload 1회 원칙·원실행 보존 유지.
+
+## 2026-10-30 — 복귀 draft 복원 수정과 0.2.0 재아카이브 (업로드 HOLD 유지)
 
 ### Completed
 
