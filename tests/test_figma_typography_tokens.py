@@ -9,6 +9,9 @@ Every pinned value was read from the final Figma file
   Body/15-Regular.
 - Briefing frames 18:1708 / 18:1820 / 35:4491 and the sources sheet 19:1944
   (Sheet/Header 10:260) fix the per-node styles asserted below.
+- Comments frame 4010:4448 (Issue header 4010:4453), map frame 4045:11891
+  (4045:11897-11900), Dropdown/CommentSort 4009:559 and Dropdown/CommentMenu
+  4041:9741 fix the shared header, menu and tab values asserted below.
 
 Stdlib only so it runs anywhere."""
 
@@ -28,6 +31,12 @@ def rule(css, selector):
     # a selector list like "input, button { ... }".
     match = re.search(r"(?:^|\})\s*" + re.escape(selector) + r"\s*\{([^}]*)\}", css)
     return match.group(1) if match else None
+
+
+def compact(block):
+    """Whitespace-insensitive view: opinion-map.css writes `a:b`, the other
+    files write `a: b`."""
+    return re.sub(r"\s+", "", block)
 
 
 class TypeScaleTest(unittest.TestCase):
@@ -148,6 +157,93 @@ class BriefingSurfaceTest(unittest.TestCase):
         head = rule(self.styles, ".briefing-unavailable h1")
         self.assertIn("font-size: var(--prism-font-title-16)", head)
         self.assertIn("font-weight: var(--prism-font-weight-bold)", head)
+
+
+class SharedScreenFidelityTest(unittest.TestCase):
+    """Issue header, tabs, dialogs and menus are shared across briefing,
+    comments and opinion map (frames 18:1708, 4010:4448, 4045:11891)."""
+
+    def setUp(self):
+        self.styles = read("styles.css")
+
+    def test_no_undefined_heading_token_remains(self):
+        for name in ("styles.css", "design-system.css", "components.css",
+                     "home.css", "auth.css", "comments.css", "opinion-map.css"):
+            self.assertNotIn("--prism-font-heading", read(name), name)
+
+    def test_issue_header_title_is_title_18_bold_everywhere(self):
+        for name in ("opinion-map.css", "comments.css"):
+            head = rule(read(name), ".opinion-issue-header h1" if name == "opinion-map.css" else ".comments-issue-header h1")
+            self.assertIsNotNone(head, name)
+            flat = compact(head)
+            self.assertIn("font-size:var(--prism-font-title-18)", flat, name)
+            self.assertIn("font-weight:var(--prism-font-weight-bold)", flat, name)
+            self.assertIn("line-height:var(--prism-line-title-18)", flat, name)
+
+    def test_eyebrow_follows_the_figma_category_style(self):
+        block = rule(self.styles, ".eyebrow")
+        self.assertIn("color: var(--prism-color-text-brand)", block)
+        self.assertIn("font-size: var(--prism-font-body-14)", block)
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", block)
+        self.assertNotIn("letter-spacing", block)
+        # The per-screen overrides fought the Figma style; they must stay gone.
+        for name in ("comments.css", "opinion-map.css"):
+            self.assertNotIn(".eyebrow", read(name), name)
+
+    def test_tabs_match_the_figma_tab_states(self):
+        base = rule(self.styles, ".briefing-tabs .tab, .activity-tab")
+        self.assertIn("color: var(--prism-color-text-tertiary)", base)
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", base)
+        active = rule(self.styles, ".briefing-tabs .tab.active, .activity-tab.active")
+        self.assertIn("color: var(--prism-color-text-primary)", active)
+        self.assertIn("border-bottom: 2px solid var(--prism-brand)", active)
+
+    def test_dialog_matches_component_24_2196(self):
+        title = rule(self.styles, ".dialog-title")
+        self.assertIn("font-size: var(--prism-font-title-16)", title)
+        self.assertIn("font-weight: var(--prism-font-weight-bold)", title)
+        message = rule(self.styles, ".dialog-message")
+        self.assertIn("font-size: var(--prism-font-body-14)", message)
+
+
+class MenuAndSmallButtonTest(unittest.TestCase):
+    """Dropdown/Sort 16:1660, Dropdown/CommentSort 4009:559, Dropdown/CommentMenu
+    4041:9741, OptionRow 9:32, MenuItem 16:1659 and Button/Small 8:61."""
+
+    def test_home_sort_menu_matches_dropdown_sort(self):
+        home = read("home.css")
+        menu = rule(home, ".home-sort-menu")
+        self.assertIn("border-radius: var(--prism-radius-lg)", menu)
+        self.assertIn("box-shadow: var(--prism-shadow-floating)", menu)
+        option = rule(home, ".home-sort-option")
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", option)
+        self.assertIn("padding: 0 12px 0 16px", option)
+        category = rule(home, ".home-category-option")
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", category)
+
+    def test_small_button_uses_the_figma_regular_label(self):
+        block = rule(read("home.css"), ".home-attendance-button")
+        self.assertIn("font-weight: var(--prism-font-weight-regular)", block)
+
+    def test_comment_menus_use_the_floating_elevation(self):
+        comments = read("comments.css")
+        for selector in (".comment-menu", ".comments-sort-menu"):
+            block = rule(comments, selector)
+            self.assertIsNotNone(block, selector)
+            self.assertIn("box-shadow: var(--prism-shadow-floating)", block, selector)
+            self.assertIn("min-width: 176px", block, selector)
+        self.assertIn("padding: 0 12px 0 16px", rule(comments, ".sort-option"))
+        self.assertIn("padding: 0 12px 0 16px", rule(comments, ".comment-menu-item"))
+
+    def test_comment_sort_trigger_matches_filtertrigger(self):
+        block = rule(read("comments.css"), ".sort-chip")
+        self.assertIn("font-size: var(--prism-font-body-15)", block)
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", block)
+        self.assertIn("color: var(--prism-color-text-primary)", block)
+
+    def test_map_primary_uses_the_figma_button_label(self):
+        block = rule(read("opinion-map.css"), ".map-primary")
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", compact(block))
 
 
 if __name__ == "__main__":
