@@ -445,17 +445,29 @@ class ComposerBarTest(unittest.TestCase):
         self.assertIn("border: 1px solid var(--prism-color-border-subtle)", edit)
         self.assertIn("border-radius: 24px", edit)
 
-    def test_thought_and_send_are_the_figma_36px_buttons(self):
+    def test_thought_and_send_keep_36px_visuals_in_44px_targets(self):
+        # The Figma buttons are 36px visuals; the approved reaction-chip
+        # pattern wraps them in transparent 44px touch targets.
         thought = rule(self.comments, ".composer-thought")
-        self.assertIn("width: 36px", thought)
-        self.assertIn("height: 36px", thought)
-        self.assertIn("border-radius: 18px", thought)
-        self.assertIn("background: var(--prism-color-surface-subtle)", thought)
+        self.assertIn("width: 44px", thought)
+        self.assertIn("height: 44px", thought)
+        self.assertIn("min-height: 44px", thought)
+        self.assertIn("background: transparent", thought)
+        thought_pill = rule(self.comments, ".composer-thought-pill")
+        self.assertIn("width: 36px", thought_pill)
+        self.assertIn("height: 36px", thought_pill)
+        self.assertIn("border-radius: 18px", thought_pill)
+        self.assertIn("background: var(--prism-color-surface-subtle)", thought_pill)
         send = rule(self.comments, ".composer-send")
-        self.assertIn("width: 36px", send)
-        self.assertIn("background: var(--prism-color-brand-subtle)", send)
-        disabled = rule(self.comments, ".composer-send:disabled")
-        self.assertIn("background: var(--prism-color-disabled)", disabled)
+        self.assertIn("width: 44px", send)
+        self.assertIn("height: 44px", send)
+        self.assertIn("background: transparent", send)
+        send_pill = rule(self.comments, ".composer-send-pill")
+        self.assertIn("width: 36px", send_pill)
+        self.assertIn("background: var(--prism-color-brand-subtle)", send_pill)
+        disabled_pill = rule(self.comments, ".composer-send:disabled .composer-send-pill")
+        self.assertIn("background: var(--prism-color-disabled)", disabled_pill)
+        self.assertIn("width: 44px", rule(self.comments, ".composer-spinner"))
 
     def test_composer_bar_keeps_the_top_border_and_counter(self):
         bar = rule(self.comments, ".comment-composer")

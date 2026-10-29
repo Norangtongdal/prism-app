@@ -98,14 +98,18 @@ pub fn Composer(
                         element.style().set_property("height", &format!("{grown}px")).ok();
                     }></textarea>
                     {on_thought.map(|callback| view! { <button type="button" class="composer-thought" aria-label="내 생각 정리" on:click=move |_| callback.run(())>
-                        <img src="public/brand/icons/lightbulb.svg" alt=""/>
+                        <span class="composer-thought-pill">
+                            <img src="public/brand/icons/lightbulb.svg" alt=""/>
+                        </span>
                     </button> })}
                     {move || if posting.get() {
                         view! { <span class="composer-spinner" role="status" aria-label="게시 중"><span aria-hidden="true">"◌"</span></span> }.into_any()
                     } else {
                         view! { <button type="submit" disabled=text.get().trim().is_empty() || is_link_only(&text.get()) || (is_reply && !has_reply_content(&text.get()))
                             class="composer-send" aria-label=if is_reply { "답글 등록" } else { "댓글 등록" }>
-                            <img src="public/brand/icons/send.svg" alt=""/>
+                            <span class="composer-send-pill">
+                                <img src="public/brand/icons/send.svg" alt=""/>
+                            </span>
                         </button> }.into_any()
                     }}
                 </div>
