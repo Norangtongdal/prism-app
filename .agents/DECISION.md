@@ -1,12 +1,78 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-10-27
-decision_count: 12
-decisions: [DEC-012, DEC-011, DEC-010, DEC-009, DEC-008, DEC-007, DEC-006, DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
+updated: 2026-10-29
+decision_count: 15
+decisions: [DEC-015, DEC-014, DEC-013, DEC-012, DEC-011, DEC-010, DEC-009, DEC-008, DEC-007, DEC-006, DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
 ---
 
 # Decisions
+
+## DEC-015 — 시트 닫기 계약을 home_sheet 헬퍼로 표준화
+
+- **Date**: 2026-10-29
+- **Status**: Active
+
+### Context (배경)
+
+브리핑 출처 시트가 오버레이 클릭만으로 닫혀 시트 내부 클릭도 닫기를 유발했고, Escape는 시트 요소에 바인딩돼 있었지만 포커스 이동이 없어 열린 직후 동작하지 않았다(독립 리뷰 no-ship). 홈 카테고리 시트의 `SheetFrame`은 opener 캡처·body 스크롤 잠금·닫기 버튼 포커스·복원을 이미 구현하고 있었다.
+
+### Decision (결정사항)
+
+`home_sheet.rs`의 `lock_body`/`restore_sheet`를 `pub(crate)`로 공개하고 모달 시트는 이를 재사용한다. 시트 마크업은 `role="dialog"`+`aria-modal`+`tabindex="-1"`, 내부 클릭 `stop_propagation`, 오버레이 클릭 닫기, Escape `prevent_default`+닫기를 포함한다. 브리핑 출처 시트를 첫 적용처로 삼고, 새 시트는 이 계약을 따른다.
+
+### Consequences (영향)
+
+모든 모달 시트가 동일한 포커스/스크롤/Escape 동작을 갖는다. 동적 분기 안에서 생성한 Effect/`on_cleanup`이 시트 언마운트 시 복원을 보장한다. 댓글·필터 시트의 구조 전환(핸들/헤더 추가)은 별도 과제로 남는다.
+
+### Alternatives (대안)
+
+- 시트마다 계약을 인라인 재구현 — 표준화가 깨져 재리뷰에서 반복 지적될 수 있어 제외한다.
+- 포커스 트랩 라이브러리 도입 — 현재 요구(포커스 이동·복원·잠금)는 기존 헬퍼로 충족되어 제외한다.
+
+## DEC-014 — Figma 시각 칩은 44px 타깃 안의 30px pill로 구현
+
+- **Date**: 2026-10-29
+- **Status**: Active
+
+### Context (배경)
+
+Figma `ReactionChip 4007:418`과 `ToneFilterChip 4007:419`은 시각 높이 30px이지만, 앱 전역 불변량은 44px 최소 터치 타깃이다(README/PLAN 제약). 첫 구현은 44px 버튼 자체를 칩 배경으로 칠해 시각·터치 기하가 모두 어긋났다.
+
+### Decision (결정사항)
+
+시각 칩은 내부 30px pill(컴포넌트 배경·라벨)로 렌더하고, 바깥 버튼은 배경 없는 44px 인터랙션 타깃으로 둔다(`.reaction-chip > .reaction-pill`, `.comments-filter-trigger > .comments-filter-pill`). 접근성 속성(aria-label 개수 포함, aria-pressed, aria-haspopup/expanded)은 버튼에 유지한다.
+
+### Consequences (영향)
+
+마크업에 pill 래퍼 한 단계가 추가되지만 시각·터치·접근성이 동시 충족된다. 같은 패턴을 쓰는 새 칩은 이 구조를 따른다. Figma 시각 높이가 30px 미만으로 더 작아지는 컴포넌트가 나오면 동일 원칙을 적용한다.
+
+### Alternatives (대안)
+
+- Figma대로 30px 버튼으로 축소 — 44px 터치 불변량 위반이라 제외한다.
+- 44px를 유지하되 배경만 30px 높이로 칠하는 방식 — 배경이 버튼을 채워 동일 문제가 재발해 제외한다.
+
+## DEC-013 — Figma 충실도 수정은 노드 근거로만 적용한다
+
+- **Date**: 2026-10-29
+- **Status**: Active
+
+### Context (배경)
+
+사용자 요청("그림자나 폰트가 너무 단초롭고 조화롭지가 못함")을 계기로 CSS를 Figma와 맞추는 과정에서, 근거 없는 일괄 치환이 다른 화면의 승인된 스타일을 훼손할 위험이 확인됐다. 실제로 Foundations 스케일에 없는 600이 코드 곳곳에 있었고, 전역 치환은 미확정 표면(`.page label`, `.ai-summary a`)을 건드린다.
+
+### Decision (결정사항)
+
+충실도 수정은 (1) Figma 노드 ID(프레임·컴포넌트) 근거를 커밋 메시지/주석에 남기고, (2) 근거 없는 속성(무게·색·포커스)은 바꾸지 않으며, (3) 근거가 있으면 Foundations 토큰/컴포넌트 값을 우선 사용한다. 결정된 예외(DEC-009 대비 예외, 유지된 600 2곳)는 TODO/MEMORY에 기록한다.
+
+### Consequences (영향)
+
+수정 속도는 느려지지만 독립 재검토가 노드 단위로 가능해진다. 회귀 테스트(`tests/test_figma_typography_tokens.py`)가 근거 값을 고정해 재발을 막는다. 노드 근거가 없는 항목은 TODO로 남긴다.
+
+### Alternatives (대안)
+
+- Foundations 토큰으로 일괄 치환 — 근거 없는 화면 변경과 토큰 스케일 밖 값(예: Body/16-Medium) 처리 문제로 제외한다.
+- 디자이너 확인 없이 Figma 샘플 카피를 문구로 승격 — README의 샘플 데이터 금지 규정과 충돌해 제외한다.
 
 ## DEC-012 — Phase 2 홈 cursor 및 추천 근거 계약
 

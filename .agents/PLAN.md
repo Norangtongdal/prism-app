@@ -1,7 +1,7 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-10-27
+updated: 2026-10-29
 current_phase: 4
 ---
 
@@ -30,6 +30,7 @@ current_phase: 4
 4. **진행 — 기기 검증**: iOS/macOS의 실제 Keychain 저장·복원·삭제, VoiceOver/키보드 focus, 배경 scroll lock, 성공·실패 사용자 흐름을 시뮬레이터/기기에서 확인한다.
 
 5. **완료 — P5 운영 자동화**: Actions CI에서 workspace test, wasm check, wasm Clippy와 Python unittest를 실행하고, release profile을 Cargo workspace root로 옮겼다. 이는 기기 수용 검증을 대체하지 않는다.
+6. **진행 — Figma 충실도 패스**: 사용자 요청(그림자·폰트 조화)에 따라 섹션·컴포넌트 노드 ID 근거로 CSS/마크업 충실도를 수정하는 패스다(DEC-013~015). 브리핑·댓글·지도·온보딩·검색·공통(다이얼로그/배지/칩)까지 완료했고, 브랜치 `fix/figma-sheet-shadow`(fdfb49d 기반 14커밋, 로컬 전용)에서 독립 재검토를 기다린다. compose 작성 바·활동 구조(IA19~21) 등 렌더 재작성 수반 항목은 TODO에 남았다. 기기 수용 검증(Phase 4)을 대체하지 않는다.
 
 ## Milestones
 

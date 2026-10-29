@@ -1,13 +1,14 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-10-28
+updated: 2026-10-29
 ---
 
 # TODO
 
 ## Current Session
 
+- [x] 2026-10-29 — Figma 충실도 패스 1차: 그림자 토큰화(시트/오버레이/메뉴), 미정의 `--prism-font-heading-20` 교체, 전역 600 정리, 30px pill+44px 타깃 패턴(DEC-014), 시트 닫기 계약 표준화(DEC-015), 다이얼로그/배지/설정 아이콘/톤 칩 수정 — `fix/figma-sheet-shadow` 14커밋, e2e 실측 증거 포함, 로컬 전용.
 - [x] 2026-10-27 — Phase 2 Home Figma states, account/guest cursors, server-wide issue count, successful-load cursor update, interest-match reasons, API/app tests, and local-only migration complete; merged to develop / DEC-012.
 - [x] 2026-10-27 — Phase 3 Search section 4091:13925 implemented: recent/empty/typing/results/no-results frames, Home IssuePost card reuse, 5 debug fixtures, API q tests; clippy warning-free follow-up (SORTS/sort_label/pagination dead code removed) on develop.
 - [x] 2026-10-27 — Phase 4 Briefing section 4091:13928 implemented: collapsed/expanded/loading/related-error/unavailable/sources-sheet frames, tabs, perspectives, related cards, sources sheet; 6 debug fixtures; clippy warning-free.
@@ -20,6 +21,15 @@ TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `A
 
 ## High Priority
 
+- [ ] `fix/figma-sheet-shadow`(3caa9ea..f533094) 독립 재검토를 통과시킨 뒤 사용자 승인을 받아 develop에 fast-forward-only 병합한다 — 재검토 범위 전체 hunk 분류와 병합 후 5가지 앱 체크 재실행 / DEC-013.
+- [ ] 댓글 작성 바를 Figma CommentComposer 4009:539 구조(하단 고정 40px 필+생각/전송 버튼)로 맞출지 결정하고 구현한다 — textarea 다중 줄 입력 유지 여부와 M01 드래프트 흐름 호환을 먼저 결정 / DEC-014.
+- [ ] 활동 화면(IA19 `31:2859`)에 `Title/20-Bold` 타이틀을 추가하고 저장 목록을 IssuePost(Saved=Yes) 카드로 교체한다 — 기존 article-card 소비처(saved-item) 정리와 저장 해제/빈 상태 포함.
+- [ ] IA20(내 댓글)·IA21(생각 기록) 프레임과 구현을 노드 단위로 대조한다 — ThoughtItem `30:2846`, ActivityComment 변형 라인 대조 포함.
+- [ ] 브리핑/댓글 시트에 Figma Sheet/Header(핸들+닫기, `10:260`/`4011:5046`) 적용 여부를 결정한다 — 홈 시트와의 통일성과 마크업 추가 범위를 먼저 확정 / DEC-015.
+- [ ] 톤 칩 누름 동작의 라이브 e2e를 로컬 API(`wrangler dev --port 8787`)+인증 경로에서 실행한다 — fixture가 controls를 렌더하지 않아 live 경로가 유일하다.
+- [ ] `lightbulb-filled.svg`를 선택 상태의 brand 아이콘으로 재익스포트를 디자이너에게 요청한다 — 현재 fill이 #262626이라 4007:384와 다르다.
+- [ ] 데드 CSS 규칙 6건(`.briefing-header`, `.briefing-head`, `.sources-updates`, `.chips`, `.pill-button`, `.page h1`/h1 32px 출처 확인)을 정리한다 — 제거 전 src 사용처 재감사 포함.
+- [ ] `.page label`/`.ai-summary a`의 font-weight 600에 대한 Figma 프레임 근거를 확인한다 — 근거가 생기면 스케일 값으로 정렬, 없으면 유지 / DEC-013.
 - [ ] Apply D1 migrations `0009_home_view_cursors.sql`–`0012_comments_edited_at.sql` remotely only after separate approval, verified backup, and rehearsed data checks; none are applied remotely.
 - [ ] Decide unsafe-link allowed domains, accumulated-report auto-hide criteria, and report-result notifications; current Figma policy is unspecified.
 - [ ] Add Settings block-list navigation after the Settings phase; the Comments M06 count row is present but intentionally has a `TODO` to navigate.
