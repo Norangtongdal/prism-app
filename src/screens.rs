@@ -24,7 +24,7 @@ pub mod opinion_map_detail;
 #[cfg(debug_assertions)]
 pub(super) mod opinion_map_fixtures;
 pub mod explore;
-mod explore_logic;
+pub mod explore_logic;
 pub mod home;
 mod home_feed;
 #[cfg(debug_assertions)]

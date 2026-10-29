@@ -514,17 +514,34 @@ class ComposerBarTest(unittest.TestCase):
 
 
 class SearchPaginationTest(unittest.TestCase):
-    """Live search now fetches GET /v1/articles?q= (page 1, 20 rows). The
-    offset load-more wiring was deferred: the first wiring reproduced an
-    infinite re-render/GET loop in the live results view and is documented
-    as a gap in TODO until root-caused."""
+    """Live search: the app.rs parent effect owns the guarded page-1 request
+    (offset fixed at 0) and explore.rs owns the offset load-more. The parent
+    effect once refetched itself forever because its own completion wrote the
+    tracked `offset` signal; the request-key guard pins that loop shut."""
 
-    def test_explore_fetches_live_search_page_one(self):
+    def test_parent_page_one_request_is_guarded_and_offset_free(self):
+        app = read("src/app.rs")
+        # Page 1 only: the loop's self-trigger channel (tracked offset read +
+        # completion offset write) must stay out of the effect.
+        self.assertIn('"/v1/articles?category={}&q={}&sort={}&offset=0"', app)
+        self.assertIn(
+            "explore_logic::should_refetch(last_search.get_untracked().as_ref(), &key)", app
+        )
+        self.assertNotIn("offset.get()", app)
+        self.assertNotIn("offset.update", app)
+        self.assertNotIn("previous_feed", app)
+
+    def test_explore_owns_offset_load_more_with_revert(self):
         source = read("src/screens/explore.rs")
-        self.assertIn("api::search_articles(&term, 0)", source)
-        self.assertIn("!is_search_fixture", source)
-        # The deferred load-more must not render a half-wired button.
-        self.assertNotIn("home-load-more-button", source)
+        # Load-more only: no local page-1 fetch, offset comes from pagination.
+        self.assertIn("api::search_articles(&term, offset)", source)
+        self.assertNotIn("api::search_articles(&term, 0)", source)
+        # A failed page never skips ahead: the snapshot is restored.
+        self.assertIn("page.set(snapshot)", source)
+        self.assertIn("merge_page(items, data.items, offset)", source)
+        self.assertIn("home-load-more-button", source)
+        # Fixtures never reach the API.
+        self.assertIn("is_search_fixture {", source)
 
     def test_search_api_pages_by_offset(self):
         api = read("src/api.rs")
