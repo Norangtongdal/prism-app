@@ -25,6 +25,26 @@ pub fn blocked_count_label(count: usize) -> String {
     format!("{count}명")
 }
 
+/// Which block-list view to render. A guest has no list, and a failed fetch must
+/// show an error — never a stale or misleadingly empty list.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BlocksView { Guest, Loading, Failed, Empty, Ready }
+
+pub fn blocks_view(has_token: bool, load: &Load<Vec<BlockedUser>>) -> BlocksView {
+    if !has_token { return BlocksView::Guest; }
+    match load {
+        Load::Loading => BlocksView::Loading,
+        Load::Failed(_) => BlocksView::Failed,
+        Load::Ready(items) if items.is_empty() => BlocksView::Empty,
+        Load::Ready(_) => BlocksView::Ready,
+    }
+}
+
+/// Drop a released block; the server response is the authority for the rest.
+pub fn remove_blocked(items: &mut Vec<BlockedUser>, user_id: i64) {
+    items.retain(|row| row.user_id != user_id);
+}
+
 #[component]
 pub fn Settings(
     screen: RwSignal<Screen>,
@@ -69,7 +89,7 @@ pub fn Settings(
             busy.set(None);
             match result {
                 Ok(()) => {
-                    state.update(|current| if let Load::Ready(items) = current { items.retain(|row| row.user_id != user.user_id); });
+                    state.update(|current| if let Load::Ready(items) = current { remove_blocked(items, user.user_id); });
                     toast.set("차단을 해제했어요".into());
                 },
                 Err(message) => error.set(message),
@@ -79,7 +99,7 @@ pub fn Settings(
 
     let block_list = move || {
         // A guest has no block list; prompt for login instead of an empty list.
-        if token.get().is_none() {
+        if blocks_view(token.get().is_some(), &state.get()) == BlocksView::Guest {
             return view! {
                 <header class="settings-header">
                     <button type="button" class="text-button" aria-label="설정으로 돌아가기" on:click=move |_| blocked.set(false)>"‹"</button>
@@ -154,7 +174,31 @@ pub fn Settings(
 
 #[cfg(test)]
 mod tests {
-    use super::{blocked_count_label, blocked_on_label, current_request};
+    use super::{blocked_count_label, blocked_on_label, blocks_view, current_request, remove_blocked, BlocksView};
+    use crate::{records::Load, types::BlockedUser};
+
+    fn blocked(user_id: i64) -> BlockedUser {
+        BlockedUser { user_id, nickname: "차단한 사용자".into(), created_at: 0 }
+    }
+
+    #[test]
+    fn a_guest_or_a_failed_fetch_never_renders_a_block_list() {
+        let ready = Load::Ready(vec![blocked(1)]);
+        assert_eq!(blocks_view(false, &ready), BlocksView::Guest);
+        assert_eq!(blocks_view(true, &Load::Loading), BlocksView::Loading);
+        assert_eq!(blocks_view(true, &Load::Failed("boom".into())), BlocksView::Failed);
+        assert_eq!(blocks_view(true, &Load::Ready(Vec::new())), BlocksView::Empty);
+        assert_eq!(blocks_view(true, &ready), BlocksView::Ready);
+    }
+
+    #[test]
+    fn releasing_a_block_drops_only_that_row() {
+        let mut items = vec![blocked(1), blocked(2), blocked(3)];
+        remove_blocked(&mut items, 2);
+        assert_eq!(items.iter().map(|row| row.user_id).collect::<Vec<_>>(), vec![1, 3]);
+        remove_blocked(&mut items, 99);
+        assert_eq!(items.len(), 2);
+    }
 
     #[test]
     fn block_requests_are_scoped_to_current_generation_and_session() {
