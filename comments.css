@@ -25,8 +25,8 @@
 .suggest-bar { display: flex; align-items: center; gap: 8px; min-height: 40px; overflow-x: auto; border-radius: var(--prism-radius-md); padding: 0 12px; background: var(--prism-color-surface-subtle); color: var(--prism-color-brand); }
 .suggest-bar button { flex: 0 0 auto; min-height: 36px; border: 0; border-radius: var(--prism-radius-full); padding: 0 10px; background: transparent; color: var(--prism-color-brand); }
 .reply-composer-wrapper, .edit-inline-wrapper { margin: 12px 0; padding: 12px; border-radius: var(--prism-radius-lg); background: var(--prism-color-brand-subtle); }
-.more-replies { display: inline-flex; min-height: 30px; align-items: center; gap: 4px; border: 0; padding: 4px 20px 16px 52px; background: transparent; color: var(--prism-color-brand); font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); }
-.more-replies img { width: 14px; height: 14px; }
+.more-replies { display: inline-flex; min-height: var(--prism-touch-min); align-items: center; gap: 4px; border: 0; padding: 4px 20px 16px 52px; background: transparent; color: var(--prism-color-brand); font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); }
+.more-replies img { width: 14px; height: 14px; filter: none; }
 .comments-empty, .comments-error, .comments-loading { padding: 36px 0; text-align: center; }
 .comments-error { color: var(--prism-color-text-danger, #e5484d); }
 .feedback-banner { position: sticky; bottom: 150px; padding: 12px 16px; border-radius: var(--prism-radius-lg); background: var(--prism-color-surface-subtle); }
