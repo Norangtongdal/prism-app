@@ -1,10 +1,32 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-10-29
+updated: 2026-10-30
 ---
 
 # Progress
+
+## 2026-10-30 — ASC export 차단: Distribution 인증서 부재 (NEEDS_INPUT) + 엔드포인트 증거 체인
+
+### Completed
+
+- 사용자 승인(export+1회 upload)으로 ASC export를 시도했다: `xcodebuild -exportArchive`(method app-store-connect, destination export, teamID SVRJUE76G4, -allowProvisioningUpdates) → **exit=70 EXPORT FAILED — `No signing certificate "iOS Distribution" found`**. keychain read-only 확인(비밀값 추출 없음): codesigning identity가 **Apple Development 2개뿐** — Distribution 인증서(개인키)가 없어 **기존 Xcode 인증만으로는 ASC export/upload 불가**. 원실행 증거 보존: `ios_020_export_ipa.{stdout,stderr,exit}.*`, `ios_020_keychain_identities.txt`. 업로드는 실행하지 않았다(원격 변이 0).
+- 부모 요구의 **엔드포인트 컴파일 구성 증거 체인 완성**: archive 커맨드는 `env -u PRISM_API_URL`(기록) → `option_env!` 폴백으로 운영 base 선택; prod-config 재빌드가 archive 시점 해시 `f6ccef59`를 그대로 재현(빌드 결정론 확증); **prod-config wasm에는 `prism.bdev.io`만 존재하고 local URL은 컴파일러 상시접힘으로 부재**, local-config wasm은 정반대 — 해시도 상이. 증거: `ios_020_endpoint_compile_evidence.txt`, `ios_020_endpoint_{prod_rebuild,local}_hash.txt`, `ios_020_endpoint_dist_prod_hash.txt`, prod wasm 보존 사본. 한계: archive 임베드는 압축 저장이라 바이트 직접 추출 불가 — 커맨드 기록+의미론+결정론 체인으로 증명.
+- version 최종 검증 통합: 5소스 전부 0.2.0 + 최종 archive plist 0.2.0/0.2.0/compliance false(`ios_020_final_version_check.txt`) — 재bump/임의 0.2.1 없음.
+
+### Blockers
+
+- **NEEDS_INPUT — Apple Distribution 인증서(개인키 포함, Team SVRJUE76G4) 부재**: 사용자 조치 필요 — Xcode → Settings → Accounts → 해당 Apple ID → Manage Certificates → + Apple Distribution 생성(또는 ASC 웹 CSR 후 설치). 승인되면 동일 커맨드로 export 재시도(새 원실행 파일) → IPA 검증(Distribution 서명/0.2.0/compliance) → `destination=upload`로 1회 업로드.
+
+### Notes
+
+- 업로드 성공 ≠ processing 완료 ≠ TestFlight 제공 — 단계별로 구분 기록. ASC 처리 상태는 이 세션에서 read-only 조회 불가(인증 미승인).
+- export 시도는 로컬 연산(원격 변이 아님) — 실패 후 재시도는 파라미터 변경된 새 시도로 문서화; upload 1회 원칙은 유지.
+- `/sync-decisions` 실행 불가 환경(커맨드 미노출) — 다음 세션 동기화 대기.
+
+### Next
+
+- 인증서 승인 수신 → export/IPA 검증 → 1회 업로드 → 업로드/processing/TestFlight 구분 보고.
 
 ## 2026-10-30 — 복귀 draft 복원 수정과 0.2.0 재아카이브 (업로드 HOLD 유지)
 
