@@ -12,7 +12,13 @@
     <link data-trunk rel="css" href="comments.css" />
     <link data-trunk rel="css" href="opinion-map.css" />
     <link data-trunk rel="copy-dir" href="public" />
-    <link data-trunk rel="rust" data-wasm-opt="z" />
+    <!-- RELEASE NOTE: wasm-opt disabled for the 0.2.0 build. rustc 1.99.1
+         emits memory.copy output that binaryen (tested version_123..133)
+         rejects at validation, breaking every release frontend build; the
+         shipped wasm is the unoptimized rustc release output, which the
+         browser validates the same way as the dev build. Revisit when
+         binaryen accepts the current toolchain output. -->
+    <link data-trunk rel="rust" data-wasm-opt="0" />
   </head>
   <body></body>
 </html>
