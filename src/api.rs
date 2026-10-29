@@ -284,4 +284,23 @@ mod tests {
             "요청을 처리하지 못했습니다. 다시 시도해 주세요."
         );
     }
+
+    #[test]
+    fn comment_post_response_parses_as_the_refreshed_list() {
+        // Ground truth captured from the local API (2026-10-29): POST
+        // /v1/articles/:id/comments answers 200 with the REFRESHED comment
+        // list — not a single comment. The recordRoute handler
+        // (router.ts:245-259) returns {items:[…]}; parsing it as one Comment
+        // made every successful post report a parse failure.
+        let captured = r#"{"items":[{"id":18,"article_id":1,"body":"검증-1793275539-uniq","created_at":1793275539,"title":"[샘플] 가상의 시의회, 회의록 공개 방식 논의"},{"id":17,"article_id":1,"body":"@ 실패 경로 답글입니다","created_at":1793274899,"title":"[샘플] 가상의 시의회, 회의록 공개 방식 논의"}]}"#;
+        let parsed: crate::types::Items<crate::types::Comment> =
+            serde_json::from_str(captured).expect("the captured list response must parse");
+        assert_eq!(parsed.items.len(), 2);
+        assert_eq!(parsed.items[0].body, "검증-1793275539-uniq");
+        // A single-comment response (the issue-based endpoint's shape) also
+        // must parse, so both endpoint contracts stay supported.
+        let single = r#"{"id":9,"article_id":1,"body":"답글","created_at":1793274239}"#;
+        let one: crate::types::Comment = serde_json::from_str(single).expect("single comment parses");
+        assert_eq!(one.body, "답글");
+    }
 }
