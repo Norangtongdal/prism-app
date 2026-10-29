@@ -314,6 +314,12 @@ class CommentCardFidelityTest(unittest.TestCase):
         source = read("src/components/feedback.rs")
         self.assertIn('format!("생각이 생겼어요 {}개", count)', source)
 
+    def test_cluster_tag_carries_the_brand_dot(self):
+        cluster = rule(self.components, ".comment-cluster")
+        self.assertIn("background: var(--prism-color-brand)", rule(self.components, ".comment-cluster::before"))
+        self.assertIn("padding: 2px 8px 2px 6px", cluster)
+        self.assertIn("font-size: var(--prism-font-caption-11)", cluster)
+
 
 class SheetCloseBehaviorTest(unittest.TestCase):
     """The briefing sources sheet must follow the home_sheet dialog close
