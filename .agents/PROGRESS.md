@@ -6,6 +6,23 @@ updated: 2026-10-29
 
 # Progress
 
+## 2026-10-30 — 복귀 draft 복원 수정과 0.2.0 재아카이브 (업로드 HOLD 유지)
+
+### Completed
+
+- 최종 리뷰(6b9921f) 잔여 no-ship 해소: Saved→Search 복귀 시 committed query가 유지되지만 마운트 draft가 빈 문자열이라 classify(Typing)가 결과를 가렸다. 발원 수정: 마운트 초기 draft를 committed query에서 복원(`query.get_untracked()`, 양 cfg 분기) — 디버그 fixture 우선순위 유지, typing 중 미제출 draft 격리와 clear/cancel은 기존 그대로, 첫 진입은 committed가 비어 있어 기존과 동일. 커밋 `4913383`.
+- 브라우저 하니스 18/18(`evidence/verify_dispose_and_aba.*`): A 첫 진입 빈 검색(요청 0+Initial 뷰), B **재제출 없이** Search→Saved→Search 복귀 20행 렌더+input 동일성('검색 경계')+복귀 전 지연 응답 폐기+신귝 load-more 가용, C same-key ABA 지연 폐기+실API 병합 23, D 복귀 후 load-more 실패(목록 보존+인라인 경고+스냅샷 복원)→API 복구 후 재시도 23. 전체 스윙: category-only 5/5, filter-pages 6/6, stale-ownership 8/8, loop-fix 16/16.
+- 검사 통과 후 **수정 HEAD 4913383에서 운영 엔드포인트 iOS archive 재생성(원실행 1회, exit=0)**: `src-tauri/gen/apple/build/prism_iOS.xcarchive` — 증거 `ios_020_head_fixed_archive.{stdout,stderr,exit}.*`, 코드서명(Apple Development 9J34UESP87/Team SVRJUE76G4, verify-deep Designated Requirement 충족) `ios_020_head_fixed_codesign_*`, 버전 0.2.0/0.2.0+ITSAppUsesNonExemptEncryption=false `ios_020_head_fixed_plist.txt`, 운영 엔드포인트 문자열 확인 `ios_020_head_fixed_endpoint_prod.txt`, 프론트엔드 `prism-ui-f6ccef59e1d85481_bg.wasm`(HEAD 빌드, wasm-opt absent) `ios_020_head_fixed_frontend_hash.txt`, 소스 HEAD 기록 `ios_020_head_fixed_source_head.txt`.
+- **archive 상태**: 이전 archive 3건(0aa5161·dfa8634 트리와 그 이전)은 모두 obsolete(업로드 금지). **현행 유효 archive = 4913383 트리 산출물** — 부모 final review/검증 전 export/upload HOLD 유지. git push/태그/원격 병합/운영 DB/secret 없음. API Worker 배포는 API child 담당.
+
+### Blockers
+
+- 부모 final review/export-upload 게이트 대기. ASC 상태 조회 불가(인증 미승인) — 업로드 시점 (0.2.0, 0.2.0) 중복 여부는 기록 근거 기반.
+
+### Notes — 0.2.0 알려진 갭 (과장 금지)
+
+- Figma MCP 도구 부재 미대조 항목(saved-list IssuePost/IA20/IA21/시트 헤더/필터 행), 톤체크 플래그 경로 미검증, 미연결 기사 댓글 작성자 공백·parent_id 드롭(API 셰이프 한계), TODO `/ticket` 연동 대기, 검색 필터 행(15:1522) 미구현 — **0.2.0은 전체 완성이 아닌 체크포인트**.
+
 ## 2026-10-30 — 독립 리뷰 no-ship 2건 재현·수정: 카테고리 전용 검색과 폐기 화면 패닉 (로컬 전용)
 
 ### Completed
