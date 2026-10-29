@@ -58,6 +58,13 @@
 .settings-switch { position: relative; width: 51px; min-width: 51px; height: var(--prism-touch-min); min-height: var(--prism-touch-min); padding: 0; border-radius: var(--prism-radius-full); background: transparent; }
 .settings-switch::before { position: absolute; top: 6px; left: 0; width: 51px; height: 31px; border-radius: var(--prism-radius-full); background: var(--prism-color-border); content: ""; }
 
+/* Figma Sheet/Header (10:260): a 36x4 handle over a title row with a 44px
+   close, shared by the Home sheet and every comment/briefing sheet. */
+.prism-sheet-handle { width: 36px; height: 4px; margin: 8px auto 0; border-radius: 2px; background: #DADADA; }
+.prism-sheet-header { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 20px; }
+.prism-sheet-header h2 { margin: 0; min-width: 0; flex: 1; font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); color: var(--prism-color-text-primary); }
+.prism-sheet-close { display: grid; width: 44px; height: 44px; flex: none; place-items: center; border: 0; background: none; color: var(--prism-color-text-primary); font-size: 20px; }
+
 /* Section 08 settings (IA23) and the block list (IA26). */
 .settings-header { display: flex; min-height: 52px; align-items: center; gap: 4px; padding: 0 4px; }
 .settings-header h1 { margin: 0; font-size: var(--prism-font-title-20); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-20); color: var(--prism-color-text-primary); }

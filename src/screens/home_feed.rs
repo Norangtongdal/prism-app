@@ -2,15 +2,12 @@
 //! and 35:4139.
 use {
   super::{
-    home::{saved_issue_ids, HomeContext},
+    home::HomeContext,
     home_issue::HomeIssueCard,
     states::SectionError,
   },
-  crate::{
-    api,
-    types::{Issue, Screen},
-  },
-  leptos::{prelude::*, task::spawn_local},
+  crate::types::Issue,
+  leptos::prelude::*,
 };
 
 #[component]
@@ -20,45 +17,18 @@ pub fn HomeFeedBody(context: HomeContext) -> impl IntoView {
       page.next_page();
     });
   };
-  let saved_generation = RwSignal::new(0_u64);
   let save_error = RwSignal::new(String::new());
 
-  // The card's Saved=Yes state comes from `/v1/me/saved-issues`. Each session
-  // load invalidates first, so a previous account's private saves are never on
-  // screen while the next one loads — or if that load fails.
-  Effect::new(move |_| {
-    let token = context.token.get();
-    saved_generation.update(|value| *value = value.wrapping_add(1));
-    let run = saved_generation.get_untracked();
-    context.state.saved.update(|state| state.begin_load());
-    let Some(token) = token else { return; };
-    spawn_local(async move {
-      if let Ok(items) = api::fetch_saved_issues(&token).await {
-        if run == saved_generation.get_untracked() && context.token.get_untracked().as_deref() == Some(token.as_str()) {
-          context.state.saved.update(|state| state.apply_snapshot(saved_issue_ids(&items.items)));
-        }
-      }
-    });
-  });
-
-  // Issue-unit save/unsave. Each request owns exactly one per-issue override, so
-  // overlapping requests cannot clobber each other and a failure falls back to
-  // the authoritative snapshot instead of rolling back against a stale one.
+  // Issue-unit save/unsave. The shared helper owns one per-issue override per
+  // request and reconciles from the authoritative response, so overlapping
+  // requests cannot clobber each other. The saved set itself is loaded once per
+  // session at the shell level (`home_feed::connect`), shared by every screen.
   let toggle_save = move |issue: Issue, save: bool| {
-    let Some(token) = context.token.get_untracked() else { context.screen.set(Screen::Login); return; };
-    let issue_id = issue.id;
-    if context.state.saved.with(|state| state.is_pending(issue_id)) { return; }
-    let run = saved_generation.get_untracked();
     save_error.set(String::new());
-    context.state.saved.update(|state| state.begin(issue_id, save));
-    spawn_local(async move {
-      let result = if save { api::save_issue(issue_id, &token).await } else { api::unsave_issue(issue_id, &token).await };
-      if run != saved_generation.get_untracked() || context.token.get_untracked().as_deref() != Some(token.as_str()) { return; }
-      match result {
-        Ok(items) => context.state.saved.update(|state| { state.apply_snapshot(saved_issue_ids(&items.items)); state.settle(issue_id); }),
-        Err(message) => { context.state.saved.update(|state| state.settle(issue_id)); save_error.set(message); },
-      }
-    });
+    super::home::spawn_issue_save(
+      context.state.saved, context.token, context.screen, issue.id, save,
+      Callback::new(move |message| save_error.set(message)),
+    );
   };
 
   view! {

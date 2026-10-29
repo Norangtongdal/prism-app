@@ -48,9 +48,8 @@ pub fn Saved(
         state.set(Load::Loading);
         busy.set(None);
         action_error.set(String::new());
-        // The Home feed shares this set, so invalidate it for the new session
-        // before anything else can render a previous account's saves.
-        home_context.state.saved.update(|shared| shared.begin_load());
+        // Session invalidation is owned by the shell-level saved load
+        // (`home_feed::connect`); this tab only publishes its own snapshots.
         let Some(key) = key else { return; };
         spawn_local(async move {
             let result = api::fetch_saved_issues(&key).await;

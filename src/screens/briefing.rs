@@ -23,6 +23,8 @@ pub fn Briefing(
     token: RwSignal<Option<String>>,
     selected: RwSignal<Option<Article>>,
     thought_buffer_open: RwSignal<bool>,
+    /// The session-scoped saved-issue set shared with Home, Explore and Saved.
+    saved: RwSignal<super::home::SavedState>,
 ) -> impl IntoView {
     #[cfg(debug_assertions)]
     if crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::comments_fixture).is_some() {
@@ -120,14 +122,8 @@ pub fn Briefing(
                                 value.body.clear(); value.unconfirmed.clear(); value.perspectives.clear(); value.related.clear();
                             }
                         });
-                        if let Some(auth) = token.get_untracked() {
-                            let saved = api::fetch_saved_issues(&auth).await;
-                            if request_generation.get_untracked() == run {
-                                save.set(saved.is_ok_and(|items| items.items.iter().any(|item| item.issue_id == Some(issue.id))));
-                            }
-                        } else {
-                            save.set(false);
-                        }
+                        // The saved set is loaded once per session at the shell
+                        // level and shared, so this screen reads it directly.
                     } else {
                         content.update(|value| { value.loading = false; value.unavailable = true; });
                     }
@@ -145,34 +141,34 @@ pub fn Briefing(
         next => screen.set(next),
     };
 
+    let is_saved = move || {
+        if is_debug { return save.get(); }
+        content.get().issue_id.is_some_and(|issue_id| saved.with(|state| state.is_saved(issue_id)))
+    };
+    let save_busy = move || {
+        if is_debug { return save_pending.get(); }
+        content.get().issue_id.is_some_and(|issue_id| saved.with(|state| state.is_pending(issue_id)))
+    };
     let toggle_saved_issue = move || {
         if is_debug { save.update(|value| *value = !*value); return; }
-        let Some(auth) = token.get_untracked() else { login_prompt.set(true); return; };
+        if token.get_untracked().is_none() { login_prompt.set(true); return; }
         let Some(issue_id) = content.get_untracked().issue_id else {
             save_error.set("이슈 저장 정보를 불러오지 못했어요. 다시 시도해 주세요.".into());
             return;
         };
-        save_pending.set(true);
         save_error.set(String::new());
-        let remove = save.get_untracked();
-        spawn_local(async move {
-            let result = if remove { api::unsave_issue(issue_id, &auth).await } else { api::save_issue(issue_id, &auth).await };
-            save_pending.set(false);
-            match result {
-                Ok(items) => save.set(items.items.iter().any(|item| item.issue_id == Some(issue_id))),
-                Err(message) => save_error.set(message),
-            }
-        });
+        let save_now = !saved.with(|state| state.is_saved(issue_id));
+        super::home::spawn_issue_save(saved, token, screen, issue_id, save_now, Callback::new(move |message| save_error.set(message)));
     };
 
     view! { <section class="page briefing">
         // Top bar
         <header class="briefing-bar">
             <button class="back" aria-label="목록으로" on:click=move |_| screen.set(Screen::Home)>"← 목록"</button>
-            <button class="save-toggle" aria-pressed=move || save.get().to_string()
-                disabled=move || save_pending.get()
+            <button class="save-toggle" aria-pressed=move || is_saved().to_string()
+                disabled=save_busy
                 on:click=move |_| toggle_saved_issue()>
-                {move || if save_pending.get() { "처리 중…" } else if save.get() { "저장 취소" } else { "저장하기" }}
+                {move || if save_busy() { "처리 중…" } else if is_saved() { "저장 취소" } else { "저장하기" }}
             </button>
         </header>
         {move || if save_error.get().is_empty() { view! { <span></span> }.into_any() } else { view! { <p class="form-error" role="alert">{save_error.get()}</p> }.into_any() }}
@@ -263,7 +259,12 @@ pub fn Briefing(
             view! { <div class="briefing-sheet-overlay" role="presentation" on:click=move |_| sources_sheet.set(false)>
                 <div class="briefing-sheet" role="dialog" aria-modal="true" aria-label="출처 · 업데이트"
                     tabindex="-1" on:click=move |event| event.stop_propagation() on:keydown=keydown>
-                    <h2>"출처 · 업데이트"</h2>
+                    <div class="prism-sheet-handle" aria-hidden="true"></div>
+                    <header class="prism-sheet-header">
+                        <h2>"출처 · 업데이트"</h2>
+                        <button type="button" class="prism-sheet-close" node_ref=close_ref aria-label="닫기"
+                            on:click=move |_| { sources_sheet.set(false); source_target.set(None); }>"×"</button>
+                    </header>
                     <div class="sources-sheet-body">
                         <p>{format!("출처 {}개", c.source_count)}</p>
                         <p>{format!("최종 업데이트 {}", c.updated_at)}</p>
@@ -276,7 +277,6 @@ pub fn Briefing(
                             </li> }
                         }).collect_view()}</ul>
                     </div>
-                    <button node_ref=close_ref on:click=move |_| { sources_sheet.set(false); source_target.set(None); } >"닫기"</button>
                 </div>
             </div> }.into_any()
         } else { view! { <span></span> }.into_any() }}
