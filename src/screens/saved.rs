@@ -1,5 +1,5 @@
 //! Saved Activity tab: issue-level cards, immediate unsave, and account-safe refresh.
-use crate::{api, records::{ActivityTabs, Load}, screens::{HomeContext, HomeIssueCard, states::{EmptyState, ErrorState, InlineAlert, SkeletonList}}, types::{ActivitySavedIssue, Screen}};
+use crate::{api, records::{ActivityTabs, Load}, screens::{home::saved_issue_ids, HomeContext, HomeIssueCard, states::{EmptyState, ErrorState, InlineAlert, SkeletonList}}, types::{ActivitySavedIssue, Screen}};
 use leptos::{prelude::*, task::spawn_local};
 
 const SKELETON_ROWS: usize = 3;
@@ -48,11 +48,20 @@ pub fn Saved(
         state.set(Load::Loading);
         busy.set(None);
         action_error.set(String::new());
+        // The Home feed shares this set, so invalidate it for the new session
+        // before anything else can render a previous account's saves.
+        home_context.state.saved.update(|shared| shared.begin_load());
         let Some(key) = key else { return; };
         spawn_local(async move {
             let result = api::fetch_saved_issues(&key).await;
             if current_request(run, generation.get_untracked(), token.get_untracked().as_deref(), &key) {
-                state.set(result.map(|items| items.items).map_or_else(Load::Failed, Load::Ready));
+                match result {
+                    Ok(items) => {
+                        home_context.state.saved.update(|shared| shared.apply_snapshot(saved_issue_ids(&items.items)));
+                        state.set(Load::Ready(items.items));
+                    },
+                    Err(message) => state.set(Load::Failed(message)),
+                }
             }
         });
     });
@@ -77,7 +86,11 @@ pub fn Saved(
             if !current_request(run, generation.get_untracked(), token.get_untracked().as_deref(), &key) { return; }
             busy.set(None);
             match result {
-                Ok(items) => { state.set(Load::Ready(items.items)); notice.set("저장을 해제했어요".into()); }
+                Ok(items) => {
+                    home_context.state.saved.update(|shared| shared.apply_snapshot(saved_issue_ids(&items.items)));
+                    state.set(Load::Ready(items.items));
+                    notice.set("저장을 해제했어요".into());
+                }
                 Err(message) => {
                     state.update(|current| if let Load::Ready(items) = current {
                         if !items.iter().any(|saved| saved.issue_id.unwrap_or(saved.issue.id) == issue_key) {
@@ -97,7 +110,9 @@ pub fn Saved(
         Load::Ready(items) => view! { <ul class="saved-list activity-saved-list">
             {items.into_iter().map(|item| {
                 let remove = item.clone();
-                view! { <HomeIssueCard context=home_context issue=item.issue.clone() is_saved=true is_new=item.is_new unsaving=busy
+                let issue_key = item.issue_id.unwrap_or(item.issue.id);
+                view! { <HomeIssueCard context=home_context issue=item.issue.clone() is_saved=true is_new=item.is_new
+                        pending=Signal::derive(move || busy.get() == Some(issue_key))
                         on_unsave=Callback::new(move |()| unsave(remove.clone()))/>
                 }
             }).collect_view()}

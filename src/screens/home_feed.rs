@@ -2,7 +2,7 @@
 //! and 35:4139.
 use {
   super::{
-    home::{apply_saved_toggle, is_issue_saved, saved_issue_ids, HomeContext},
+    home::{saved_issue_ids, HomeContext},
     home_issue::HomeIssueCard,
     states::SectionError,
   },
@@ -21,48 +21,42 @@ pub fn HomeFeedBody(context: HomeContext) -> impl IntoView {
     });
   };
   let saved_generation = RwSignal::new(0_u64);
-  let saving = RwSignal::new(None::<i64>);
   let save_error = RwSignal::new(String::new());
 
-  // The card's Saved=Yes state comes from `/v1/me/saved-issues`; load it once per
-  // session so the feed agrees with the Saved tab and Briefing (briefing.rs
-  // matches the same `issue_id` field).
+  // The card's Saved=Yes state comes from `/v1/me/saved-issues`. Each session
+  // load invalidates first, so a previous account's private saves are never on
+  // screen while the next one loads — or if that load fails.
   Effect::new(move |_| {
     let token = context.token.get();
     saved_generation.update(|value| *value = value.wrapping_add(1));
     let run = saved_generation.get_untracked();
-    let Some(token) = token else {
-      context.state.saved_issue_ids.set(Vec::new());
-      return;
-    };
+    context.state.saved.update(|state| state.begin_load());
+    let Some(token) = token else { return; };
     spawn_local(async move {
       if let Ok(items) = api::fetch_saved_issues(&token).await {
         if run == saved_generation.get_untracked() && context.token.get_untracked().as_deref() == Some(token.as_str()) {
-          context.state.saved_issue_ids.set(saved_issue_ids(&items.items));
+          context.state.saved.update(|state| state.apply_snapshot(saved_issue_ids(&items.items)));
         }
       }
     });
   });
 
-  // Issue-unit save/unsave: optimistic update with an exact rollback, guarded by
-  // the same generation/session check the feed requests use.
+  // Issue-unit save/unsave. Each request owns exactly one per-issue override, so
+  // overlapping requests cannot clobber each other and a failure falls back to
+  // the authoritative snapshot instead of rolling back against a stale one.
   let toggle_save = move |issue: Issue, save: bool| {
     let Some(token) = context.token.get_untracked() else { context.screen.set(Screen::Login); return; };
     let issue_id = issue.id;
+    if context.state.saved.with(|state| state.is_pending(issue_id)) { return; }
     let run = saved_generation.get_untracked();
-    saving.set(Some(issue_id));
     save_error.set(String::new());
-    context.state.saved_issue_ids.update(|ids| apply_saved_toggle(ids, issue_id, save));
+    context.state.saved.update(|state| state.begin(issue_id, save));
     spawn_local(async move {
       let result = if save { api::save_issue(issue_id, &token).await } else { api::unsave_issue(issue_id, &token).await };
       if run != saved_generation.get_untracked() || context.token.get_untracked().as_deref() != Some(token.as_str()) { return; }
-      saving.set(None);
       match result {
-        Ok(items) => context.state.saved_issue_ids.set(saved_issue_ids(&items.items)),
-        Err(message) => {
-          context.state.saved_issue_ids.update(|ids| apply_saved_toggle(ids, issue_id, !save));
-          save_error.set(message);
-        },
+        Ok(items) => context.state.saved.update(|state| { state.apply_snapshot(saved_issue_ids(&items.items)); state.settle(issue_id); }),
+        Err(message) => { context.state.saved.update(|state| state.settle(issue_id)); save_error.set(message); },
       }
     });
   };
@@ -93,12 +87,13 @@ pub fn HomeFeedBody(context: HomeContext) -> impl IntoView {
           }
           let cards = issues.into_iter().map(|issue| {
               let issue_id = issue.id;
-              let saved = is_issue_saved(&context.state.saved_issue_ids.get(), issue_id);
+              let saved = context.state.saved.with(|state| state.is_saved(issue_id));
+              let pending = Signal::derive(move || context.state.saved.with(|state| state.is_pending(issue_id)));
               let for_save = issue.clone();
               let for_unsave = issue.clone();
               view! { <HomeIssueCard context=context issue
                   is_saved=saved
-                  unsaving=saving
+                  pending=pending
                   on_save=Callback::new(move |()| toggle_save(for_save.clone(), true))
                   on_unsave=Callback::new(move |()| toggle_save(for_unsave.clone(), false))/> }
           }).collect_view();

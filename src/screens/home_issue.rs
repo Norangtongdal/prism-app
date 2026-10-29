@@ -22,10 +22,15 @@ pub fn HomeIssueCard(
   issue: Issue,
   #[prop(default = false)] is_saved: bool,
   #[prop(default = false)] is_new: bool,
-  #[prop(optional)] unsaving: Option<RwSignal<Option<i64>>>,
+  /// Per-card in-flight flag: the save/unsave request this card owns. Callers
+  /// that do not manage save state omit it.
+  #[prop(optional)] pending: Option<Signal<bool>>,
   #[prop(optional)] on_unsave: Option<Callback<()>>,
   #[prop(optional)] on_save: Option<Callback<()>>,
 ) -> impl IntoView {
+  // Every detail entry needs an article; an issue without one is explicitly
+  // disabled instead of silently ignoring the tap.
+  let navigable = navigation_target_article(&issue).is_some();
   let issue_for_open = issue.clone();
   let on_open = move |_| {
     if let Some(article) = navigation_target_article(&issue_for_open) {
@@ -54,7 +59,6 @@ pub fn HomeIssueCard(
     .filter(|interest| context.state.interests.get().contains(interest));
   let show_reason = matched_interest.is_some();
   let title = issue.title.clone();
-  let issue_id = issue.id;
   let category = issue.category.clone();
   let reference_time = if is_saved { (js_sys::Date::now() / 1000.0) as i64 } else { context.state.snapshot_at.get_untracked() };
   let updated = relative_update_time(issue.updated_at, reference_time);
@@ -90,7 +94,7 @@ pub fn HomeIssueCard(
                       })}
                   </div>
               </div>
-              <button type="button" class="home-issue-open" on:click=on_open>
+              <button type="button" class="home-issue-open" disabled=!navigable on:click=on_open>
                   <strong class="home-issue-title">{title}</strong>
                   {summary.map(|text| view! {
                       <div class="home-issue-summary">
@@ -104,28 +108,26 @@ pub fn HomeIssueCard(
               })}
               <div class="home-issue-actions" aria-label="이슈 활동">
                   <button type="button" class="home-issue-action" aria-label=format!("댓글 {comment_count}개")
-                      on:click=on_comments>
+                      disabled=!navigable on:click=on_comments>
                       <img src="public/brand/icons/message-circle.svg" alt=""/><span>{comment_count}</span>
                   </button>
                   <button type="button" class="home-issue-action" aria-label="의견 지도"
-                      on:click=on_opinion_map>
+                      disabled=!navigable on:click=on_opinion_map>
                       <img src="public/brand/icons/waypoints.svg" alt=""/><span>"의견 지도"</span>
                   </button>
                    {if is_saved {
-                       let pending = unsaving;
                        view! { <button type="button" class="home-issue-action home-save-active" aria-label="Saved=Yes, 저장 해제"
-                           disabled=move || pending.is_some_and(|signal| signal.get() == Some(issue_id))
+                           disabled=move || pending.is_some_and(|signal| signal.get())
                            on:click=move |_| if let Some(callback) = on_unsave { callback.run(()); }>
                            <img src="public/brand/icons/bookmark.svg" alt=""/>
-                           <span>{move || if pending.is_some_and(|signal| signal.get() == Some(issue_id)) { "해제 중…" } else { "저장됨" }}</span>
+                           <span>{move || if pending.is_some_and(|signal| signal.get()) { "해제 중…" } else { "저장됨" }}</span>
                        </button> }.into_any()
                    } else if let Some(callback) = on_save {
-                       let pending = unsaving;
                        view! { <button type="button" class="home-issue-action home-save" aria-label="저장하기"
-                           disabled=move || pending.is_some_and(|signal| signal.get() == Some(issue_id))
+                           disabled=move || pending.is_some_and(|signal| signal.get())
                            on:click=move |_| callback.run(())>
                            <img src="public/brand/icons/bookmark.svg" alt=""/>
-                           <span>{move || if pending.is_some_and(|signal| signal.get() == Some(issue_id)) { "저장 중…" } else { "저장" }}</span>
+                           <span>{move || if pending.is_some_and(|signal| signal.get()) { "저장 중…" } else { "저장" }}</span>
                        </button> }.into_any()
                    } else {
                        // Call sites without a save handler (Saved, Explore) keep the
@@ -135,6 +137,7 @@ pub fn HomeIssueCard(
                        </span> }.into_any()
                    }}
               </div>
+              {(!navigable).then(|| view! { <span class="visually-hidden">"이 이슈는 열 수 있는 기사가 없어요"</span> })}
               {fresh.then(|| view! { <span class="visually-hidden">"최근 1시간 안에 새 소식이 더해졌어요"</span> })}
           </article>
       </li>

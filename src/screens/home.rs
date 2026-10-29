@@ -20,8 +20,7 @@ pub fn is_issue_saved(ids: &[i64], issue_id: i64) -> bool {
   ids.contains(&issue_id)
 }
 
-/// Apply one optimistic save/unsave to the saved set without duplicates. The
-/// same call restores the prior state on failure, so rollback is exact.
+/// Apply one optimistic save/unsave to a saved-id set without duplicates.
 pub fn apply_saved_toggle(ids: &mut Vec<i64>, issue_id: i64, saved: bool) {
   if saved {
     if !ids.contains(&issue_id) {
@@ -29,6 +28,66 @@ pub fn apply_saved_toggle(ids: &mut Vec<i64>, issue_id: i64, saved: bool) {
     }
   } else {
     ids.retain(|id| *id != issue_id);
+  }
+}
+
+/// Saved-issue state shared by the Home feed and the Saved tab.
+///
+/// `authoritative` is the last server snapshot; `pending` holds the optimistic
+/// per-issue overrides owned by in-flight requests. The visible set always lets
+/// a pending override win, so a response that predates a newer request can never
+/// clobber it, and a failed request drops its own override instead of doing
+/// rollback arithmetic against a snapshot it never observed. `begin_load`
+/// invalidates everything so a previous account's private saves can never show
+/// for the next one — including when that account's load fails.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SavedState {
+  authoritative: Vec<i64>,
+  pending: Vec<(i64, bool)>,
+}
+
+impl SavedState {
+  /// Ids the cards may show: the snapshot with every pending override applied.
+  pub fn visible(&self) -> Vec<i64> {
+    let mut ids = self.authoritative.clone();
+    for (issue_id, saved) in &self.pending {
+      apply_saved_toggle(&mut ids, *issue_id, *saved);
+    }
+    ids
+  }
+
+  pub fn is_saved(&self, issue_id: i64) -> bool {
+    is_issue_saved(&self.visible(), issue_id)
+  }
+
+  /// A request for this issue is already in flight; a second tap must not start
+  /// another one (it would toggle twice and could land out of order).
+  pub fn is_pending(&self, issue_id: i64) -> bool {
+    self.pending.iter().any(|(id, _)| *id == issue_id)
+  }
+
+  /// Replace the authoritative snapshot (a load or a mutation response).
+  pub fn apply_snapshot(&mut self, ids: Vec<i64>) {
+    self.authoritative = ids;
+  }
+
+  /// Record the optimistic intent an in-flight request owns.
+  pub fn begin(&mut self, issue_id: i64, saved: bool) {
+    self.pending.retain(|(id, _)| *id != issue_id);
+    self.pending.push((issue_id, saved));
+  }
+
+  /// Drop an in-flight override: on success the snapshot already covers it, on
+  /// failure the authoritative value is the truth again.
+  pub fn settle(&mut self, issue_id: i64) {
+    self.pending.retain(|(id, _)| *id != issue_id);
+  }
+
+  /// Start a session load: nothing from the previous session stays visible until
+  /// this session's snapshot arrives.
+  pub fn begin_load(&mut self) {
+    self.authoritative.clear();
+    self.pending.clear();
   }
 }
 
@@ -61,7 +120,7 @@ pub struct HomeState {
   pub issues:          RwSignal<Vec<Issue>>,
   pub new_issue_count: RwSignal<usize>,
   pub interests:       RwSignal<Vec<String>>,
-  pub saved_issue_ids: RwSignal<Vec<i64>>,
+  pub saved:           RwSignal<SavedState>,
   pub loading:         RwSignal<bool>,
   pub loading_more:    RwSignal<bool>,
   pub error:           RwSignal<String>,
@@ -82,7 +141,7 @@ impl HomeState {
       issues: RwSignal::new(Vec::new()),
       new_issue_count: RwSignal::new(0),
       interests: RwSignal::new(Vec::new()),
-      saved_issue_ids: RwSignal::new(Vec::new()),
+      saved: RwSignal::new(SavedState::default()),
       loading: RwSignal::new(true),
       loading_more: RwSignal::new(false),
       error: RwSignal::new(String::new()),
@@ -110,7 +169,7 @@ impl HomeState {
     self.issues.set(Vec::new());
     self.new_issue_count.set(0);
     self.interests.set(Vec::new());
-    self.saved_issue_ids.set(Vec::new());
+    self.saved.set(SavedState::default());
     self.loading.set(false);
     self.loading_more.set(false);
     self.error.set(String::new());
@@ -270,9 +329,62 @@ fn HomeFilters(context: HomeContext) -> impl IntoView {
 #[cfg(test)]
 mod tests {
   use {
-    super::{apply_saved_toggle, is_issue_saved, saved_issue_ids},
+    super::{apply_saved_toggle, is_issue_saved, saved_issue_ids, SavedState},
     crate::types::{ActivitySavedIssue, Article, Issue},
   };
+
+  #[test]
+  fn account_switch_never_shows_the_previous_account_saves() {
+    let mut state = SavedState::default();
+    state.apply_snapshot(vec![1, 2]);
+    assert_eq!(state.visible(), vec![1, 2]);
+    // New account: invalidate, then the load FAILS → nothing from account A shows.
+    state.begin_load();
+    assert!(state.visible().is_empty());
+    assert!(!state.is_saved(1));
+    // New account: invalidate, then the load succeeds → only its own saves.
+    state.begin_load();
+    state.apply_snapshot(vec![9]);
+    assert_eq!(state.visible(), vec![9]);
+  }
+
+  #[test]
+  fn overlapping_requests_keep_their_own_optimistic_state() {
+    let mut state = SavedState::default();
+    state.apply_snapshot(vec![1, 2]);
+    state.begin(1, false); // unsave A in flight
+    state.begin(2, false); // unsave B in flight
+    assert!(state.visible().is_empty());
+    // A's response predates B, so its snapshot still contains B.
+    state.apply_snapshot(vec![2]);
+    state.settle(1);
+    // B's override must still win over A's older snapshot.
+    assert!(state.visible().is_empty());
+    // B's response is the final authoritative snapshot.
+    state.apply_snapshot(Vec::new());
+    state.settle(2);
+    assert!(state.visible().is_empty());
+  }
+
+  #[test]
+  fn a_failed_request_falls_back_to_the_authoritative_snapshot() {
+    let mut state = SavedState::default();
+    state.apply_snapshot(vec![1]);
+    state.begin(1, false); // optimistic unsave
+    assert!(!state.is_saved(1));
+    state.settle(1); // request failed → authoritative truth is still "saved"
+    assert!(state.is_saved(1));
+  }
+
+  #[test]
+  fn one_issue_owns_at_most_one_in_flight_request() {
+    let mut state = SavedState::default();
+    state.begin(7, true);
+    assert!(state.is_pending(7));
+    assert!(!state.is_pending(8));
+    state.settle(7);
+    assert!(!state.is_pending(7));
+  }
 
   fn saved_item(id: i64, issue_id: Option<i64>) -> ActivitySavedIssue {
     ActivitySavedIssue {
