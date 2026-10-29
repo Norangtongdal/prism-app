@@ -332,8 +332,11 @@ pub fn Briefing(
                         let items = c.unconfirmed.clone();
                         view! {
                             <section class="unconfirmed" aria-label="아직 확인되지 않은 내용">
-                                <h2>"아직 확인되지 않은 내용"</h2>
-                                <ul>{items.into_iter().map(|u| view! { <li>{u}</li> }).collect_view()}</ul>
+                                <img class="unconfirmed-icon" src="public/brand/icons/info.svg" alt=""/>
+                                <div class="unconfirmed-text">
+                                    <h2>"아직 확인되지 않은 내용"</h2>
+                                    {items.into_iter().map(|u| view! { <p>{u}</p> }).collect_view()}
+                                </div>
                             </section>
                         }
                     })}
@@ -342,10 +345,15 @@ pub fn Briefing(
                     {let perspectives = c.perspectives.clone();
                     (!perspectives.is_empty()).then(|| {
                         let perspectives = perspectives.clone();
+                        let perspective_count = perspectives.len();
                         view! {
                             <section class="perspectives" aria-label="관점 비교">
-                                <button class="perspectives-toggle" on:click=toggle_perspectives>
-                                    {move || if perspectives_expanded.get() { "관점 비교 접기" } else { "관점 비교 펼치기" }}
+                                <button class="perspectives-toggle" aria-expanded=move || perspectives_expanded.get().to_string() on:click=toggle_perspectives>
+                                    <span class="perspectives-copy">
+                                        <span class="perspectives-title">"관점 비교"</span>
+                                        <span class="perspectives-sub">{format!("{}개 관점의 주장과 근거를 비교해요", perspective_count)}</span>
+                                    </span>
+                                    <img class="perspectives-chevron" src=move || if perspectives_expanded.get() { "public/brand/icons/chevron-up.svg" } else { "public/brand/icons/chevron-down.svg" } alt=""/>
                                 </button>
                                 {move || if perspectives_expanded.get() {
                                     let perspectives = perspectives.clone();
@@ -353,9 +361,20 @@ pub fn Briefing(
                                         {perspectives.into_iter().map(|pe| view! {
                                             <article class="perspective-card">
                                                 <h3>{pe.name.clone()}</h3>
-                                                <p><strong>"주장"</strong> " " {pe.claim.clone()}</p>
-                                                <p><strong>"근거"</strong> " " {pe.evidence.clone()}</p>
-                                                {pe.alternative.clone().map(|a| view! { <p><strong>"대안"</strong> " " {a}</p> })}
+                                                <div class="perspective-field">
+                                                    <span class="perspective-label">"주장"</span>
+                                                    <p>{pe.claim.clone()}</p>
+                                                </div>
+                                                <div class="perspective-field">
+                                                    <span class="perspective-label">"근거"</span>
+                                                    <p>{pe.evidence.clone()}</p>
+                                                </div>
+                                                {pe.alternative.clone().map(|a| view! {
+                                                    <div class="perspective-field">
+                                                        <span class="perspective-label">"대안"</span>
+                                                        <p>{a}</p>
+                                                    </div>
+                                                })}
                                                 {pe.source.clone().map(|_s| view! {
                                                     <button class="source-link" on:click=move |_| sources_sheet.set(true)>"근거 출처 보기"</button>
                                                 })}

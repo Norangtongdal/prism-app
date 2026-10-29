@@ -10,10 +10,12 @@ pub fn ReactionChip(
 ) -> impl IntoView {
     let label = if count > 0 { count.to_string() } else { String::new() };
     view! {
-        <button type="button" class=if selected { "reaction-chip is-selected" } else { "reaction-chip" }
+        <button type="button" class="reaction-chip"
             aria-label="생각이 생겼어요" aria-pressed=selected on:click=move |_| on_toggle.run(())>
-            <img src=if selected { "public/brand/icons/lightbulb-filled.svg" } else { "public/brand/icons/lightbulb.svg" } alt=""/>
-            {(!label.is_empty()).then(|| view! { <span>{label}</span> })}
+            <span class=if selected { "reaction-pill is-selected" } else { "reaction-pill" }>
+                <img src=if selected { "public/brand/icons/lightbulb-filled.svg" } else { "public/brand/icons/lightbulb.svg" } alt=""/>
+                {(!label.is_empty()).then(|| view! { <span>{label}</span> })}
+            </span>
         </button>
     }
 }
