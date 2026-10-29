@@ -347,6 +347,12 @@ class SheetCloseBehaviorTest(unittest.TestCase):
         self.assertIn('role="dialog" aria-modal="true"', self.source)
         self.assertIn('tabindex="-1"', self.source)
 
+    def test_live_composer_passes_the_retryable_signal(self):
+        # comments.rs:85 sets composer_retryable on posting failure; the live
+        # Composer must receive it or the retry button can never render.
+        source = read("src/screens/comments_view.rs")
+        self.assertIn("retryable=Some(composer_retryable)", source)
+
     def test_open_moves_focus_and_locks_scroll_like_home_sheet(self):
         # The home_sheet contract (home_sheet.rs:154-188) is reused, not
         # paraphrased: opener capture, body lock, close-button focus,
