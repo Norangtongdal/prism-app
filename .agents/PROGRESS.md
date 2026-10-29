@@ -6,6 +6,19 @@ updated: 2026-10-29
 
 # Progress
 
+## 2026-10-29 — 검색 load-more stale 응답 차단(독립 리뷰 결함 수정) (로컬 전용)
+
+### Completed
+
+- 독립 리뷰 결함: load-more가 query/목록 길이만 비교해 category/sort 변경 후 동일 길이의 새 목록에 이전 조건의 지연 응답이 병합될 수 있고, 실패 경로도 새 요청이 소유한 상태를 되돌릴 수 있었다. 수정: 클릭 시 전체 요청 키(`LoadMoreKey` = term+filter+sort+refresh+offset)를 캡처하고 완료 시 성공/실패 **양쪽 적용 전** `load_more_is_stale` 단일 게이트로 판정 — 불일치 시 목록·스냅샷·경고 어디도 건드리지 않고 폐기(DEC-016 가드 원칙의 load-more 방향 적용).
+- 결정론 회귀: 순수 함수 단위 테스트가 모든 키 구성요소(query/category/sort/refresh/목록 교체)를 고정 — cargo test 50(+1).
+- 브라우저 증거(route hold 방식 — 응답 착지 시점 완전 제어, 타이밍 경쟁 없음): S1 카테고리 전환 후 동일 20행 페이지에 캔버스 스테일 응답 폐기(20행, 캔버스 행 부재), S2 스테일 실패 무해(경고·오염 없음), S3 대조군 — 문맥 불변 시 병합 유지(23행, 캔버스 행 포함). 11/11 PASS(`evidence/verify_search_stale_guard.{py,stdout.txt}`, stale-s*.png).
+- 로컬 커밋(`54b5dc9`). push/병합/배포 없음.
+
+### Next
+
+- 0.2.0 릴리스 체크포인트: 버전 정합성(Cargo/tauri/iOS marketing·build), 전체 체크, iOS release archive/codesign 증거 — 업로드는 부모 검증 게이트 후.
+
 ## 2026-10-29 — 댓글 POST 양 분기(연결/미연결)·reply 경로 근원 수정과 실측 (로컬 전용)
 
 ### Completed

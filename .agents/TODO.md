@@ -8,6 +8,7 @@ updated: 2026-10-29
 
 ## Current Session
 
+- [x] 2026-10-29 — 검색 load-more stale 응답 차단 완료(독립 리뷰 결함): 전체 요청 키 캡처(term+filter+sort+refresh+offset)와 성공/실패 양쪽 적용 전 단일 폐기 게이트, 순수 함수 회귀 테스트, route-hold 브라우저 증거 11/11(S1 성공-스테일 차단·S2 실패 무해·S3 대조 병합 유지) / DEC-016 원칙 적용.
 - [x] 2026-10-29 — 댓글 POST 양 분기(연결/미연결)+reply 경로 근원 수정 완료: `CommentPostOutcome` 이중 계약 파싱 + `author_id` alias 중복 제거(연결 기사 GET 목록도 함께 복구), 고유 시드(기사 46 미연결/47 연결) 실브라우저 4/4, DB 확증(연결 답글 parent_id 영속·미연결 parent_id 드롭), 263e6fd 범위 과대 서술 정정 / DEC-017.
 - [x] 2026-10-29 — Figma 충실도 패스 1차: 그림자 토큰화(시트/오버레이/메뉴), 미정의 `--prism-font-heading-20` 교체, 전역 600 정리, 30px pill+44px 타깃 패턴(DEC-014), 시트 닫기 계약 표준화(DEC-015), 다이얼로그/배지/설정 아이콘/톤 칩 수정 — `fix/figma-sheet-shadow` 14커밋, e2e 실측 증거 포함, 로컬 전용.
 - [x] 2026-10-27 — Phase 2 Home Figma states, account/guest cursors, server-wide issue count, successful-load cursor update, interest-match reasons, API/app tests, and local-only migration complete; merged to develop / DEC-012.
