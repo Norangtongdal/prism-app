@@ -368,6 +368,40 @@ class SheetCloseBehaviorTest(unittest.TestCase):
         self.assertIn("width: 18px", block)
 
 
+class PopupAndSettingsTest(unittest.TestCase):
+    """Dialog 24:2196 / 4091:13965, Badge/Private 30:2816, SettingsItem
+    4059:492 (icon 22) and ToneFilterChip 4007:419."""
+
+    def setUp(self):
+        self.styles = read("styles.css")
+
+    def test_dialog_centers_title_and_body(self):
+        self.assertIn("text-align: center", rule(self.styles, ".dialog"))
+
+    def test_dialog_cancel_uses_the_ghost_brand_label(self):
+        block = rule(self.styles, ".dialog-cancel")
+        self.assertIn("color: var(--prism-color-text-brand)", block)
+        self.assertNotIn("prism-ink", block)
+
+    def test_private_badge_uses_the_figma_muted_caption(self):
+        block = rule(self.styles, ".badge-private")
+        self.assertIn("font-size: 12px", block)
+        self.assertIn("color: var(--prism-color-text-secondary)", block)
+
+    def test_settings_icon_is_22px_like_the_figma_node(self):
+        components = read("components.css")
+        self.assertIn("width: 22px", rule(components, ".settings-icon img"))
+        self.assertIn("width: 20px", rule(components, ".settings-chevron"))
+
+    def test_tone_filter_trigger_matches_the_chip(self):
+        block = compact(rule(read("comments.css"), ".comments-filter-trigger"))
+        self.assertIn("background:var(--prism-color-brand-subtle)", block)
+        self.assertIn("color:var(--prism-color-text-brand)", block)
+        self.assertIn("font-size:var(--prism-font-caption-12)", block)
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", block)
+        self.assertIn("min-height:var(--prism-touch-min)", block)
+
+
 class MapBubbleFidelityTest(unittest.TestCase):
     """MapBubble 4044:490-499: components.css already matches every state;
     the legacy opinion-map.css overrides must stay deleted."""
