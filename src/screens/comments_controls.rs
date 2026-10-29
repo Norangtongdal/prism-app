@@ -19,8 +19,12 @@ pub(super) fn render(state: ControlsState) -> AnyView {
     ];
     view! { <>
         <div class="comments-filter-row">
-            <button type="button" class="comments-filter-trigger" on:click=move |_| filter_sheet_open.set(true)>
-                {move || if tone_filter.get() { "AI 톤 필터 켜짐" } else { "AI 톤 필터 꺼짐" }}
+            <button type="button" class="comments-filter-trigger" aria-haspopup="dialog"
+                aria-expanded=move || filter_sheet_open.get().to_string()
+                on:click=move |_| filter_sheet_open.set(true)>
+                <span class="comments-filter-pill">
+                    {move || if tone_filter.get() { "AI 톤 필터 켜짐" } else { "AI 톤 필터 꺼짐" }}
+                </span>
             </button>
         </div>
         <div class="comments-sort-bar">

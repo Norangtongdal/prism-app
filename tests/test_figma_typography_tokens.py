@@ -394,12 +394,28 @@ class PopupAndSettingsTest(unittest.TestCase):
         self.assertIn("width: 20px", rule(components, ".settings-chevron"))
 
     def test_tone_filter_trigger_matches_the_chip(self):
-        block = compact(rule(read("comments.css"), ".comments-filter-trigger"))
-        self.assertIn("background:var(--prism-color-brand-subtle)", block)
-        self.assertIn("color:var(--prism-color-text-brand)", block)
-        self.assertIn("font-size:var(--prism-font-caption-12)", block)
-        self.assertIn("font-weight:var(--prism-font-weight-medium)", block)
-        self.assertIn("min-height:var(--prism-touch-min)", block)
+        # ToneFilterChip 4007:419 renders a 30px pill inside the 44px touch
+        # target — the reaction-chip pattern, not a painted 44px button.
+        trigger = rule(read("comments.css"), ".comments-filter-trigger")
+        self.assertIn("min-height: var(--prism-touch-min)", trigger)
+        self.assertIn("background: transparent", trigger)
+        pill = compact(rule(read("comments.css"), ".comments-filter-pill"))
+        self.assertIn("height:30px", pill)
+        self.assertIn("padding:4px12px4px10px", pill)
+        self.assertIn("background:var(--prism-color-brand-subtle)", pill)
+        self.assertIn("color:var(--prism-color-text-brand)", pill)
+        self.assertIn("font-size:var(--prism-font-caption-12)", pill)
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", pill)
+        source = read("src/screens/comments_controls.rs")
+        self.assertIn('class="comments-filter-trigger"', source)
+        self.assertIn('class="comments-filter-pill"', source)
+        self.assertIn('aria-haspopup="dialog"', source)
+        self.assertIn("aria-expanded=move || filter_sheet_open.get().to_string()", source)
+
+    def test_dead_menu_trigger_is_gone_after_the_usage_audit(self):
+        self.assertNotIn(".menu-trigger {", read("styles.css"))
+        for f in (ROOT / "src").rglob("*.rs"):
+            self.assertNotIn("menu-trigger", f.read_text(encoding="utf-8"), str(f))
 
 
 class MapBubbleFidelityTest(unittest.TestCase):

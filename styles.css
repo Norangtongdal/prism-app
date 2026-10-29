@@ -168,8 +168,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .filter-trigger { min-height: 44px; border-radius: 999px; border: 0; background: transparent; }
 .filter-trigger.primary { color: var(--prism-color-text-primary); font-size: var(--prism-font-body-15); font-weight: var(--prism-font-weight-medium); }
 .filter-trigger.secondary { color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-13); font-weight: var(--prism-font-weight-regular); }
-.menu-trigger { min-height: 44px; border-radius: 999px; border: 1px solid var(--prism-border); background: white; color: var(--prism-ink); }
-.menu-trigger.active { border-color: var(--prism-brand); color: var(--prism-brand); }
+/* .menu-trigger removed after a full usage audit found zero src consumers. */
 .issue-list, .recent-list, .saved-list, .record-list, .source-list { list-style: none; padding: 0; }
 .issue-category { color: var(--prism-brand); }
 .search-row { display: flex; gap: 8px; align-items: center; margin: 16px 0; }
