@@ -2,13 +2,33 @@
 project: prism-ui
 created: 2026-10-08
 updated: 2026-10-29
-decision_count: 15
-decisions: [DEC-015, DEC-014, DEC-013, DEC-012, DEC-011, DEC-010, DEC-009, DEC-008, DEC-007, DEC-006, DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
+decision_count: 16
+decisions: [DEC-016, DEC-015, DEC-014, DEC-013, DEC-012, DEC-011, DEC-010, DEC-009, DEC-008, DEC-007, DEC-006, DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
 ---
 
 # Decisions
 
-## DEC-015 — 시트 닫기 계약을 home_sheet 헬퍼로 표준화
+## DEC-016 — 검색 fetch 소유 분리와 요청 키 가드
+
+- **Date**: 2026-10-29
+- **Status**: Active
+
+### Context (배경)
+
+app.rs의 검색 fetch Effect가 `offset`을 추적(read)하는 동시에 자기 비동기 완료에서 같은 `offset`에 `accept_page`를 썼다. `accept_page`는 offset 값을 바꾸지 않지만 Leptos 0.8은 동일값 write도 통지하므로 Effect가 스스로 재발화해 ~8ms 간격 offset=0 GET을 무한 반복했다. 격리 재현 실측(2b6b079 워크트리): 3초에 400회 실행, 호출 위치 마커로 396/396이 app.rs 경로(`src=app`), 추적 deps 6종 전부 불변, explore 로컬 fetch는 1회뿐 — writer와 트리거가 모두 실측으로 확정됐다. home 피드는 동일한 Effect+완료-쓰기 구조에서 루프가 없는데, 그 차이는 `last_filter`/`last_request` 요청 키 가드였다.
+
+### Decision (결정사항)
+
+페이지-1 검색 요청의 소유를 app.rs 부모 Effect로 한고 offset 추적/쓰기 채널을 Effect에서 제거한다(page-1은 offset=0 고정). 재발화 차단은 home_feed::connect와 동일한 요청 키 가드(`explore_logic::SearchKey` + `should_refetch` — 동일 키는 몇 번 재실행돼도 재요청하지 않음)로 한다. 오프셋 load-more는 explore.rs 컴포넌트 로컬 소유로 복원한다: 클릭 시 로컬 Pagination 스냅샷을 찍고 전진하며, 실패 시 스냅샷을 복원해 재시도가 페이지를 건너뛰지 않게 하고, 실패를 목록을 지우지 않는 인라인 경고(home의 `cursor_error` 패턴 재사용)로 표시한다. 부모 page-1 재요청(query/filter/sort/refresh)마다 로컬 페이지 상태를 리셋하는 Effect를 둔다. 죽은 신호(`offset`, `previous_feed`)는 제거한다.
+
+### Consequences (영향)
+
+동일 쿼리 재제출은 0 fetch(결과 유지), 쿼리/필터/정렬/재시도 변경은 정확히 1회 page-1 fetch다. 유휴 검색 결과 화면의 fetch는 0이 됐다(수정 전 ~140 req/s). 실브라우저 회귀 16/16으로 고정했다. 남은 미해명 항목: 공통 fetch URL의 후행 `&`(home/articles 공통, API 파싱 무해) — 원인은 미특정이며 기록만 남긴다.
+
+### Alternatives (대안)
+
+- offset 추적을 유지하되 값 변경을 피하기 — 관측된 동일값 통지로는 재발화가 막히지 않아 기각.
+- 검색을 Resource로 전환 — classify 상태 머신과의 통합 변경이 이번 결함 수정 범위를 넘어 기각. 필요 시 별도 과제로.
 
 - **Date**: 2026-10-29
 - **Status**: Active

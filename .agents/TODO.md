@@ -27,7 +27,7 @@ TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `A
 - [ ] IA20(내 댓글)·IA21(생각 기록) 프레임과 구현을 노드 단위로 대조한다 — ThoughtItem `30:2846`, ActivityComment 변형 라인 대조 포함.
 - [ ] 브리핑/댓글 시트에 Figma Sheet/Header(핸들+닫기, `10:260`/`4011:5046`) 적용 여부를 결정한다 — 홈 시트와의 통일성과 마크업 추가 범위를 먼저 확정 / DEC-015.
 - [x] 2026-10-29 — 라이브 댓글 플로우 전 경로 실브라우저 검증 완료(성공/실패/재시도/thought, 12/12, 고유 body로 이번 실행 직접 증명): 검증 중 live Composer `retryable` prop 누락(51e5064)과 댓글 POST 응답 파싱 결함(263e6fd)을 근원 수정.
-- [ ] 검색 offset load-more의 무한 재렌더/GET 루프를 근원 규명한 뒤 안전하게 재구현한다 — 첫 와이어링(공용 Pagination+merge_page)은 결과 뷰에서 8ms 간격 offset=0 GET 루프와 count 23→20 회귀를 재현했고, UI는 안전 상태(라이브 1페이지)로 되돌려져 있다. 재현: 검색 결과 화면에서 더 불러오기 클릭 후 resource 카운트 추적 / DEC-013.
+- [x] 2026-10-29 — 검색 offset load-more 무한 GET 루프 근원 규명·수정 완료: 격리 재현 실측으로 writer=app.rs 전역 Effect(자기 완료의 offset 동일값 write가 재발화, src=app 마커 396/396)를 확정했고, 수정은 offset 채널 제거+요청 키 가드(DEC-016)다. load-more는 explore 로컬 소유로 복원(스냅샷 복원·실패 인라인 경고·fixture API 차단). 실브라우저 16/16(유휴 0 fetch, 20→23, 중복 제출 0회, 양 실패 경로 회복).
 - [ ] 형제 API 저장소 문서 불일치를 정리권한자에게 전달한다 — `../prism-api/README.md:57`의 "원격 미적용" 목록이 `:98`(0014 운영 적용, pending 없음)과 모순된다(API 소유 문서).
 - [ ] `lightbulb-filled.svg`를 선택 상태의 brand 아이콘으로 재익스포트를 디자이너에게 요청한다 — 현재 fill이 #262626이라 4007:384와 다르다.
 - [ ] 데드 CSS 규칙 6건(`.briefing-header`, `.briefing-head`, `.sources-updates`, `.chips`, `.pill-button`, `.page h1`/h1 32px 출처 확인)을 정리한다 — 제거 전 src 사용처 재감사 포함.

@@ -8,6 +8,9 @@ updated: 2026-10-29
 
 ## Patterns
 
+- Leptos 0.8에서 Effect는 자기 비동기 완료가 추적 신호에 **동일값**을 write해도 재발화된다(실측: `Pagination::accept_page`의 {0,true}→{0,true} write 후 ~8ms 무한 재실행). fetch Effect는 home_feed::connect처럼 요청 키 가드(`should_refetch` 스타일, `get_untracked` 비교)로 막고, Effect가 자기 완료에서 쓰는 신호를 추적하지 않는다 (DEC-016).
+- 검색 fetch 소유 분리: 페이지-1은 app.rs 부모 Effect(offset=0 고정+요청 키 가드), 오프셋 load-more는 explore.rs 컴포넌트 로컬(클릭 시 스냅샷→실패 시 복원→페이지 스킵 방지, 실패는 `cursor_error` 스타일 인라인 경고). 컴포넌트 로컬 페이지 상태는 부모 page-1 재요청(query/filter/sort/refresh)마다 리셋한다 (DEC-016).
+- 루프/이중 요청 디버깅은 호출 위치 마커(`&src=...`) + Effect 실행 카운터(DOM 텍스트 누적, 콘솔 스팸 회피)로 writer와 트리거를 실측로 특정한다 — 추정 원인 나열 대신 "어느 Effect가, 어떤 dep 값으로"를 남긴다.
 - Figma elevation 칩(ReactionChip/ToneFilterChip 등 시각 높이 30px)은 "배경 없는 44px 버튼 + 내부 30px pill" 구조로 구현한다 — 시각·터치·접근성이 동시 충족된다 (DEC-014).
 - 모달 시트는 `home_sheet::lock_body/restore_sheet`를 재사용한다: opener 캡처→body 잠금→닫기 버튼 포커스, 닫힘/cleanup 시 복원 (DEC-015).
 - Figma 충실도 수정은 노드 ID 근거를 커밋/주석에 남기고, 근거 없는 속성은 바꾸지 않는다. 결정된 예외는 TODO에 남긴다 (DEC-013).

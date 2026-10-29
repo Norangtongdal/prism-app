@@ -6,6 +6,29 @@ updated: 2026-10-29
 
 # Progress
 
+## 2026-10-29 — 검색 GET 루프 근원 규명·수정과 offset load-more 복원 (로컬 전용)
+
+### Completed
+
+- 격리 재현 워크트리(`search-loop-repro`, 2b6b079)에서 네트워크+signal 인과를 실측으로 확정했다: 루프 writer는 app.rs 전역 Effect(호출 위치 마커 `src=app` 396/396, ~8ms 간격, offset=0 고정), explore 로컬 fetch는 무관(E=3/F=1), Explore 재생성 없음(B=1), home 가드 경로는 2초 0 fetch. 메커니즘: Effect가 추적하는 `offset`을 자기 완료가 `accept_page`로 동일값 write하면 Leptos 0.8이 통지해 재발화 — 추적 deps 6종 전부 불변인데 400회 재실행된 A-line 에코로 입증(이전 보고의 추정 원인들은 배제됨).
+- 근원 수정: app.rs Effect에서 offset 추적/쓰기 채널 제거(page-1 전용, offset=0 고정) + `SearchKey`/`should_refetch` 요청 키 가드(home_feed::connect 패턴 준용) + 죽은 `offset`/`previous_feed` 신호 제거. explore.rs는 이중 writer였던 로컬 page-1 fetch를 삭제하고 오프셋 load-more를 로컬 소유로 복원했다: 클릭 스냅샷→실패 시 복원(페이지 스킵 방지), 부모 page-1 재요청마다 로컬 리셋, 실패 인라인 경고는 home `cursor_error` 패턴 재사용, fixture는 API 도달 차단. b3bba0d 잔여 디버그 콘솔 로그 제거.
+- 영구 테스트: `should_refetch` 동일 키 불재요청 회귀(cargo test 46→48), unittest 구조 핀을 새 아키텍처로 갱신(부모 Effect offset-free+가드, explore load-more+스냅샷 복원) — unittest 91/91, wasm check/clippy 신규 경고 없음(기존 terms.rs:58 1건만 유지).
+- 실브라우저 회귀 16/16 PASS(증거: `evidence/verify_search_loop_fix.{py,stdout.txt}`): 유휴 3초 0 fetch(수정 전 ~140 req/s), 세션 총 4 fetch, load-more 20→23(offset=20 1회)+마지막 이슈입니다+버튼 소멸, 중복 제출 0회, 쿼리 변경 1회, load-more 실패 시 목록 보존+경고+API 복구 후 재시도 성공, page-1 실패 ErrorState+다시 시도 회복.
+- 로컬 커밋만 수행. push/병합/배포 없음. 원격 D1/운영 변경 없음(로컬 합성 시드 23건 그대로 사용).
+
+### Blockers
+
+- 기존 유지: Figma MCP 도구 부재(saved-list IssuePost/IA20/IA21/시트 헤더/필터 행 대조 불가), 톤체크 플래그 경로 미검증(로컬 워커 키 없음), 신규 TODO `/ticket` 연동 대기.
+
+### Notes
+
+- 미해명 소소 항목: 공통 fetch URL의 후행 `&`(home/articles 공통 — API 파싱 무해, 원인 미특정, 기록만 남김).
+- 재현 워크트리 `search-loop-repro`(2b6b079+계측, 미커밋)는 인과 증거 보존용으로 남긴다.
+
+### Next
+
+- `fix/figma-sheet-shadow` 전체 독립 재검토 → 사용자 승인 후 develop fast-forward-only 병합(기존 계획 유지).
+
 ## 2026-10-29 — Figma 충실도 패스 on `fix/figma-sheet-shadow` (로컬 전용)
 
 ### Completed
