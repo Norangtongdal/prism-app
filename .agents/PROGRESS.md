@@ -6,6 +6,32 @@ updated: 2026-10-29
 
 # Progress
 
+## 2026-10-29 — 0.2.0 릴리스 체크포인트: 버전 bump·전체 체크·iOS archive (업로드는 게이트 대기)
+
+### Completed
+
+- 사용자 지시 "이쯤에서 한번 0.2.0 으로 빌드하고 배포까지 진행해줘야돼"(대상: iOS와 API Worker) — 앱 측 0.2.0 릴리스 체크포인트 수행. 신규 기능 확장 중단, 진행 중 major 수정(댓글 양 분기 47c213a/fa24b49·검색 루프+stale 54b5dc9/4904855)만 완료 후 릴리스 준비.
+- 버전 bump(0.1.6→0.2.0, fdfb49d 컨벤션 동일 5파일): `Cargo.toml`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `src-tauri/gen/apple/project.yml`(CFBundleShortVersionString+CFBundleVersion), `src-tauri/gen/apple/prism_iOS/Info.plist`(동일 2키) — e956f85. 일관성 검증: 5파일 7키 전부 0.2.0, 잔여 0.1.6 없음. ASC 빌드 번호 중복 회피: 과거 업로드(0.1.1~0.1.6, PROGRESS 기록)는 빌드번호==마케팅버전 관례이므로 (0.2.0, 0.2.0) 쌍은 신규 — ASC 상태 자체는 인증 없이 조회 불가(secret_exec 미승인)라 기록 근거 기반 추정으로 보고.
+- 릴리스 체크: unittest 91, `cargo test --workspace` 50, clippy(기존 terms.rs:58 1건만), wasm check, `git diff --check` 전부 통과.
+- **wasm-opt 빌드 결함과 우회(cb3e5fb)**: release 프론트엔드 빌드가 trunk wasm-opt 단계에서 실패 — rustc 1.99.1(2026-10-13)의 memory.copy 출력을 binaryen이 검증 거부(123/124/126/133 전부 "error validating input"; 0.1.6 이후 도구체인/출력 변화). rustc 다운그레이드는 코드 요구 버전 미달로 불가. `index.html`의 `data-wasm-opt="z"`→`"0"`으로 wasm-opt 단계 비활성 — 출하 wasm은 최적화되지 않은 rustc release 출력(브라우저 검증은 dev와 동일, 크기만 증가, 동작 동일). binaryen이 현 도구체인 출력을 수용하면 재검토. 1차 archive 실패 증거 보존: `evidence/ios_020_archive.{stdout,stderr,exit}.*`.
+- **iOS archive 성공(원 실행 1회, stdout/stderr/exit 원본 보존)**: `cargo tauri ios build --ci --archive-only --export-method app-store-connect` exit=0 — `src-tauri/gen/apple/build/prism_iOS.xcarchive` 생성. 증거: `evidence/ios_020_archive_attempt2.{stdout,stderr,exit}.*`. 코드서명(read-only): `Apple Development: Dogyun Kim (9J34UESP87)`, TeamIdentifier `SVRJUE76G4`, `codesign --verify --deep` = valid on disk + Designated Requirement 충족(`evidence/ios_020_codesign_dv.txt`, `ios_020_codesign_verify.txt`). 아카이브 Info.plist: CFBundleShortVersionString=0.2.0, CFBundleVersion=0.2.0, ITSAppUsesNonExemptEncryption=false 유지(`evidence/ios_020_plist_versions.txt`). 서명 Authority는 Apple Development — App Store export 단계(`xcodebuild -exportArchive`)에서 Apple Distribution으로 재서명되는 기존 0.1.2 플로우와 동일하며 export는 부모 게이트 이후.
+- **업로드 게이트 유지**: 사용자가 업로드를 승인했으나 부모 검증 게이트 전까지 업로드/export·원격 변이 없음. git push/태그 push/원격 병합/운영 DB 없음. API Worker 배포는 API child 담당(파일 겹침 없음).
+
+### Blockers
+
+- ASC 빌드 번호/처리 상태의 read-only 조회는 인증 필요(secret_exec 미승인) — 불가 능력 보고. 업로드 시점에 (0.2.0, 0.2.0)이 거부되면 빌드번호 상향이 후속 결정.
+
+### Notes — 0.2.0 알려진 갭 (과장 금지)
+
+- Figma MCP 도구 부재로 미대조: saved-list IssuePost 교체, IA20/IA21, 시트 핸들/헤더, 검색 필터 행.
+- 톤체크 플래그 경로 미검증(로컬 워커에 OPENROUTER_API_KEY 없음 — 이번 실측도 비플래그 경로만).
+- 미연결 기사 댓글의 작성자 공백·parent_id 드롭은 API 레코드 셰이프 한계(prism-api 과제 후보, DEC-017 기록).
+- TODO의 High Priority 항목(독립 재검토·develop 병합·나머지 Figma 항목)은 0.2.0에 미포함 — 전체 완성이 아님.
+
+### Next
+
+- 부모 검증 게이트 통과 후: Apple Distribution export/upload(원 실행 증거 보존 원칙 동일), develop fast-forward-only 병합은 별도 승인 절차 유지.
+
 ## 2026-10-29 — 검색 load-more stale 응답 차단(독립 리뷰 결함 수정) (로컬 전용)
 
 ### Completed
