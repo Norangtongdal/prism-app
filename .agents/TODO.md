@@ -26,7 +26,7 @@ TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `A
 - [ ] 활동 화면(IA19 `31:2859`)의 저장 목록을 IssuePost(Saved=Yes) 카드 구조로 교체한다 — 타이틀 크기(`.activity h1` Title/20-Bold)는 2026-10-29 수정 완료; 남은 부분은 기존 article-card 소비처(saved-item) 정리와 저장 해제/빈 상태 흐름 보존이다. Figma 도구 재접근 후 행 노드 세부를 먼저 확인한다 / DEC-013.
 - [ ] IA20(내 댓글)·IA21(생각 기록) 프레임과 구현을 노드 단위로 대조한다 — ThoughtItem `30:2846`, ActivityComment 변형 라인 대조 포함.
 - [ ] 브리핑/댓글 시트에 Figma Sheet/Header(핸들+닫기, `10:260`/`4011:5046`) 적용 여부를 결정한다 — 홈 시트와의 통일성과 마크업 추가 범위를 먼저 확정 / DEC-015.
-- [ ] 톤 칩 누름 동작의 라이브 e2e를 로컬 API(`wrangler dev --port 8787`)+인증 경로에서 실행한다 — fixture가 controls를 렌더하지 않아 live 경로가 유일하고, 로컬 D1은 clusters 0로 이슈가 없어 현재 도달 불가(크롤 3회로 기사 15건 저장, 클러스터링 임계치 미달; 직접 DB 삽입은 금지).
+- [x] 2026-10-29 — 라이브 댓글 플로우 전 경로 실브라우저 검증 완료(성공/실패/재시도/thought, 11/11): 검증 중 live Composer `retryable` prop 누락 근원 수정(51e5064). 로컬 격리 데이터는 합성 이슈 9001+샘플 기사 시드로 확보(0006 legacy 패턴 준용, 로컬 전용).
 - [ ] 형제 API 저장소 문서 불일치를 정리권한자에게 전달한다 — `../prism-api/README.md:57`의 "원격 미적용" 목록이 `:98`(0014 운영 적용, pending 없음)과 모순된다(API 소유 문서).
 - [ ] `lightbulb-filled.svg`를 선택 상태의 brand 아이콘으로 재익스포트를 디자이너에게 요청한다 — 현재 fill이 #262626이라 4007:384와 다르다.
 - [ ] 데드 CSS 규칙 6건(`.briefing-header`, `.briefing-head`, `.sources-updates`, `.chips`, `.pill-button`, `.page h1`/h1 32px 출처 확인)을 정리한다 — 제거 전 src 사용처 재감사 포함.

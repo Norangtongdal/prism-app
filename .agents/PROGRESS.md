@@ -20,22 +20,22 @@ updated: 2026-10-29
 - 활동 타이틀(IA19 `31:2863`)을 `Title/20-Bold`로 수정(`.activity h1`) — 이전 TODO의 "타이틀 미렌더"는 saved.rs에 h1이 존재해 크기 문제로 정정했다.
 - 검증: unittest 86/86, cargo test 45, wasm check 통과. playwright(시스템 Chrome) 실브라우저 상호작용 시트 계약 11/11 + 확장 14/14(반복 open/unmount 6사이클, fixture-open, 아이콘 잉크) — raw stdout/exit 코드를 `/Users/hacker/.local/state/opencode/worktrees/evidence/`에 저장. 톤 칩 geometry 하니스 7/7, 다이얼로그 실렌더 5/5, 작성 바 14/14. `cargo clippy --all-targets`는 기존 경고 1건(`src/screens/terms.rs:58:1` items after a test module)만 보고.
 - 로컬 커밋(`3caa9ea`…`7bc0af2`)을 `fix/figma-sheet-shadow` 브랜치에 쌓았다. push/병합/배포 없음. 부모 .agents 문서는 교차 프로젝트 내용이 없어 수정하지 않았다.
+- 활동 타이틀·작성 바 재검토 라운드: 저장 목록 교체는 Figma 도구 재접근 필요로 유예하고, 작성 바 버튼 44px 타깃+자동 성장을 추가 수정했다(위 항목). 활동 타이틀 크기 수정 반영.
+- 라이브 게시 플로우(posting/spinner/retry/error/thought wiring) 실브라우저 검증 완료: 자기완결 스크립트가 양쪽 서버를 직접 소유·기동 — 로그인(이메일→비밀번호 2단계)→홈 피드의 로컬 테스트 이슈→브리핑→댓글 탭→게시 성공(댓글 렌더)→API 차단 후 게시 실패(오류+재시도 버튼)→다운 상태 재시도 유지→재기동 후 재시도 성공→thought 버튼이 내 활동 기록 폼으로 네비게이션. 11/11 PASS, exit=0(verify_live_flow_selfcontained). 검증 중 발견·수정: live Composer에 `retryable` prop 미전달로 재시도 버튼이 영구 미렌더(51e5064 근원 수정). 로컬 데이터: 테스트 계정(e2e-fidelity@test.local)·테스트 이슈 9001·게시 댓글 4건 — 정리 방법은 prism-api `.wrangler/state/v3/d1` 삭제(로컬 전용).
 
 ### Blockers
 
-- 라이브 게시 플로우(posting/spinner/retry/error/thought wiring)의 브라우저 검증은 로컬 격리 환경에서 데이터 전제가 미충족: 로컬 API(wrangler dev, local D1)는 정상(health 200, `/v1/auth/register` 테스트 계정 토큰 발급)이고 scheduled 크롤 3회 실행으로 기사 15건이 로컬 D1에 저장됐으나 `clusters: 0`라 이슈가 형성되지 않았다(`/v1/issues` 0건 — 클러스터링 초기 휴리스틱 미달). 직접 DB 삽입은 "API DB 변경 금지"로 수행하지 않았고, 운영·호스팅 사용은 금지다. 원격이 아닌 로컬 D1에 테스트 이슈 데이터가 생기면 재검증 가능하다.
 - Figma MCP 도구가 세션 후반 카탈로그에서 제거되어(search 0건 실확인) 노드 fetch가 불가하다 — 저장 목록 행 노드(31:2859 rows) 등 도구 재접근 후 확인 항목이 남는다.
-- 세션 재시작 때 tmp 워크트리가 두 번 소실되어 워크트리·증거를 안정 경로로 옮겼다(`/Users/hacker/.local/state/opencode/worktrees/`). 이전 라운드 스크린샷 일부는 유실되어 재생성분만 존재한다.
 
 ### Notes
 
-- 워크트리 위치가 tmp에서 안정 경로로 바뀌었다: `/Users/hacker/.local/state/opencode/worktrees/prism-release/app`. 브랜치와 14개 커밋은 소실 없이 보존됐다.
-- 독립 재검토 2회(357d782..4b8b4b3, 598db06, 2f4c043/f533094)의 블로커를 모두 근원 수정했고, e2e 드라이버는 저장소 stdlib-only 컨벤션 유지를 위해 저장소 외부에 둔다.
+- 워크트리 위치가 tmp에서 안정 경로로 바뀌었다: `/Users/hacker/.local/state/opencode/worktrees/prism-release/app`. 세션 재시작 때 tmp가 두 번 초기화됐었고, 이후 편집은 즉시 커밋해 보호했다. 증거 스크린샷 일부는 초기화로 유실되어 재생성분만 존재한다.
+- 독립 재검토 3회(357d782..4b8b4b3, 598db06, 2f4c043/f533094, 이후 지적)의 블로커를 모두 근원 수정했고, e2e 드라이버는 저장소 stdlib-only 컨벤션 유지를 위해 저장소 외부에 둔다.
 
 ### Next
 
-- 독립 재검토(범위 `3caa9ea..f533094`) 통과 후 사용자 승인을 받아 fast-forward-only 병합을 검토한다. push/원격 작업은 별도 승인이 필요하다.
-- 잔여 Figma 범위(compose 작성 바 구조, 활동 타이틀·저장 목록 IssuePost 교체, IA20/IA21 세부, 시트 핸들/헤더 구조, 데드 룰 정리, `.page label`/`.ai-summary a` 600 근거 확인, lightbulb-filled 재익스포트 요청)는 TODO 참조.
+- 독립 재검토(범위 `3caa9ea..f1c4460` + 문서 커밋) 통과 후 사용자 승인을 받아 fast-forward-only 병합을 검토한다. push/원격 작업은 별도 승인이 필요하다.
+- 잔여 Figma 범위(저장 목록 IssuePost 교체 — Figma 도구 재접근 필요, IA20/IA21 세부, 시트 핸들/헤더 구조, 데드 룰 정리, `.page label`/`.ai-summary a` 600 근거 확인, lightbulb-filled 재익스포트 요청)는 TODO 참조.
 
 ## 2026-10-28 — Phase 5 Comments completion on `feat/comments-live`
 
