@@ -8,6 +8,7 @@ updated: 2026-10-29
 
 ## Current Session
 
+- [x] 2026-10-29 — 독립 리뷰 no-ship 2건 수정: 검색 요청 경로 단일 발원(`articles_search_path` — 페이지-1/load-more가 offset 외 동일 URL, 실측 6/6), load-more 완료의 소유권+문맥 게이트(Discard 시 spinner 포함 무기록, 실측 8/8), wasm-opt off 릴리스 아티팩트 스모크 7/7. **archive(0aa5161 트리)는 수정 이전 산출물로 업로드 금지 — 게이트 통과 후 수정 HEAD로 재아카이브 필수** / DEC-018.
 - [x] 2026-10-29 — 0.2.0 릴리스 체크포인트: 5파일 버전 bump 일관성 검증, 전체 체크 통과, wasm-opt 빌드 결함 우회(data-wasm-opt=0, binaryen 123-133 검증 실패 기록), iOS `prism_iOS.xcarchive` 생성 + 코드서명/버전/export-compliance 증거. 업로드는 부모 검증 게이트 대기 (e956f85, cb3e5fb).
 - [x] 2026-10-29 — 검색 load-more stale 응답 차단 완료(독립 리뷰 결함): 전체 요청 키 캡처(term+filter+sort+refresh+offset)와 성공/실패 양쪽 적용 전 단일 폐기 게이트, 순수 함수 회귀 테스트, route-hold 브라우저 증거 11/11(S1 성공-스테일 차단·S2 실패 무해·S3 대조 병합 유지) / DEC-016 원칙 적용.
 - [x] 2026-10-29 — 댓글 POST 양 분기(연결/미연결)+reply 경로 근원 수정 완료: `CommentPostOutcome` 이중 계약 파싱 + `author_id` alias 중복 제거(연결 기사 GET 목록도 함께 복구), 고유 시드(기사 46 미연결/47 연결) 실브라우저 4/4, DB 확증(연결 답글 parent_id 영속·미연결 parent_id 드롭), 263e6fd 범위 과대 서술 정정 / DEC-017.

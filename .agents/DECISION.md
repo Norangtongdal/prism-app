@@ -2,11 +2,33 @@
 project: prism-ui
 created: 2026-10-08
 updated: 2026-10-29
-decision_count: 17
-decisions: [DEC-017, DEC-016, DEC-015, DEC-014, DEC-013, DEC-012, DEC-011, DEC-010, DEC-009, DEC-008, DEC-007, DEC-006, DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
+decision_count: 18
+decisions: [DEC-018, DEC-017, DEC-016, DEC-015, DEC-014, DEC-013, DEC-012, DEC-011, DEC-010, DEC-009, DEC-008, DEC-007, DEC-006, DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
 ---
 
 # Decisions
+
+## DEC-018 — 검색 요청 경로는 단일 발원 빌더에서 만든다
+
+- **Date**: 2026-10-29
+- **Status**: Active
+
+### Context (배경)
+
+같은 `/v1/articles` 검색 요청에 경로 작성 로직이 둘 있었다: app.rs 페이지-1은 category&q&sort&offset을 인라인 format으로, api::search_articles는 q&offset만 — 필터링된 검색의 load-more가 무필터 다음 페이지를 가져와 필터링된 1페이지에 이질 행을 병합할 수 있었다(독립 리뷰 no-ship). 또한 load-more 완료가 stale 판정 후에도 `loading_more=false`를 써 늦은 A 응답이 B의 진행 중 spinner를 내리고 더블클릭 창을 열 수 있었다.
+
+### Decision (결정사항)
+
+경로/인자 작성의 발원을 api.rs의 순수 함수 `articles_search_path(filter, term, order, offset)` 하나로 두고(퍼센트 인코더를 home_feed에서 api로 이동해 네이티브 테스트 가능), 페이지-1 Effect와 load-more 모두 `api::search_articles(filter, term, order, offset)`를 호출한다 — 한 검색의 모든 페이지는 offset 숫자 외 동일 문자열이다. load-more 완료는 `classify_load_more_completion(run, generation, key, LoadMoreContext)` 단일 게이트로 소유권(리셋 Effect가 generation을 bump)과 문맥을 판정하며, Discard면 spinner·페이지·경고 포함 **어떤 상태도 쓰지 않는다** — 성공/실패/spinner 해제 전부 소유자만 쓴다.
+
+### Consequences (영향)
+
+필터·정렬이 바뀐 검색의 모든 페이지가 같은 의미를 유지하고(실측: 사회 필터 page-1/offset=20 URL offset 외 동일, 병합 22 사회행·경제 0행), 늦은 완료가 새 요청의 상태를 오염시키지 않는다(실측: A 늦은 완료 후 B spinner 유지·무기록, B 병합 정상). 새 요청 경로가 필요하면 이 발원에 모수를 추가해야 한다 — 호출부의 인라인 경로 format은 회귀 핀이 금지한다.
+
+### Alternatives (대안)
+
+- search_articles에 인자만 추가하고 app.rs 인라인 format 유지 — 발원이 둘이면 다시 갈라져 기각(이번 결함의 원인 그 자체).
+- 소유권 없이 stale 값 비교만 — 신호 변경과 완료 사이 배치 창에서 spinner를 잘못 내릴 수 있어 generation 소유권을 선행 판정으로 기각.
 
 ## DEC-017 — 댓글 POST 응답은 연결 여부 두 계약으로 분류한다
 

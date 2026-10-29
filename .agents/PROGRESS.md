@@ -6,6 +6,19 @@ updated: 2026-10-29
 
 # Progress
 
+## 2026-10-29 — 독립 리뷰 no-ship 수정: 검색 경로 단일 발원+소유권 게이트, 업로드 HOLD 유지
+
+### Completed
+
+- 부모 독립 리뷰 no-ship 2건을 근원 계층에서 수정했다(0f73976). (1) **경로 발원 단일화**: app.rs 페이지-1은 category&q&sort&offset=0, api::search_articles는 q&offset만 보내 필터링된 검색의 다음 페이지가 무필터로 병합될 수 있었다 — `api::articles_search_path(filter, term, order, offset)` 공용 순수 빌더를 발원으로 두고 페이지-1과 load-more가 모두 `api::search_articles(filter, term, order, offset)` 하나를 호출한다(퍼센트 인코더를 home_feed에서 api로 이동해 네이티브 테스트 가능). (2) **소유권 게이트**: stale completion이 `loading_more=false`로 새 load-more의 소유 상태를 내려 더블클릭 창과 페이지 스킵을 열 수 있었다 — 리셋 Effect가 generation을 bump하고, 완료는 `classify_load_more_completion(run, generation, key, LoadMoreContext)` 단일 분류기로 소유권+문맥을 판정해 **Discard 시 아무것도 쓰지 않는다(spinner 포함)**.
+- 회귀: 단위 테스트 — 빌더 출력, 페이지-1/페이지-2가 offset 외 동일, 소유권+문맥 판정 전표(cargo 53). 실브라우저 — (A) 카테고리 필터 실제 요청: 사회 필터 page-1(offset=0)과 load-more(offset=20) URL이 **offset 외 동일**(category=%EC%82%AC%ED%9A%8C&sort=newest), 병합 결과 22 사회행·경제 0행·마지막 이슈(6/6, `evidence/verify_search_filter_pages.*`, 고유 시드 22 사회+12 경제 추가 전용). (B) 소유권 경합: A load-more 보류→B 쿼리 전환·page-1→B load-more(spinner)→**A 늦게 완료해도 B spinner 유지·버튼 은닉·스테일/경고 0**, 이후 소유자 B 병합 정상(8/8, `evidence/verify_search_stale_ownership.*`, route-hold 방식).
+- **릴리스 아티팩트 스모크(wasm-opt off)**: trunk --release(dist, 로컬 엔드포인트 임베드)를 정적 서빙해 실브라우저에서 부팅→로그인→홈 피드→검색 20행→load-more 병합(23)→댓글 화면까지 7/7 PASS, pageerror 0(`evidence/verify_release_smoke.*`, `release_dist_smoke_build.*`, release-smoke-final.png) — dev-only 검증 한계 해소.
+- 업로드 HOLD 기록: **현재 `prism_iOS.xcarchive`는 0aa5161 트리(이번 수정 이전)산출물로 업로드 금지**. 부모 검증 게이트 통과 후 **수정 HEAD(현 0f73976 이후)로 새 archive 필수** — 동일 커맨드·원실행 보존 원칙. 스모크 빌드와 archive의 유일한 차이는 임베드된 엔드포인트 상수(스모크=로컬, archive=운영 https)다.
+
+### Blockers
+
+- 업로드는 부모 검증 게이트 대기(원실행 보존·재실행 금지 원칙 동일 적용). ASC 조회 불가(인증 미승인)는 기존대로.
+
 ## 2026-10-29 — 0.2.0 릴리스 체크포인트: 버전 bump·전체 체크·iOS archive (업로드는 게이트 대기)
 
 ### Completed
