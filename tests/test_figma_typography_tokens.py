@@ -12,6 +12,10 @@ Every pinned value was read from the final Figma file
 - Comments frame 4010:4448 (Issue header 4010:4453), map frame 4045:11891
   (4045:11897-11900), Dropdown/CommentSort 4009:559 and Dropdown/CommentMenu
   4041:9741 fix the shared header, menu and tab values asserted below.
+- Comment card nodes 4009:394-403 / 4022:549 / 4022:572 / 4017:651-652,
+  MapBubble states 4044:490-499, overlay dim 4011:5044, onboarding frame
+  41:4407 (44:4466-4467, 44:4676, effect_0f7bd9cd), SearchField 14:598/14:609
+  and FilterTrigger 9:53/9:58 fix the values asserted below.
 
 Stdlib only so it runs anywhere."""
 
@@ -28,8 +32,9 @@ def read(relative):
 
 def rule(css, selector):
     # Anchor on a rule boundary so "button" does not match the "button" inside
-    # a selector list like "input, button { ... }".
-    match = re.search(r"(?:^|\})\s*" + re.escape(selector) + r"\s*\{([^}]*)\}", css)
+    # a selector list like "input, button { ... }"; a leading comment is part
+    # of the rule and is allowed.
+    match = re.search(r"(?:^|\})\s*(?:/\*.*?\*/\s*)?" + re.escape(selector) + r"\s*\{([^}]*)\}", css, re.DOTALL)
     return match.group(1) if match else None
 
 
@@ -56,7 +61,7 @@ class TypeScaleTest(unittest.TestCase):
             ".briefing-tabs .tab, .activity-tab",
             ".state-title",
             ".summary-box h2",
-            ".unconfirmed h2",
+            ".unconfirmed-text h2",
             ".perspective-card h3",
             ".briefing-sheet h2",
             ".briefing-unavailable h1",
@@ -110,15 +115,17 @@ class BriefingSurfaceTest(unittest.TestCase):
         self.assertIsNotNone(box, ".unconfirmed container rule missing")
         self.assertIn("background: var(--prism-color-surface-subtle)", box)
         self.assertIn("border-radius: var(--prism-radius-lg)", box)
-        head = rule(self.styles, ".unconfirmed h2")
+        head = rule(self.styles, ".unconfirmed-text h2")
         self.assertIn("font-weight: var(--prism-font-weight-medium)", head)
 
     def test_perspectives_toggle_matches_frame_18_1765(self):
         toggle = rule(self.styles, ".perspectives-toggle")
-        self.assertIn("font-size: var(--prism-font-title-16)", toggle)
-        self.assertIn("font-weight: var(--prism-font-weight-bold)", toggle)
+        self.assertIn("padding: 12px 16px", toggle)
         self.assertIn("background: var(--prism-color-surface-subtle)", toggle)
         self.assertIn("border-radius: var(--prism-radius-lg)", toggle)
+        title = rule(self.styles, ".perspectives-title")
+        self.assertIn("font-size: var(--prism-font-title-16)", title)
+        self.assertIn("font-weight: var(--prism-font-weight-bold)", title)
 
     def test_perspective_card_matches_component_17_1643(self):
         card = rule(self.styles, ".perspective-card")
@@ -244,6 +251,144 @@ class MenuAndSmallButtonTest(unittest.TestCase):
     def test_map_primary_uses_the_figma_button_label(self):
         block = rule(read("opinion-map.css"), ".map-primary")
         self.assertIn("font-weight:var(--prism-font-weight-medium)", compact(block))
+
+
+class CommentCardFidelityTest(unittest.TestCase):
+    """CommentCard 4009:528 nodes and the dim overlay 4011:5044."""
+
+    def setUp(self):
+        self.components = read("components.css")
+
+    def test_overlays_use_the_figma_dim_token(self):
+        self.assertIn("background: var(--prism-color-bg-overlay)", rule(read("comments.css"), ".comments-sheet-overlay"))
+        self.assertIn("background:var(--prism-color-bg-overlay)", compact(rule(read("opinion-map.css"), ".map-sheet-overlay")))
+        self.assertIn("background: var(--prism-color-bg-overlay)", rule(read("styles.css"), ".dialog-overlay"))
+        for name, needle in (("comments.css", "rgb(20 25 40"), ("opinion-map.css", "rgb(20 25 40"), ("styles.css", "#0008")):
+            self.assertNotIn(needle, read(name), name)
+
+    def test_comment_time_uses_caption_12(self):
+        self.assertIn("font-size: var(--prism-font-caption-12)", rule(self.components, ".comment-time"))
+
+    def test_mine_badge_uses_the_figma_brand_chip(self):
+        block = compact(rule(self.components, ".comment-mine"))
+        self.assertIn("background:var(--prism-color-brand-subtle)", block)
+        self.assertIn("color:var(--prism-color-brand)", block)
+
+    def test_reply_link_uses_the_medium_caption(self):
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", rule(self.components, ".comment-footer .comment-reply"))
+        more = compact(rule(read("comments.css"), ".more-replies"))
+        self.assertIn("font-size:var(--prism-font-caption-12)", more)
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", more)
+        self.assertIn("padding:4px20px16px52px", more)
+        self.assertIn("chevron-right.svg", read("src/screens/comments_render.rs"))
+
+    def test_reaction_pill_keeps_44px_target_with_30px_visual(self):
+        chip = rule(self.components, ".reaction-chip")
+        self.assertIn("min-height: var(--prism-touch-min)", chip)
+        self.assertIn("background: transparent", chip)
+        pill = compact(rule(self.components, ".reaction-pill"))
+        self.assertIn("height:30px", pill)
+        self.assertIn("padding:4px10px", pill)
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", pill)
+        source = read("src/components/feedback.rs")
+        self.assertIn('class="reaction-chip"', source)
+        self.assertIn("reaction-pill is-selected", source)
+
+
+class MapBubbleFidelityTest(unittest.TestCase):
+    """MapBubble 4044:490-499: components.css already matches every state;
+    the legacy opinion-map.css overrides must stay deleted."""
+
+    def test_legacy_bubble_overrides_are_gone(self):
+        opinion = read("opinion-map.css")
+        for needle in ("#e4ecff", "#2347aa", "#315bd0", "#243f9e", "#cad4ef", "opacity:.34"):
+            self.assertNotIn(needle, opinion, needle)
+        # The fixed 96px issue bubble keeps its line-break behaviour.
+        self.assertIn("white-space:pre-line", opinion)
+
+    def test_bubble_text_styles_match_the_figma_nodes(self):
+        components = read("components.css")
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", rule(components, ".map-bubble-label"))
+        self.assertIn("font-weight: var(--prism-font-weight-bold)", rule(components, ".map-bubble-value"))
+
+
+class OnboardingAndSearchTest(unittest.TestCase):
+    """Onboarding frame 41:4407, SearchField 14:598/14:609 and FilterTrigger."""
+
+    def test_onboard_copy_uses_display_and_body_medium(self):
+        styles = read("styles.css")
+        self.assertIn("font-weight: var(--prism-font-weight-bold)", rule(styles, ".onboard-title"))
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", rule(styles, ".onboard-body"))
+
+    def test_onboard_bubbles_use_the_figma_soft_shadow(self):
+        self.assertIn("box-shadow: 0 0 5px rgba(0, 0, 0, 0.25)", read("styles.css"))
+
+    def test_selected_chip_matches_the_ob01_instance(self):
+        block = rule(read("styles.css"), ".select-chip.is-selected, .select-chip.is-highlighted")
+        self.assertIn("border: 1.5px solid var(--prism-brand)", block)
+        self.assertIn("font-size: var(--prism-font-body-14)", block)
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", block)
+        self.assertIn("box-shadow: var(--prism-shadow-floating)", block)
+
+    def test_search_field_is_a_subtle_pill_with_brand_typing_border(self):
+        styles = read("styles.css")
+        field = rule(styles, ".search-row input")
+        self.assertIn("min-height: 44px", field)
+        self.assertIn("border-radius: 999px", field)
+        self.assertIn("background: var(--prism-color-surface-subtle)", field)
+        focus = rule(styles, ".search-row input:focus")
+        self.assertIn("border-width: 1.5px", focus)
+        self.assertIn("box-shadow: none", focus)
+
+    def test_filter_trigger_is_transparent_per_figma(self):
+        styles = read("styles.css")
+        base = rule(styles, ".filter-trigger")
+        self.assertIn("border: 0", base)
+        self.assertIn("background: transparent", base)
+        primary = rule(styles, ".filter-trigger.primary")
+        self.assertIn("font-size: var(--prism-font-body-15)", primary)
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", primary)
+        self.assertIn("color: var(--prism-color-text-primary)", primary)
+        secondary = rule(styles, ".filter-trigger.secondary")
+        self.assertIn("font-size: var(--prism-font-body-13)", secondary)
+        self.assertIn("color: var(--prism-color-text-secondary)", secondary)
+        home = read("home.css")
+        self.assertNotIn("brand-subtle", rule(home, ".filter-trigger.primary"))
+        self.assertIn("background: transparent", rule(home, ".filter-trigger"))
+
+
+class BriefingStructureTest(unittest.TestCase):
+    """Figma 18:1755 unconfirmed box and 17:1643 perspective fields."""
+
+    def test_unconfirmed_box_renders_icon_and_plain_paragraphs(self):
+        source = read("src/screens/briefing.rs")
+        self.assertIn('class="unconfirmed-icon"', source)
+        self.assertIn("public/brand/icons/info.svg", source)
+        self.assertIn('class="unconfirmed-text"', source)
+        self.assertNotIn("<ul>{items", source)
+        styles = read("styles.css")
+        self.assertIn("padding: 12px 16px 12px 12px", rule(styles, ".unconfirmed"))
+        self.assertIn("width: 20px", rule(styles, ".unconfirmed-icon"))
+
+    def test_perspective_fields_use_separate_caption_labels(self):
+        source = read("src/screens/briefing.rs")
+        self.assertIn('class="perspective-label"', source)
+        self.assertNotIn("<strong>\"주장\"</strong>", source)
+        styles = read("styles.css")
+        label = rule(styles, ".perspective-label")
+        self.assertIn("font-size: var(--prism-font-caption-12)", label)
+        self.assertIn("color: var(--prism-color-text-secondary)", label)
+
+    def test_perspectives_header_uses_title_sub_and_chevron(self):
+        source = read("src/screens/briefing.rs")
+        self.assertIn('class="perspectives-title"', source)
+        self.assertIn('class="perspectives-sub"', source)
+        self.assertIn("chevron-down.svg", source)
+        self.assertIn("aria-expanded", source)
+        styles = read("styles.css")
+        toggle = rule(styles, ".perspectives-toggle")
+        self.assertIn("padding: 12px 16px", toggle)
+        self.assertIn("background: var(--prism-color-surface-subtle)", toggle)
 
 
 if __name__ == "__main__":
