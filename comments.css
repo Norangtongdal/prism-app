@@ -1,17 +1,16 @@
 /* Figma Comments section 4091:13932 — layout and interaction states. */
 .comments-section { display: flex; flex-direction: column; gap: var(--prism-space-16); padding: 0 var(--prism-space-20) 160px; }
 .comments-issue-header { padding: var(--prism-space-16) 0; border-bottom: 1px solid var(--prism-color-border-subtle); }
-.comments-issue-header .eyebrow { color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); }
-.comments-issue-header h1 { margin: var(--prism-space-8) 0 0; font-size: var(--prism-font-heading-20); }
+.comments-issue-header h1 { margin: var(--prism-space-8) 0 0; font-size: var(--prism-font-title-18); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-18); }
 .comments-sort-bar { display: flex; justify-content: flex-end; gap: var(--prism-space-8); }
-.sort-chip { border: 0; border-radius: var(--prism-radius-full); padding: 8px 12px; background: transparent; color: var(--prism-color-text-secondary); }
+.sort-chip { border: 0; border-radius: var(--prism-radius-full); padding: 8px 12px; background: transparent; color: var(--prism-color-text-primary); font-size: var(--prism-font-body-15); font-weight: var(--prism-font-weight-medium); }
 .sort-chip.active { background: var(--prism-color-brand-subtle); color: var(--prism-color-brand); }
 .comments-list { display: flex; flex-direction: column; }
 .comment-thread { padding: var(--prism-space-16) 0; border-bottom: 1px solid var(--prism-color-border-subtle); }
 .comment-profile-link { display: inline-flex; align-items: center; gap: var(--prism-space-8); border: 0; padding: 0; color: inherit; background: none; }
 .comment-menu-overlay, .confirm-overlay, .report-sheet-overlay, .comments-sheet-overlay { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: transparent; }
-.comment-menu { justify-self: end; align-self: start; margin: 120px 20px 0 0; min-width: 180px; padding: 8px; border-radius: var(--prism-radius-lg); background: var(--prism-color-surface); box-shadow: var(--prism-shadow-sheet); }
-.comment-menu-item { display: block; width: 100%; min-height: 44px; border: 0; padding: 0 12px; text-align: left; background: transparent; }
+.comment-menu { justify-self: end; align-self: start; margin: 120px 20px 0 0; min-width: 176px; padding: 4px 0; border-radius: var(--prism-radius-lg); background: var(--prism-color-surface); box-shadow: var(--prism-shadow-floating); }
+.comment-menu-item { display: block; width: 100%; min-height: 44px; border: 0; padding: 0 12px 0 16px; text-align: left; background: transparent; }
 .comment-menu-item.danger, .danger-text { color: #e5484d; }
 .bottom-sheet, .comments-sheet { align-self: end; width: 100%; max-height: 80dvh; overflow: auto; padding: 24px 20px calc(24px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: var(--prism-color-surface); box-shadow: var(--prism-shadow-sheet); }
 .comments-sheet-overlay { background: rgb(20 25 40 / 18%); }
@@ -35,8 +34,8 @@
 .comments-filter-row { position: sticky; top: 0; z-index: 5; display: flex; padding: 6px 0; background: var(--prism-color-surface); }
 .comments-filter-trigger { border: 0; padding: 6px 10px; border-radius: var(--prism-radius-full); background: var(--prism-color-surface-subtle); color: var(--prism-color-text-secondary); }
 .comments-sort-bar { position: relative; display: flex; justify-content: flex-end; }
-.comments-sort-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 12; min-width: 180px; padding: 8px; border-radius: var(--prism-radius-lg); background: var(--prism-color-surface); box-shadow: var(--prism-shadow-sheet); }
-.sort-option { width: 100%; min-height: 44px; border: 0; padding: 0 12px; text-align: left; background: transparent; }
+.comments-sort-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 12; min-width: 176px; padding: 4px 0; border-radius: var(--prism-radius-lg); background: var(--prism-color-surface); box-shadow: var(--prism-shadow-floating); }
+.sort-option { width: 100%; min-height: 44px; border: 0; padding: 0 12px 0 16px; text-align: left; background: transparent; }
 .tone-filter-toggle, .blocked-users-row { width: 100%; min-height: 48px; border: 0; padding: 10px 0; text-align: left; background: transparent; }
 .blocked-users-row { display: flex; justify-content: space-between; border-top: 1px solid var(--prism-color-border-subtle); }
 .comment-tone-controls { display: flex; align-items: center; gap: 12px; color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); }

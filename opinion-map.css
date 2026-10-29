@@ -1,8 +1,7 @@
 /* Figma Opinion Map section 4091:13946 — bubble map, states, and correction flow. */
 .opinion-map-page { display:flex; flex-direction:column; gap:var(--prism-space-16); padding:0 var(--prism-space-20) calc(140px + env(safe-area-inset-bottom)); }
 .opinion-issue-header { padding:var(--prism-space-16) 0; border-bottom:1px solid var(--prism-color-border-subtle); }
-.opinion-issue-header .eyebrow { margin:0; color:var(--prism-color-text-secondary); font-size:var(--prism-font-caption-12); }
-.opinion-issue-header h1 { margin:var(--prism-space-8) 0 4px; font-size:var(--prism-font-heading-20); line-height:1.4; }
+.opinion-issue-header h1 { margin:var(--prism-space-8) 0 4px; font-size:var(--prism-font-title-18); font-weight:var(--prism-font-weight-bold); line-height:var(--prism-line-title-18); }
 .opinion-issue-meta { display:inline-block; border:0; padding:0; background:none; color:var(--prism-color-text-secondary); font:inherit; font-size:var(--prism-font-caption-12); }
 .map-title-row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .map-title-row h2 { margin:0; font-size:var(--prism-font-title-18); }
@@ -29,7 +28,7 @@
 .map-section-title { font-size:var(--prism-font-title-18); }
 .map-shortage-comments { display:flex; flex-direction:column; gap:10px; }
 .map-comment-card { padding:14px; border:1px solid var(--prism-color-border-subtle); border-radius:var(--prism-radius-lg); line-height:1.6; }
-.map-primary { width:100%; min-height:52px; border:0; border-radius:var(--prism-radius-full); background:var(--prism-color-brand); color:#fff; font:inherit; font-weight:700; }
+.map-primary { width:100%; min-height:52px; border:0; border-radius:var(--prism-radius-full); background:var(--prism-color-brand); color:#fff; font:inherit; font-weight:var(--prism-font-weight-medium); }
 .map-primary:disabled { opacity:.45; }
 .map-unavailable { padding:32px 0; text-align:center; color:var(--prism-color-text-secondary); }
 .map-unavailable button,.map-link-button { min-height:44px; border:0; background:transparent; color:var(--prism-color-brand); font:inherit; }
