@@ -134,13 +134,16 @@ pub async fn request_opinion_correction(comment_id: i64, requested_group: Option
     result.map(|_| ())
 }
 
-/// Post a new comment or reply.
+/// Post a new comment or reply. The API answers with the refreshed comment
+/// list (`{"items":[…]}`), not a single comment — parsing it as one made
+/// every successful post report a parse failure and re-posting created
+/// duplicates.
 pub async fn post_comment(
     article_id: i64,
     body: &str,
     parent_id: Option<i64>,
     token: &str,
-) -> Result<crate::types::Comment, String> {
+) -> Result<crate::types::Items<crate::types::Comment>, String> {
     let payload = crate::types::CommentPayload { body: body.to_owned(), parent_id };
     let path = format!("/v1/articles/{article_id}/comments");
     request("POST", &path, Some(token), Some(&payload)).await
