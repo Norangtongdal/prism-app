@@ -11,6 +11,40 @@ fn clock(seconds: i64) -> String {
     format!("{:02}:{:02}", date.get_hours(), date.get_minutes())
 }
 
+const MAX_CUSTOM_CHARS: usize = 120;
+const MAX_REASON_CHARS: usize = 500;
+
+/// Where `open_issue` should fetch the linked article from: the record's own
+/// article, otherwise the issue's first article, otherwise nothing to open.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum IssueTarget { Article(i64), Issue(i64), Unavailable }
+
+fn issue_target(article_id: Option<i64>, issue_id: Option<i64>) -> IssueTarget {
+    match (article_id, issue_id) {
+        (Some(article_id), _) => IssueTarget::Article(article_id),
+        (None, Some(issue_id)) => IssueTarget::Issue(issue_id),
+        (None, None) => IssueTarget::Unavailable,
+    }
+}
+
+/// Client-side guard before `PATCH /v1/me/thoughts/:id`. Mirrors the API
+/// contract (prism-api `core/activity.ts:validateThoughtInput`): an answer must
+/// be non-empty and ≤120 chars, and the reason ≤500 chars. Like the M01 buffer
+/// flow, q1/q3 must resolve so a save cannot silently clear them.
+fn validate_thought_edit(
+    q1: &Option<ThoughtAnswer>,
+    q2: &str,
+    q3: &Option<ThoughtAnswer>,
+) -> Result<(), &'static str> {
+    let answered = |answer: &Option<ThoughtAnswer>| {
+        answer.as_ref().is_some_and(|item| !item.value.trim().is_empty() && item.value.chars().count() <= MAX_CUSTOM_CHARS)
+    };
+    if !answered(q1) { return Err("이 이슈에서 가장 중요하게 보는 점을 선택하거나 1~120자로 입력해 주세요."); }
+    if q2.chars().count() > MAX_REASON_CHARS { return Err("그렇게 생각하는 이유는 500자 이내로 입력해 주세요."); }
+    if !answered(q3) { return Err("다른 입장에서 우려하는 점을 선택하거나 1~120자로 입력해 주세요."); }
+    Ok(())
+}
+
 #[component]
 pub fn ThoughtsActivity(
     screen: RwSignal<Screen>, token: RwSignal<Option<String>>, selected: RwSignal<Option<crate::types::Article>>,
@@ -105,6 +139,14 @@ pub fn ThoughtsActivity(
     let save_edit = Callback::new(move |()| {
         let Some(record) = detail.get_untracked() else { return; };
         let Some(credential) = token.get_untracked() else { screen.set(Screen::Login); return; };
+        // The structured path must not send an invalid or silently cleared
+        // answer; the legacy path only carries the body.
+        if record.issue_id.is_some() {
+            if let Err(message) = validate_thought_edit(&q1.get_untracked(), &q2.get_untracked(), &q3.get_untracked()) {
+                error.set(message.into());
+                return;
+            }
+        }
         saving.set(true); error.set(String::new());
         spawn_local(async move {
             let result = if let Some(issue_id) = record.issue_id {
@@ -136,15 +178,21 @@ pub fn ThoughtsActivity(
     };
 
     let open_issue = move |record: ThoughtRecord| {
-        let article_id = record.article_id;
-        let issue_id = record.issue_id;
+        let target = issue_target(record.article_id, record.issue_id);
+        error.set(String::new());
         spawn_local(async move {
-            let article = if let Some(article_id) = article_id {
-                api::request::<crate::types::Article>("GET", &format!("/v1/articles/{article_id}"), None, None::<&()>).await.ok()
-            } else if let (Some(issue_id), Ok(feed)) = (issue_id, api::fetch_issues(None).await) {
-                feed.items.into_iter().find(|issue| issue.id == issue_id).and_then(|issue| issue.articles.into_iter().next())
-            } else { None };
-            if let Some(article) = article { selected.set(Some(article)); navigate.run(Screen::Briefing); }
+            let result: Result<Option<crate::types::Article>, String> = match target {
+                IssueTarget::Article(article_id) =>
+                    api::request::<crate::types::Article>("GET", &format!("/v1/articles/{article_id}"), None, None::<&()>).await.map(Some),
+                IssueTarget::Issue(issue_id) =>
+                    api::fetch_issues(None).await.map(|feed| feed.items.into_iter().find(|issue| issue.id == issue_id).and_then(|issue| issue.articles.into_iter().next())),
+                IssueTarget::Unavailable => Ok(None),
+            };
+            match result {
+                Ok(Some(article)) => { selected.set(Some(article)); navigate.run(Screen::Briefing); },
+                Ok(None) => error.set("연결된 이슈를 찾지 못했어요.".into()),
+                Err(message) => error.set(message),
+            }
         });
     };
 
@@ -246,4 +294,42 @@ fn edit_view(context: ThoughtEditContext, on_save: Callback<()>) -> AnyView {
         <p class="form-error" role="alert">{move || error.get()}</p>
         <button type="button" class="prism-button prism-button--primary" disabled=move || saving.get() on:click=move |_| on_save.run(())>{move || if saving.get() { "처리 중" } else { "저장" }}</button>
     </div> }.into_any()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{issue_target, validate_thought_edit, IssueTarget};
+    use crate::types::ThoughtAnswer;
+
+    fn choice(value: &str) -> Option<ThoughtAnswer> {
+        Some(ThoughtAnswer { kind: "choice".into(), value: value.into() })
+    }
+
+    #[test]
+    fn issue_target_prefers_the_linked_article_then_the_issue() {
+        assert_eq!(issue_target(Some(7), Some(9)), IssueTarget::Article(7));
+        assert_eq!(issue_target(None, Some(9)), IssueTarget::Issue(9));
+        assert_eq!(issue_target(None, None), IssueTarget::Unavailable);
+    }
+
+    #[test]
+    fn thought_edit_rejects_missing_or_empty_answers() {
+        assert!(validate_thought_edit(&choice("이동 편의"), "이유", &choice("주변 도로 혼잡")).is_ok());
+        assert!(validate_thought_edit(&None, "이유", &choice("주변 도로 혼잡")).is_err());
+        assert!(validate_thought_edit(&choice("이동 편의"), "이유", &None).is_err());
+        assert!(validate_thought_edit(
+            &Some(ThoughtAnswer { kind: "custom".into(), value: "   ".into() }), "이유", &choice("주변 도로 혼잡")).is_err());
+    }
+
+    #[test]
+    fn thought_edit_rejects_overlong_reason_and_custom_answer() {
+        let long_reason = "가".repeat(501);
+        assert!(validate_thought_edit(&choice("이동 편의"), &long_reason, &choice("주변 도로 혼잡")).is_err());
+        let long_custom = "가".repeat(121);
+        assert!(validate_thought_edit(
+            &Some(ThoughtAnswer { kind: "custom".into(), value: long_custom }), "이유", &choice("주변 도로 혼잡")).is_err());
+        let max_custom = "가".repeat(120);
+        assert!(validate_thought_edit(
+            &Some(ThoughtAnswer { kind: "custom".into(), value: max_custom }), "이유", &choice("주변 도로 혼잡")).is_ok());
+    }
 }

@@ -6,6 +6,14 @@ fn current_request(run: u64, generation: u64, active: Option<&str>, sent: &str) 
     run == generation && active == Some(sent)
 }
 
+/// True when a reaction toggle for `comment_id` may start. The row must not
+/// already have an in-flight request: a second tap would toggle twice on the
+/// server and the two responses could land out of order, leaving the chip out
+/// of sync with the authoritative count.
+fn reaction_allowed(inflight: &[i64], comment_id: i64) -> bool {
+    !inflight.contains(&comment_id)
+}
+
 #[component]
 pub fn ActivityComments(
     screen: RwSignal<Screen>, token: RwSignal<Option<String>>, selected: RwSignal<Option<Article>>,
@@ -26,6 +34,7 @@ pub fn ActivityComments(
     let toast = RwSignal::new(String::new());
     let pending = RwSignal::new(false);
     let delete_id = RwSignal::new(None::<i64>);
+    let reactions_inflight = RwSignal::new(Vec::<i64>::new());
 
     Effect::new(move |_| {
         let _ = refresh.get();
@@ -91,8 +100,18 @@ pub fn ActivityComments(
 
     let toggle_reaction = move |item: ActivityComment| {
         let Some(credential) = token.get_untracked() else { screen.set(Screen::Login); return; };
+        if !reaction_allowed(&reactions_inflight.get_untracked(), item.id) { return; }
+        let run = generation.get_untracked();
+        reactions_inflight.update(|ids| ids.push(item.id));
+        error.set(String::new());
         spawn_local(async move {
-            match api::toggle_reaction(item.article_id, item.id, &credential).await {
+            let result = api::toggle_reaction(item.article_id, item.id, &credential).await;
+            reactions_inflight.update(|ids| ids.retain(|id| *id != item.id));
+            // Ownership + session guard, matching the list fetch: a response
+            // from a previous generation or a replaced account must not touch
+            // the list now on screen.
+            if !current_request(run, generation.get_untracked(), token.get_untracked().as_deref(), &credential) { return; }
+            match result {
                 Ok(reaction) => state.update(|current| if let Load::Ready(items) = current {
                     if let Some(row) = items.iter_mut().find(|row| row.id == item.id) { row.reacted = reaction.reacted; row.reaction_count = reaction.count; }
                 }),
@@ -177,4 +196,24 @@ fn comments_fixture(fixture: crate::debug::ActivityFixture, screen: RwSignal<Scr
             time:"10분 전".into(), reaction_count:3, reply_count:2, reacted:false,
          } on_open_issue=Callback::new(|()| {}) on_open_comment=Callback::new(|()| {}) on_react=Callback::new(|()| {}) on_reply=Callback::new(|()| {}) on_more=Callback::new(|()| {})/></li></ul> }.into_any() }}
     </section> }.into_any()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{current_request, reaction_allowed};
+
+    #[test]
+    fn reaction_toggles_are_guarded_per_row() {
+        assert!(reaction_allowed(&[], 7));
+        assert!(!reaction_allowed(&[7], 7));
+        assert!(reaction_allowed(&[8], 7));
+        assert!(reaction_allowed(&[7, 8], 9));
+    }
+
+    #[test]
+    fn comment_requests_are_scoped_to_current_generation_and_session() {
+        assert!(current_request(4, 4, Some("account-a"), "account-a"));
+        assert!(!current_request(3, 4, Some("account-a"), "account-a"));
+        assert!(!current_request(4, 4, Some("account-b"), "account-a"));
+    }
 }
