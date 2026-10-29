@@ -8,6 +8,8 @@ updated: 2026-10-29
 
 ## Patterns
 
+- `POST /v1/articles/:id/comments`는 `issue_articles` 연결 여부로 응답이 갈린다: 미연결 200+`{items:[목록]}`(recordRoute — parent_id 저장 안 함, 레코드 최소 셰이프), 연결 201+단일 comment(createComment). `toComment`는 `user_id`+`author_id`를 **둘 다** 보내므로 serde alias로 같은 필드를 두 번 받으면 전체 응답이 거부된다 — alias 중복은 캡처 응답 테스트로만 잡힌다 (DEC-017).
+- "단일 엔드포인트 = 단일 계약" 가정 금지: 연결 여부 분기가 같은 라우트 안에 있으면 로컬 시드가 한쪽 분기만 만들 때 다른 쪽은 영구 테스트가 있어도 미검증이다. 분기 실측에는 각 분기의 데이터(연결/미연결 기사)를 고유 식별자로 새로 만든다 (DEC-017).
 - Leptos 0.8에서 Effect는 자기 비동기 완료가 추적 신호에 **동일값**을 write해도 재발화된다(실측: `Pagination::accept_page`의 {0,true}→{0,true} write 후 ~8ms 무한 재실행). fetch Effect는 home_feed::connect처럼 요청 키 가드(`should_refetch` 스타일, `get_untracked` 비교)로 막고, Effect가 자기 완료에서 쓰는 신호를 추적하지 않는다 (DEC-016).
 - 검색 fetch 소유 분리: 페이지-1은 app.rs 부모 Effect(offset=0 고정+요청 키 가드), 오프셋 load-more는 explore.rs 컴포넌트 로컬(클릭 시 스냅샷→실패 시 복원→페이지 스킵 방지, 실패는 `cursor_error` 스타일 인라인 경고). 컴포넌트 로컬 페이지 상태는 부모 page-1 재요청(query/filter/sort/refresh)마다 리셋한다 (DEC-016).
 - 루프/이중 요청 디버깅은 호출 위치 마커(`&src=...`) + Effect 실행 카운터(DOM 텍스트 누적, 콘솔 스팸 회피)로 writer와 트리거를 실측로 특정한다 — 추정 원인 나열 대신 "어느 Effect가, 어떤 dep 값으로"를 남긴다.

@@ -2,11 +2,33 @@
 project: prism-ui
 created: 2026-10-08
 updated: 2026-10-29
-decision_count: 16
-decisions: [DEC-016, DEC-015, DEC-014, DEC-013, DEC-012, DEC-011, DEC-010, DEC-009, DEC-008, DEC-007, DEC-006, DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
+decision_count: 17
+decisions: [DEC-017, DEC-016, DEC-015, DEC-014, DEC-013, DEC-012, DEC-011, DEC-010, DEC-009, DEC-008, DEC-007, DEC-006, DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
 ---
 
 # Decisions
+
+## DEC-017 — 댓글 POST 응답은 연결 여부 두 계약으로 분류한다
+
+- **Date**: 2026-10-29
+- **Status**: Active
+
+### Context (배경)
+
+앱의 실호 엔드포인트 `POST /v1/articles/:id/comments`(articleCommentsRoute, router.ts:125-166)는 `issue_articles` 연결 여부로 응답이 갈린다: 미연결 기사는 `recordRoute`의 200+`{items:[갱신 목록]}`, 연결 기사는 `createComment`의 201+단일 comment. 263e6fd가 목록 파싱으로 수정했지만 당시 로컬 D1 기사가 전부 미연결이라 연결 분기는 검증되지 않았고, 새 캡처 테스트는 연결 분기의 201 셰이프가 `Comment` 역직렬화에 실패함(`toComment`가 `user_id`와 `author_id`를 둘 다 보내 serde alias가 동일 필드 중복으로 거부 — GET 목록도 함께 깨짐)을 밝혔다.
+
+### Decision (결정사항)
+
+`api.rs`는 응답 본문의 `items` 키 존재로 분기를 분류하는 `CommentPostOutcome{Refreshed, Created}`를 반환하고(`parse_comment_post` 순수 함수 — 양쪽 모두 전체 타입 역직렬화로 검증), `Comment.author_id`의 `alias = "user_id"`는 제거한다(API가 두 필드를 항상 같이 보내므로). 호출부는 양 분기를 성공으로 명시 매치하며, 목록의 권위는 POST 응답 소비가 아니라 기존 GET 재조회(load_comments)로 유지한다 — GET은 양 분기 모두 정상 응답이므로 단일 데이터 흐름이 유지된다. 미연결 기사의 reply는 API가 parent_id를 저장하지 않아 루트로 기록되는데, 앱은 이를 재조회 목록 그대로 렌더하며 오류를 만들지 않는다(API 측 계약, prism-api 과제 후보로 기록).
+
+### Consequences (영향)
+
+연결 기사의 루트/답글 게시가 처음으로 정상 동작하고(실측 4/4, POST 각 1회 — 중복 없음), 연결 기사의 댓글 목록 GET도 파싱된다. 응답 본문을 소비하지 않는 호출부 구조 덕에 마커 변형만으로 충분하다. 미연결 기사 댓글의 작성자 표시 공백은 API 레코드 셰이프 한계로 남는다.
+
+### Alternatives (대안)
+
+- 상태에 POST 응답을 직접 적용(목록 교체/답글 삽입) — GET은 톤 필터·답글 슬라이스·정렬을 서버에서 처리하므로 셰이프 차이가 생기고 데이터 흐름이 둘로 갈라져 기각.
+- alias를 유지하고 커스텀 역직렬러 — 표준 파서로 해결되는 문제에 불필요한 복잡도라 기각.
 
 ## DEC-016 — 검색 fetch 소유 분리와 요청 키 가드
 

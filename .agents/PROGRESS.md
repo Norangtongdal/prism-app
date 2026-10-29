@@ -6,6 +6,29 @@ updated: 2026-10-29
 
 # Progress
 
+## 2026-10-29 — 댓글 POST 양 분기(연결/미연결)·reply 경로 근원 수정과 실측 (로컬 전용)
+
+### Completed
+
+- 사용자 지시(최우선): "이슈 연결/미연결 기사 모두의 POST 응답과 reply 경로를 정확하게 처리하고 각각 고유 데이터로 실측·영구 테스트, 과대 문서 정정" — router.ts:125-166 근거로 수행했다. 상태 확인에서 **로컬 D1의 기사 45건 전부 `issue_articles` 미연결**임을 확인해, 지금까지의 실측(12/12, 8/8)이 미연결 분기(200+Items)만 통과했고 연결 분기(201+단일)는 전혀 검증되지 않았음을 확정했다.
+- 근원 수정 2건: (1) `api.rs`에 `CommentPostOutcome{Refreshed, Created}` 도입 — 응답 본문에 `items` 키 존재로 분기를 분류하고 양쪽 모두 전체 타입 역직렬화로 검증(`parse_comment_post` 순수 함수). 호출부(comments.rs 루트/답글)는 양 분기를 성공으로 명시 매치하고 목록 권위는 기존 GET 재조희를 유지. (2) **`types.rs`의 `Comment.author_id`에서 `alias = "user_id"` 제거** — API의 `toComment`는 `user_id`와 `author_id`를 **둘 다** 보내므로 serde alias가 동일 필드 중복으로 전체 응답을 거부했다. 이 결함은 연결 기사의 **GET 목록 파싱도 함께 깨고 있었다**(새 캡처 테스트가 발견).
+- 영구 테스트: 미연결 분기(263e6fd 캡처 재사용) + 연결 분기(toComment 셰이프 캡처, parent_id/user_id+author_id 병존 포함) 회귀 2건 — cargo test 49(+1). 기존 테스트명도 분기 범위를 정확히 하도록 갱신(`..._unlinked_branch_...`).
+- 고유 데이터 실측(추가 전용 시드, 기존 데이터 보존): 미연결 기사 46·연결 기사 47(신규 이슈 1)을 추가하고 실브라우저 4/4 PASS — 미연결 루트/답글 게시 오류 없음+렌더, **연결 루트/답글 게시 오류 없음+렌더(수정 전이면 파싱 실패+재시도 버튼)**, POST 1회씩(중복 없음). DB 확증: 연결 답글 `parent_id=루트 id`, `issue_id=1` 영속 — 서버 측 네스팅 정상; 미연결 답글은 `parent_id NULL`(recordRoute가 parent_id를 저장하지 않는 API 계약)로 루트 기록 — 앱은 재조회 목록을 그대로 렌더해 오류를 만들지 않았다. 증거: `evidence/verify_comment_branches.{py,stdout.txt}`, 스크린샷 branch-*.png.
+- 과대 문서 정정: 위 263e6fd 범위 정정 2건 + `api.rs` post_comment 주석의 "The API answers with the refreshed comment list" 단일 계약 서술을 양 분기 문서로 교체. DEC-017 신설.
+
+### Blockers
+
+- 기존 유지: Figma MCP 부재, 톤체크 플래그 경로 미검증(로컬 워커 키 없음 — 이번 실측도 톤체크는 비플래그 경로만 통과), TODO `/ticket` 연동 대기.
+
+### Notes
+
+- API 측 관찰(앱 수정 대상 아님, prism-api 과제 후보): 미연결 기사의 comments GET/POST 응답이 최소 레코드 셰이프(id, article_id, body, created_at, title — 작성자/답글/반응 필드 없음)라 댓글 UI 작성자 표시가 비고 있고 parent_id가 드롭된다. 기록만 남긴다.
+- 시드 추가: 기사 2건 + 이슈 1건 + issue_articles 1행(로컬 전용, 기존 45건·댓글 보존).
+
+### Next
+
+- 검색 load-more의 stale 응답 차단(독립 리뷰 결함: explore.rs load-more가 query/목록 길이만 비교 — category/sort 변경 후 새 목록에 이전 조건의 지연 응답 병합 가능) — 성공/실패 양쪽 차단, 결정론 회귀, 브라우저 증거.
+
 ## 2026-10-29 — 검색 GET 루프 근원 규명·수정과 offset load-more 복원 (로컬 전용)
 
 ### Completed
@@ -38,8 +61,8 @@ updated: 2026-10-29
 - 44px 터치 불변량 유지: ReactionChip/ToneFilterChip을 30px 시각 pill + 44px 투명 타깃 구조로 재작업(DEC-014), more-replies/source-link 44px 회복, comments-filter-trigger의 기존 44px 미만 결함 수정.
 - 시트 닫기 계약 표준화: briefing 출처 시트가 `home_sheet::lock_body/restore_sheet`(pub(crate) 공개)를 재사용해 opener 캡처·스크롤 잠금·닫기 버튼 포커스·복원을 수행(DEC-015). Escape/내부 클릭 차단/오버레이 닫기 포함.
 - 댓글 작성 바(4009:539) 재구성: 필드를 bg/subtle 40px pill(입력에 따라 120px까지 성장, 다중 줄 보존)로, 액션을 생각/전송 44px 타깃+36px 시각 pill 쌍으로 교체하고 상단 보더를 추가했다. suggest/reply/counter/error 흐름 보존.
-- 댓글 POST 응답 파싱 근원 결함 수정(실측 중 발견): API의 `POST /v1/articles/:id/comments`는 갱신된 댓글 목록(`{items:[…]}`)을 반환하지만 앱이 단일 `Comment`로 파싱해 **모든 게시(메인·답글)가 성공임에도 실패로 보고**되었고, 재시도 버튼이 중복 게시를 낳았다(로컬 D1에 동일 댓글 4건 확인). `post_comment`를 `Items<Comment>` 파싱으로 수정(263e6fd) — 수정 후 실측: 게시 시 오류 부재 + 댓글 즉시 렌더.
-- 댓글 POST 응답 계약 상충을 고유 식별자 실측으로 해소: 독립 리뷰 간 "단일 comment vs 목록" 상충 — 실호 엔드포인트는 **200 + `{items:[갱신 목록]}`**(recordRoute, router.ts:245-259; 고유 body "검증-…-uniq" 신규 행 실측)이고 이슈 엔드포인트(`issueCommentsRoute`, router.ts:160-172)는 **201 + 단일 comment**로 서로 다른 계약이었다. 앱 파싱 수정(263e6fd)이 실호 엔드포인트 기준으로 옳음을 확정하고, 캡처한 응답을 영구 회귀 테스트로 고정(32c37f2).
+- 댓글 POST 응답 파싱 근원 결함 수정(실측 중 발견): API의 `POST /v1/articles/:id/comments`는 이슈 미연결 기사에 한해 갱신된 댓글 목록(`{items:[…]}`)을 반환하고, 앱이 단일 `Comment`로 파싱해 **미연결 기사의 게시(메인·답글)가 성공임에도 실패로 보고**되었고, 재시도 버튼이 중복 게시를 낳았다(로컬 D1에 동일 댓글 4건 확인). `post_comment`를 `Items<Comment>` 파싱으로 수정(263e6fd) — 수정 후 실측: 게시 시 오류 부재 + 댓글 즉시 렌더. **범위 정정(2026-10-29 이후): 이 수정과 그 실측은 이슈 미연결 분기만 다룬다 — 당시 로컬 D1의 모든 기사가 미연결이라 연결 분기는 검증 대상에 없었다.**
+- 댓글 POST 응답 계약 상충을 고유 식별자 실측으로 해소: 독립 리뷰 간 "단일 comment vs 목록" 상충 — 실측 당시 도달한 미연결 분기는 **200 + `{items:[갱신 목록]}`**(recordRoute, router.ts:245-253)이고, `issue_articles`로 연결된 기사는 **201 + 단일 comment**(createComment, adapters/comments.ts:115)를 반환한다. **과대 서술 정정: "앱 파싱 수정(263e6fd)이 실호 엔드포인트 기준으로 옳음"은 연결 분기까지 확정한 것으로 읽혀서는 안 된다 — 32c37f2의 캡처 응답도 미연결 분기 고정이었다.** 양 분기는 같은 앱 엔드포인트(router.ts:125-166)의 연결 여부 분기이며, 연결 분기는 2026-10-29 분기 실측(아래)까지 파싱 결함 상태로 남아 있었다.
 - 답글 재시도 계약 대칭 구현(재검토 지적): reply Composer에 `retryable`/`on_retry`가 없어 답글 실패 시 재시도가 불가했다 — `reply_retryable` 신호 추가, 실패 시 재시도 버튼, 재시도가 답글 제출을 재실행(6a820d1).
 - 검색(Explore) 라이브 fetch 구현: GET `/v1/articles?q=&offset=`(기존 공용 pagination 모듈, PAGE_SIZE 20/상한 1000)을 연결해 라이브 검색이 결과를 렌더하도록 했다 — offset load-more 와이어링은 무한 재렌더/GET 루프를 재현하여 UI를 안전 상태(1페이지)로 되돌렸고 근원 규명을 TODO로 남겼다.
 - 활동 타이틀(IA19 `31:2863`)을 `Title/20-Bold`로 수정(`.activity h1`) — 이전 TODO의 "타이틀 미렌더"는 saved.rs에 h1이 존재해 크기 문제로 정정했다.
