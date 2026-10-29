@@ -280,6 +280,8 @@ class CommentCardFidelityTest(unittest.TestCase):
         self.assertIn("font-size:var(--prism-font-caption-12)", more)
         self.assertIn("font-weight:var(--prism-font-weight-medium)", more)
         self.assertIn("padding:4px20px16px52px", more)
+        # The Figma row is 30px visual but the tap target stays >= 44px.
+        self.assertIn("min-height:var(--prism-touch-min)", more)
         self.assertIn("chevron-right.svg", read("src/screens/comments_render.rs"))
 
     def test_reaction_pill_keeps_44px_target_with_30px_visual(self):
@@ -293,6 +295,50 @@ class CommentCardFidelityTest(unittest.TestCase):
         source = read("src/components/feedback.rs")
         self.assertIn('class="reaction-chip"', source)
         self.assertIn("reaction-pill is-selected", source)
+
+    def test_new_icons_keep_their_figma_ink_stroke(self):
+        # The global `button img { filter: brightness(0) }` must not blacken
+        # the new stroke icons; each reset restores the exported #262626 ink.
+        self.assertIn("filter: none", rule(self.components, ".reaction-pill img"))
+        self.assertIn("filter: none", rule(read("comments.css"), ".more-replies img"))
+        self.assertIn("filter: none", rule(read("styles.css"), ".perspectives-chevron"))
+
+    def test_source_link_is_a_44px_target_with_the_figma_icon(self):
+        styles = read("styles.css")
+        link = rule(styles, ".source-link")
+        self.assertIn("min-height: var(--prism-touch-min)", link)
+        self.assertIn("filter: none", rule(styles, ".source-link img"))
+        self.assertIn("public/brand/icons/file-text.svg", read("src/screens/briefing.rs"))
+
+    def test_reaction_chip_announces_the_count(self):
+        source = read("src/components/feedback.rs")
+        self.assertIn('format!("생각이 생겼어요 {}개", count)', source)
+
+
+class SheetCloseBehaviorTest(unittest.TestCase):
+    """The briefing sources sheet must follow the home_sheet dialog close
+    contract: inner clicks do not close, the overlay click closes, Escape
+    closes (src/screens/home_sheet.rs:177-188)."""
+
+    def setUp(self):
+        self.source = read("src/screens/briefing.rs")
+
+    def test_inner_clicks_stop_propagation(self):
+        self.assertIn('on:click=move |event| event.stop_propagation()', self.source)
+
+    def test_overlay_closes_on_click(self):
+        self.assertIn('class="briefing-sheet-overlay" role="presentation"', self.source)
+        self.assertIn('on:click=move |_| sources_sheet.set(false)', self.source)
+
+    def test_escape_closes_the_sheet(self):
+        self.assertIn('event.key() == "Escape"', self.source)
+        self.assertIn("event.prevent_default()", self.source)
+        self.assertIn("on:keydown=keydown", self.source)
+        self.assertIn("leptos::{ev::KeyboardEvent, prelude::*, task::spawn_local}", self.source)
+
+    def test_sheet_keeps_the_dialog_semantics(self):
+        self.assertIn('role="dialog" aria-modal="true"', self.source)
+        self.assertIn('tabindex="-1"', self.source)
 
 
 class MapBubbleFidelityTest(unittest.TestCase):
