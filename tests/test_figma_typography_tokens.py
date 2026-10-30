@@ -322,6 +322,38 @@ class CommentCardFidelityTest(unittest.TestCase):
         self.assertIn("font-size: var(--prism-font-caption-11)", cluster)
 
 
+class SheetChromeLayoutTest(unittest.TestCase):
+    """The shared sheet chrome must land on the Figma 10:260 geometry exactly
+    once: the sheet owns the 8px top inset, the title row owns the 20/8px insets,
+    and the trailing spacer keeps the home indicator clear."""
+
+    def test_handle_carries_no_margin_of_its_own(self):
+        handle = rule(read("components.css"), ".prism-sheet-handle")
+        self.assertIn("margin: 0 auto", handle)
+
+    def test_each_sheet_provides_the_top_inset_once(self):
+        self.assertIn("padding-top: 8px", rule(read("home.css"), ".home-bottom-sheet"))
+        self.assertIn("padding: 8px 0 20px", rule(read("styles.css"), ".briefing-sheet"))
+        comments = rule(read("comments.css"), ".comments-sheet")
+        self.assertIn("padding: 8px 0 calc(24px + env(safe-area-inset-bottom))", comments)
+        # The chrome is full-bleed, so no sheet may re-add the horizontal inset.
+        self.assertNotIn("padding: 20px", rule(read("styles.css"), ".briefing-sheet"))
+        self.assertNotIn("20px 20px", comments)
+
+    def test_bodies_keep_their_own_insets(self):
+        self.assertIn("padding: 0 20px", rule(read("styles.css"), ".briefing-sheet .sources-sheet-body"))
+        self.assertIn("margin-inline: 20px", read("comments.css"))
+
+    def test_the_safe_area_spacer_is_shared(self):
+        self.assertIn('class="prism-sheet-safe-area"', read("src/screens/sheets.rs"))
+        self.assertIn("height: env(safe-area-inset-bottom)", rule(read("components.css"), ".prism-sheet-safe-area"))
+
+    def test_dead_home_sheet_chrome_rules_are_gone(self):
+        home = read("home.css")
+        for selector in (".home-sheet-handle", ".home-sheet-header", ".home-sheet-safe-area"):
+            self.assertIsNone(rule(home, selector), selector)
+
+
 class SheetCloseBehaviorTest(unittest.TestCase):
     """The briefing sources sheet must follow the home_sheet dialog close
     contract: inner clicks do not close, the overlay click closes, Escape

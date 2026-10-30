@@ -69,11 +69,8 @@
 .home-sort-option.is-selected { color: var(--prism-color-brand); font-weight: var(--prism-font-weight-medium); }
 .home-sheet-overlay { position: fixed; z-index: 20; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: var(--prism-color-overlay); }
 .home-bottom-sheet { width: min(100%, 393px); max-height: 85svh; overflow-y: auto; padding-top: 8px; border-radius: 24px 24px 0 0; background: var(--prism-color-surface); box-shadow: var(--prism-shadow-sheet); }
-.home-sheet-handle { width: 36px; height: 4px; margin: 0 auto 4px; border-radius: 2px; background: var(--prism-color-border-default); }
-.home-sheet-header { display: flex; width: 100%; min-height: 52px; align-items: center; justify-content: space-between; padding: 0 8px 0 20px; }
-.home-sheet-header h2 { margin: 0; color: var(--prism-color-text-primary); font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); }
-.home-sheet-header button { display: grid; width: 44px; height: 44px; min-height: 44px; place-items: center; padding: 0; border-radius: 50%; background: transparent; }
-.home-sheet-header img { width: 20px; height: 20px; filter: none; }
+/* The sheet chrome (handle, title row, 44px close) now comes from the shared
+   `.prism-sheet-*` rules in components.css. */
 .home-category-options { display: grid; max-height: 45svh; overflow-y: auto; }
 .home-category-option { display: flex; width: 100%; min-height: 52px; align-items: center; justify-content: space-between; padding: 0 20px; border-radius: 0; background: var(--prism-color-surface); color: var(--prism-color-text-primary); font-size: var(--prism-font-body-15); font-weight: var(--prism-font-weight-medium); text-align: left; }
 .home-category-option img { width: 20px; height: 20px; filter: none; }
@@ -81,7 +78,7 @@
 .home-sheet-divider { height: 1px; margin: 8px 20px; background: var(--prism-color-disabled); }
 .home-sheet-action { display: flex; width: 100%; min-height: 52px; align-items: center; gap: 8px; padding: 0 20px; border-radius: 0; background: var(--prism-color-surface); color: var(--prism-color-brand); font-size: var(--prism-font-body-15); font-weight: var(--prism-font-weight-medium); text-align: left; }
 .home-sheet-action img { width: 20px; height: 20px; filter: none; }
-.home-sheet-safe-area { height: env(safe-area-inset-bottom); }
+
 .home-reason-issue { padding: 0 20px 12px; }
 .home-reason-issue p { margin: 0; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-14); }
 .home-reason-list { display: grid; gap: 12px; padding: 4px 20px 16px; }

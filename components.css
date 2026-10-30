@@ -60,10 +60,16 @@
 
 /* Figma Sheet/Header (10:260): a 36x4 handle over a title row with a 44px
    close, shared by the Home sheet and every comment/briefing sheet. */
-.prism-sheet-handle { width: 36px; height: 4px; margin: 8px auto 0; border-radius: 2px; background: #DADADA; }
-.prism-sheet-header { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 20px; }
+/* Figma Sheet/Header (10:260): the sheet itself owns the 8px top inset
+   (`padding-top: 8px`), so the handle carries no margin of its own — otherwise
+   the two stack. The chrome is full-bleed: the title row supplies the 20/8px
+   insets, so sheets using it must not add horizontal padding of their own. */
+.prism-sheet-handle { width: 36px; height: 4px; margin: 0 auto; border-radius: 2px; background: var(--prism-color-border-default); }
+.prism-sheet-header { display: flex; min-height: 52px; align-items: center; gap: 6px; padding: 0 8px 0 20px; }
 .prism-sheet-header h2 { margin: 0; min-width: 0; flex: 1; font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); color: var(--prism-color-text-primary); }
-.prism-sheet-close { display: grid; width: 44px; height: 44px; flex: none; place-items: center; border: 0; background: none; color: var(--prism-color-text-primary); font-size: 20px; }
+.prism-sheet-close { display: grid; width: 44px; height: 44px; min-height: var(--prism-touch-min); flex: none; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--prism-color-text-primary); font-size: 20px; }
+/* Trailing spacer for the iOS home indicator (Figma System/HomeIndicator 7:60). */
+.prism-sheet-safe-area { height: env(safe-area-inset-bottom); }
 
 /* Section 08 settings (IA23) and the block list (IA26). */
 .settings-header { display: flex; min-height: 52px; align-items: center; gap: 4px; padding: 0 4px; }
