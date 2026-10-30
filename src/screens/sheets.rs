@@ -25,6 +25,62 @@ pub fn sheet_phase(open: bool, was_open: bool) -> SheetPhase {
 /// Elements the focus trap cycles through, in document order.
 const FOCUSABLE_SELECTOR: &str = "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])";
 
+/// What the focus trap must do for a Tab press, given where focus is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TrapAction {
+    FocusFirst,
+    FocusLast,
+    Recover,
+    None,
+}
+
+/// Decide the trap action. `inside` is false when focus was forced outside the
+/// dialog, which must recover to it instead of letting the keyboard escape.
+pub fn trap_action(shift: bool, inside: bool, at_first: bool, at_last: bool) -> TrapAction {
+    if !inside {
+        return TrapAction::Recover;
+    }
+    if shift && at_first {
+        TrapAction::FocusLast
+    } else if !shift && at_last {
+        TrapAction::FocusFirst
+    } else {
+        TrapAction::None
+    }
+}
+
+/// Run the Tab trap for a sheet dialog. Returns true when the event was handled
+/// (focus moved), so callers can share one implementation.
+pub fn run_focus_trap<T>(section: Option<T>, event: &KeyboardEvent) -> bool
+where
+    T: wasm_bindgen::JsCast,
+{
+    if event.key() != "Tab" {
+        return false;
+    }
+    let Some(section) = section.and_then(|element| element.dyn_into::<web_sys::Element>().ok()) else { return false; };
+    let Ok(nodes) = section.query_selector_all(FOCUSABLE_SELECTOR) else { return false; };
+    let focusables: Vec<web_sys::Element> = (0..nodes.length())
+        .filter_map(|index| nodes.item(index))
+        .filter_map(|node| node.dyn_into::<web_sys::Element>().ok())
+        .collect();
+    let (Some(first), Some(last)) = (focusables.first(), focusables.last()) else { return false; };
+    let active = document().active_element();
+    let inside = active.as_ref().is_some_and(|element| focusables.iter().any(|candidate| candidate == element));
+    let at_first = active.as_ref().is_some_and(|element| element == first);
+    let at_last = active.as_ref().is_some_and(|element| element == last);
+    let target = match trap_action(event.shift_key(), inside, at_first, at_last) {
+        TrapAction::FocusLast => last.clone(),
+        TrapAction::FocusFirst | TrapAction::Recover => first.clone(),
+        TrapAction::None => return false,
+    };
+    event.prevent_default();
+    if let Ok(target) = target.dyn_into::<web_sys::HtmlElement>() {
+        let _ = target.focus();
+    }
+    true
+}
+
 /// A dialog sheet with the shared handle/header chrome and lifecycle. Callers
 /// pass the open signal they already own; closing always goes through `on_close`
 /// so the overlay click, the close button and Escape agree.
@@ -61,28 +117,9 @@ pub fn SheetShell(
             on_close.run(());
             return;
         }
-        if event.key() != "Tab" {
-            return;
-        }
-        // Keep the keyboard inside the dialog: Tab on the last focusable wraps to
-        // the first, Shift+Tab on the first wraps to the last.
-        let Some(section) = section_ref.get() else { return; };
-        let Ok(nodes) = section.query_selector_all(FOCUSABLE_SELECTOR) else { return; };
-        let focusables: Vec<web_sys::Element> = (0..nodes.length())
-            .filter_map(|index| nodes.item(index))
-            .filter_map(|node| node.dyn_into::<web_sys::Element>().ok())
-            .collect();
-        let (Some(first), Some(last)) = (focusables.first(), focusables.last()) else { return; };
-        let active = document().active_element();
-        if event.shift_key() {
-            if active.as_ref().is_some_and(|element| element == first) {
-                event.prevent_default();
-                if let Ok(target) = last.clone().dyn_into::<web_sys::HtmlElement>() { let _ = target.focus(); }
-            }
-        } else if active.as_ref().is_some_and(|element| element == last) {
-            event.prevent_default();
-            if let Ok(target) = first.clone().dyn_into::<web_sys::HtmlElement>() { let _ = target.focus(); }
-        }
+        // Keep the keyboard inside the dialog, and recover if focus was forced
+        // outside it: Tab/Shift+Tab wrap at the edges.
+        run_focus_trap(section_ref.get(), &event);
     };
     // Rendered unconditionally (like the Home sheet frame); callers mount it only
     // while their sheet is open, so `open` still drives the lifecycle.
@@ -114,6 +151,18 @@ mod tests {
         assert_eq!(sheet_phase(true, true), SheetPhase::Idle);
         assert_eq!(sheet_phase(false, true), SheetPhase::Closing);
         assert_eq!(sheet_phase(false, false), SheetPhase::Idle);
+    }
+
+    #[test]
+    fn the_focus_trap_wraps_and_recovers() {
+        use super::{trap_action, TrapAction};
+        // Focus inside: only the edges wrap.
+        assert_eq!(trap_action(false, true, false, false), TrapAction::None);
+        assert_eq!(trap_action(false, true, false, true), TrapAction::FocusFirst);
+        assert_eq!(trap_action(true, true, true, false), TrapAction::FocusLast);
+        // Focus forced outside the dialog is pulled back.
+        assert_eq!(trap_action(false, false, false, false), TrapAction::Recover);
+        assert_eq!(trap_action(true, false, false, false), TrapAction::Recover);
     }
 
     #[test]

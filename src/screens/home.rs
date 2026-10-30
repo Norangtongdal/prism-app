@@ -61,7 +61,20 @@ pub struct SavedState {
   /// Bumped whenever a mutation settles. A load remembers it at start and is
   /// applied only if it is unchanged on arrival.
   settle_epoch: u64,
+  /// Load sequencing, so two fetches in one session resolve deterministically:
+  /// the ticket of the most recently applied load wins.
+  next_load_seq: u64,
+  applied_load_seq: u64,
 }
+
+/// What a full load must present to `apply_snapshot` when it arrives.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LoadTicket {
+  seq: u64,
+  settle_epoch: u64,
+}
+
+
 
 impl SavedState {
   fn pending_for(&self, issue_id: i64) -> Option<&SavedPending> {
@@ -87,17 +100,22 @@ impl SavedState {
     self.pending_for(issue_id).is_some()
   }
 
-  /// The token a load must present to `apply_snapshot` on arrival.
-  pub fn load_epoch(&self) -> u64 {
-    self.settle_epoch
+  /// Start a full load in the current session and hand back its ticket.
+  pub fn begin_load(&mut self) -> LoadTicket {
+    self.next_load_seq = self.next_load_seq.wrapping_add(1);
+    LoadTicket { seq: self.next_load_seq, settle_epoch: self.settle_epoch }
   }
 
-  /// Apply a full-load snapshot, but only if no mutation settled since the load
-  /// started (`epoch` is the value from `load_epoch`).
-  pub fn apply_snapshot(&mut self, ids: Vec<i64>, epoch: u64) {
-    if epoch == self.settle_epoch {
-      self.authoritative = ids;
+  /// Apply a full-load snapshot only if its ticket is still current: no mutation
+  /// settled since the load started, and no newer load already applied. Two
+  /// fetches in one session therefore cannot overwrite each other in reverse
+  /// order, and a load that predates a mutation is dropped.
+  pub fn apply_snapshot(&mut self, ids: Vec<i64>, ticket: LoadTicket) {
+    if ticket.settle_epoch != self.settle_epoch || ticket.seq <= self.applied_load_seq {
+      return;
     }
+    self.applied_load_seq = ticket.seq;
+    self.authoritative = ids;
   }
 
   /// Record the optimistic intent the in-flight request for this issue owns.
@@ -120,11 +138,13 @@ impl SavedState {
     self.pending.retain(|entry| entry.issue_id != issue_id);
   }
 
-  /// Start a session: forget everything from the previous session.
-  pub fn begin_session(&mut self) {
+  /// Start a session: forget everything from the previous session, and hand back
+  /// the ticket for the load that will follow.
+  pub fn begin_session(&mut self) -> LoadTicket {
     self.authoritative.clear();
     self.pending.clear();
     self.settle_epoch = self.settle_epoch.wrapping_add(1);
+    self.begin_load()
   }
 }
 
@@ -408,28 +428,43 @@ mod tests {
   use {
     super::{apply_saved_toggle, is_issue_saved, saved_issue_ids, SavedState},
     crate::types::{ActivitySavedIssue, Article, Issue},
+    leptos::prelude::GetUntracked,
   };
 
   #[test]
   fn account_switch_never_shows_the_previous_account_saves() {
     let mut state = SavedState::default();
-    state.apply_snapshot(vec![1, 2], state.load_epoch());
+    let ticket = state.begin_load();
+    state.apply_snapshot(vec![1, 2], ticket);
     assert_eq!(state.visible(), vec![1, 2]);
     // New account: invalidate, then the load FAILS → nothing from account A shows.
-    state.begin_session();
+    let _ = state.begin_session();
     assert!(state.visible().is_empty());
     assert!(!state.is_saved(1));
     // New account: invalidate, then the load succeeds → only its own saves.
-    state.begin_session();
-    state.apply_snapshot(vec![9], state.load_epoch());
+    let ticket = state.begin_session();
+    state.apply_snapshot(vec![9], ticket);
     assert_eq!(state.visible(), vec![9]);
+  }
+
+  #[test]
+  fn two_loads_in_one_session_resolve_to_the_newest_started() {
+    let mut state = SavedState::default();
+    let older = state.begin_load();
+    let newer = state.begin_load();
+    // The newer fetch answers first, then the older one lands late.
+    state.apply_snapshot(vec![9], newer);
+    assert_eq!(state.visible(), vec![9]);
+    state.apply_snapshot(vec![1], older);
+    assert_eq!(state.visible(), vec![9], "an older fetch must not overwrite a newer one");
   }
 
   #[test]
   fn mutation_results_never_overwrite_each_other_in_any_order() {
     for reverse in [false, true] {
       let mut state = SavedState::default();
-      state.apply_snapshot(vec![1, 2], state.load_epoch());
+      let ticket = state.begin_load();
+      state.apply_snapshot(vec![1, 2], ticket);
       state.begin(1, false);
       state.begin(2, false);
       assert!(state.visible().is_empty());
@@ -445,14 +480,15 @@ mod tests {
   #[test]
   fn a_stale_load_cannot_regress_a_settled_mutation() {
     let mut state = SavedState::default();
-    state.apply_snapshot(vec![1], state.load_epoch());
-    let stale_epoch = state.load_epoch(); // a load that starts now
+    let ticket = state.begin_load();
+    state.apply_snapshot(vec![1], ticket);
+    let stale = state.begin_load(); // a load that starts now
     state.begin(1, false);
     state.settle(1, false); // the user's unsave is confirmed by the server
     assert!(!state.is_saved(1));
     // That load lands afterwards with the old list: it may predate the release,
     // so it is dropped rather than restoring issue 1.
-    state.apply_snapshot(vec![1, 2], stale_epoch);
+    state.apply_snapshot(vec![1, 2], stale);
     assert!(!state.is_saved(1));
     assert!(!state.is_saved(2));
   }
@@ -460,13 +496,15 @@ mod tests {
   #[test]
   fn a_fresh_reload_still_reflects_changes_made_outside_this_client() {
     let mut state = SavedState::default();
-    state.apply_snapshot(vec![1], state.load_epoch());
+    let ticket = state.begin_load();
+    state.apply_snapshot(vec![1], ticket);
     state.begin(1, false);
     state.settle(1, false);
     assert!(!state.is_saved(1));
     // A load that starts after the settle observes it, so it is applied and an
     // external change (issue 5) shows up.
-    state.apply_snapshot(vec![1, 5], state.load_epoch());
+    let fresh = state.begin_load();
+    state.apply_snapshot(vec![1, 5], fresh);
     assert!(state.is_saved(1));
     assert!(state.is_saved(5));
   }
@@ -474,7 +512,8 @@ mod tests {
   #[test]
   fn a_failed_mutation_restores_the_value_it_started_with() {
     let mut state = SavedState::default();
-    state.apply_snapshot(vec![1], state.load_epoch());
+    let ticket = state.begin_load();
+    state.apply_snapshot(vec![1], ticket);
     state.begin(1, false);
     state.abandon(1); // request failed → still saved
     assert!(state.is_saved(1));
@@ -485,6 +524,19 @@ mod tests {
     state.begin(1, false);
     state.abandon(1);
     assert!(state.is_saved(1));
+  }
+
+  /// Reproduces the "await touches a disposed signal" defect: after disposal the
+  /// signal panics on access (`reactive_graph` traits.rs:361), so a request that
+  /// outlives its screen must check `is_disposed` before reading its signals.
+  #[test]
+  #[should_panic(expected = "has already been disposed")]
+  fn a_disposed_signal_panics_on_access() {
+    use leptos::prelude::{Dispose, Set};
+    let signal = leptos::prelude::RwSignal::new(0_u32);
+    signal.dispose();
+    signal.set(7);
+    let _ = signal.get_untracked();
   }
 
   #[test]
@@ -503,9 +555,10 @@ mod tests {
   #[test]
   fn a_session_load_forgets_every_override() {
     let mut state = SavedState::default();
-    state.apply_snapshot(vec![1], state.load_epoch());
+    let ticket = state.begin_load();
+    state.apply_snapshot(vec![1], ticket);
     state.settle(2, true);
-    state.begin_session();
+    let _ = state.begin_session();
     assert!(state.visible().is_empty());
     assert!(!state.is_pending(2));
   }

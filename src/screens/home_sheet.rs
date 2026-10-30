@@ -166,16 +166,19 @@ fn SheetFrame(title: &'static str, open: Signal<bool>, on_close: Callback<()>, c
     (false, true) => restore_sheet(opener, was_open),
     _ => {},
   });
+  let section_ref = NodeRef::<html::Section>::new();
   let keydown = move |event: KeyboardEvent| {
     if event.key() == "Escape" {
       event.prevent_default();
       on_close.run(());
+      return;
     }
+    super::sheets::run_focus_trap(section_ref.get(), &event);
   };
   view! {
       <div class="home-sheet-overlay" role="presentation" on:click=move |_| on_close.run(())>
           <section class="home-bottom-sheet" role="dialog" aria-modal="true" aria-label=title
-              tabindex="-1" on:click=move |event| event.stop_propagation() on:keydown=keydown>
+              node_ref=section_ref tabindex="-1" on:click=move |event| event.stop_propagation() on:keydown=keydown>
               <div class="home-sheet-handle" aria-hidden="true"></div>
               <header class="home-sheet-header">
                   <h2>{title}</h2>

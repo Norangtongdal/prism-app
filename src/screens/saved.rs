@@ -1,5 +1,6 @@
 //! Saved Activity tab: issue-level cards, immediate unsave, and account-safe refresh.
 use crate::{api, records::{ActivityTabs, Load}, screens::{home::saved_issue_ids, HomeContext, HomeIssueCard, states::{EmptyState, ErrorState, InlineAlert, SkeletonList}}, types::{ActivitySavedIssue, Screen}};
+use leptos::prelude::IsDisposed;
 use leptos::{prelude::*, task::spawn_local};
 
 const SKELETON_ROWS: usize = 3;
@@ -51,6 +52,7 @@ pub fn Saved(
     let notice = RwSignal::new(String::new());
     let action_error = RwSignal::new(String::new());
 
+
     Effect::new(move |_| {
         let _ = retry.get();
         #[cfg(debug_assertions)]
@@ -66,13 +68,20 @@ pub fn Saved(
         // epoch is read before the request so a snapshot that predates a release
         // is dropped instead of restoring it.
         let Some(key) = key else { return; };
-        let epoch = home_context.state.saved.with_untracked(|shared| shared.load_epoch());
+        let ticket = std::cell::Cell::new(None);
+        home_context.state.saved.update(|shared| ticket.set(Some(shared.begin_load())));
+        let ticket = ticket.get();
         spawn_local(async move {
             let result = api::fetch_saved_issues(&key).await;
+            // The screen may have unmounted while the request was in flight;
+            // reading a disposed signal panics.
+            if state.is_disposed() { return; }
             if current_request(run, generation.get_untracked(), token.get_untracked().as_deref(), &key) {
                 match result {
                     Ok(items) => {
-                        home_context.state.saved.update(|shared| shared.apply_snapshot(saved_issue_ids(&items.items), epoch));
+                        if let Some(ticket) = ticket {
+                            home_context.state.saved.update(|shared| shared.apply_snapshot(saved_issue_ids(&items.items), ticket));
+                        }
                         state.set(Load::Ready(items.items));
                     },
                     Err(message) => state.set(Load::Failed(message)),
@@ -85,16 +94,21 @@ pub fn Saved(
         let Some(key) = token.get_untracked() else { screen.set(Screen::Login); return; };
         let issue_key = item.issue_id.unwrap_or(item.issue.id);
         let run = generation.get_untracked();
+        let is_issue = item.issue_id.is_some();
+        // A release owns its row in the shared set too, so another screen cannot
+        // start a second request for the same issue while this one is in flight.
         if busy.with(|ids| ids.contains(&issue_key)) { return; }
+        if is_issue && home_context.state.saved.with(|shared| shared.is_pending(issue_key)) { return; }
         busy.update(|ids| ids.push(issue_key));
         action_error.set(String::new());
-        let is_issue = item.issue_id.is_some();
         let article_id = item.issue.articles.first().map(|article| article.id).unwrap_or(issue_key);
+        if is_issue { home_context.state.saved.update(|shared| shared.begin(issue_key, false)); }
         state.update(|current| if let Load::Ready(items) = current {
             items.retain(|saved| saved.issue_id.unwrap_or(saved.issue.id) != issue_key);
         });
         spawn_local(async move {
             let result = if is_issue { api::unsave_issue(issue_key, &key).await } else { api::unsave_saved_article(article_id, &key).await };
+            if state.is_disposed() { return; }
             if !current_request(run, generation.get_untracked(), token.get_untracked().as_deref(), &key) { return; }
             busy.update(|ids| ids.retain(|id| *id != issue_key));
             match result {
@@ -106,6 +120,7 @@ pub fn Saved(
                     notice.set("저장을 해제했어요".into());
                 }
                 Err(message) => {
+                    if is_issue { home_context.state.saved.update(|shared| shared.abandon(issue_key)); }
                     state.update(|current| if let Load::Ready(items) = current { restore_saved(items, item); });
                     action_error.set(message);
                 },
