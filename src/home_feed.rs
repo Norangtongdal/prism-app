@@ -44,13 +44,14 @@ pub fn connect(
   // private saves are never on screen while this session loads — or if it fails.
   Effect::new(move |_| {
     let credential = token.get();
-    state.saved.update(SavedState::begin_load);
+    state.saved.update(SavedState::begin_session);
     let Some(credential) = credential else { return; };
     let generation = session::generation();
+    let epoch = state.saved.with_untracked(SavedState::load_epoch);
     spawn_local(async move {
       if let Ok(items) = api::fetch_saved_issues(&credential).await {
         if session::generation() == generation && token.get_untracked().as_deref() == Some(credential.as_str()) {
-          state.saved.update(|saved| saved.apply_snapshot(saved_issue_ids(&items.items)));
+          state.saved.update(|saved| saved.apply_snapshot(saved_issue_ids(&items.items), epoch));
         }
       }
     });

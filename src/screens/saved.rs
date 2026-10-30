@@ -8,6 +8,17 @@ fn current_request(run: u64, generation: u64, active: Option<&str>, sent: &str) 
     run == generation && active == Some(sent)
 }
 
+/// Restore a failed release into the server's order (`saved_at` DESC, see
+/// prism-api `activity.ts:savedIssues`) instead of a stale positional index, so
+/// concurrent releases cannot reorder the list. A duplicate is never inserted.
+pub fn restore_saved(items: &mut Vec<ActivitySavedIssue>, item: ActivitySavedIssue) {
+    let key = item.issue_id.unwrap_or(item.issue.id);
+    if items.iter().any(|saved| saved.issue_id.unwrap_or(saved.issue.id) == key) { return; }
+    let saved_at = item.saved_at.unwrap_or(i64::MIN);
+    let position = items.iter().position(|saved| saved.saved_at.unwrap_or(i64::MIN) < saved_at).unwrap_or(items.len());
+    items.insert(position, item);
+}
+
 #[component]
 pub fn Saved(
     screen: RwSignal<Screen>,
@@ -34,7 +45,9 @@ pub fn Saved(
     let state = RwSignal::new(initial.unwrap_or(Load::<Vec<ActivitySavedIssue>>::Loading));
     let generation = RwSignal::new(0_u64);
     let retry = RwSignal::new(0_u32);
-    let busy = RwSignal::new(None::<i64>);
+    // One entry per release in flight: a single slot could not own two
+    // concurrent releases, so an earlier response would free a later one.
+    let busy = RwSignal::new(Vec::<i64>::new());
     let notice = RwSignal::new(String::new());
     let action_error = RwSignal::new(String::new());
 
@@ -46,17 +59,20 @@ pub fn Saved(
         generation.update(|value| *value = value.wrapping_add(1));
         let run = generation.get_untracked();
         state.set(Load::Loading);
-        busy.set(None);
+        busy.update(|ids| ids.clear());
         action_error.set(String::new());
         // Session invalidation is owned by the shell-level saved load
-        // (`home_feed::connect`); this tab only publishes its own snapshots.
+        // (`home_feed::connect`); this tab only publishes its own snapshots. The
+        // epoch is read before the request so a snapshot that predates a release
+        // is dropped instead of restoring it.
         let Some(key) = key else { return; };
+        let epoch = home_context.state.saved.with_untracked(|shared| shared.load_epoch());
         spawn_local(async move {
             let result = api::fetch_saved_issues(&key).await;
             if current_request(run, generation.get_untracked(), token.get_untracked().as_deref(), &key) {
                 match result {
                     Ok(items) => {
-                        home_context.state.saved.update(|shared| shared.apply_snapshot(saved_issue_ids(&items.items)));
+                        home_context.state.saved.update(|shared| shared.apply_snapshot(saved_issue_ids(&items.items), epoch));
                         state.set(Load::Ready(items.items));
                     },
                     Err(message) => state.set(Load::Failed(message)),
@@ -69,38 +85,28 @@ pub fn Saved(
         let Some(key) = token.get_untracked() else { screen.set(Screen::Login); return; };
         let issue_key = item.issue_id.unwrap_or(item.issue.id);
         let run = generation.get_untracked();
-        busy.set(Some(issue_key));
+        if busy.with(|ids| ids.contains(&issue_key)) { return; }
+        busy.update(|ids| ids.push(issue_key));
         action_error.set(String::new());
         let is_issue = item.issue_id.is_some();
         let article_id = item.issue.articles.first().map(|article| article.id).unwrap_or(issue_key);
-        let original_index = state.with(|current| match current {
-            Load::Ready(items) => items.iter().position(|saved| saved.issue_id.unwrap_or(saved.issue.id) == issue_key).unwrap_or(items.len()),
-            _ => 0,
-        });
         state.update(|current| if let Load::Ready(items) = current {
             items.retain(|saved| saved.issue_id.unwrap_or(saved.issue.id) != issue_key);
         });
         spawn_local(async move {
             let result = if is_issue { api::unsave_issue(issue_key, &key).await } else { api::unsave_saved_article(article_id, &key).await };
             if !current_request(run, generation.get_untracked(), token.get_untracked().as_deref(), &key) { return; }
-            busy.set(None);
+            busy.update(|ids| ids.retain(|id| *id != issue_key));
             match result {
-                Ok(items) => {
-                    home_context.state.saved.update(|shared| {
-                        shared.apply_snapshot(saved_issue_ids(&items.items));
-                        // An issue-level release owns that issue's value, so a
-                        // load that started earlier cannot restore it.
-                        if is_issue { shared.settle(issue_key, false); }
-                    });
-                    state.set(Load::Ready(items.items));
+                // The release already owns this row, so the optimistic removal
+                // stands. A response snapshot is never written back wholesale:
+                // with two releases in flight it would restore the other one.
+                Ok(_) => {
+                    if is_issue { home_context.state.saved.update(|shared| shared.settle(issue_key, false)); }
                     notice.set("저장을 해제했어요".into());
                 }
                 Err(message) => {
-                    state.update(|current| if let Load::Ready(items) = current {
-                        if !items.iter().any(|saved| saved.issue_id.unwrap_or(saved.issue.id) == issue_key) {
-                            items.insert(original_index.min(items.len()), item);
-                        }
-                    });
+                    state.update(|current| if let Load::Ready(items) = current { restore_saved(items, item); });
                     action_error.set(message);
                 },
             }
@@ -116,7 +122,7 @@ pub fn Saved(
                 let remove = item.clone();
                 let issue_key = item.issue_id.unwrap_or(item.issue.id);
                 view! { <HomeIssueCard context=home_context issue=item.issue.clone() is_saved=true is_new=item.is_new
-                        pending=Signal::derive(move || busy.get() == Some(issue_key))
+                        pending=Signal::derive(move || busy.with(|ids| ids.contains(&issue_key)))
                         on_unsave=Callback::new(move |()| unsave(remove.clone()))/>
                 }
             }).collect_view()}
@@ -155,12 +161,41 @@ fn saved_fixture(fixture: crate::debug::ActivityFixture) -> Option<Load<Vec<Acti
 
 #[cfg(test)]
 mod tests {
-    use super::current_request;
+    use super::{current_request, restore_saved};
+    use crate::types::{ActivitySavedIssue, Article, Issue};
+
+    fn saved_item(id: i64, saved_at: i64) -> ActivitySavedIssue {
+        ActivitySavedIssue {
+            issue: Issue {
+                id, title: "제목".into(), category: "사회".into(), updated_at: 0, summary: None,
+                ai_generated: false, summary_model: None, comment_count: 0, recommendation_interest: None,
+                articles: vec![Article {
+                    id, title: "기사".into(), url: "https://example.com/a".into(), provider: "출처".into(),
+                    category: "사회".into(), published_at: "2026-10-29".into(), summary: None,
+                    ai_generated: false, summary_model: None,
+                }],
+                briefing: None,
+            },
+            issue_id: Some(id),
+            saved_at: Some(saved_at),
+            is_new: false,
+        }
+    }
 
     #[test]
     fn saved_requests_are_scoped_to_current_generation_and_session() {
         assert!(current_request(4, 4, Some("account-a"), "account-a"));
         assert!(!current_request(3, 4, Some("account-b"), "account-a"));
         assert!(!current_request(4, 4, Some("account-b"), "account-a"));
+    }
+
+    #[test]
+    fn a_failed_release_restores_the_row_in_the_server_order() {
+        let mut items = vec![saved_item(3, 300), saved_item(1, 100)];
+        restore_saved(&mut items, saved_item(2, 200));
+        assert_eq!(items.iter().map(|item| item.issue.id).collect::<Vec<_>>(), vec![3, 2, 1]);
+        // Restoring a row that is already present never duplicates it.
+        restore_saved(&mut items, saved_item(2, 200));
+        assert_eq!(items.len(), 3);
     }
 }

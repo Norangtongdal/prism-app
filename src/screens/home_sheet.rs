@@ -152,19 +152,18 @@ fn RecommendationSheet(context: HomeContext) -> impl IntoView {
 fn SheetFrame(title: &'static str, open: Signal<bool>, on_close: Callback<()>, children: Children) -> impl IntoView {
   let close_ref = NodeRef::<html::Button>::new();
   let opener = RwSignal::new(None::<web_sys::Element>);
-  let prior_overflow = RwSignal::new(None::<String>);
   let was_open = RwSignal::new(false);
-  on_cleanup(move || restore_sheet(opener, prior_overflow, was_open));
+  on_cleanup(move || restore_sheet(opener, was_open));
   Effect::new(move |_| match (open.get(), was_open.get_untracked()) {
     (true, false) => {
       was_open.set(true);
       opener.set(document().active_element());
-      lock_body(&prior_overflow);
+      lock_body();
       if let Some(button) = close_ref.get() {
         let _ = button.focus();
       }
     },
-    (false, true) => restore_sheet(opener, prior_overflow, was_open),
+    (false, true) => restore_sheet(opener, was_open),
     _ => {},
   });
   let keydown = move |event: KeyboardEvent| {
@@ -191,27 +190,76 @@ fn SheetFrame(title: &'static str, open: Signal<bool>, on_close: Callback<()>, c
   }
 }
 
-pub(crate) fn lock_body(prior_overflow: &RwSignal<Option<String>>) {
-  if let Some(body) = document().body() {
-    prior_overflow.set(body.style().get_property_value("overflow").ok());
-    let _ = body.style().set_property("overflow", "hidden");
+/// Reference-counted body-scroll lock shared by every sheet. Nesting is counted,
+/// so two sheets that close out of order cannot leave the page locked or
+/// unlocked: the overflow the page had before the first holder locked it is
+/// restored only when the last holder releases.
+#[derive(Default)]
+pub(crate) struct BodyLockState {
+  depth: usize,
+  prior: Option<String>,
+}
+
+/// What a lock/release must do to the body, or `None` when nothing changes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum BodyLockAction {
+  Lock,
+  Restore(Option<String>),
+  None,
+}
+
+impl BodyLockState {
+  pub(crate) fn acquire(&mut self, current: Option<String>) -> BodyLockAction {
+    self.depth += 1;
+    if self.depth == 1 {
+      self.prior = current;
+      BodyLockAction::Lock
+    } else {
+      BodyLockAction::None
+    }
+  }
+
+  pub(crate) fn release(&mut self) -> BodyLockAction {
+    if self.depth == 0 {
+      return BodyLockAction::None;
+    }
+    self.depth -= 1;
+    if self.depth == 0 {
+      BodyLockAction::Restore(self.prior.take())
+    } else {
+      BodyLockAction::None
+    }
   }
 }
 
-pub(crate) fn restore_sheet(
-  opener: RwSignal<Option<web_sys::Element>>,
-  prior_overflow: RwSignal<Option<String>>,
-  was_open: RwSignal<bool>,
-) {
+thread_local! {
+  static BODY_LOCK: std::cell::RefCell<BodyLockState> = std::cell::RefCell::new(BodyLockState::default());
+}
+
+fn current_overflow() -> Option<String> {
+  document().body().and_then(|body| body.style().get_property_value("overflow").ok())
+}
+
+fn apply_overflow(value: Option<String>) {
+  if let Some(body) = document().body() {
+    let _ = body.style().set_property("overflow", value.as_deref().unwrap_or(""));
+  }
+}
+
+pub(crate) fn lock_body() {
+  let action = BODY_LOCK.with(|lock| lock.borrow_mut().acquire(current_overflow()));
+  if action == BodyLockAction::Lock {
+    apply_overflow(Some("hidden".to_owned()));
+  }
+}
+
+pub(crate) fn restore_sheet(opener: RwSignal<Option<web_sys::Element>>, was_open: RwSignal<bool>) {
   if !was_open.get_untracked() {
     return;
   }
   was_open.set(false);
-  if let Some(body) = document().body() {
-    let _ = body.style().set_property(
-      "overflow",
-      &prior_overflow.get_untracked().unwrap_or_default(),
-    );
+  if let BodyLockAction::Restore(prior) = BODY_LOCK.with(|lock| lock.borrow_mut().release()) {
+    apply_overflow(prior);
   }
   if let Some(element) = opener.get_untracked() {
     if let Ok(button) = element.dyn_into::<web_sys::HtmlElement>() {
@@ -223,10 +271,22 @@ pub(crate) fn restore_sheet(
 #[cfg(test)]
 mod tests {
   use {
-    super::toggle_sort,
+    super::{toggle_sort, BodyLockAction, BodyLockState},
     crate::screens::home::{HomeOverlay, HomeState},
     leptos::prelude::GetUntracked,
   };
+
+  #[test]
+  fn nested_sheets_keep_the_body_locked_until_the_last_release() {
+    let mut lock = BodyLockState::default();
+    assert_eq!(lock.acquire(Some(String::new())), BodyLockAction::Lock);
+    assert_eq!(lock.acquire(Some("hidden".into())), BodyLockAction::None);
+    // Out-of-order close: the first release must not unlock the page.
+    assert_eq!(lock.release(), BodyLockAction::None);
+    assert_eq!(lock.release(), BodyLockAction::Restore(Some(String::new())));
+    // A release with no holder is a no-op.
+    assert_eq!(lock.release(), BodyLockAction::None);
+  }
 
   #[test]
   fn sort_dropdown_toggle_opens_and_closes_without_a_dimmer_state() {

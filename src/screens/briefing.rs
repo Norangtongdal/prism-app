@@ -235,21 +235,20 @@ pub fn Briefing(
             let c = content.get();
             let close_ref = NodeRef::<html::Button>::new();
             let opener = RwSignal::new(None::<web_sys::Element>);
-            let prior_overflow = RwSignal::new(None::<String>);
             let was_open = RwSignal::new(false);
             Effect::new(move |_| match (sources_sheet.get(), was_open.get_untracked()) {
                 (true, false) => {
                     was_open.set(true);
                     opener.set(document().active_element());
-                    lock_body(&prior_overflow);
+                    lock_body();
                     if let Some(button) = close_ref.get() {
                         let _ = button.focus();
                     }
                 },
-                (false, true) => restore_sheet(opener, prior_overflow, was_open),
+                (false, true) => restore_sheet(opener, was_open),
                 _ => {},
             });
-            on_cleanup(move || restore_sheet(opener, prior_overflow, was_open));
+            on_cleanup(move || restore_sheet(opener, was_open));
             let keydown = move |event: KeyboardEvent| {
                 if event.key() == "Escape" {
                     event.prevent_default();

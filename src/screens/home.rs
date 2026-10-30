@@ -31,50 +31,47 @@ pub fn apply_saved_toggle(ids: &mut Vec<i64>, issue_id: i64, saved: bool) {
   }
 }
 
-/// One issue's locally-known saved value. `pending` marks the in-flight request
-/// that owns the value; `prior` restores the previous value if that request
-/// fails.
+/// One issue's in-flight mutation: the optimistic intent, plus the value the
+/// issue had before it started so a failure restores it exactly.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct SavedOverride {
+struct SavedPending {
   issue_id: i64,
   saved: bool,
-  pending: bool,
   prior: Option<bool>,
 }
 
 /// Saved-issue state shared by Home, Explore, Saved and Briefing.
 ///
-/// Ownership is per issue and no network ordering is assumed. `authoritative` is
-/// the last full-load snapshot, and a load owns the set. `overrides` is the
-/// local truth for the issues a mutation touched: the optimistic intent while
-/// its request is in flight, and the server's answer for that issue once it
-/// completes. A mutation owns exactly one issue, so two mutation responses can
-/// never overwrite each other; and because an override always wins over the
-/// snapshot, a load (or a mutation response) that started earlier can never
-/// regress a newer result, no matter which response lands first.
+/// Ownership is split so no response ordering is assumed. A mutation owns exactly
+/// one issue: it records the optimistic intent while its request is in flight
+/// and, once the server answers, edits only that issue in `authoritative`, so two
+/// mutation responses can never overwrite each other whatever order they land in.
+/// A full load owns the whole set, but only if no mutation settled while it was
+/// in flight: a load that started earlier than a settle may predate that mutation,
+/// so its snapshot is dropped instead of regressing the set, while a load that
+/// starts after every settle is applied so a fresh reload still reflects changes
+/// made outside this client.
 ///
-/// `begin_load` invalidates everything so a previous account's private saves can
-/// never show for the next one, including when that account's load fails.
+/// `begin_session` invalidates everything so a previous account's private saves
+/// can never show for the next one, including when that account's load fails.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SavedState {
   authoritative: Vec<i64>,
-  overrides: Vec<SavedOverride>,
+  pending: Vec<SavedPending>,
+  /// Bumped whenever a mutation settles. A load remembers it at start and is
+  /// applied only if it is unchanged on arrival.
+  settle_epoch: u64,
 }
 
 impl SavedState {
-  fn override_for(&self, issue_id: i64) -> Option<&SavedOverride> {
-    self.overrides.iter().find(|entry| entry.issue_id == issue_id)
+  fn pending_for(&self, issue_id: i64) -> Option<&SavedPending> {
+    self.pending.iter().find(|entry| entry.issue_id == issue_id)
   }
 
-  /// Ids the cards may show: the snapshot with every override applied.
+  /// Ids the cards may show: the set with every in-flight intent applied.
   pub fn visible(&self) -> Vec<i64> {
-    let mut ids: Vec<i64> = self
-      .authoritative
-      .iter()
-      .copied()
-      .filter(|issue_id| !self.override_for(*issue_id).is_some_and(|entry| !entry.saved))
-      .collect();
-    for entry in &self.overrides {
+    let mut ids = self.authoritative.clone();
+    for entry in &self.pending {
       apply_saved_toggle(&mut ids, entry.issue_id, entry.saved);
     }
     ids
@@ -87,41 +84,47 @@ impl SavedState {
   /// A request for this issue is already in flight; a second tap must not start
   /// another one (it would toggle twice and could land out of order).
   pub fn is_pending(&self, issue_id: i64) -> bool {
-    self.override_for(issue_id).is_some_and(|entry| entry.pending)
+    self.pending_for(issue_id).is_some()
   }
 
-  /// Replace the full-load snapshot. Issues a mutation owns keep their value.
-  pub fn apply_snapshot(&mut self, ids: Vec<i64>) {
-    self.authoritative = ids;
+  /// The token a load must present to `apply_snapshot` on arrival.
+  pub fn load_epoch(&self) -> u64 {
+    self.settle_epoch
+  }
+
+  /// Apply a full-load snapshot, but only if no mutation settled since the load
+  /// started (`epoch` is the value from `load_epoch`).
+  pub fn apply_snapshot(&mut self, ids: Vec<i64>, epoch: u64) {
+    if epoch == self.settle_epoch {
+      self.authoritative = ids;
+    }
   }
 
   /// Record the optimistic intent the in-flight request for this issue owns.
   pub fn begin(&mut self, issue_id: i64, saved: bool) {
-    let prior = self.override_for(issue_id).map(|entry| entry.saved);
-    self.overrides.retain(|entry| entry.issue_id != issue_id);
-    self.overrides.push(SavedOverride { issue_id, saved, pending: true, prior });
+    let prior = self.pending_for(issue_id).map(|entry| entry.saved);
+    self.pending.retain(|entry| entry.issue_id != issue_id);
+    self.pending.push(SavedPending { issue_id, saved, prior });
   }
 
-  /// Record the server's answer for one issue after a successful mutation. The
-  /// value persists so an older load cannot regress it.
+  /// Record the server's answer for one issue after a successful mutation. Only
+  /// that issue changes, and later loads are held to this epoch.
   pub fn settle(&mut self, issue_id: i64, saved: bool) {
-    self.overrides.retain(|entry| entry.issue_id != issue_id);
-    self.overrides.push(SavedOverride { issue_id, saved, pending: false, prior: None });
+    self.pending.retain(|entry| entry.issue_id != issue_id);
+    apply_saved_toggle(&mut self.authoritative, issue_id, saved);
+    self.settle_epoch = self.settle_epoch.wrapping_add(1);
   }
 
-  /// A mutation failed: restore the value this issue had before it started.
+  /// A mutation failed: drop the intent, restoring the value this issue had.
   pub fn abandon(&mut self, issue_id: i64) {
-    let prior = self.override_for(issue_id).and_then(|entry| entry.prior);
-    self.overrides.retain(|entry| entry.issue_id != issue_id);
-    if let Some(saved) = prior {
-      self.overrides.push(SavedOverride { issue_id, saved, pending: false, prior: None });
-    }
+    self.pending.retain(|entry| entry.issue_id != issue_id);
   }
 
-  /// Start a session load: forget everything from the previous session.
-  pub fn begin_load(&mut self) {
+  /// Start a session: forget everything from the previous session.
+  pub fn begin_session(&mut self) {
     self.authoritative.clear();
-    self.overrides.clear();
+    self.pending.clear();
+    self.settle_epoch = self.settle_epoch.wrapping_add(1);
   }
 }
 
@@ -410,15 +413,15 @@ mod tests {
   #[test]
   fn account_switch_never_shows_the_previous_account_saves() {
     let mut state = SavedState::default();
-    state.apply_snapshot(vec![1, 2]);
+    state.apply_snapshot(vec![1, 2], state.load_epoch());
     assert_eq!(state.visible(), vec![1, 2]);
     // New account: invalidate, then the load FAILS → nothing from account A shows.
-    state.begin_load();
+    state.begin_session();
     assert!(state.visible().is_empty());
     assert!(!state.is_saved(1));
     // New account: invalidate, then the load succeeds → only its own saves.
-    state.begin_load();
-    state.apply_snapshot(vec![9]);
+    state.begin_session();
+    state.apply_snapshot(vec![9], state.load_epoch());
     assert_eq!(state.visible(), vec![9]);
   }
 
@@ -426,7 +429,7 @@ mod tests {
   fn mutation_results_never_overwrite_each_other_in_any_order() {
     for reverse in [false, true] {
       let mut state = SavedState::default();
-      state.apply_snapshot(vec![1, 2]);
+      state.apply_snapshot(vec![1, 2], state.load_epoch());
       state.begin(1, false);
       state.begin(2, false);
       assert!(state.visible().is_empty());
@@ -442,21 +445,36 @@ mod tests {
   #[test]
   fn a_stale_load_cannot_regress_a_settled_mutation() {
     let mut state = SavedState::default();
-    state.apply_snapshot(vec![1]);
+    state.apply_snapshot(vec![1], state.load_epoch());
+    let stale_epoch = state.load_epoch(); // a load that starts now
     state.begin(1, false);
     state.settle(1, false); // the user's unsave is confirmed by the server
     assert!(!state.is_saved(1));
-    // A load that started before the mutation lands afterwards and still lists
-    // issue 1. The settled override must win; the load still adds issue 2.
-    state.apply_snapshot(vec![1, 2]);
+    // That load lands afterwards with the old list: it may predate the release,
+    // so it is dropped rather than restoring issue 1.
+    state.apply_snapshot(vec![1, 2], stale_epoch);
     assert!(!state.is_saved(1));
-    assert!(state.is_saved(2));
+    assert!(!state.is_saved(2));
+  }
+
+  #[test]
+  fn a_fresh_reload_still_reflects_changes_made_outside_this_client() {
+    let mut state = SavedState::default();
+    state.apply_snapshot(vec![1], state.load_epoch());
+    state.begin(1, false);
+    state.settle(1, false);
+    assert!(!state.is_saved(1));
+    // A load that starts after the settle observes it, so it is applied and an
+    // external change (issue 5) shows up.
+    state.apply_snapshot(vec![1, 5], state.load_epoch());
+    assert!(state.is_saved(1));
+    assert!(state.is_saved(5));
   }
 
   #[test]
   fn a_failed_mutation_restores_the_value_it_started_with() {
     let mut state = SavedState::default();
-    state.apply_snapshot(vec![1]);
+    state.apply_snapshot(vec![1], state.load_epoch());
     state.begin(1, false);
     state.abandon(1); // request failed → still saved
     assert!(state.is_saved(1));
@@ -485,9 +503,9 @@ mod tests {
   #[test]
   fn a_session_load_forgets_every_override() {
     let mut state = SavedState::default();
-    state.apply_snapshot(vec![1]);
+    state.apply_snapshot(vec![1], state.load_epoch());
     state.settle(2, true);
-    state.begin_load();
+    state.begin_session();
     assert!(state.visible().is_empty());
     assert!(!state.is_pending(2));
   }
