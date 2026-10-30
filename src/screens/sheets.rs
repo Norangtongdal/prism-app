@@ -232,6 +232,7 @@ pub fn SheetShell(
                         aria-label="닫기" on:click=move |_| on_close.run(())>"×"</button>
                 </header>
                 {children()}
+                <div class="prism-sheet-safe-area" aria-hidden="true"></div>
             </section>
         </div>
     }
