@@ -335,7 +335,7 @@ class SheetChromeLayoutTest(unittest.TestCase):
         self.assertIn("padding-top: 8px", rule(read("home.css"), ".home-bottom-sheet"))
         self.assertIn("padding: 8px 0 20px", rule(read("styles.css"), ".briefing-sheet"))
         comments = rule(read("comments.css"), ".comments-sheet")
-        self.assertIn("padding: 8px 0 calc(24px + env(safe-area-inset-bottom))", comments)
+        self.assertIn("padding: 8px 0 24px", comments)
         # The chrome is full-bleed, so no sheet may re-add the horizontal inset.
         self.assertNotIn("padding: 20px", rule(read("styles.css"), ".briefing-sheet"))
         self.assertNotIn("20px 20px", comments)
@@ -347,6 +347,22 @@ class SheetChromeLayoutTest(unittest.TestCase):
     def test_the_safe_area_spacer_is_shared(self):
         self.assertIn('class="prism-sheet-safe-area"', read("src/screens/sheets.rs"))
         self.assertIn("height: env(safe-area-inset-bottom)", rule(read("components.css"), ".prism-sheet-safe-area"))
+
+    def test_the_safe_area_has_exactly_one_owner(self):
+        # SheetShell renders .prism-sheet-safe-area, so a sheet on that chrome
+        # must not also inset `env(safe-area-inset-bottom)` — that applies the
+        # system inset twice.
+        for path, selector in (
+            ("home.css", ".home-bottom-sheet"),
+            ("styles.css", ".briefing-sheet"),
+            ("comments.css", ".comments-sheet"),
+        ):
+            block = rule(read(path), selector)
+            self.assertNotIn("safe-area-inset-bottom", block, path + " " + selector)
+
+    def test_the_comment_sheet_keeps_its_own_bottom_gap(self):
+        # Dropping the duplicate safe area must not drop the 24px gap.
+        self.assertIn("padding: 8px 0 24px", rule(read("comments.css"), ".comments-sheet"))
 
     def test_dead_home_sheet_chrome_rules_are_gone(self):
         home = read("home.css")
