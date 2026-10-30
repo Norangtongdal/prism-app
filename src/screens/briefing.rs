@@ -2,15 +2,12 @@
 //! sources. API summary text stays plain text; private article bodies are never
 //! rendered (DEC-005).
 use {
-    super::{
-        home_sheet::{lock_body, restore_sheet},
-        states::{ConfirmDialog, DialogTone, SkeletonList},
-    },
+    super::states::{ConfirmDialog, DialogTone, SkeletonList},
     crate::{
         api, core,
         types::{Article, Screen},
     },
-    leptos::{ev::KeyboardEvent, html, prelude::*, task::spawn_local},
+    leptos::{prelude::*, task::spawn_local},
 };
 use leptos::prelude::IsDisposed;
 
@@ -235,42 +232,15 @@ pub fn Briefing(
         // Sources sheet — the home_sheet dialog contract (home_sheet.rs:154-188):
         // focus moves to the close button with the body scroll locked, and on
         // close the opener is refocused and the prior overflow restored.
+        // The sources sheet uses the shared SheetShell, so it gets the same
+        // chrome, focus trap, active-sheet ownership and focus recovery as every
+        // other sheet.
         {move || if sources_sheet.get() {
             let c = content.get();
-            let close_ref = NodeRef::<html::Button>::new();
-            let opener = RwSignal::new(None::<web_sys::Element>);
-            let was_open = RwSignal::new(false);
-            Effect::new(move |_| match (sources_sheet.get(), was_open.get_untracked()) {
-                (true, false) => {
-                    was_open.set(true);
-                    opener.set(document().active_element());
-                    lock_body();
-                    if let Some(button) = close_ref.get() {
-                        let _ = button.focus();
-                    }
-                },
-                (false, true) => restore_sheet(opener, was_open, true),
-                _ => {},
-            });
-            on_cleanup(move || restore_sheet(opener, was_open, true));
-            let sheet_ref = NodeRef::<html::Div>::new();
-            let keydown = move |event: KeyboardEvent| {
-                if event.key() == "Escape" {
-                    event.prevent_default();
-                    sources_sheet.set(false);
-                    return;
-                }
-                super::sheets::run_focus_trap(sheet_ref.get(), &event);
-            };
-            view! { <div class="briefing-sheet-overlay" role="presentation" on:click=move |_| sources_sheet.set(false)>
-                <div class="briefing-sheet" role="dialog" aria-modal="true" aria-label="출처 · 업데이트"
-                    node_ref=sheet_ref tabindex="-1" on:click=move |event| event.stop_propagation() on:keydown=keydown>
-                    <div class="prism-sheet-handle" aria-hidden="true"></div>
-                    <header class="prism-sheet-header">
-                        <h2>"출처 · 업데이트"</h2>
-                        <button type="button" class="prism-sheet-close" node_ref=close_ref aria-label="닫기"
-                            on:click=move |_| { sources_sheet.set(false); source_target.set(None); }>"×"</button>
-                    </header>
+            view! {
+                <super::sheets::SheetShell open=Signal::derive(move || sources_sheet.get())
+                    on_close=Callback::new(move |()| { sources_sheet.set(false); source_target.set(None); })
+                    title="출처 · 업데이트" overlay_class="briefing-sheet-overlay" section_class="briefing-sheet">
                     <div class="sources-sheet-body">
                         <p>{format!("출처 {}개", c.source_count)}</p>
                         <p>{format!("최종 업데이트 {}", c.updated_at)}</p>
@@ -283,8 +253,8 @@ pub fn Briefing(
                             </li> }
                         }).collect_view()}</ul>
                     </div>
-                </div>
-            </div> }.into_any()
+                </super::sheets::SheetShell>
+            }.into_any()
         } else { view! { <span></span> }.into_any() }}
 
         <ConfirmDialog open=login_prompt id="briefing-login" tone=DialogTone::Confirm

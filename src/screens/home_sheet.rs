@@ -5,7 +5,7 @@ use {
     home_logic::fresh_issue_reason,
   },
   crate::types::CATEGORIES,
-  leptos::{ev::KeyboardEvent, html, prelude::*},
+  leptos::prelude::*,
   wasm_bindgen::JsCast,
 };
 
@@ -148,48 +148,16 @@ fn RecommendationSheet(context: HomeContext) -> impl IntoView {
   }
 }
 
+/// The Home sheet body. Chrome, focus trap, active-sheet ownership, body-scroll
+/// lock and focus recovery all come from the shared `SheetShell`, so the Home
+/// sheet behaves exactly like every other sheet.
 #[component]
 fn SheetFrame(title: &'static str, open: Signal<bool>, on_close: Callback<()>, children: Children) -> impl IntoView {
-  let close_ref = NodeRef::<html::Button>::new();
-  let opener = RwSignal::new(None::<web_sys::Element>);
-  let was_open = RwSignal::new(false);
-  on_cleanup(move || restore_sheet(opener, was_open, true));
-  Effect::new(move |_| match (open.get(), was_open.get_untracked()) {
-    (true, false) => {
-      was_open.set(true);
-      opener.set(document().active_element());
-      lock_body();
-      if let Some(button) = close_ref.get() {
-        let _ = button.focus();
-      }
-    },
-    (false, true) => restore_sheet(opener, was_open, true),
-    _ => {},
-  });
-  let section_ref = NodeRef::<html::Section>::new();
-  let keydown = move |event: KeyboardEvent| {
-    if event.key() == "Escape" {
-      event.prevent_default();
-      on_close.run(());
-      return;
-    }
-    super::sheets::run_focus_trap(section_ref.get(), &event);
-  };
   view! {
-      <div class="home-sheet-overlay" role="presentation" on:click=move |_| on_close.run(())>
-          <section class="home-bottom-sheet" role="dialog" aria-modal="true" aria-label=title
-              node_ref=section_ref tabindex="-1" on:click=move |event| event.stop_propagation() on:keydown=keydown>
-              <div class="home-sheet-handle" aria-hidden="true"></div>
-              <header class="home-sheet-header">
-                  <h2>{title}</h2>
-                  <button type="button" node_ref=close_ref aria-label="닫기" on:click=move |_| on_close.run(())>
-                      <img src="public/brand/icons/x.svg" alt=""/>
-                  </button>
-              </header>
-              {children()}
-              <div class="home-sheet-safe-area" aria-hidden="true"></div>
-          </section>
-      </div>
+      <super::sheets::SheetShell open=open on_close=on_close title=title
+          overlay_class="home-sheet-overlay" section_class="home-bottom-sheet">
+          {children()}
+      </super::sheets::SheetShell>
   }
 }
 
