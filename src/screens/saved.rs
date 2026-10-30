@@ -86,7 +86,12 @@ pub fn Saved(
             busy.set(None);
             match result {
                 Ok(items) => {
-                    home_context.state.saved.update(|shared| shared.apply_snapshot(saved_issue_ids(&items.items)));
+                    home_context.state.saved.update(|shared| {
+                        shared.apply_snapshot(saved_issue_ids(&items.items));
+                        // An issue-level release owns that issue's value, so a
+                        // load that started earlier cannot restore it.
+                        if is_issue { shared.settle(issue_key, false); }
+                    });
                     state.set(Load::Ready(items.items));
                     notice.set("저장을 해제했어요".into());
                 }

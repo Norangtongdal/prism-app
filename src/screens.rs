@@ -18,6 +18,7 @@ pub(super) mod comments_view;
 pub(super) mod comments_controls;
 
 pub(super) mod comments_view_sheets;
+pub(super) mod sheets;
 
 pub mod briefing;
 mod briefing_data;

@@ -36,6 +36,11 @@ pub fn Explore(
     /// The parent's request epoch: the ownership basis for load-more
     /// completions. Parent-scoped, so completions never read disposed state.
     search_epoch: RwSignal<crate::core::RequestEpoch>,
+    /// The shell's session token and shared Home state. Search cards must use the
+    /// real session and the same authoritative saved set as every other screen;
+    /// a private token/state would make every search save a guest action.
+    token: RwSignal<Option<String>>,
+    home_state: HomeState,
 ) -> impl IntoView {
     // The draft starts as the committed query: a remount (Saved/other-tab
     // round trip) must show the active search instead of hiding it behind a
@@ -137,9 +142,7 @@ pub fn Explore(
         }
     }
 
-    let token = RwSignal::new(None::<String>);
     let interest_return_to = RwSignal::new(Screen::Search);
-    let home_state = HomeState::new(None);
     let home_context = HomeContext {
         screen,
         token,
