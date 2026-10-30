@@ -153,7 +153,7 @@ fn SheetFrame(title: &'static str, open: Signal<bool>, on_close: Callback<()>, c
   let close_ref = NodeRef::<html::Button>::new();
   let opener = RwSignal::new(None::<web_sys::Element>);
   let was_open = RwSignal::new(false);
-  on_cleanup(move || restore_sheet(opener, was_open));
+  on_cleanup(move || restore_sheet(opener, was_open, true));
   Effect::new(move |_| match (open.get(), was_open.get_untracked()) {
     (true, false) => {
       was_open.set(true);
@@ -163,7 +163,7 @@ fn SheetFrame(title: &'static str, open: Signal<bool>, on_close: Callback<()>, c
         let _ = button.focus();
       }
     },
-    (false, true) => restore_sheet(opener, was_open),
+    (false, true) => restore_sheet(opener, was_open, true),
     _ => {},
   });
   let section_ref = NodeRef::<html::Section>::new();
@@ -256,13 +256,19 @@ pub(crate) fn lock_body() {
   }
 }
 
-pub(crate) fn restore_sheet(opener: RwSignal<Option<web_sys::Element>>, was_open: RwSignal<bool>) {
+/// Release this sheet: restore the body scroll, and return focus to the opener
+/// only when `refocus` is set. A sheet that closes while another one is still on
+/// top must not steal the keyboard from it.
+pub(crate) fn restore_sheet(opener: RwSignal<Option<web_sys::Element>>, was_open: RwSignal<bool>, refocus: bool) {
   if !was_open.get_untracked() {
     return;
   }
   was_open.set(false);
   if let BodyLockAction::Restore(prior) = BODY_LOCK.with(|lock| lock.borrow_mut().release()) {
     apply_overflow(prior);
+  }
+  if !refocus {
+    return;
   }
   if let Some(element) = opener.get_untracked() {
     if let Ok(button) = element.dyn_into::<web_sys::HtmlElement>() {

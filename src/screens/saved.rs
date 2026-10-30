@@ -9,6 +9,12 @@ fn current_request(run: u64, generation: u64, active: Option<&str>, sent: &str) 
     run == generation && active == Some(sent)
 }
 
+/// Whether a request that already started still belongs to the current session.
+/// Shell-owned values only, so it stays valid after this screen unmounted.
+fn same_session(session_generation: u32, active: Option<&str>, sent: &str) -> bool {
+    crate::session::generation() == session_generation && active == Some(sent)
+}
+
 /// Restore a failed release into the server's order (`saved_at` DESC, see
 /// prism-api `activity.ts:savedIssues`) instead of a stale positional index, so
 /// concurrent releases cannot reorder the list. A duplicate is never inserted.
@@ -71,21 +77,24 @@ pub fn Saved(
         let ticket = std::cell::Cell::new(None);
         home_context.state.saved.update(|shared| ticket.set(Some(shared.begin_load())));
         let ticket = ticket.get();
+        let session_generation = crate::session::generation();
         spawn_local(async move {
             let result = api::fetch_saved_issues(&key).await;
-            // The screen may have unmounted while the request was in flight;
-            // reading a disposed signal panics.
-            if state.is_disposed() { return; }
-            if current_request(run, generation.get_untracked(), token.get_untracked().as_deref(), &key) {
-                match result {
-                    Ok(items) => {
-                        if let Some(ticket) = ticket {
-                            home_context.state.saved.update(|shared| shared.apply_snapshot(saved_issue_ids(&items.items), ticket));
-                        }
-                        state.set(Load::Ready(items.items));
-                    },
-                    Err(message) => state.set(Load::Failed(message)),
+            // The shared set is shell-owned, so publish its snapshot even if this
+            // screen unmounted — as long as the session still matches. Only the
+            // local UI needs the disposed guard (a disposed signal panics on read).
+            if let Ok(items) = &result {
+                if let Some(ticket) = ticket {
+                    if same_session(session_generation, home_context.token.get_untracked().as_deref(), &key) {
+                        home_context.state.saved.update(|shared| shared.apply_snapshot(saved_issue_ids(&items.items), ticket));
+                    }
                 }
+            }
+            if state.is_disposed() { return; }
+            if !current_request(run, generation.get_untracked(), token.get_untracked().as_deref(), &key) { return; }
+            match result {
+                Ok(items) => state.set(Load::Ready(items.items)),
+                Err(message) => state.set(Load::Failed(message)),
             }
         });
     });
@@ -106,8 +115,20 @@ pub fn Saved(
         state.update(|current| if let Load::Ready(items) = current {
             items.retain(|saved| saved.issue_id.unwrap_or(saved.issue.id) != issue_key);
         });
+        let session_generation = crate::session::generation();
         spawn_local(async move {
             let result = if is_issue { api::unsave_issue(issue_key, &key).await } else { api::unsave_saved_article(article_id, &key).await };
+            // The shared set is shell-owned, so this release must finish even if
+            // the screen unmounted or the request went stale: otherwise the row
+            // stays pending forever and can never be toggled again. Only the same
+            // session may complete it.
+            if is_issue && same_session(session_generation, home_context.token.get_untracked().as_deref(), &key) {
+                match &result {
+                    Ok(_) => home_context.state.saved.update(|shared| shared.settle(issue_key, false)),
+                    Err(_) => home_context.state.saved.update(|shared| shared.abandon(issue_key)),
+                }
+            }
+            // Local UI only while this screen is mounted.
             if state.is_disposed() { return; }
             if !current_request(run, generation.get_untracked(), token.get_untracked().as_deref(), &key) { return; }
             busy.update(|ids| ids.retain(|id| *id != issue_key));
@@ -115,12 +136,8 @@ pub fn Saved(
                 // The release already owns this row, so the optimistic removal
                 // stands. A response snapshot is never written back wholesale:
                 // with two releases in flight it would restore the other one.
-                Ok(_) => {
-                    if is_issue { home_context.state.saved.update(|shared| shared.settle(issue_key, false)); }
-                    notice.set("저장을 해제했어요".into());
-                }
+                Ok(_) => notice.set("저장을 해제했어요".into()),
                 Err(message) => {
-                    if is_issue { home_context.state.saved.update(|shared| shared.abandon(issue_key)); }
                     state.update(|current| if let Load::Ready(items) = current { restore_saved(items, item); });
                     action_error.set(message);
                 },

@@ -539,6 +539,17 @@ mod tests {
     let _ = signal.get_untracked();
   }
 
+  /// The other half of the hypothesis: a WRITE to a disposed signal is inert
+  /// rather than a panic, so an error callback that only writes after an await is
+  /// harmless (the message is simply dropped).
+  #[test]
+  fn a_disposed_signal_accepts_a_write() {
+    use leptos::prelude::{Dispose, Set};
+    let signal = leptos::prelude::RwSignal::new(0_u32);
+    signal.dispose();
+    signal.set(7);
+  }
+
   #[test]
   fn one_issue_owns_at_most_one_in_flight_request() {
     let mut state = SavedState::default();

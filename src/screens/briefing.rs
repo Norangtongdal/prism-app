@@ -249,10 +249,10 @@ pub fn Briefing(
                         let _ = button.focus();
                     }
                 },
-                (false, true) => restore_sheet(opener, was_open),
+                (false, true) => restore_sheet(opener, was_open, true),
                 _ => {},
             });
-            on_cleanup(move || restore_sheet(opener, was_open));
+            on_cleanup(move || restore_sheet(opener, was_open, true));
             let sheet_ref = NodeRef::<html::Div>::new();
             let keydown = move |event: KeyboardEvent| {
                 if event.key() == "Escape" {

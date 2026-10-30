@@ -377,8 +377,9 @@ class SheetCloseBehaviorTest(unittest.TestCase):
         self.assertIn("opener.set(document().active_element())", self.source)
         self.assertIn("lock_body();", self.source)
         self.assertIn("let _ = button.focus()", self.source)
-        self.assertIn("restore_sheet(opener, was_open)", self.source)
-        self.assertIn("on_cleanup(move || restore_sheet(opener, was_open))", self.source)
+        # `refocus` lets a sheet that closes under another one keep its keyboard.
+        self.assertIn("restore_sheet(opener, was_open, true)", self.source)
+        self.assertIn("on_cleanup(move || restore_sheet(opener, was_open, true))", self.source)
         self.assertIn("node_ref=close_ref", self.source)
         home_sheet = read("src/screens/home_sheet.rs")
         self.assertIn("pub(crate) fn lock_body", home_sheet)
