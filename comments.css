@@ -14,8 +14,10 @@
 .comment-menu-item.danger, .danger-text { color: #e5484d; }
 .bottom-sheet { align-self: end; width: 100%; max-height: 80dvh; overflow: auto; padding: 24px 20px calc(24px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: var(--prism-color-surface); box-shadow: var(--prism-shadow-sheet); }
 /* Comment sheets use the shared chrome, which supplies the 20/8px insets and the
-   trailing safe area, so the sheet keeps only its own top inset and bottom gap. */
-.comments-sheet { align-self: end; width: 100%; max-height: 80dvh; overflow: auto; padding: 8px 0 calc(24px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: var(--prism-color-surface); box-shadow: var(--prism-shadow-sheet); }
+   trailing safe area (`.prism-sheet-safe-area`), so the safe area has exactly one
+   owner: this sheet keeps only its own top inset and its 24px bottom gap and must
+   not re-add env(safe-area-inset-bottom). */
+.comments-sheet { align-self: end; width: 100%; max-height: 80dvh; overflow: auto; padding: 8px 0 24px; border-radius: 24px 24px 0 0; background: var(--prism-color-surface); box-shadow: var(--prism-shadow-sheet); }
 .comments-sheet > :not(.prism-sheet-handle):not(.prism-sheet-header):not(.prism-sheet-safe-area) { margin-inline: 20px; }
 .comments-sheet-overlay { background: var(--prism-color-bg-overlay); }
 .comments-sheet header { display: flex; align-items: center; justify-content: space-between; }
