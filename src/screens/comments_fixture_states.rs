@@ -6,9 +6,9 @@ pub(super) fn overlay(frame: F) -> Option<AnyView> {
     let view = match frame {
         F::SortMenu => view! { <div class="comments-sort-menu fixture-menu"><button>"최신순"</button><button>"반응순"</button><button>"다양한 의견 보기"</button></div> }.into_any(),
         F::SortDiverse => view! { <div class="fixture-groups"><h3>"대기질·건강"</h3><h3>"대중교통 대안"</h3><h3>"기타"</h3></div> }.into_any(),
-        F::FilterSheet => view! { <section class="comments-sheet fixture-sheet"><h2>"댓글 필터"</h2><p>"공격적인 표현 숨기기"</p><p>"욕설·혐오·인신공격이 담긴 댓글을 가려요. 가려진 댓글은 '허용 범위 내 보기'로 다듬어진 문장을 볼 수 있어요."</p><button>"차단한 사용자 관리　1명"</button></section> }.into_any(),
-        F::Profile => view! { <section class="comments-sheet fixture-sheet"><h2>"프로필"</h2><strong>"도심출근러"</strong><p>"최근 활동 2시간 전"</p><p>"남긴 의견　23"</p><p>"받은 전구　41"</p><p>"이 이슈 의견　1"</p><button>"이 사용자 차단하기"</button></section> }.into_any(),
-        F::ComposeToneSuggestion => view! { <section class="comments-sheet fixture-sheet tone-suggestion"><h2>"이렇게 바꿔 볼까요?"</h2><p>"뜻은 그대로 두고, 공격적으로 읽힐 수 있는 표현만 다듬었어요."</p><h3>"내가 쓴 문장"</h3><p>"찬성하는 사람들은 현장 상황을 하나도 모르는 것 같아요."</p><h3>"제안"</h3><p>"찬성하시는 분들이 현장 상황도 함께 고려해 주셨으면 해요."</p><p>"그대로 올리면 AI 톤 필터를 켠 사람에게는 가려질 수 있어요."</p><button>"내 문장 유지"</button><button>"제안 적용"</button></section> }.into_any(),
+        F::FilterSheet => view! { <section class="comments-sheet fixture-sheet"><h2>"댓글 필터"</h2><p>"공격적인 표현 숨기기"</p><p>"욕설·혐오·인신공격이 담긴 댓글을 가려요. 가려진 댓글은 '허용 범위 내 보기'로 다듬어진 문장을 볼 수 있어요."</p><button>"차단한 사용자 관리　1명"</button><div class="prism-sheet-safe-area" aria-hidden="true"></div></section> }.into_any(),
+        F::Profile => view! { <section class="comments-sheet fixture-sheet"><h2>"프로필"</h2><strong>"도심출근러"</strong><p>"최근 활동 2시간 전"</p><p>"남긴 의견　23"</p><p>"받은 전구　41"</p><p>"이 이슈 의견　1"</p><button>"이 사용자 차단하기"</button><div class="prism-sheet-safe-area" aria-hidden="true"></div></section> }.into_any(),
+        F::ComposeToneSuggestion => view! { <section class="comments-sheet fixture-sheet tone-suggestion"><h2>"이렇게 바꿔 볼까요?"</h2><p>"뜻은 그대로 두고, 공격적으로 읽힐 수 있는 표현만 다듬었어요."</p><h3>"내가 쓴 문장"</h3><p>"찬성하는 사람들은 현장 상황을 하나도 모르는 것 같아요."</p><h3>"제안"</h3><p>"찬성하시는 분들이 현장 상황도 함께 고려해 주셨으면 해요."</p><p>"그대로 올리면 AI 톤 필터를 켠 사람에게는 가려질 수 있어요."</p><button>"내 문장 유지"</button><button>"제안 적용"</button><div class="prism-sheet-safe-area" aria-hidden="true"></div></section> }.into_any(),
         F::ComposeSuggestionApplied => view! { <div class="feedback-banner">"제안한 문장으로 바꿨어요. 확인하고 보내 주세요"</div> }.into_any(),
         F::ComposePhraseApplied => view! { <div class="feedback-banner">"문구를 입력했어요. 내용을 확인하고 보내 주세요"</div> }.into_any(),
         F::ComposePosting => view! { <div class="composer-posting" role="status">"게시 중…"</div> }.into_any(),
@@ -16,7 +16,7 @@ pub(super) fn overlay(frame: F) -> Option<AnyView> {
         F::ComposePosted | F::UrlPosted | F::EditDone | F::DeleteDone | F::BlockDone => view! { <div class="feedback-banner" role="status">{match frame { F::EditDone => "댓글을 수정했어요", F::DeleteDone => "댓글을 삭제했어요", F::BlockDone => "도심출근러 님을 차단했어요", _ => "의견을 남겼어요" }}</div> }.into_any(),
         F::ComposeM01Draft => view! { <div class="feedback-banner">"생각 정리로 초안을 만들었어요. 자유롭게 고쳐 주세요"</div> }.into_any(),
         F::ComposeLeave => view! { <section class="confirm-dialog fixture-dialog"><h2>"댓글 작성을 그만둘까요?"</h2><p>"쓰던 내용은 저장되지 않아요."</p><button>"그만두기"</button><button>"계속 쓰기"</button></section> }.into_any(),
-        F::M07Phrases => view! { <section class="comments-sheet fixture-sheet"><h2>"추천 문구"</h2><p>"누르면 입력창에 들어가요. 자유롭게 고쳐 쓸 수 있어요."</p><p>"생각 말하기　저는 이 부분이 중요하다고 생각해요."</p><p>"이유 설명하기　그렇게 생각한 이유는…"</p><p>"다른 의견 묻기　이 부분을 조금 더 설명해주실 수 있나요?"</p><p>"공통점 찾기　말씀하신 내용 중 이 부분에는 공감해요."</p><p>"다른 입장 표현하기　저는 이 점에서는 다르게 생각해요."</p><p>"판단 유보하기　아직 판단하기 어려워서 더 알아보고 싶어요."</p></section> }.into_any(),
+        F::M07Phrases => view! { <section class="comments-sheet fixture-sheet"><h2>"추천 문구"</h2><p>"누르면 입력창에 들어가요. 자유롭게 고쳐 쓸 수 있어요."</p><p>"생각 말하기　저는 이 부분이 중요하다고 생각해요."</p><p>"이유 설명하기　그렇게 생각한 이유는…"</p><p>"다른 의견 묻기　이 부분을 조금 더 설명해주실 수 있나요?"</p><p>"공통점 찾기　말씀하신 내용 중 이 부분에는 공감해요."</p><p>"다른 입장 표현하기　저는 이 점에서는 다르게 생각해요."</p><p>"판단 유보하기　아직 판단하기 어려워서 더 알아보고 싶어요."</p><div class="prism-sheet-safe-area" aria-hidden="true"></div></section> }.into_any(),
         F::ReplyEmpty | F::ReplyPhraseApplied => view! { <div class="reply-composer-wrapper"><span class="reply-mention">"@도심출근러 "</span><div class="suggest-bar">"주변 도로 혼잡 우려, 어떻게 생각하세요?"</div></div> }.into_any(),
         F::MenuOthers => view! { <div class="comment-menu"><button>"답글 달기"</button><button>"신고하기"</button><button>"이 사용자 차단"</button></div> }.into_any(),
         F::MenuMine => view! { <div class="comment-menu"><button>"수정하기"</button><button class="danger-text">"삭제하기"</button></div> }.into_any(),
@@ -54,5 +54,6 @@ fn report_fixture() -> AnyView {
         <label><input type="checkbox" prop:checked=move || block.get()
             on:change=move |ev| block.set(event_target_checked(&ev))/>"이 사용자도 차단하기"</label>
         <button disabled=move || selected.get().is_none()>"신고하기"</button>
+        <div class="prism-sheet-safe-area" aria-hidden="true"></div>
     </section> }.into_any()
 }

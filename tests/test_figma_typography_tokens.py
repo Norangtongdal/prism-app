@@ -364,6 +364,16 @@ class SheetChromeLayoutTest(unittest.TestCase):
         # Dropping the duplicate safe area must not drop the 24px gap.
         self.assertIn("padding: 8px 0 24px", rule(read("comments.css"), ".comments-sheet"))
 
+    def test_debug_sheet_fixtures_keep_the_shared_safe_area(self):
+        # The fixture path renders `.comments-sheet` without SheetShell, so each
+        # fixture must carry the shared spacer itself — the stylesheet no longer
+        # insets the sheet, so without it the fixture loses the safe area.
+        fixtures = read("src/screens/comments_fixture_states.rs")
+        sheets = fixtures.count('class="comments-sheet fixture-sheet')
+        spacers = fixtures.count('class="prism-sheet-safe-area"')
+        self.assertGreaterEqual(sheets, 4, "expected the comment sheet fixtures")
+        self.assertEqual(spacers, sheets, "each fixture sheet owns exactly one safe-area inset")
+
     def test_dead_home_sheet_chrome_rules_are_gone(self):
         home = read("home.css")
         for selector in (".home-sheet-handle", ".home-sheet-header", ".home-sheet-safe-area"):
