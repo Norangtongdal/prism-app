@@ -330,22 +330,24 @@ class SheetCloseBehaviorTest(unittest.TestCase):
     def setUp(self):
         self.source = read("src/screens/briefing.rs")
 
-    def test_inner_clicks_stop_propagation(self):
-        self.assertIn('on:click=move |event| event.stop_propagation()', self.source)
-
-    def test_overlay_closes_on_click(self):
-        self.assertIn('class="briefing-sheet-overlay" role="presentation"', self.source)
-        self.assertIn('on:click=move |_| sources_sheet.set(false)', self.source)
-
-    def test_escape_closes_the_sheet(self):
-        self.assertIn('event.key() == "Escape"', self.source)
-        self.assertIn("event.prevent_default()", self.source)
-        self.assertIn("on:keydown=keydown", self.source)
-        self.assertIn("leptos::{ev::KeyboardEvent, html, prelude::*, task::spawn_local}", self.source)
-
-    def test_sheet_keeps_the_dialog_semantics(self):
-        self.assertIn('role="dialog" aria-modal="true"', self.source)
-        self.assertIn('tabindex="-1"', self.source)
+    def test_briefing_and_home_sheets_use_the_shared_shell(self):
+        # Both sheets build on screens/sheets.rs::SheetShell, so the dialog
+        # semantics, inner-click guarding, overlay close and Escape live in one
+        # place instead of being paraphrased per screen.
+        self.assertIn("super::sheets::SheetShell", self.source)
+        self.assertIn('overlay_class="briefing-sheet-overlay"', self.source)
+        self.assertIn('section_class="briefing-sheet"', self.source)
+        self.assertIn("sources_sheet.set(false); source_target.set(None);", self.source)
+        home_sheet = read("src/screens/home_sheet.rs")
+        self.assertIn("super::sheets::SheetShell", home_sheet)
+        self.assertIn('overlay_class="home-sheet-overlay"', home_sheet)
+        shell = read("src/screens/sheets.rs")
+        self.assertIn('role="dialog" aria-modal="true"', shell)
+        self.assertIn('tabindex="-1"', shell)
+        self.assertIn("on:click=move |event| event.stop_propagation()", shell)
+        self.assertIn('event.key() == "Escape"', shell)
+        self.assertIn("event.prevent_default()", shell)
+        self.assertIn('on:click=move |_| on_close.run(())', shell)
 
     def test_live_composer_passes_the_retryable_signal(self):
         # comments.rs:85 sets composer_retryable on posting failure; the live
@@ -368,22 +370,26 @@ class SheetCloseBehaviorTest(unittest.TestCase):
         self.assertIn("retryable=Some(reply_retryable)", view)
         self.assertIn("on_retry=Some(Callback::new(move |()| on_submit_reply.run(())))", view)
 
-    def test_open_moves_focus_and_locks_scroll_like_home_sheet(self):
-        # The home_sheet contract (home_sheet.rs) is reused, not paraphrased:
-        # opener capture, the shared body lock, close-button focus, restore on
-        # close and on cleanup. The lock is reference counted so two sheets
-        # cannot break it by closing out of order.
-        self.assertIn("home_sheet::{lock_body, restore_sheet}", self.source)
-        self.assertIn("opener.set(document().active_element())", self.source)
-        self.assertIn("lock_body();", self.source)
-        self.assertIn("let _ = button.focus()", self.source)
-        # `refocus` lets a sheet that closes under another one keep its keyboard.
-        self.assertIn("restore_sheet(opener, was_open, true)", self.source)
-        self.assertIn("on_cleanup(move || restore_sheet(opener, was_open, true))", self.source)
-        self.assertIn("node_ref=close_ref", self.source)
+    def test_the_shared_shell_owns_focus_and_scroll(self):
+        # Opener capture, the reference-counted body lock, close-button focus, the
+        # shared focus trap, active-sheet ownership and the focusout recovery all
+        # live in the shell, so every sheet (home, briefing, comments) behaves the
+        # same and nested sheets cannot break the lock or steal focus.
+        shell = read("src/screens/sheets.rs")
+        self.assertIn("opener.set(document().active_element())", shell)
+        self.assertIn("lock_body();", shell)
+        self.assertIn("let _ = button.focus()", shell)
+        self.assertIn("restore_sheet(opener, was_open, topmost)", shell)
+        self.assertIn("node_ref=close_ref", shell)
+        self.assertIn("run_focus_trap(section_ref.get(), &event)", shell)
+        self.assertIn("on:focusout=recover_focus", shell)
+        self.assertIn("open_sheet()", shell)
+        self.assertIn("close_sheet(sheet_id)", shell)
+        self.assertIn("is_active_sheet(sheet_id)", shell)
         home_sheet = read("src/screens/home_sheet.rs")
         self.assertIn("pub(crate) fn lock_body", home_sheet)
         self.assertIn("pub(crate) fn restore_sheet", home_sheet)
+        self.assertIn("struct BodyLockState", home_sheet)
         self.assertIn("struct BodyLockState", home_sheet)
         self.assertIn("fn acquire", home_sheet)
         self.assertIn("fn release", home_sheet)
