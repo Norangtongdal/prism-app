@@ -369,18 +369,23 @@ class SheetCloseBehaviorTest(unittest.TestCase):
         self.assertIn("on_retry=Some(Callback::new(move |()| on_submit_reply.run(())))", view)
 
     def test_open_moves_focus_and_locks_scroll_like_home_sheet(self):
-        # The home_sheet contract (home_sheet.rs:154-188) is reused, not
-        # paraphrased: opener capture, body lock, close-button focus,
-        # restore on close and on cleanup.
+        # The home_sheet contract (home_sheet.rs) is reused, not paraphrased:
+        # opener capture, the shared body lock, close-button focus, restore on
+        # close and on cleanup. The lock is reference counted so two sheets
+        # cannot break it by closing out of order.
         self.assertIn("home_sheet::{lock_body, restore_sheet}", self.source)
         self.assertIn("opener.set(document().active_element())", self.source)
-        self.assertIn("lock_body(&prior_overflow)", self.source)
+        self.assertIn("lock_body();", self.source)
         self.assertIn("let _ = button.focus()", self.source)
-        self.assertIn("restore_sheet(opener, prior_overflow, was_open)", self.source)
-        self.assertIn("on_cleanup(move || restore_sheet(opener, prior_overflow, was_open))", self.source)
+        self.assertIn("restore_sheet(opener, was_open)", self.source)
+        self.assertIn("on_cleanup(move || restore_sheet(opener, was_open))", self.source)
         self.assertIn("node_ref=close_ref", self.source)
-        self.assertIn("pub(crate) fn lock_body", read("src/screens/home_sheet.rs"))
-        self.assertIn("pub(crate) fn restore_sheet", read("src/screens/home_sheet.rs"))
+        home_sheet = read("src/screens/home_sheet.rs")
+        self.assertIn("pub(crate) fn lock_body", home_sheet)
+        self.assertIn("pub(crate) fn restore_sheet", home_sheet)
+        self.assertIn("struct BodyLockState", home_sheet)
+        self.assertIn("fn acquire", home_sheet)
+        self.assertIn("fn release", home_sheet)
 
     def test_button_img_default_no_longer_recolors_icons(self):
         block = rule(read("styles.css"), "button img")
