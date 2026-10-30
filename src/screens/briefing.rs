@@ -12,6 +12,7 @@ use {
     },
     leptos::{ev::KeyboardEvent, html, prelude::*, task::spawn_local},
 };
+use leptos::prelude::IsDisposed;
 
 const SOURCE_SKELETON_ROWS: usize = 2;
 
@@ -93,6 +94,9 @@ pub fn Briefing(
         spawn_local(async move {
             match api::fetch_issues(None).await {
                 Ok(issues) => {
+                    // The screen may have unmounted while the request was in
+                    // flight; reading a disposed signal panics.
+                    if content.is_disposed() { return; }
                     if request_generation.get_untracked() != run { return; }
                     if let Some(issue) = issues.items.into_iter().find(|issue| issue.articles.iter().any(|item| item.id == article.id)) {
                         content.update(|value| {
@@ -249,15 +253,18 @@ pub fn Briefing(
                 _ => {},
             });
             on_cleanup(move || restore_sheet(opener, was_open));
+            let sheet_ref = NodeRef::<html::Div>::new();
             let keydown = move |event: KeyboardEvent| {
                 if event.key() == "Escape" {
                     event.prevent_default();
                     sources_sheet.set(false);
+                    return;
                 }
+                super::sheets::run_focus_trap(sheet_ref.get(), &event);
             };
             view! { <div class="briefing-sheet-overlay" role="presentation" on:click=move |_| sources_sheet.set(false)>
                 <div class="briefing-sheet" role="dialog" aria-modal="true" aria-label="출처 · 업데이트"
-                    tabindex="-1" on:click=move |event| event.stop_propagation() on:keydown=keydown>
+                    node_ref=sheet_ref tabindex="-1" on:click=move |event| event.stop_propagation() on:keydown=keydown>
                     <div class="prism-sheet-handle" aria-hidden="true"></div>
                     <header class="prism-sheet-header">
                         <h2>"출처 · 업데이트"</h2>
