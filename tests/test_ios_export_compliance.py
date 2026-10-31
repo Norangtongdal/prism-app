@@ -1,5 +1,15 @@
-"""Pin the iOS export-compliance declaration for App Store builds."""
+"""Pin the iOS export-compliance declaration and build-number scheme.
 
+Pins two release invariants for App Store builds:
+
+- ``ITSAppUsesNonExemptEncryption`` stays ``false`` in the generated plist
+  and its xcodegen source (``project.yml``).
+- ``CFBundleVersion`` is a standalone decimal build number (source of truth:
+  ``bundle.iOS.bundleVersion`` in ``tauri.conf.json``), kept in sync with the
+  generated files and distinct from ``CFBundleShortVersionString``.
+"""
+
+import json
 import plistlib
 import unittest
 from pathlib import Path
@@ -7,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PLIST = ROOT / "src-tauri/gen/apple/prism_iOS/Info.plist"
 PROJECT = ROOT / "src-tauri/gen/apple/project.yml"
+CONFIG = ROOT / "src-tauri/tauri.conf.json"
 KEY = "ITSAppUsesNonExemptEncryption"
 
 
@@ -91,6 +102,39 @@ class IOSExportComplianceTest(unittest.TestCase):
     def test_plist_is_well_formed_xml(self):
         with PLIST.open("rb") as stream:
             plistlib.load(stream)
+
+    def test_info_plist_bundle_version_is_a_decimal_integer(self):
+        with PLIST.open("rb") as stream:
+            info = plistlib.load(stream)
+        self.assertRegex(info["CFBundleVersion"], r"^\d+$")
+
+    def test_build_number_differs_from_marketing_version(self):
+        with PLIST.open("rb") as stream:
+            info = plistlib.load(stream)
+        # The build number must be managed independently of the marketing
+        # version, never derived from it.
+        self.assertNotEqual(
+            info["CFBundleVersion"], info["CFBundleShortVersionString"]
+        )
+        config = json.loads(CONFIG.read_text(encoding="utf-8"))
+        self.assertEqual(info["CFBundleShortVersionString"], config["version"])
+
+    def test_project_yml_bundle_version_agrees_with_plist(self):
+        with PLIST.open("rb") as stream:
+            info = plistlib.load(stream)
+        properties = ios_info_properties(PROJECT.read_text(encoding="utf-8"))
+        # The textual YAML scalar keeps its double quotes (see the false test).
+        self.assertEqual(properties["CFBundleVersion"].strip('"'), info["CFBundleVersion"])
+        self.assertEqual(
+            properties["CFBundleShortVersionString"].strip('"'),
+            info["CFBundleShortVersionString"],
+        )
+
+    def test_config_is_the_build_number_source_of_truth(self):
+        with PLIST.open("rb") as stream:
+            info = plistlib.load(stream)
+        config = json.loads(CONFIG.read_text(encoding="utf-8"))
+        self.assertEqual(config["bundle"]["iOS"]["bundleVersion"], info["CFBundleVersion"])
 
 
 if __name__ == "__main__":

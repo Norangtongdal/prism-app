@@ -27,7 +27,8 @@
     "active": true,
     "targets": "all",
     "iOS": {
-      "developmentTeam": "SVRJUE76G4"
+      "developmentTeam": "SVRJUE76G4",
+      "bundleVersion": "1"
     },
     "icon": [
       "icons/32x32.png",

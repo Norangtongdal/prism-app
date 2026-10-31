@@ -1,0 +1,281 @@
+"""Tests for scripts/release_ios.py with a fake Runner (no cargo/xcodebuild)."""
+
+import hashlib
+import io
+import json
+import plistlib
+import shutil
+import sys
+import tempfile
+import unittest
+import zipfile
+from contextlib import redirect_stderr
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import release_ios  # noqa: E402
+import release_journal as rj  # noqa: E402
+import release_xcode as xc  # noqa: E402
+
+CONFIG_REL = "src-tauri/tauri.conf.json"
+PLIST_REL = "src-tauri/gen/apple/prism_iOS/Info.plist"
+FIXTURE_RELS = (
+    "Cargo.toml", "src-tauri/Cargo.toml", CONFIG_REL, "src-tauri/gen/apple/project.yml",
+    PLIST_REL, "src-tauri/gen/apple/prism.xcodeproj/project.pbxproj",
+)
+IDENTITY = '  1) 0000 "Apple Distribution: Example (SVRJUE76G4)"\n     1 valid identities found\n'
+UPLOAD_OK = xc.Result(0, "Upload succeeded\n** EXPORT SUCCEEDED **\n")
+
+
+def make_repo(base: Path) -> Path:
+    """Disposable app root: real version files plus a dirty marker and old build."""
+    root = base / "repo"
+    for rel in FIXTURE_RELS:
+        dst = root / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / rel, dst)
+    yml = root / "src-tauri/gen/apple/project.yml"
+    yml.write_text(yml.read_text(encoding="utf-8") + "\n# uncommitted-marker\n", encoding="utf-8")
+    old_build = root / rj.BUILD_DIR_REL
+    old_build.mkdir(parents=True)
+    (old_build / "old-marker.txt").write_text("previous build\n", encoding="utf-8")
+    return root
+
+
+def tree_digest(root: Path) -> dict:
+    """Hash every tracked-like file; run outputs (target/, the existing
+    build-number bump's own git-ignored lock file) are excluded."""
+    return {
+        str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
+        for p in sorted(root.rglob("*"))
+        if p.is_file() and "target" not in p.parts and p.name != ".bump-ios-build-number.lock"
+    }
+
+
+def config(root: Path) -> dict:
+    return json.loads((root / CONFIG_REL).read_text(encoding="utf-8"))
+
+
+def info_for(root: Path, **override) -> bytes:
+    data = config(root)
+    info = {
+        "CFBundleShortVersionString": data["version"],
+        "CFBundleVersion": data["bundle"]["iOS"]["bundleVersion"],
+        "ITSAppUsesNonExemptEncryption": False,
+    }
+    info.update(override)
+    return plistlib.dumps(info)
+
+
+class FakeRunner:
+    """Scripted stand-in for every external command; unknown argv is an error."""
+
+    def __init__(self, root: Path):
+        self.root = root
+        self.calls = []
+        self.unknown = []
+        self.identity = IDENTITY
+        self.upload_result = UPLOAD_OK
+        self.archive_info = {}
+        self.ipa_info = {}
+        self.archive_raises = None
+        self.export_code = 0
+
+    def __call__(self, argv, cwd, env, log, timeout):
+        self.calls.append((list(argv), env))
+        if log is not None:
+            log.write_text("fake log\n", encoding="utf-8")
+        head = argv[:2]
+        if head == ["git", "rev-parse"]:
+            return xc.Result(0, "abc123\n")
+        if head == ["git", "status"]:
+            return xc.Result(0, " M a\n?? b\n")
+        if argv[0] == "security":
+            return xc.Result(0, self.identity)
+        if argv[1:4] == ["-m", "unittest", "discover"]:
+            return xc.Result(0, "OK\n")
+        if argv == xc.ARCHIVE_CMD:
+            return self.archive()
+        if argv[:2] == ["xcodebuild", "-exportArchive"]:
+            return self.export(argv)
+        self.unknown.append(argv)
+        raise AssertionError(f"unexpected command {argv}")
+
+    def archive(self):
+        if self.archive_raises is not None:
+            raise self.archive_raises
+        app = self.root / xc.ARCHIVE_REL / "Products/Applications/prism.app"
+        app.mkdir(parents=True)
+        (app / "Info.plist").write_bytes(info_for(self.root, **self.archive_info))
+        return xc.Result(0, "archived\n")
+
+    def export(self, argv):
+        options = plistlib.loads(Path(argv[argv.index("-exportOptionsPlist") + 1]).read_bytes())
+        if options["destination"] == "upload":
+            return self.upload_result
+        if self.export_code:
+            return xc.Result(self.export_code, "Copy failed\n")
+        export_dir = Path(argv[argv.index("-exportPath") + 1])
+        export_dir.mkdir(parents=True)
+        with zipfile.ZipFile(export_dir / "prism.ipa", "w") as archive:
+            archive.writestr("Payload/prism.app/Info.plist", info_for(self.root, **self.ipa_info))
+        return xc.Result(0, "** EXPORT SUCCEEDED **\n")
+
+    def commands(self, name):
+        return [(argv, env) for argv, env in self.calls if argv[0] == name]
+
+
+class ReleaseTestCase(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = make_repo(Path(tmp.name))
+        self.runner = FakeRunner(self.root)
+        self.clock = datetime(2026, 10, 30, tzinfo=timezone.utc)
+        self.lines = []
+
+    def tearDown(self):
+        self.assertEqual(self.runner.unknown, [])
+
+    def release(self, part="patch", dry_run=False):
+        self.clock += timedelta(seconds=1)
+        deps = release_ios.Deps(self.runner, self.lines.append, lambda tool: f"/fake/{tool}", self.clock)
+        return release_ios.release(self.root, part, dry_run, deps)
+
+    def journal(self):
+        return rj.Journal.load(rj.latest_run(self.root))
+
+    def versions(self):
+        data = config(self.root)
+        return data["version"], data["bundle"]["iOS"]["bundleVersion"]
+
+
+class ReleaseFlowTest(ReleaseTestCase):
+    def test_success_bumps_and_uploads_once(self):
+        old_version, old_build = self.versions()
+        code = self.release("patch")
+
+        self.assertEqual(code, release_ios.EXIT_OK, self.lines)
+        self.assertNotEqual(self.versions(), (old_version, old_build))
+        self.assertEqual(self.versions()[1], str(int(old_build) + 1))
+        self.assertEqual(self.journal().state, "upload_succeeded")
+        uploads = [a for a, _ in self.runner.commands("xcodebuild")]
+        self.assertEqual(len(uploads), 2)  # one local export + exactly one upload
+        self.assertIn(release_ios.DONE_NOTE, "\n".join(self.lines))
+        moved = rj.latest_run(self.root) / "previous-build/old-marker.txt"
+        self.assertTrue(moved.is_file())
+
+    def test_patch_from_fixture_values(self):
+        self.assertEqual(self.release("patch", dry_run=True), 0)
+        text = "\n".join(self.lines)
+        version, build = self.versions()
+        major, minor, patch = (int(x) for x in version.split("."))
+        self.assertIn(f"{version} -> {major}.{minor}.{patch + 1}", text)
+        self.assertIn(f"{build} -> {int(build) + 1}", text)
+        self.assertIn(release_ios.PREFLIGHT_LIMIT_NOTE, self.lines)
+
+    def test_restricted_path_only_for_export_and_upload(self):
+        self.assertEqual(self.release("minor"), 0)
+
+        cargo_env = self.runner.commands("cargo")[0][1]
+        self.assertIsNone(cargo_env)
+        for _argv, env in self.runner.commands("xcodebuild"):
+            self.assertEqual(env["PATH"], xc.SYSTEM_PATH)
+        options = plistlib.loads((rj.latest_run(self.root) / "ExportOptions.upload.plist").read_bytes())
+        self.assertIs(options["manageAppVersionAndBuildNumber"], False)
+        self.assertEqual(options["method"], "app-store-connect")
+
+    def test_dry_run_changes_nothing(self):
+        before = tree_digest(self.root)
+
+        self.assertEqual(self.release("major", dry_run=True), 0)
+
+        self.assertEqual(tree_digest(self.root), before)
+        self.assertFalse((self.root / "target").exists())
+        self.assertEqual(self.runner.commands("cargo"), [])
+
+    def test_missing_certificate_stops_before_any_change(self):
+        self.runner.identity = "     0 valid identities found\n"
+        before = tree_digest(self.root)
+
+        with self.assertRaises(rj.ReleaseError) as ctx:
+            self.release("patch")
+
+        self.assertIn("Apple Distribution", str(ctx.exception))
+        self.assertEqual(tree_digest(self.root), before)
+        self.assertIsNone(rj.latest_run(self.root))  # only the run lock file exists
+
+    def test_held_run_lock_is_refused(self):
+        import fcntl, os  # noqa: E401
+
+        lock = self.root / release_ios.RELEASE_LOCK_REL
+        lock.parent.mkdir(parents=True)
+        fd = os.open(lock, os.O_RDWR | os.O_CREAT, 0o600)
+        self.addCleanup(os.close, fd)
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        before = tree_digest(self.root)
+
+        for dry_run in (False, True):
+            with self.subTest(dry_run=dry_run):
+                with self.assertRaises(rj.BumpError) as ctx:
+                    self.release("patch", dry_run=dry_run)
+                self.assertIn("lock", str(ctx.exception))
+        self.assertEqual(tree_digest(self.root), before)
+
+
+class UploadOutcomeTest(ReleaseTestCase):
+    def test_outcomes_never_roll_back(self):
+        cases = {
+            "upload_failed": (xc.Result(70, "error: something\n"), release_ios.EXIT_FAIL),
+            "upload_rejected_duplicate": (
+                xc.Result(0, "ERROR.ATTRIBUTE.INVALID.DUPLICATE -19232\n** EXPORT SUCCEEDED **\n"),
+                release_ios.EXIT_FAIL),
+            "upload_uncertain": (xc.Result(None, ""), release_ios.EXIT_UNCERTAIN),
+        }
+        for state, (result, exit_code) in cases.items():
+            with self.subTest(state=state):
+                _, build = self.versions()
+                self.runner.upload_result = result
+
+                self.assertEqual(self.release("patch"), exit_code)
+
+                self.assertEqual(self.journal().state, state)
+                self.assertEqual(self.versions()[1], str(int(build) + 1))
+                self.assertNotIn("업로드 성공", self.lines[-2])
+
+    def test_rerun_after_failure_bumps_again(self):
+        version, build = self.versions()
+        major, minor, patch = (int(x) for x in version.split("."))
+        self.runner.upload_result = xc.Result(1, "fail\n")
+        self.assertEqual(self.release("patch"), 1)
+        self.runner.upload_result = UPLOAD_OK
+
+        self.assertEqual(self.release("patch"), 0)
+
+        self.assertEqual(self.versions(), (f"{major}.{minor}.{patch + 2}", str(int(build) + 2)))
+
+    def test_classify_upload(self):
+        ok = "Upload succeeded\n** EXPORT SUCCEEDED **\n"
+        self.assertEqual(xc.classify_upload(xc.Result(0, ok)), "upload_succeeded")
+        # A local export prints EXPORT SUCCEEDED too: never proof of upload.
+        self.assertEqual(xc.classify_upload(xc.Result(0, "** EXPORT SUCCEEDED **\n")),
+                         "upload_uncertain")
+        self.assertEqual(xc.classify_upload(xc.Result(0, "Upload succeeded")), "upload_uncertain")
+        self.assertEqual(xc.classify_upload(xc.Result(0, "bundle version must be higher")),
+                         "upload_rejected_duplicate")
+        self.assertEqual(xc.classify_upload(xc.Result(1, "-19241")), "upload_rejected_duplicate")
+        self.assertEqual(xc.classify_upload(xc.Result(0, "no marker")), "upload_uncertain")
+        self.assertEqual(xc.classify_upload(xc.Result(None, ok)), "upload_uncertain")
+        self.assertEqual(xc.classify_upload(xc.Result(65, "boom")), "upload_failed")
+        self.assertEqual(xc.classify_upload(xc.Result(65, ok)), "upload_failed")
+
+    def test_main_rejects_unknown_part(self):
+        with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
+            release_ios.main(["build"])
+
+
+if __name__ == "__main__":
+    unittest.main()
