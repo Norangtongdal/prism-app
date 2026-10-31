@@ -1,6 +1,7 @@
 //! Typed transient states for the Comments screen.
 use crate::types::Comment;
 use leptos::prelude::*;
+use leptos::prelude::IsDisposed;
 /// Remote state for the comments list.
 #[derive(Clone, Debug)]
 pub(super) enum CommentsState {
@@ -23,6 +24,12 @@ pub(super) enum ActiveSheet {
 pub(super) struct CommentsUiState {
     pub(super) comments: leptos::prelude::RwSignal<CommentsState>,
     pub(super) issue_header: leptos::prelude::RwSignal<Option<crate::types::IssueHeader>>,
+    pub(super) issue_id: leptos::prelude::RwSignal<Option<i64>>,
+    pub(super) issue_id_error: leptos::prelude::RwSignal<String>,
+    pub(super) lookup: leptos::prelude::RwSignal<crate::screens::issue_tabs::IssueLookupStatus>,
+    /// Owns issue-lookup requests only, so retrying the lookup cannot cancel an
+    /// in-flight comments request.
+    pub(super) lookup_generation: leptos::prelude::RwSignal<u64>,
     pub(super) sort: leptos::prelude::RwSignal<crate::types::CommentSort>,
     pub(super) sort_menu_open: leptos::prelude::RwSignal<bool>,
     pub(super) tone_filter: leptos::prelude::RwSignal<bool>,
@@ -65,6 +72,10 @@ impl CommentsUiState {
         Self {
             comments: RwSignal::new(CommentsState::Loading),
             issue_header: RwSignal::new(None),
+            issue_id: RwSignal::new(None),
+            issue_id_error: RwSignal::new(String::new()),
+            lookup: RwSignal::new(crate::screens::issue_tabs::IssueLookupStatus::Loading),
+            lookup_generation: RwSignal::new(0),
             sort: RwSignal::new(crate::types::CommentSort::Newest),
             sort_menu_open: RwSignal::new(false),
             tone_filter: RwSignal::new(true),
@@ -127,11 +138,91 @@ pub(super) fn require_token(
     token
 }
 
+/// Everything the owning-issue lookup needs. Kept separate from the comments
+/// request so a failed lookup can be retried on its own.
+pub(super) struct IssueLookupContext {
+    pub(super) selected: Option<leptos::prelude::RwSignal<Option<crate::types::Article>>>,
+    pub(super) token: Option<leptos::prelude::RwSignal<Option<String>>>,
+    pub(super) issue_header: leptos::prelude::RwSignal<Option<crate::types::IssueHeader>>,
+    pub(super) issue_id: leptos::prelude::RwSignal<Option<i64>>,
+    pub(super) issue_id_error: leptos::prelude::RwSignal<String>,
+    pub(super) lookup: leptos::prelude::RwSignal<crate::screens::issue_tabs::IssueLookupStatus>,
+    pub(super) generation: leptos::prelude::RwSignal<u64>,
+}
+
+/// Resolve the selected article's owning issue and publish an explicit
+/// `Loading`/`Ready`/`Failed` status. Returned as a callback so the initial
+/// screen load and an explicit retry share one path and one generation guard.
+pub(super) fn issue_lookup(context: IssueLookupContext) -> leptos::prelude::Callback<()> {
+    use leptos::{prelude::Callback, task::spawn_local};
+    Callback::new(move |()| {
+        context.generation.update(|value| *value = value.wrapping_add(1));
+        let run = context.generation.get_untracked();
+        context.issue_header.set(None);
+        context.issue_id.set(None);
+        context.issue_id_error.set(String::new());
+        context.lookup.set(crate::screens::issue_tabs::IssueLookupStatus::Loading);
+        let Some(article_id) = selected_article_id(context.selected) else {
+            context.lookup.set(crate::screens::issue_tabs::IssueLookupStatus::Failed);
+            context.issue_id_error.set("이슈를 먼저 선택해 주세요.".into());
+            return;
+        };
+        let token = current_token(context.token);
+        let ticket = crate::screens::issue_tabs::IssueLookupTicket::new(
+            run,
+            article_id,
+            crate::session::generation(),
+        );
+        spawn_local(async move {
+            match crate::api::fetch_issues(token.as_deref()).await {
+                Ok(feed) => {
+                    if context.lookup.is_disposed() { return; }
+                    if !ticket.still_owns(
+                        context.generation.get_untracked(),
+                        selected_article_id(context.selected),
+                        crate::session::generation(),
+                    ) { return; }
+                    let resolved_issue_id = crate::screens::home::issue_id_for_article(&feed.items, article_id);
+                    let issue = feed.items.into_iter().find(|issue| issue.articles.iter().any(|article| article.id == article_id));
+                    match (resolved_issue_id, issue) {
+                        (Some(issue_id), Some(issue)) => {
+                            context.issue_id.set(Some(issue_id));
+                            context.lookup.set(crate::screens::issue_tabs::IssueLookupStatus::Ready);
+                            context.issue_header.set(Some(crate::types::IssueHeader {
+                                title: issue.title,
+                                category: issue.category,
+                                updated_at: issue.updated_at,
+                                source_count: issue.articles.len() as u32,
+                            }));
+                        }
+                        _ => {
+                            context.issue_header.set(None);
+                            context.issue_id.set(None);
+                            context.lookup.set(crate::screens::issue_tabs::IssueLookupStatus::Failed);
+                            context.issue_id_error.set("이 이슈 저장 정보를 불러오지 못했어요.".into());
+                        }
+                    }
+                }
+                Err(message) if !context.lookup.is_disposed() && ticket.still_owns(
+                    context.generation.get_untracked(),
+                    selected_article_id(context.selected),
+                    crate::session::generation(),
+                ) => {
+                    context.issue_header.set(None);
+                    context.issue_id.set(None);
+                    context.lookup.set(crate::screens::issue_tabs::IssueLookupStatus::Failed);
+                    context.issue_id_error.set(message);
+                }
+                Err(_) => {},
+            }
+        });
+    })
+}
+
 pub(super) struct LoadContext {
     pub(super) selected: Option<leptos::prelude::RwSignal<Option<crate::types::Article>>>,
     pub(super) token: Option<leptos::prelude::RwSignal<Option<String>>>,
     pub(super) comments: leptos::prelude::RwSignal<CommentsState>,
-    pub(super) issue_header: leptos::prelude::RwSignal<Option<crate::types::IssueHeader>>,
     pub(super) sort: leptos::prelude::RwSignal<crate::types::CommentSort>,
     pub(super) tone_filter: leptos::prelude::RwSignal<bool>,
     pub(super) block_count: leptos::prelude::RwSignal<u32>,
@@ -139,6 +230,8 @@ pub(super) struct LoadContext {
     pub(super) question: leptos::prelude::RwSignal<String>,
     pub(super) phrases: leptos::prelude::RwSignal<Vec<String>>,
     pub(super) m07_phrases: leptos::prelude::RwSignal<Vec<crate::types::SuggestionPhrase>>,
+    /// Re-runs the owning-issue lookup, which owns its own generation.
+    pub(super) lookup: leptos::prelude::Callback<()>,
 }
 
 pub(super) fn load_comments(context: LoadContext) -> leptos::prelude::Callback<()> {
@@ -146,30 +239,18 @@ pub(super) fn load_comments(context: LoadContext) -> leptos::prelude::Callback<(
     Callback::new(move |()| {
         let Some(article_id) = selected_article_id(context.selected) else {
             context.comments.set(CommentsState::Failed("이슈를 먼저 선택해 주세요.".into()));
+            context.lookup.run(());
             return;
         };
         let token = current_token(context.token);
         context.generation.update(|value| *value += 1);
         let run = context.generation.get_untracked();
         context.comments.set(CommentsState::Loading);
+        // The issue lookup owns its own generation, so a lookup retry can never
+        // cancel this comments request.
+        context.lookup.run(());
         let sort = context.sort.get_untracked();
         let tone_filter = context.tone_filter.get_untracked();
-        let header = context.issue_header;
-        let header_token = token.clone();
-        spawn_local(async move {
-            match crate::api::fetch_issues(header_token.as_deref()).await {
-                Ok(feed) => {
-                    let issue = feed.items.into_iter().find(|issue| issue.articles.iter().any(|article| article.id == article_id));
-                    header.set(issue.map(|issue| crate::types::IssueHeader {
-                        title: issue.title,
-                        category: issue.category,
-                        updated_at: issue.updated_at,
-                        source_count: issue.articles.len() as u32,
-                    }));
-                }
-                Err(_) => header.set(None),
-            }
-        });
         spawn_local(async move {
             match crate::api::fetch_comments(article_id, token.as_deref(), &sort, tone_filter).await {
                 Ok(result) if context.generation.get_untracked() == run => context.comments.set(CommentsState::Ready(result.items)),

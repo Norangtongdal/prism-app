@@ -80,7 +80,7 @@ pub fn connect(
     };
     let page = state.pagination.get();
     let refresh = state.refresh.get();
-    let returned_from_interests = previous_screen.get_untracked() == Some(Screen::Interests);
+    let returned_from_preferences = returns_from_preference_screen(previous_screen.get_untracked());
     previous_screen.set(Some(Screen::Home));
 
     let filter_changed = last_filter.get_untracked().as_ref() != Some(&current_filter);
@@ -98,7 +98,7 @@ pub fn connect(
         return;
       }
     }
-    if returned_from_interests {
+    if returned_from_preferences {
       state.refresh.update(|value| *value = value.wrapping_add(1));
       return;
     }
@@ -157,6 +157,14 @@ pub fn connect(
       }
     });
   });
+}
+
+/// Whether returning to Home from a screen that edits feed preferences must
+/// refetch the feed. The interest basis and the personalization toggle are not
+/// part of the request key, so without this the Home order would stay stale
+/// after the user changes either one.
+pub fn returns_from_preference_screen(previous: Option<Screen>) -> bool {
+  matches!(previous, Some(Screen::Interests | Screen::Settings))
 }
 
 fn home_path(category: &str, sort: &str, offset: usize, since: Option<i64>) -> String {
@@ -233,7 +241,8 @@ fn write_guest_cursor(snapshot_at: i64, state: HomeState) {
 
 #[cfg(test)]
 mod tests {
-  use super::home_path;
+  use super::{home_path, returns_from_preference_screen};
+  use crate::types::Screen;
 
   #[test]
   fn guest_cursor_is_only_added_for_guest_requests() {
@@ -245,5 +254,16 @@ mod tests {
       home_path("", "newest", 20, None),
       "/v1/home?category=&sort=newest&offset=20"
     );
+  }
+
+  #[test]
+  fn returning_from_a_preference_screen_refreshes_the_feed() {
+    // Interests changes the interest basis and Settings can toggle personalization;
+    // neither is part of the feed request key, so both must refetch on return.
+    assert!(returns_from_preference_screen(Some(Screen::Interests)));
+    assert!(returns_from_preference_screen(Some(Screen::Settings)));
+    assert!(!returns_from_preference_screen(Some(Screen::Saved)));
+    assert!(!returns_from_preference_screen(Some(Screen::Home)));
+    assert!(!returns_from_preference_screen(None));
   }
 }

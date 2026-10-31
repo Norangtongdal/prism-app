@@ -1,15 +1,30 @@
 /* Figma Opinion Map section 4091:13946 — bubble map, states, and correction flow. */
-.opinion-map-page { display:flex; flex-direction:column; gap:var(--prism-space-16); padding:0 var(--prism-space-20) calc(140px + env(safe-area-inset-bottom)); }
+.opinion-map-page { display:flex; flex-direction:column; gap:var(--prism-space-16); padding:0 var(--prism-space-20) calc(160px + env(safe-area-inset-bottom)); }
 .opinion-issue-header { padding:var(--prism-space-16) 0; border-bottom:1px solid var(--prism-color-border-subtle); }
 .opinion-issue-header h1 { margin:var(--prism-space-8) 0 4px; font-size:var(--prism-font-title-18); font-weight:var(--prism-font-weight-bold); line-height:var(--prism-line-title-18); }
 .opinion-issue-meta { display:inline-block; border:0; padding:0; background:none; color:var(--prism-color-text-secondary); font:inherit; font-size:var(--prism-font-caption-12); }
-.map-title-row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.map-title-row h2 { margin:0; font-size:var(--prism-font-title-18); }
-.map-help-button { width:40px; height:40px; border:0; border-radius:50%; background:var(--prism-color-surface-subtle); color:var(--prism-color-brand); font-size:20px; }
+.opinion-map-page > .opinion-issue-header { order:2; }
+.opinion-map-page > :not(.issue-detail-head):not(.opinion-issue-header) { order:3; }
+.map-title-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.map-title-row h2 { min-width:0; flex:1; margin:0; font-size:var(--prism-font-body-16); font-weight:var(--prism-font-weight-medium); line-height:var(--prism-line-body-16); }
+.map-help-button { width:44px; min-width:44px; height:44px; min-height:44px; flex:none; border:0; border-radius:50%; background:transparent; color:var(--prism-color-text-secondary); font-size:20px; }
 .map-common-toggle-row { display:flex; align-items:center; justify-content:space-between; min-height:44px; color:var(--prism-color-text-secondary); }
-.map-switch { min-width:72px; min-height:40px; border:0; border-radius:var(--prism-radius-full); background:var(--prism-color-brand-subtle); color:var(--prism-color-brand); }
-.map-bubbles { position:relative; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px; min-height:300px; padding:12px 0; }
-.map-bubbles .map-bubble.is-issue { width:96px!important; height:96px!important; white-space:pre-line; }
+.map-switch { position:relative; width:52px; min-width:52px; height:32px; min-height:32px; border:0; border-radius:var(--prism-radius-full); padding:0; background:var(--prism-color-border-default); color:transparent; font-size:0; }
+.map-switch::before { position:absolute; top:2px; left:2px; width:28px; height:28px; border-radius:50%; background:var(--prism-color-surface); box-shadow:0 1px 3px rgb(0 0 0 / 20%); content:""; transition:transform .15s ease; }
+.map-switch[aria-checked="true"] { background:var(--prism-color-brand); }
+.map-switch[aria-checked="true"]::before { transform:translateX(20px); }
+.map-bubbles { position:relative; display:flex; flex-wrap:wrap; align-content:flex-start; align-items:center; justify-content:center; gap:8px; min-height:0; padding:8px 0; overflow:hidden; }
+.map-bubbles .map-bubble:nth-child(1) { order:1; }
+.map-bubbles .map-bubble:nth-child(2) { order:2; }
+.map-bubbles .map-bubble:nth-child(3) { order:4; }
+.map-bubbles .map-bubble:nth-child(4) { order:5; }
+.map-bubbles .map-bubble:nth-child(5) { order:6; }
+.map-bubbles .map-bubble { max-width:44vw; max-height:44vw; padding:0 6px; }
+.map-bubbles .map-bubble.is-issue { order:3; width:76px!important; max-width:76px; height:76px!important; flex:0 0 auto; margin-inline:calc(50% - 38px); white-space:pre-line; }
+.map-bubbles .map-bubble-label { overflow-wrap:anywhere; font-size:var(--prism-font-caption-11); line-height:var(--prism-line-caption-11); }
+.map-bubbles .map-bubble-value { font-size:var(--prism-font-body-15); line-height:var(--prism-line-body-15-medium); }
+/* Figma IA16 `bubble-canvas` 4045:11974 is 380px; let extra groups expand. */
+.opinion-map-page .map-bubbles { min-height:380px; flex:none; overflow:visible; }
 .map-caption,.map-footer { color:var(--prism-color-text-secondary); font-size:var(--prism-font-caption-12); line-height:1.6; text-align:center; }
 .map-footer { border-top:1px solid var(--prism-color-border-subtle); padding:14px 0; }
 .map-bubbles.is-loading { color:var(--prism-color-text-secondary); }

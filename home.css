@@ -56,9 +56,10 @@
 .home-state-view p { margin: 0; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }
 .home-secondary-action { width: 160px; min-height: 44px; border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-full); background: var(--prism-color-surface); color: var(--prism-color-text-primary); font-size: var(--prism-font-button-16); }
 .home-bottom-nav { position: fixed; z-index: 10; bottom: max(8px, env(safe-area-inset-bottom)); left: 50%; display: flex; width: 350px; max-width: calc(100% - 32px); height: 64px; align-items: center; justify-content: space-between; gap: 4px; padding: 8px; transform: translateX(-50%); border-radius: var(--prism-radius-full); background: var(--prism-color-surface); box-shadow: var(--prism-shadow-floating); }
-.home-nav-item { display: flex; width: 66px; min-width: 0; height: 48px; min-height: 48px; flex: 1; flex-direction: row; align-items: center; justify-content: center; gap: 8px; padding: 0; border-radius: 24px; background: transparent; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); }
+.home-nav-item { display: flex; width: 66px; min-width: 48px; height: 48px; min-height: 48px; flex: 0 0 66px; flex-direction: row; align-items: center; justify-content: center; gap: 8px; padding: 0; border-radius: 24px; background: transparent; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); white-space: nowrap; }
+.home-nav-item:not(.is-selected) span { display: none; }
 .home-nav-item img { width: 24px; height: 24px; filter: none; }
-.home-nav-item.is-selected { width: 112px; flex: 0 1 112px; background: var(--prism-color-brand-subtle); color: var(--prism-color-brand); }
+.home-nav-item.is-selected { width: 112px; min-width: 112px; flex: 0 0 112px; background: var(--prism-color-brand-subtle); color: var(--prism-color-brand); }
 .home-nav-item:disabled, .home-nav-item[aria-disabled="true"] { cursor: default; }
 /* Accessible 준비 중 notice shown above the floating nav (Settings, section 08). */
 .home-nav-notice { position: fixed; z-index: 9; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 72px); left: 50%; transform: translateX(-50%); margin: 0; padding: 6px 14px; border-radius: var(--prism-radius-full); background: var(--prism-color-surface); box-shadow: var(--prism-shadow-floating); color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); white-space: nowrap; }
@@ -102,3 +103,12 @@
 .home-skeleton-actions span:last-child { width: 64px; height: 16px; }
 .home-skeleton-meta span, .home-skeleton-copy span, .home-skeleton-image, .home-skeleton-actions span { border-radius: 6px; background: var(--prism-color-disabled); }
 @media (prefers-reduced-motion: reduce) { .home-load-more img { animation-duration: 3s; } }
+
+/* Figma IssuePost action controls are icon-and-label actions, not filled buttons. */
+.home-issue-action { min-width: 0; min-height: 44px; border: 0; border-radius: 0; background: transparent; }
+.home-issue-action:hover { transform: none; filter: none; }
+.home-issue-action > img { width: 24px; height: 24px; }
+.home-issue-action.home-save > span, .home-issue-action.home-save-active > span { display: none; }
+/* Figma bottom-space (nav) 13:384 is 120px: the last card always scrolls
+   clear of the floating BottomNav and the home indicator. */
+.home-scroll { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }

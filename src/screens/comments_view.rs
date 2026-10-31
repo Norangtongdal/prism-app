@@ -10,6 +10,7 @@ pub(super) struct ViewState {
     pub selected: Option<RwSignal<Option<crate::types::Article>>>,
     pub comments: RwSignal<CommentsState>,
     pub issue_header: RwSignal<Option<crate::types::IssueHeader>>,
+    pub save_control: crate::screens::issue_tabs::IssueSaveControl,
     pub tab_navigation: Callback<Screen>,
     pub cluster_filter: Option<RwSignal<Option<String>>>,
     pub sort: RwSignal<CommentSort>,
@@ -61,7 +62,7 @@ pub(super) struct ViewActions {
     pub discard_leave: Callback<()>,
 }
 pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
-    let ViewState { screen, token, login_return_to, leave_to, selected, comments, issue_header, tab_navigation, cluster_filter, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, composer_retryable, posting, comment_posted,
+    let ViewState { screen, token, login_return_to, leave_to, selected, comments, issue_header, save_control, tab_navigation, cluster_filter, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, composer_retryable, posting, comment_posted,
         login_prompt, active_sheet, reply_parent_id, reply_text, reply_error, reply_retryable, editing_id,
         editing_text, editing_error, delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id,
         tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open } = state;
@@ -84,7 +85,8 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                 </header> }.into_any()
             } else {
                 view! { <>
-            <crate::screens::issue_tabs::IssueTabs active=Screen::Comments on_navigate=tab_navigation/>
+            <crate::screens::issue_tabs::IssueTabs active=Screen::Comments on_navigate=tab_navigation
+                on_back=Callback::new(move |()| tab_navigation.run(Screen::Home)) save=Some(save_control)/>
             {super::comments_controls::render(super::comments_controls::ControlsState {
                 sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, screen,
             })}

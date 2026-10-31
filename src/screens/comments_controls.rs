@@ -19,16 +19,8 @@ pub(super) fn render(state: ControlsState) -> AnyView {
         (CommentSort::Diverse, "다양한 의견 보기"),
     ];
     view! { <>
-        <div class="comments-filter-row">
-            <button type="button" class="comments-filter-trigger" aria-haspopup="dialog"
-                aria-expanded=move || filter_sheet_open.get().to_string()
-                on:click=move |_| filter_sheet_open.set(true)>
-                <span class="comments-filter-pill">
-                    {move || if tone_filter.get() { "AI 톤 필터 켜짐" } else { "AI 톤 필터 꺼짐" }}
-                </span>
-            </button>
-        </div>
-        <div class="comments-sort-bar">
+        <div class="comments-controls-row">
+          <div class="comments-sort-bar">
             <button type="button" class="sort-chip" aria-haspopup="menu"
                 aria-expanded=move || sort_menu_open.get()
                 on:click=move |_| sort_menu_open.update(|open| *open = !*open)>
@@ -42,6 +34,16 @@ pub(super) fn render(state: ControlsState) -> AnyView {
                     }).collect_view()}
                 </div> }.into_any()
             } else { view! { <span></span> }.into_any() }}
+          </div>
+          <div class="comments-filter-row">
+            <button type="button" class="comments-filter-trigger" aria-haspopup="dialog"
+                aria-expanded=move || filter_sheet_open.get().to_string()
+                on:click=move |_| filter_sheet_open.set(true)>
+                <span class="comments-filter-pill">
+                    {move || if tone_filter.get() { "AI 톤 필터 켜짐" } else { "AI 톤 필터 꺼짐" }}
+                </span>
+            </button>
+          </div>
         </div>
         <Show when=move || filter_sheet_open.get()>
         <super::sheets::SheetShell open=Signal::derive(move || filter_sheet_open.get())

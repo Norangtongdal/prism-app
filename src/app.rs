@@ -203,6 +203,42 @@ pub fn App() -> impl IntoView {
 
   crate::home_feed::connect(screen, token, category, home_sort, home_state);
 
+  // One logout context backs both the header control and the Settings entry, so
+  // both trigger the same server revoke and share one pending/error/epoch — a
+  // click on either disables both and only one revoke can be in flight.
+  let logout_context = LogoutContext {
+    selected, articles, recent, query, category, home: home_state,
+    pending: RwSignal::new(false),
+    error: RwSignal::new(String::new()),
+    cleanup_error: RwSignal::new(String::new()),
+    epoch: RwSignal::new(core::RequestEpoch::default()),
+  };
+  // Reset that shared request state once per session change. A per-instance
+  // effect would run on every `Logout` mount (header and Settings) and clear an
+  // in-flight revoke's pending/epoch, silently invalidating it.
+  Effect::new(move |_| {
+    let active = token.get();
+    logout_context.pending.set(false);
+    logout_context.error.set(String::new());
+    logout_context.epoch.update(|epoch| {
+      epoch.next();
+    });
+    // A new session started: a previous session's keychain-cleanup notice must
+    // not appear here (the generation guard already stops late writes).
+    if active.is_some() {
+      logout_context.cleanup_error.set(String::new());
+    }
+  });
+
+  // The Settings values and write slots are session-owned: a request in flight
+  // while the screen unmounts still lands on these signals, and a re-visit
+  // cannot start a duplicate write.
+  let settings_state = SettingsState::new(screen, token);
+  Effect::new(move |_| {
+    let _ = token.get();
+    settings_state.begin_session();
+  });
+
   view! {
       <main class=move || match screen.get() {
           Screen::Splash | Screen::Onboarding(_) => "container immersive",
@@ -212,9 +248,7 @@ pub fn App() -> impl IntoView {
       }>
           <Show when=move || !matches!(screen.get(), Screen::Splash | Screen::Onboarding(_) | Screen::Start | Screen::Login | Screen::Register | Screen::Terms | Screen::Interests | Screen::Home)>
               <header class="brand"><img src="public/brand/prism-lockup.png" class="brand-lockup" alt="Prism"/>
-                  <Logout screen=screen token=token context=LogoutContext {
-                      selected, articles, recent, query, category, home:home_state
-                  }/>
+                  <Logout screen=screen token=token context=logout_context/>
               </header>
           </Show>
           {move || match screen.get() {
@@ -239,10 +273,10 @@ pub fn App() -> impl IntoView {
               Screen::Interests => view! { <Interests screen=screen token=token return_to=interest_return_to/> }.into_any(),
                Screen::Saved => view! { <Saved screen=screen token=token selected=selected positions=activity_scroll home_context=HomeContext { screen, token, selected_article:selected, category, sort:home_sort, interest_return_to, state:home_state }/> }.into_any(),
                Screen::ActivityComments => view! { <crate::screens::activity_comments::ActivityComments screen=screen token=token selected=selected reply_target=activity_reply_target positions=activity_scroll/> }.into_any(),
-              Screen::Comments => view! { <crate::screens::comments::Comments screen=screen token=token selected=selected login_return_to=comments_login_return draft_dirty=comments_draft_dirty leave_to=comments_leave_destination thought_draft=thought_draft cluster_filter=opinion_group_filter thought_buffer_open=m01_open initial_reply_id=activity_reply_target pending_comment_draft=pending_comment_draft/> }.into_any(),
-               Screen::OpinionMap => view! { <crate::screens::opinion_map::OpinionMap screen=screen token=token selected=selected group_filter=opinion_group_filter/> }.into_any(),
+               Screen::Comments => view! { <crate::screens::comments::Comments screen=screen token=token selected=selected login_return_to=comments_login_return draft_dirty=comments_draft_dirty leave_to=comments_leave_destination thought_draft=thought_draft cluster_filter=opinion_group_filter thought_buffer_open=m01_open initial_reply_id=activity_reply_target pending_comment_draft=pending_comment_draft saved=home_state.saved/> }.into_any(),
+                Screen::OpinionMap => view! { <crate::screens::opinion_map::OpinionMap screen=screen token=token selected=selected group_filter=opinion_group_filter saved=home_state.saved login_return_to=comments_login_return/> }.into_any(),
                Screen::Thoughts => view! { <Records screen=screen token=token selected=selected thoughts=true dirty=comments_draft_dirty leave_to=comments_leave_destination positions=activity_scroll/> }.into_any(),
-               Screen::Settings => view! { <Settings screen=screen token=token interest_return_to=interest_return_to/> }.into_any(),
+               Screen::Settings => view! { <Settings state=settings_state interest_return_to=interest_return_to logout=logout_context/> }.into_any(),
               Screen::Notifications => view! { <Mock screen=screen title="알림"/> }.into_any(),
               Screen::Rewards => view! { <Mock screen=screen title="보상"/> }.into_any(),
           }}

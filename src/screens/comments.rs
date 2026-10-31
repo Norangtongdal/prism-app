@@ -4,8 +4,8 @@ use leptos::{prelude::*, task::spawn_local};
 use wasm_bindgen::JsCast;
 use super::{comments_render::{find_comment, find_comment_mut, update_comment_reaction}, comments_state::{ActiveSheet, CommentsState, CommentsUiState}};
 #[component]
-pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSignal<Option<String>>>, #[prop(optional)] selected: Option<RwSignal<Option<crate::types::Article>>>, #[prop(optional)] login_return_to: Option<RwSignal<Option<Screen>>>, #[prop(optional)] draft_dirty: Option<RwSignal<bool>>, #[prop(optional)] leave_to: Option<RwSignal<Option<Screen>>>, #[prop(optional)] thought_draft: Option<RwSignal<Option<String>>>, #[prop(optional)] cluster_filter: Option<RwSignal<Option<String>>>, #[prop(optional)] thought_buffer_open: Option<RwSignal<bool>>, #[prop(optional)] initial_reply_id: Option<RwSignal<Option<i64>>>, #[prop(optional)] pending_comment_draft: Option<RwSignal<Option<String>>>) -> impl IntoView {
-    let CommentsUiState { comments, issue_header, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, composer_retryable, tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open, posting, comment_posted, generation, retry, login_prompt, active_sheet, reply_parent_id, reply_scroll_y, reply_text, reply_error, reply_retryable, editing_id, editing_text, editing_error, delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id } = CommentsUiState::new();
+pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSignal<Option<String>>>, #[prop(optional)] selected: Option<RwSignal<Option<crate::types::Article>>>, #[prop(optional)] login_return_to: Option<RwSignal<Option<Screen>>>, #[prop(optional)] draft_dirty: Option<RwSignal<bool>>, #[prop(optional)] leave_to: Option<RwSignal<Option<Screen>>>, #[prop(optional)] thought_draft: Option<RwSignal<Option<String>>>, #[prop(optional)] cluster_filter: Option<RwSignal<Option<String>>>, #[prop(optional)] thought_buffer_open: Option<RwSignal<bool>>, #[prop(optional)] initial_reply_id: Option<RwSignal<Option<i64>>>, #[prop(optional)] pending_comment_draft: Option<RwSignal<Option<String>>>, #[prop(optional)] saved: Option<RwSignal<super::home::SavedState>>) -> impl IntoView {
+    let CommentsUiState { comments, issue_header, issue_id, issue_id_error, lookup, lookup_generation, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, composer_retryable, tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open, posting, comment_posted, generation, retry, login_prompt, active_sheet, reply_parent_id, reply_scroll_y, reply_text, reply_error, reply_retryable, editing_id, editing_text, editing_error, delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id } = CommentsUiState::new();
     if cluster_filter.and_then(|filter| filter.get_untracked()).is_some() { sort.set(CommentSort::Diverse); }
     if let Some(target) = initial_reply_id {
         if let Some(comment_id) = target.get_untracked() { reply_parent_id.set(Some(comment_id)); target.set(None); }
@@ -30,9 +30,25 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
         return super::comments_fixtures::fixture_view(fixture, screen, token, selected, login_return_to);
     }
     let get_token = move || super::comments_state::current_token(token); let get_article_id = move || super::comments_state::selected_article_id(selected);
+    // One shared lookup path backs both the initial load and the explicit retry
+    // surfaced by the save control when the issue lookup fails.
+    let load_issue = super::comments_state::issue_lookup(super::comments_state::IssueLookupContext {
+        selected, token, issue_header, issue_id, issue_id_error, lookup, generation: lookup_generation,
+    });
+    let save_control = super::issue_tabs::IssueSaveControl {
+        saved: saved.unwrap_or_else(|| RwSignal::new(super::home::SavedState::default())),
+        issue_id,
+        token: token.unwrap_or_else(|| RwSignal::new(None)),
+        screen,
+        on_login: Callback::new(move |()| login_prompt.set(true)),
+        error: issue_id_error,
+        debug_saved: None,
+        lookup,
+        on_retry_lookup: load_issue,
+    };
     let require_token = move || super::comments_state::require_token(token, login_prompt);
     let load_comments = super::comments_state::load_comments(super::comments_state::LoadContext {
-        selected, token, comments, issue_header, sort, tone_filter, block_count, generation, question: suggestion_question, phrases: phrase_suggestions, m07_phrases,
+        selected, token, comments, sort, tone_filter, block_count, generation, question: suggestion_question, phrases: phrase_suggestions, m07_phrases, lookup: load_issue,
     });
     Effect::new(move |_| {
         if let Some(draft) = pending_comment_draft.and_then(|state| state.get()) {
@@ -41,6 +57,8 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
         }
     });
     Effect::new(move |_| {
+        let _ = selected.and_then(|state| state.get());
+        let _ = token.and_then(|state| state.get());
         let _ = retry.get();
         let _ = sort.get();
         let _ = tone_filter.get();
@@ -302,7 +320,7 @@ pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSign
     };
     super::comments_view::view(
         super::comments_view::ViewState {
-            screen, token, login_return_to, leave_to, selected, comments, issue_header, tab_navigation, cluster_filter, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, composer_retryable, posting, comment_posted, login_prompt,
+            screen, token, login_return_to, leave_to, selected, comments, issue_header, save_control, tab_navigation, cluster_filter, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, composer_retryable, posting, comment_posted, login_prompt,
             active_sheet, reply_parent_id, reply_text, reply_error, reply_retryable, editing_id, editing_text, editing_error,
             delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id, tone_suggestion, tone_bypass,
             suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open,

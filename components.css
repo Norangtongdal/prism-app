@@ -8,7 +8,7 @@
 
 .reply-card { padding: 12px 20px 12px 52px; }
 .comment-header, .comment-footer, .activity-header { display: flex; align-items: center; gap: var(--prism-space-8); }
-.comment-avatar { display: grid; width: 32px; height: 32px; flex: none; place-items: center; border-radius: 50%; background: var(--prism-color-brand-subtle); color: var(--prism-color-brand); font-weight: 700; }
+.comment-avatar { display: grid; width: 32px; height: 32px; flex: none; place-items: center; border-radius: 50%; background: var(--prism-color-disabled) url("public/brand/icons/user-round.svg") center / 20px no-repeat; color: transparent; font-size: 0; }
 /* Figma ClusterTag 4044:502: 6px brand dot + Caption/11 label. */
 .comment-cluster { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; border-radius: var(--prism-radius-full); background: var(--prism-color-surface-subtle); color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-11); width: fit-content; }
 .comment-cluster::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: var(--prism-radius-full); background: var(--prism-color-brand); }
@@ -72,7 +72,7 @@
 .prism-sheet-safe-area { height: env(safe-area-inset-bottom); }
 
 /* Section 08 settings (IA23) and the block list (IA26). */
-.settings-header { display: flex; min-height: 52px; align-items: center; gap: 4px; padding: 0 4px; }
+.settings-header { display: flex; min-height: 52px; align-items: center; gap: 4px; padding: 0 20px; }
 .settings-header h1 { margin: 0; font-size: var(--prism-font-title-20); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-20); color: var(--prism-color-text-primary); }
 .settings-header .text-button { width: 44px; min-height: 44px; font-size: 20px; }
 .settings-list { display: grid; margin: 0; padding: 8px 0 24px; list-style: none; }
@@ -86,8 +86,30 @@
 .blocked-date { color: var(--prism-color-text-tertiary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }
 .blocked-unblock { min-height: var(--prism-touch-min); padding: 4px 12px; border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-full); background: var(--prism-color-surface); color: var(--prism-color-text-primary); font-size: var(--prism-font-caption-12); }
 .blocked-unblock:disabled { color: var(--prism-color-text-tertiary); }
+/* Sub-view bodies for the recommendation settings, nickname editor and account
+   controls. Inputs inherit the shared `.page input` control styling. */
+.settings-body { display: grid; gap: 16px; padding: 16px 20px 24px; }
+.settings-field { display: grid; gap: 8px; }
+.settings-nickname-input { width: 100%; }
 .settings-switch.is-on::before { background: var(--prism-color-brand); }
 .settings-switch-thumb { position: absolute; top: 9px; left: 3px; width: 25px; height: 25px; border-radius: 50%; background: var(--prism-color-surface); transition: transform .15s ease; }
 .settings-switch.is-on .settings-switch-thumb { transform: translateX(20px); }
 
+.page.settings { padding: 8px 0 120px; }
+.page.settings { padding-top: 0; }
+.page.settings .settings-list { padding-top: 8px; }
+.page.settings .settings-item { min-height: 72px; }
+
 @media (prefers-reduced-motion: reduce) { .settings-switch-thumb { transition: none; } }
+/* Figma IA23 4067:13399 visual structure (DEC-021 items unchanged): 56px
+   avatar profile row, 10px SectionGap, "맞춤 설정" label, plain rows. */
+.page.settings .settings-list li + li { border-top: 0; }
+.settings-profile { min-height: 96px; padding: 16px 16px 24px 20px; }
+.settings-avatar { width: 56px; height: 56px; flex: none; border-radius: 28px; background: var(--prism-color-border-default) url("public/brand/icons/user-round.svg") center / 28px no-repeat; }
+.settings-section-gap { height: 10px; background: var(--prism-color-bg-subtle); }
+.settings-section-label { padding: 24px 20px 4px; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }
+.page.settings .settings-item { min-height: 80px; }
+.page.settings .settings-item--plain { min-height: 60px; }
+.settings-item:hover { transform: none; filter: none; }
+/* SectionGap 4059:513 spans the full 393px frame, past the 20px page gutter. */
+.page.settings .settings-section-gap { margin: 0 -20px; }

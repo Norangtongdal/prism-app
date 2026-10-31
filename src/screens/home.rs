@@ -15,6 +15,11 @@ pub fn saved_issue_ids(items: &[ActivitySavedIssue]) -> Vec<i64> {
   items.iter().filter_map(|item| item.issue_id).collect()
 }
 
+/// Resolve the owning issue without confusing an article ID for an issue ID.
+pub fn issue_id_for_article(issues: &[Issue], article_id: i64) -> Option<i64> {
+  issues.iter().find(|issue| issue.articles.iter().any(|article| article.id == article_id)).map(|issue| issue.id)
+}
+
 /// Whether `issue_id` is currently in the saved set.
 pub fn is_issue_saved(ids: &[i64], issue_id: i64) -> bool {
   ids.contains(&issue_id)
@@ -345,7 +350,8 @@ fn Greeting(context: HomeContext) -> impl IntoView {
           <div class="home-greeting-copy">
               {move || if signed_in() {
                   view! { <>
-                      // NOTE: The API has no nickname field; do not substitute the user's email.
+                      // NOTE: The API exposes a public nickname now, but the
+                      // greeting deliberately shows no account identity here.
                       <h1>"반가워요!"</h1>
                       <p>"오늘도 새로운 관점을 만나볼까요?"</p>
                   </> }.into_any()
@@ -426,7 +432,7 @@ fn HomeFilters(context: HomeContext) -> impl IntoView {
 #[cfg(test)]
 mod tests {
   use {
-    super::{apply_saved_toggle, is_issue_saved, saved_issue_ids, SavedState},
+    super::{apply_saved_toggle, is_issue_saved, issue_id_for_article, saved_issue_ids, SavedState},
     crate::types::{ActivitySavedIssue, Article, Issue},
     leptos::prelude::GetUntracked,
   };
@@ -609,6 +615,14 @@ mod tests {
   fn saved_ids_keep_only_issue_level_saves() {
     let items = vec![saved_item(90, Some(90)), saved_item(91, None), saved_item(92, Some(92))];
     assert_eq!(saved_issue_ids(&items), vec![90, 92]);
+  }
+
+  #[test]
+  fn selected_article_resolves_to_its_owner_issue_not_its_own_id() {
+    let mut issue = saved_item(90, Some(900)).issue;
+    issue.articles[0].id = 901;
+    assert_eq!(issue_id_for_article(&[issue.clone()], 901), Some(90));
+    assert_eq!(issue_id_for_article(&[issue], 90), None);
   }
 
   #[test]

@@ -69,31 +69,34 @@ struct FixtureListState {
 #[cfg(debug_assertions)]
 fn render_fixture_list(fixture: crate::debug::CommentsFixture, state: FixtureListState) -> AnyView {
     let FixtureListState { items, screen, empty_shown, loading_shown, error_shown, login_return_to, reply_page } = state;
-    let sort = RwSignal::new(CommentSort::Newest);
     let guest = fixture == crate::debug::CommentsFixture::Guest;
     let login_prompt = RwSignal::new(false);
+    let save_control = crate::screens::issue_tabs::IssueSaveControl {
+        saved: RwSignal::new(super::home::SavedState::default()),
+        issue_id: RwSignal::new(Some(90)),
+        token: RwSignal::new(None),
+        screen,
+        on_login: Callback::new(move |()| login_prompt.set(true)),
+        error: RwSignal::new(String::new()),
+        debug_saved: (!guest).then(|| RwSignal::new(false)),
+        lookup: RwSignal::new(crate::screens::issue_tabs::IssueLookupStatus::Ready),
+        on_retry_lookup: Callback::new(|()| {}),
+    };
     let input = RwSignal::new(if reply_page { "@도심출근러 ".to_owned() } else { String::new() });
     let input_error = RwSignal::new(String::new());
     let posting = RwSignal::new(false);
-    let _ = screen;
-
-    let sort_options = [
-        (CommentSort::Newest, "최신순"),
-        (CommentSort::Reactions, "반응순"),
-        (CommentSort::Diverse, "다양한 의견 보기"),
-    ];
-
     let has_states = empty_shown || loading_shown || error_shown;
 
     view! {
         <section class="comments-section" aria-label="댓글 (데모)">
+            <crate::screens::issue_tabs::IssueTabs active=Screen::Comments
+                on_navigate=Callback::new(move |target| screen.set(target))
+                on_back=Callback::new(move |()| screen.set(Screen::Home)) save=Some(save_control)/>
             <header class="comments-issue-header"><p class="eyebrow">"사회 · 환경"</p><h1>"주말 도심 차량 통행 제한 검토"</h1></header>
             {if reply_page { view! { <header class="comments-replies-header"><button type="button" aria-label="댓글 목록으로">"‹"</button><h2>"답글"</h2></header> }.into_any() } else {
-                view! { <div class="comments-sort-bar" role="group" aria-label="정렬">
-                    {sort_options.into_iter().map(|(val, label)| {
-                        let is_active = move || sort.get() == val;
-                        view! { <button type="button" class:active=is_active class="sort-chip" on:click=move |_| {}>{label}</button> }
-                    }).collect_view()}
+                view! { <div class="comments-controls-row" role="group" aria-label="댓글 정렬 및 필터">
+                    <div class="comments-sort-bar"><button type="button" class="sort-chip" aria-label="정렬: 최신순">"최신순 ⌄"</button></div>
+                    <div class="comments-filter-row"><span class="comments-filter-pill">"AI 톤 필터 켜짐"</span></div>
                 </div> }.into_any()
             }}
 

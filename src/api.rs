@@ -377,6 +377,29 @@ pub async fn unblock_user(user_id: i64, token: &str) -> Result<(), String> {
     result.map(|_| ())
 }
 
+/// Read the account's public nickname (`GET /v1/me/profile`).
+pub async fn fetch_profile(token: &str) -> Result<crate::types::ProfileNickname, String> {
+    request("GET", "/v1/me/profile", Some(token), None::<&()>).await
+}
+
+/// Set the account's public nickname (`PUT /v1/me/profile`). The server trims,
+/// bounds and re-validates the value; the response carries the stored value.
+pub async fn save_profile(nickname: &str, token: &str) -> Result<crate::types::ProfileNickname, String> {
+    let payload = serde_json::json!({ "nickname": nickname });
+    request("PUT", "/v1/me/profile", Some(token), Some(&payload)).await
+}
+
+/// Read the personalization preference (`GET /v1/me/recommendation`).
+pub async fn fetch_recommendation(token: &str) -> Result<crate::types::RecommendationSettings, String> {
+    request("GET", "/v1/me/recommendation", Some(token), None::<&()>).await
+}
+
+/// Persist the personalization preference (`PUT /v1/me/recommendation`).
+pub async fn save_recommendation(personalization: bool, token: &str) -> Result<crate::types::RecommendationSettings, String> {
+    let payload = serde_json::json!({ "personalization": personalization });
+    request("PUT", "/v1/me/recommendation", Some(token), Some(&payload)).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::{comment_path, error_message};

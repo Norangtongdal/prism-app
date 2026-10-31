@@ -62,6 +62,75 @@ class BottomNavTest(unittest.TestCase):
         self.assertIn("settings::Settings", read("src/screens.rs"))
 
 
+class IssueDetailSaveTest(unittest.TestCase):
+    def test_comments_and_map_resolve_and_share_issue_level_saves(self):
+        comments = read("src/screens/comments_state.rs")
+        opinion_map = read("src/screens/opinion_map.rs")
+        issue_tabs = read("src/screens/issue_tabs.rs")
+        app = read("src/app.rs")
+        self.assertIn("issue_id_for_article(&feed.items, article_id)", comments)
+        self.assertIn("issue_id_for_article(&feed.items, header_article_id)", opinion_map)
+        self.assertIn("spawn_issue_save(", issue_tabs)
+        self.assertIn("saved=home_state.saved", app)
+        self.assertIn("state.is_pending(id)", issue_tabs)
+        self.assertIn("state.is_saved(id)", issue_tabs)
+        self.assertIn("login_return_to=comments_login_return", app)
+        self.assertIn("destination.set(Some(Screen::OpinionMap))", opinion_map)
+        self.assertIn("target.set(Some(Screen::Comments))", read("src/screens/comments_view_sheets.rs"))
+        self.assertIn("let _ = selected.and_then(|state| state.get())", read("src/screens/comments.rs"))
+        self.assertIn("let _ = token.and_then(|state| state.get())", read("src/screens/comments.rs"))
+
+    def test_detail_save_exposes_login_pending_error_and_accessible_state(self):
+        issue_tabs = read("src/screens/issue_tabs.rs")
+        self.assertIn("control.on_login.run(())", issue_tabs)
+        self.assertIn("aria-pressed=move || is_saved().to_string()", issue_tabs)
+        self.assertIn('role="alert"', issue_tabs)
+        # A guest may tap the save control even before the issue id resolves, so
+        # the tap reaches login instead of an inert loading button.
+        self.assertIn("SaveIntent::LoginRequired => control.on_login.run(())", issue_tabs)
+        # Only a genuinely loading / mutating authenticated control is disabled.
+        self.assertIn("signed_in() && (lookup() == IssueLookupStatus::Loading || is_pending())", issue_tabs)
+        # A failed lookup is not an infinite loading state: it exposes retry.
+        self.assertIn("SaveIntent::RetryLookup => control.on_retry_lookup.run(())", issue_tabs)
+        self.assertIn("issue-save-retry", issue_tabs)
+        self.assertIn("저장 정보 다시 시도", issue_tabs)
+
+    def test_detail_lookup_failure_is_explicit_and_retryable(self):
+        issue_tabs = read("src/screens/issue_tabs.rs")
+        comments_state = read("src/screens/comments_state.rs")
+        comments = read("src/screens/comments.rs")
+        opinion_map = read("src/screens/opinion_map.rs")
+        # One explicit lifecycle enum drives the control in every caller.
+        for source in (issue_tabs, comments_state, opinion_map):
+            self.assertIn("IssueLookupStatus::Loading", source)
+            self.assertIn("IssueLookupStatus::Ready", source)
+            self.assertIn("IssueLookupStatus::Failed", source)
+        # Retry re-runs only the issue lookup, through the shared control field.
+        self.assertIn("pub(super) fn issue_lookup", comments_state)
+        self.assertIn("context.lookup.run(())", comments_state)
+        self.assertIn("on_retry_lookup: load_issue", comments)
+        self.assertIn("on_retry_lookup: lookup_issue", opinion_map)
+        # Each retryable lookup owns its own generation, so it cannot cancel the
+        # comments or opinion-map request it sits beside.
+        self.assertIn("lookup_generation", comments_state)
+        self.assertIn("issue_generation", opinion_map)
+
+
+class PrimaryScreenHeaderFidelityTest(unittest.TestCase):
+    def test_activity_and_settings_headers_match_figma_frame_geometry(self):
+        styles = read("styles.css")
+        self.assertIn("width: min(100%, 393px)", styles)
+        self.assertIn("padding: max(54px, env(safe-area-inset-top)) 0 env(safe-area-inset-bottom)", styles)
+        self.assertIn(".page.activity > h1", styles)
+        self.assertIn("padding: 8px 20px", styles)
+        self.assertIn(".page.activity > .activity-tabs", styles)
+        self.assertIn(".page.settings > .settings-header { min-height: 44px; padding: 8px 20px; }", styles)
+
+    def test_opinion_map_canvas_keeps_the_figma_380px_frame_height(self):
+        opinion_map = read("opinion-map.css")
+        self.assertIn(".opinion-map-page .map-bubbles { min-height:380px; flex:none; overflow:visible; }", opinion_map)
+
+
 class CharacterSizeTest(unittest.TestCase):
     def test_home_greeting_keeps_the_figma_89px_instance(self):
         home_css = read("home.css")

@@ -164,18 +164,22 @@ pub fn Briefing(
 
     view! { <section class="page briefing">
         // Top bar
-        <header class="briefing-bar">
-            <button class="back" aria-label="목록으로" on:click=move |_| screen.set(Screen::Home)>"← 목록"</button>
-            <button class="save-toggle" aria-pressed=move || is_saved().to_string()
+        // Figma TopBar/Detail (10:228): ← back and a bookmark save toggle.
+        <header class="detail-topbar briefing-bar">
+            <button type="button" class="detail-topbar-button" aria-label="목록으로" on:click=move |_| screen.set(Screen::Home)>
+                <img src="public/brand/icons/arrow-left.svg" alt=""/>
+            </button>
+            <button type="button" class="detail-topbar-button save-toggle" aria-pressed=move || is_saved().to_string()
+                aria-label=move || if save_busy() { "처리 중" } else if is_saved() { "저장 취소" } else { "저장하기" }
                 disabled=save_busy
                 on:click=move |_| toggle_saved_issue()>
-                {move || if save_busy() { "처리 중…" } else if is_saved() { "저장 취소" } else { "저장하기" }}
+                <img src=move || if is_saved() { "public/brand/icons/bookmark-filled.svg" } else { "public/brand/icons/bookmark.svg" } alt=""/>
             </button>
         </header>
         {move || if save_error.get().is_empty() { view! { <span></span> }.into_any() } else { view! { <p class="form-error" role="alert">{save_error.get()}</p> }.into_any() }}
 
         // Tabs
-        <crate::screens::issue_tabs::IssueTabs active=Screen::Briefing on_navigate=Callback::new(gate)/>
+        <crate::screens::issue_tabs::IssueTabs active=Screen::Briefing on_navigate=Callback::new(gate) save=None/>
 
         <Show when=move || content.get().unavailable>
             <div class="briefing-unavailable" role="status">
@@ -188,7 +192,6 @@ pub fn Briefing(
 
         <Show when=move || content.get().loading && !content.get().unavailable>
             <div class="briefing-loading">
-                <header class="briefing-bar"><button class="back">"← 목록"</button><span class="save-toggle">"저장하기"</span></header>
                 <SkeletonList rows=SOURCE_SKELETON_ROWS/>
             </div>
         </Show>
@@ -222,9 +225,13 @@ pub fn Briefing(
                     />
 
                     // Bottom CTA
-                    <button class="primary cta" on:click=move |_| {
-                        if token.get_untracked().is_none() { login_prompt.set(true); } else { thought_buffer_open.set(true); }
-                    } >"내 생각 정리하기"</button>
+                    // Figma Bottom CTA (18:1815): fixed white bar with a top
+                    // border; the page reserves its height so nothing hides.
+                    <div class="briefing-cta-bar">
+                        <button class="primary cta" on:click=move |_| {
+                            if token.get_untracked().is_none() { login_prompt.set(true); } else { thought_buffer_open.set(true); }
+                        } >"내 생각 정리하기"</button>
+                    </div>
                 </> }
             }}
         </Show>
