@@ -3,3 +3,4 @@
 /Cargo.lock
 __pycache__/
 *.py[cod]
+/.bump-ios-build-number.lock
