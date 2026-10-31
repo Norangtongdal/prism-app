@@ -149,6 +149,7 @@ pub fn OpinionMap(
             run,
             header_article_id,
             crate::session::generation(),
+            auth.clone(),
         );
         spawn_local(async move {
             match api::fetch_issues(auth.as_deref()).await {
@@ -158,6 +159,7 @@ pub fn OpinionMap(
                         issue_generation.get_untracked(),
                         selected.get_untracked().map(|article| article.id),
                         crate::session::generation(),
+                        token.get_untracked().as_deref(),
                     ) { return; }
                     let resolved_issue_id = super::home::issue_id_for_article(&feed.items, header_article_id);
                     let issue = feed.items.into_iter().find(|issue| issue.articles.iter().any(|item| item.id == header_article_id));
@@ -178,6 +180,7 @@ pub fn OpinionMap(
                     issue_generation.get_untracked(),
                     selected.get_untracked().map(|article| article.id),
                     crate::session::generation(),
+                    token.get_untracked().as_deref(),
                 ) => {
                     issue_id.set(None);
                     lookup.set(crate::screens::issue_tabs::IssueLookupStatus::Failed);

@@ -16,27 +16,41 @@ pub enum IssueLookupStatus {
 
 /// Ownership token for an in-flight issue lookup; stale article or session
 /// responses must not publish into the current detail screen.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct IssueLookupTicket {
     generation: u64,
     article_id: i64,
     session_generation: u32,
+    /// The credential the request was made with. A pure token change (logout or
+    /// account switch) does not always advance the session generation, so the
+    /// token is compared too: a late response from a prior session must never
+    /// publish a stale issue id.
+    token: Option<String>,
 }
 
 impl IssueLookupTicket {
-    pub(super) fn new(generation: u64, article_id: i64, session_generation: u32) -> Self {
-        Self { generation, article_id, session_generation }
+    pub(super) fn new(
+        generation: u64,
+        article_id: i64,
+        session_generation: u32,
+        token: Option<String>,
+    ) -> Self {
+        Self { generation, article_id, session_generation, token }
     }
 
+    /// Takes `&self` so a match guard can evaluate ownership without moving the
+    /// ticket out of the response handler.
     pub(super) fn still_owns(
-        self,
+        &self,
         generation: u64,
         article_id: Option<i64>,
         session_generation: u32,
+        token: Option<&str>,
     ) -> bool {
         self.generation == generation
             && article_id == Some(self.article_id)
             && self.session_generation == session_generation
+            && self.token.as_deref() == token
     }
 }
 
@@ -232,11 +246,25 @@ mod tests {
 
     #[test]
     fn issue_lookup_ticket_rejects_stale_generation_article_and_session() {
-        let ticket = IssueLookupTicket::new(4, 901, 7);
-        assert!(ticket.still_owns(4, Some(901), 7));
-        assert!(!ticket.still_owns(5, Some(901), 7));
-        assert!(!ticket.still_owns(4, Some(902), 7));
-        assert!(!ticket.still_owns(4, Some(901), 8));
-        assert!(!ticket.still_owns(4, None, 7));
+        let ticket = IssueLookupTicket::new(4, 901, 7, Some("acct-a".into()));
+        assert!(ticket.still_owns(4, Some(901), 7, Some("acct-a")));
+        assert!(!ticket.still_owns(5, Some(901), 7, Some("acct-a")));
+        assert!(!ticket.still_owns(4, Some(902), 7, Some("acct-a")));
+        assert!(!ticket.still_owns(4, Some(901), 8, Some("acct-a")));
+        assert!(!ticket.still_owns(4, None, 7, Some("acct-a")));
+    }
+
+    #[test]
+    fn issue_lookup_ticket_rejects_token_change() {
+        // A pure token change (logout / account switch) does not necessarily
+        // advance the session generation, so ownership must also pin the token.
+        let authed = IssueLookupTicket::new(4, 901, 7, Some("acct-a".into()));
+        assert!(authed.still_owns(4, Some(901), 7, Some("acct-a")));
+        assert!(!authed.still_owns(4, Some(901), 7, Some("acct-b")));
+        assert!(!authed.still_owns(4, Some(901), 7, None));
+
+        let guest = IssueLookupTicket::new(4, 901, 7, None);
+        assert!(guest.still_owns(4, Some(901), 7, None));
+        assert!(!guest.still_owns(4, Some(901), 7, Some("acct-a")));
     }
 }

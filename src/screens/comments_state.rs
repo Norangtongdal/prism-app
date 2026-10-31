@@ -172,6 +172,7 @@ pub(super) fn issue_lookup(context: IssueLookupContext) -> leptos::prelude::Call
             run,
             article_id,
             crate::session::generation(),
+            token.clone(),
         );
         spawn_local(async move {
             match crate::api::fetch_issues(token.as_deref()).await {
@@ -181,6 +182,7 @@ pub(super) fn issue_lookup(context: IssueLookupContext) -> leptos::prelude::Call
                         context.generation.get_untracked(),
                         selected_article_id(context.selected),
                         crate::session::generation(),
+                        current_token(context.token).as_deref(),
                     ) { return; }
                     let resolved_issue_id = crate::screens::home::issue_id_for_article(&feed.items, article_id);
                     let issue = feed.items.into_iter().find(|issue| issue.articles.iter().any(|article| article.id == article_id));
@@ -207,6 +209,7 @@ pub(super) fn issue_lookup(context: IssueLookupContext) -> leptos::prelude::Call
                     context.generation.get_untracked(),
                     selected_article_id(context.selected),
                     crate::session::generation(),
+                    current_token(context.token).as_deref(),
                 ) => {
                     context.issue_header.set(None);
                     context.issue_id.set(None);
