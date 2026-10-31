@@ -1,8 +1,9 @@
 /* Figma Activity section 4091:13952 and M01 thought-buffer sheets. */
 .page.activity { display:flex; flex-direction:column; min-height:calc(100dvh - 150px - env(safe-area-inset-bottom)); overflow:hidden; }
+.page.activity { padding:0 0 calc(120px + env(safe-area-inset-bottom)); }
 .activity-scroll-pane { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding-bottom:calc(128px + env(safe-area-inset-bottom)); -webkit-overflow-scrolling:touch; }
 .activity-tabs { flex:none; position:sticky; top:0; z-index:8; background:var(--prism-color-surface); }
-.activity-saved-list,.activity-comments-list,.activity-thought-list { display:flex; flex-direction:column; gap:12px; padding:8px 0 24px; list-style:none; }
+.activity-saved-list,.activity-comments-list,.activity-thought-list { display:flex; flex-direction:column; gap:0; padding:0 0 24px; list-style:none; }
 .activity-saved-entry { position:relative; }
 .home-save-active { color:var(--prism-color-brand); }
 .home-save-active:disabled { opacity:.5; }

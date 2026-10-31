@@ -184,8 +184,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 /* Figma EmptyState illustration instance (14:633) is 110×130; keep character art intact. */
 .empty-character { width: 110px; height: 130px; object-fit: contain; }
 .briefing-bar { min-height: 44px; }
-.briefing-tabs { border-bottom: 1px solid var(--prism-border); }
-.briefing-tabs .tab, .activity-tab { min-height: 44px; flex: 1; background: white; color: var(--prism-color-text-tertiary); padding: 0 5px; font-size: 14px; font-weight: var(--prism-font-weight-medium); }
+.briefing-tabs { border-bottom: 1px solid var(--prism-color-border-subtle); }
+.briefing-tabs .tab, .activity-tab { min-width: 0; min-height: 44px; flex: 1; border: 0; border-radius: 0; background: var(--prism-color-surface); color: var(--prism-color-text-tertiary); padding: 0 5px; font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); white-space: nowrap; }
 .briefing-tabs .tab.active, .activity-tab.active { color: var(--prism-color-text-primary); border-bottom: 2px solid var(--prism-brand); }
 .meta, .source-meta { font-size: 12px; color: var(--prism-muted); }
 .notice { padding: 16px; background: #f5f6ff; border-radius: 12px; color: var(--prism-muted); }
@@ -262,8 +262,23 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .search-cancel { font-size: 15px; font-weight: 500; color: #73717C; }
 .recent-keyword { font-size: 15px; }
 
-.briefing-hero { margin: 12px 0; }
-.briefing-hero figcaption { font-size: 11px; color: var(--prism-muted); margin-top: 4px; }
+.briefing-hero { margin: 12px 20px 0; }
+.briefing-hero img { display: block; width: 100% !important; height: 200px !important; border-radius: var(--prism-radius-lg); object-fit: cover; }
+.briefing-hero figcaption { font-size: var(--prism-font-caption-11); line-height: var(--prism-line-caption-11); color: var(--prism-color-text-tertiary); margin-top: 6px; }
+/* Figma TopBar/Detail 10:228: 52px row, 4px side inset, 44px icon targets. */
+.detail-topbar { display: flex; height: 52px; min-height: 52px; align-items: center; justify-content: space-between; gap: 0; padding: 0 4px; background: var(--prism-color-surface); }
+.detail-topbar-button { display: grid; width: 44px; min-width: 44px; height: 44px; min-height: 44px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; }
+.detail-topbar-button:hover { transform: none; filter: none; }
+.detail-topbar-button img { width: 24px; height: 24px; }
+.detail-topbar-button:disabled { opacity: .5; }
+.issue-detail-head { display: block; }
+/* Figma Bottom CTA 18:1815: fixed white bar, 1px top border, 12/20/34 inset
+   (34 = home indicator, so env() is used with a 12px floor). */
+.briefing-cta-bar { position: fixed; z-index: 9; right: 0; bottom: 0; left: 50%; width: min(100%, 393px); transform: translateX(-50%); padding: 12px 20px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--prism-color-border-subtle); background: var(--prism-color-surface); }
+.briefing .primary.cta { width: 100%; min-height: 52px; margin: 0; border-radius: var(--prism-radius-full); background: var(--prism-color-brand); color: var(--prism-color-text-on-brand); font-size: var(--prism-font-button-16); }
+/* Figma bottom-space (CTA) 18:1802 reserves the bar so content never hides. */
+.page.briefing { padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important; }
+.briefing-tabs .tab:hover, .activity-tab:hover { transform: none; filter: none; }
 .summary-box { background: var(--prism-brand-subtle); border-radius: var(--prism-radius-lg); padding: 16px; margin: 12px 0; }
 .summary-box h2 { font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); color: var(--prism-color-text-brand); line-height: var(--prism-line-caption-12); margin: 0 0 6px; }
 .summary-box p { margin: 0; font-size: var(--prism-font-body-15); line-height: var(--prism-line-body-15-regular); color: var(--prism-color-text-primary); }
@@ -304,3 +319,48 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .briefing-unavailable { text-align: center; padding: 40px 20px; }
 .briefing-unavailable h1 { font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); margin: 12px 0; }
 .briefing-loading { padding: 16px; }
+
+/* Figma issue-detail frames have their own header/CTA and home indicator; the
+   BottomNav is only present on the four primary destinations. */
+main.container:has(.page.briefing, .comments-section, .opinion-map-page) {
+  width: min(100%, 393px);
+  max-width: 393px;
+  padding: max(54px, env(safe-area-inset-top)) 0 env(safe-area-inset-bottom);
+}
+/* User decision: detail screens replace the shared Prism/로그아웃 header with
+   the Figma TopBar/Detail; logout stays reachable from 설정 › 계정 관리. */
+main.container:has(.page.briefing, .comments-section, .opinion-map-page) > .brand,
+body:has(.page.briefing, .comments-section, .opinion-map-page) .home-bottom-nav { display: none; }
+main.container:has(.page.briefing, .comments-section, .opinion-map-page) > .page.briefing { padding-top: 0; }
+.comments-section > .issue-detail-head, .opinion-map-page > .issue-detail-head { order: 1; width: calc(100% + 40px); margin: 0 -20px; }
+.issue-detail-head .briefing-tabs { padding: 0 20px; }
+/* Briefing content keeps the Figma 20px gutters while the top bar, tabs and
+   CTA stay full-bleed. */
+.page.briefing > :not(.detail-topbar):not(.issue-detail-head):not(.briefing-cta-bar):not(.briefing-sheet-overlay):not(.dialog-overlay) { margin-inline: 20px; }
+.page.briefing > .briefing-hero { margin-inline: 20px; }
+
+/* Figma Activity/Settings frames start after the iPhone status bar and do not
+   include the global Prism/logout brand row. */
+main.container:has(.page.activity, .page.settings) {
+  width: min(100%, 393px);
+  max-width: 393px;
+  padding: max(54px, env(safe-area-inset-top)) 0 env(safe-area-inset-bottom);
+}
+main.container:has(.page.activity, .page.settings) > .brand { display: none; }
+.page.activity > h1 {
+  flex: none;
+  margin: 0;
+  padding: 8px 20px;
+  font-size: var(--prism-font-title-20);
+  font-weight: var(--prism-font-weight-bold);
+  line-height: var(--prism-line-title-20);
+}
+.page.activity > .activity-tabs {
+  padding: 0 20px;
+  border-bottom: 1px solid var(--prism-color-border-subtle);
+}
+.page.settings > .settings-header { min-height: 44px; padding: 8px 20px; }
+.issue-save-error { display: flex; align-items: center; gap: 8px; margin: 0; padding: 4px 20px; color: var(--prism-color-text-danger); font-size: var(--prism-font-caption-12); }
+.issue-save-error > span { min-width: 0; flex: 1; }
+.issue-save-retry { min-height: 44px; flex: none; padding: 0 8px; background: transparent; color: var(--prism-color-text-danger); font-size: var(--prism-font-caption-12); }
+.issue-save-retry:hover { transform: none; filter: none; }

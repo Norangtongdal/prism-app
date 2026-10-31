@@ -87,6 +87,7 @@ pub enum DebugFrame {
   InterestsSome,
   InterestsAll,
   Home(HomeFixture),
+  Settings,
   Search(SearchFixture),
   Briefing(BriefingFixture),
   Comments(CommentsFixture),
@@ -123,6 +124,7 @@ impl DebugFrame {
       "home-category-sheet" => Some(Self::Home(HomeFixture::CategorySheet)),
       "home-sort-sheet" => Some(Self::Home(HomeFixture::SortSheet)),
       "home-recommendation" => Some(Self::Home(HomeFixture::RecommendationReason)),
+      "settings" => Some(Self::Settings),
       "search-recent" => Some(Self::Search(SearchFixture::Recent)),
       "search-empty-recent" => Some(Self::Search(SearchFixture::EmptyRecent)),
       "search-typing" => Some(Self::Search(SearchFixture::Typing)),
@@ -213,6 +215,7 @@ impl DebugFrame {
       Self::TermsBefore | Self::TermsAll => Screen::Terms,
       Self::InterestsNone | Self::InterestsSome | Self::InterestsAll => Screen::Interests,
       Self::Home(_) => Screen::Home,
+      Self::Settings => Screen::Settings,
       Self::Search(_) => Screen::Search,
       Self::Briefing(_) => Screen::Briefing,
       Self::Comments(_) => Screen::Briefing,
@@ -315,6 +318,7 @@ mod tests {
         .all(|frame| DebugFrame::parse(frame).is_some())
     );
     assert_eq!(DebugFrame::parse("unknown"), None);
+    assert_eq!(DebugFrame::parse("settings").map(DebugFrame::screen), Some(Screen::Settings));
   }
 
   #[test]

@@ -87,6 +87,20 @@ pub struct BlockedUser {
   pub created_at: i64,
 }
 
+/// `GET/PUT /v1/me/profile`: the account's public nickname, separate from the
+/// email. It is non-unique and defaults to a neutral value on the server.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct ProfileNickname {
+  pub nickname: String,
+}
+
+/// `GET/PUT /v1/me/recommendation`: whether interest-based personalization is
+/// applied to the feed's recommended order and the recommendation reason.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct RecommendationSettings {
+  pub personalization: bool,
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct ActivitySavedIssue {
     #[serde(flatten)]
