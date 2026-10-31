@@ -46,9 +46,12 @@ pub struct SettingsToggleData {
     pub label: String,
     pub description: Option<String>,
     pub checked: bool,
+    pub disabled: bool,
 }
 
-/// Description and switch row (`4059:507`), with state owned by the caller.
+/// Description and switch row (`4059:507`), with state owned by the caller. A
+/// disabled switch blocks the toggle callback while its write is in flight, so
+/// two writes for the same setting cannot race.
 #[component]
 pub fn SettingsToggleItem(
     props: SettingsToggleData,
@@ -63,6 +66,7 @@ pub fn SettingsToggleItem(
             </span>
             <button type="button" class=if props.checked { "settings-switch is-on" } else { "settings-switch" }
                 role="switch" aria-checked=props.checked aria-label=accessible_label
+                aria-busy=props.disabled.to_string() disabled=props.disabled
                 on:click=move |_| on_toggle(!props.checked)>
                 <span class="settings-switch-thumb"></span>
             </button>
