@@ -1,7 +1,7 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-10-29
+updated: 2026-10-30
 ---
 
 # Memory
@@ -22,6 +22,9 @@ updated: 2026-10-29
 - CSS 토큰을 이름 변경/삭제할 때는 `var(--prism-*)` 참조 전수를 먼저 grep한다. 미정의 토큰은 오류 없이 상속값으로 렌더돼 `--prism-font-heading-20` 사례처럼 제목이 16px로 조용히 깨졌다.
 - API와 앱은 최종 Figma taxonomy를 동일한 순서로 유지한다: 정치, 사회, 경제, 국제, 환경, 과학·기술, 교육, 문화 (앱 DEC-010, parent DEC-009). Daum environment/education mapping이 검증되기 전 selectable-but-unmapped로 둔다.
 - API는 최종 Figma 범위로 확장됐다: 연구 범위 기사 본문을 plain text로 저장(공개 API는 절대 반환하지 않고 30일 후 null), OpenRouter 기사/이슈 요약, 클러스터링, 댓글 AI, Opinion Map이 구현돼 있다(`../prism-api/README.md:5,15,66,88` — 2026-10-29 기준). "metadata-only"는 폐기된 과거 기록이다. 본문 비공개 원칙은 DEC-005를 따른다.
+- 설정 화면처럼 영속 값 + 쓰기가 얽힌 화면은 상태를 **셸/세션 소유**로 두고 화면은 렌더만 한다: 컴포넌트 로컬 슬롯은 화면 이탈/재진입에서 중복 PUT을 허용하고, 마운트 해제 후 완료가 폐기 신호에 착지해 결과가 사라진다(`SettingsState`, `settings.rs`는 `RwSignal::new`가 sub-page `view` 1개뿐) (DEC-020).
+- 요청 소유권은 **단조 카운터**로 잡는다: 설정 쓰기는 설정별 ticket(`WriteSlot`), 차단 해제는 행별 ticket(`BlockPendingSet`), 세션 경계는 `session::generation()`. 토큰 문자열 비교는 A→B→A에서 반복되므로 세션 판정에 쓰지 않는다 — ABA 결함의 직접 원인이었다 (DEC-020).
+- load 적용 조건은 "쓰기 진행 중"으로 부족하다: PUT이 settle된 **뒤** 도착한 GET은 그 조건을 통과한다. load는 시작 시 revision 티켓을 기록하고 settle 이력이 없을 때만 적용한다(`LoadRevision`, `admits_load`). 재진입 시 이전 `Ready` 값이 남아 있어 실제로 발생하는 경합이었다 (DEC-020).
 - 최종 전달용 Figma 파일 ID는 `tTZI0OhLwdCGmbT7RSi0Si`; Handoff `38:4393`, component `38:4392`, Prism UI `3:311`이다. 최신 화면 섹션 9개는 README 표에서 관리한다. 공용 CSS 변수는 `design-system.css`, 공유 컴포넌트 CSS는 `components.css`, Leptos primitives는 `src/components.rs`와 해당 하위 모듈에 둔다. 모든 Figma 색 조합을 그대로 유지하는 사용자의 일괄 대비 예외 결정은 DEC-009를 따른다.
 - 컴포넌트의 `Logo/*` 이미지, `Character/*` 이미지, `Icon/*` SVG를 `public/brand/`에 보관한다. Tauri 번들 아이콘은 동일한 심볼에서 여러 크기로 만든다.
 - iOS/macOS session token은 `keyring` Apple-native Keychain backend의 exact pin `=3.6.3`을 사용한다. 토큰 저장 외의 Web Storage 사용을 피하고, logout/401 삭제 시 기대 토큰과 현재 Keychain 값이 같은지 비교해 새 세션의 키를 지우지 않도록 한다 (DEC-007).

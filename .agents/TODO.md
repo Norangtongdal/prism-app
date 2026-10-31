@@ -30,20 +30,31 @@ TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `A
 
 ## High Priority
 
+- [ ] Xcode 계정의 Team `SVRJUE76G4` App Store Connect 접근 오류를 해결한 뒤 기존 0.1.6 archive 업로드를 재시도한다 — `xcodebuild -exportArchive`에서 `Failed to Use Accounts`로 중단; version bump/rebuild 없이 업로드 성공 확인 후 ASC processing·Export Compliance·TestFlight 가용성을 별도 확인.
+
 - [ ] `fix/figma-sheet-shadow`(3caa9ea..f533094) 독립 재검토를 통과시킨 뒤 사용자 승인을 받아 develop에 fast-forward-only 병합한다 — 재검토 범위 전체 hunk 분류와 병합 후 5가지 앱 체크 재실행 / DEC-013.
 - [x] 2026-10-29 — 댓글 작성 바를 Figma CommentComposer 4009:539 구조로 재구성 완료(40px pill 성장형 필드+생각/전송 44px 타깃·36px 시각 pill, 다중 줄·제안·답글 흐름 보존, a4676e8) / DEC-014.
 - [ ] 활동 화면(IA19 `31:2859`)의 저장 목록을 IssuePost(Saved=Yes) 카드 구조로 교체한다 — 타이틀 크기(`.activity h1` Title/20-Bold)는 2026-10-29 수정 완료; 남은 부분은 기존 article-card 소비처(saved-item) 정리와 저장 해제/빈 상태 흐름 보존이다. Figma 도구 재접근 후 행 노드 세부를 먼저 확인한다 / DEC-013.
 - [ ] IA20(내 댓글)·IA21(생각 기록) 프레임과 구현을 노드 단위로 대조한다 — ThoughtItem `30:2846`, ActivityComment 변형 라인 대조 포함.
-- [ ] 브리핑/댓글 시트에 Figma Sheet/Header(핸들+닫기, `10:260`/`4011:5046`) 적용 여부를 결정한다 — 홈 시트와의 통일성과 마크업 추가 범위를 먼저 확정 / DEC-015.
+- [x] 2026-10-30 — 브리핑 출처 시트와 댓글 계열 시트에 Figma Sheet/Header(`10:260`) 핸들+44px 닫기를 공유 `.prism-sheet-*` 클래스로 통일 적용 완료(사용자 결정 "통일 적용") / DEC-015.
+- [x] 2026-10-30 — 검색 필터 행(Figma `15:1522`, `category-filter`)을 구현 완료: `category_filter_label` + 기존 `home_context.category`/HomeOverlay 재사용.
 - [x] 2026-10-29 — 라이브 댓글 플로우 전 경로 실브라우저 검증 완료(성공/실패/재시도/thought, 12/12, 고유 body로 이번 실행 직접 증명): 검증 중 live Composer `retryable` prop 누락(51e5064)과 댓글 POST 응답 파싱 결함(263e6fd)을 근원 수정.
 - [x] 2026-10-29 — 검색 offset load-more 무한 GET 루프 근원 규명·수정 완료: 격리 재현 실측으로 writer=app.rs 전역 Effect(자기 완료의 offset 동일값 write가 재발화, src=app 마커 396/396)를 확정했고, 수정은 offset 채널 제거+요청 키 가드(DEC-016)다. load-more는 explore 로컬 소유로 복원(스냅샷 복원·실패 인라인 경고·fixture API 차단). 실브라우저 16/16(유휴 0 fetch, 20→23, 중복 제출 0회, 양 실패 경로 회복).
 - [ ] 형제 API 저장소 문서 불일치를 정리권한자에게 전달한다 — `../prism-api/README.md:57`의 "원격 미적용" 목록이 `:98`(0014 운영 적용, pending 없음)과 모순된다(API 소유 문서).
 - [ ] `lightbulb-filled.svg`를 선택 상태의 brand 아이콘으로 재익스포트를 디자이너에게 요청한다 — 현재 fill이 #262626이라 4007:384와 다르다.
-- [ ] 데드 CSS 규칙 6건(`.briefing-header`, `.briefing-head`, `.sources-updates`, `.chips`, `.pill-button`, `.page h1`/h1 32px 출처 확인)을 정리한다 — 제거 전 src 사용처 재감사 포함.
+- [x] 2026-10-30 — 데드 CSS 5건(`.chips` 3규칙, `.pill-button`, `.briefing-head`, `.briefing-header h1`, `.sources-updates`)을 src 사용처 0건 재감사 후 제거 완료.
+- [ ] `.page h1`(28px)와 전역 `h1`(32px)의 Figma 출처를 확인한다 — 출처가 확인되면 스케일 값으로 정렬, 없으면 현행 유지 / DEC-013.
 - [ ] `.page label`/`.ai-summary a`의 font-weight 600에 대한 Figma 프레임 근거를 확인한다 — 근거가 생기면 스케일 값으로 정렬, 없으면 유지 / DEC-013.
 - [x] 2026-10-29 — 운영 D1 migration 상태 갱신: API 기록 기준 0009–0014가 운영에 적용됐다(0014는 승인·검증 백업·리허설 후 적용, `wrangler d1 migrations list --remote` pending 없음 — `../prism-api/README.md:98`, `../prism-api/.agents/PROGRESS.md:14`). 이전 "none applied remotely" 기록은 폐기된 과거 기록이었다. 이후 원격 작업은 개별 승인을 유지한다.
 - [ ] Decide unsafe-link allowed domains, accumulated-report auto-hide criteria, and report-result notifications; current Figma policy is unspecified.
-- [ ] Add Settings block-list navigation after the Settings phase; the Comments M06 count row is present but intentionally has a `TODO` to navigate.
+- [x] 2026-10-30 — Settings 08 + 차단 목록 진입 구현 완료: 설정 화면(IA23 설정 메인 + IA26 차단 목록 조회/해제), BottomNav 설정 버튼 실제 이동, 댓글 필터 시트 "차단한 사용자 관리" 행 연결. 잔여는 IA25 추천 설정·IA27 계정 관리·공지사항(정책 확정 필요).
+- [x] 2026-10-30 — Settings IA25(추천 설정) 구현 완료: 사용자 결정 "추천 설정 전체"/"기존 기준 전체"/"개인화만 끄기"로 범위 확정 — 개인화 on/off 토글(`GET/PUT /v1/me/recommendation`)과 관심 분야 기준 변경 진입(기존 Interests 화면), Home 복귀 시 피드 재조회 / DEC-021.
+- [x] 2026-10-30 — Settings IA27(계정 관리) 구현 완료: 사용자 결정 "로그아웃만" — 계정 삭제·이메일 변경은 범위 밖, 기존 `Logout` 서버 revoke·실패 처리를 공유 `LogoutContext`로 재사용(헤더 진입과 동일 상태) / DEC-021.
+- [x] 2026-10-30 — 공지사항 구현 완료: 사용자 결정 "앱 내 정적 목록"+"초기 빈 목록" — API 없이 앱 내 정적 `NOTICES`(초기 `&[]`)와 빈 상태, 로그인 없이 열람 가능 / DEC-021.
+- [x] 2026-10-30 — Briefing 저장/해제를 공유 `HomeState.saved`에 전파 완료(`spawn_issue_save` 사용, 자체 `fetch_saved_issues` 제거).
+- [x] 2026-10-30 — 보안 갭(이전) 해소: 사용자 결정 "별도 공개 닉네임"/"중립 기본값 + 변경"/"중복 허용"으로 공개 닉네임을 이메일과 분리했다 — 댓글·답글·프로필·차단 목록이 `users.nickname`을 직렬화하고 이메일 local part 파생이 제거됐으며, control/format 문자는 서버에서 거부한다. 잔여: 원격 migration 필요(아래 항목) / prism-api DEC-011, 앱 DEC-019.
+- [ ] API `0015_public_profile.sql` 원격 적용 + Worker 배포 — 그 전까지 추천 설정·공개 닉네임·차단 목록은 로컬·테스트 API에서만 동작한다(운영에는 `/v1/me/profile`·`/v1/me/recommendation` 부재, `users.nickname` 없으면 차단 목록 조회 500). 승인·백업·preflight 후 진행 / prism-api TODO.
+- [ ] 설정 화면 재진입 경합·동시 차단 해제·로그아웃 세대 전환을 실브라우저/기기에서 수용 검증한다 — 현재 순수 상태 기계 단위 테스트·구조 pin으로만 고정(하네스 부재) / DEC-020.
 - [ ] Implement Opinion Map group generation/contract in Phase 6; diverse-comment sort currently falls back to latest order when no groups exist.
 - [ ] Review Comments README's frame table against simulator screenshots; no simulator/device visual acceptance was run.
 

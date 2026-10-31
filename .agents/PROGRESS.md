@@ -1,10 +1,351 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-10-30
+updated: 2026-10-31
 ---
 
 # Progress
+
+## 2026-10-31 — 로그인 진입·조회 실패 회귀 수정 및 URL/포트 일치 Simulator 재시도
+
+### Completed
+
+- 저장 컨트롤은 게스트일 때 issue ID 조회 상태와 무관하게 로그인으로 연결하고, 인증 사용자에게 `Loading/Ready/Failed` 상태 및 실패 재시도를 제공한다. 댓글/지도 lookup은 독립 generation과 `IssueLookupTicket`(기사 ID·session generation 포함)으로 stale 응답을 막고, signal dispose 응답을 폐기한다.
+- Opinion Map의 로그인 복귀 목적지를 기존 앱 return signal에 저장하고, Comments의 기존 Comments 복귀 동작을 회귀 assertion으로 고정했다.
+- `cargo test` 113개, WASM `cargo check`, Clippy(`-D warnings`), Python unittest 198개, `trunk build`, `git diff --check` 통과. 변경 후 review/security 재검토에서 blocking finding/앱 측 취약점 없음.
+
+### Blockers
+
+- iPhone 17 Simulator에서 installed debug binary에 포함된 URL `http://localhost:1422/index.html?prism-frame=comments-guest`와 동일 포트의 Trunk 서버를 확인했다. Trunk URL은 HTTP 200, `lsof`는 앱 PID의 1422 연결을 확인하지만 Tauri WebView 캡처는 흰 화면이다. 같은 URL을 Simulator Safari에서 열면 Comments guest UI가 표시된다. Tauri WebView 원인은 미확정이고 Safari 캡처는 앱 수용 증거가 아니다.
+- 마지막 `/sync-decisions` preflight는 archive `.agents/TODO.md`와 같은 `prism-ui/TODO.md` 목적지 hash가 source `feat/activity` HEAD ancestry와 일치하지 않아 foreign-content guard로 중단했다. 해당 preflight에서 archive write는 없었다.
+
+### Notes
+
+- standalone `trunk build` 완료 후 dev server만 실행한 재시도에서도 Tauri 화면은 흰색이었다. 이전 동시 실행에서 Trunk finalized-HTML race가 있었으나 단독 재시도로도 해결되지 않아 원인은 확정하지 않는다.
+- dirty baseline은 스테이징·되돌림하지 않았고 commit/remote 작업은 하지 않았다.
+
+### Next
+
+- Tauri WebView 흰 화면의 원인을 확정하고 Simulator 앱에서 게스트 저장→로그인, lookup 실패→retry를 실제 탭/캡처로 확인한다. archive TODO lineage 충돌은 별도 archive override/recovery handoff가 필요하다.
+
+## 2026-10-31 — 저장 조회 로그인·재시도 경로 수정 및 Simulator 재검증
+
+### Completed
+
+- 저장 버튼은 lookup 상태와 상관없이 게스트 로그인을 허용하고, 인증 사용자에게는 명시적 `Loading/Ready/Failed` lookup 상태와 실패 재시도를 제공한다. 댓글·지도 lookup은 별도 generation과 article/session ticket으로 응답 소유권을 검사하며, 댓글 헤더는 새 조회·선택 부재·실패에서 stale 값이 남지 않도록 초기화한다.
+- 의견 지도 저장에서 로그인하면 기존 전역 return signal을 통해 Opinion Map으로 돌아오도록 연결했다. Comments 로그인 모달의 기존 Comments 복귀 경로를 회귀 테스트로 고정했다.
+- `cargo test` 113개, WASM `cargo check`, clippy(`-D warnings`), Python unittest 198개, standalone `trunk build`, `git diff --check` 통과. 변경 후 review/security 재실행: 코드 finding 없음(댓글 로그인 동작은 source-wiring assertion 기반이라 UI interaction 증거는 제한적).
+
+### Blockers
+
+- iPhone 17 Simulator에서 Trunk `1422`와 Tauri dev URL `http://localhost:1422/index.html?prism-frame=comments-guest`를 일치시켰고, 설치된 `prism.debug.dylib`에서도 동일 URL을 확인했다. `curl`은 HTTP 200이며 `lsof`에 앱→1422 연결이 보이지만 Tauri WebView 캡처는 흰 화면이다. 같은 URL은 Simulator Safari에서 댓글/북마크 화면을 렌더한다. Tauri WebView의 빈 화면 원인은 미확정이라 Simulator 수용은 완료하지 않았다.
+- 이전 Trunk 동시 실행 실패(`error writing finalized HTML output`)를 배제하려고 standalone `trunk build`를 끝낸 뒤 서버를 단독 실행해 재검증했지만, Tauri 화면은 계속 흰색이었다.
+
+### Notes
+
+- Search 카드의 기존 synthetic `article_to_issue` ID 저장 경로는 이번 변경 범위에서 수정하지 않았고 별도 follow-up gap으로 보고한다.
+- 이번 후속 수정은 기존 dirty baseline 위에만 추가했으며, staging/commit/remote 작업은 하지 않았다.
+
+### Next
+
+- Tauri Simulator WebView가 동일 dev URL을 실제 렌더하는 원인을 확인하고, 댓글 비로그인 저장 탭→로그인, 조회 실패→retry, Opinion Map 동일 상태를 캡처한다. Safari 렌더 캡처는 Tauri 앱 수용 증거를 대체하지 않는다.
+
+## 2026-10-31 — 리뷰 수정: 저장 로그인 게이트 및 이슈 조회 재시도
+
+### Completed
+
+- 저장 버튼은 issue ID 조회 전에도 게스트 탭을 로그인 안내로 연결하고, 인증 사용자는 `Loading` 중에만 비활성화한다. 댓글/의견 지도 이슈 조회 실패는 `Failed` 상태·오류 안내·명시적 재시도로 표현한다.
+- 조회 retry는 댓글/지도 본 요청과 분리된 generation을 사용하고, 응답 게시 전 요청 세대·선택 기사·session generation을 확인한다. 댓글 로그인 복귀는 Comments, 지도 로그인 복귀는 Opinion Map으로 보존한다.
+- 회귀 검증: `cargo test` 113개, WASM `cargo check`, clippy(`-D warnings`), Python unittest 198개, `trunk build`, `git diff --check` 통과. 별도 review/security 재실행에서 blocker와 앱 측 취약점은 발견되지 않았다.
+
+### Blockers
+
+- iPhone 17 Simulator 앱은 여전히 흰 화면이다. 설치 debug bundle에 `http://localhost:1422/index.html?prism-frame=comments-guest`가 포함되고, 같은 checkout의 Trunk 1422는 HTTP 200이며 `lsof`에서 앱-서버 연결도 확인했지만 캡처가 비어 있다. 같은 URL은 Simulator Safari에서 페이지를 렌더링한다. Tauri WebView의 실제 실패 원인은 미확정이며 픽셀 검증은 완료하지 않았다.
+
+### Notes
+
+- 별도 `trunk build`와 `trunk serve`를 병행했던 이전 실행에서는 `error writing finalized HTML output`가 관측됐다. 이후 단독 build 완료 후 서버만 실행한 재시도에서도 Tauri 앱은 흰 화면이어서 build race만으로 원인을 단정하지 않는다.
+- 변경은 기존 dirty tree에 추가됐고, staged 파일·커밋·원격 작업은 없다.
+
+### Next
+
+- Tauri WebView의 흰 화면 원인을 확정한 뒤 Simulator 앱에서 댓글 비로그인 저장 버튼의 로그인 이동과 댓글/지도 조회 실패 후 재시도를 실제 탭으로 검증하고 캡처한다. 흰 화면 캡처는 시각 수용 증거로 사용하지 않는다.
+
+## 2026-10-31 — 댓글·의견 지도 저장 연결 및 헤더 Figma 대조
+
+### Completed
+
+- 댓글·의견 지도는 기존 `fetch_issues` 응답에서 선택 기사의 소유 이슈 ID를 해석하고, 공용 `SavedState`/`spawn_issue_save`로 저장·해제를 요청한다. 로그인 게이트, 요청 중 비활성, 오류 표시, 세션 세대 보호를 유지했다. API 계약과 서버는 변경하지 않았다.
+- 댓글·의견 지도 디버그 fixture에는 네트워크를 호출하지 않는 로컬 북마크 상태를 연결했다. 내 활동·설정 메인 제목/탭 상단은 Figma `4091:13952`/`4091:13957`의 393px·20px 타이틀·44px 행 규격으로 CSS를 조정했고, 의견 지도 캔버스의 최소 높이를 Figma `4045:11974`의 380px에 맞추되 콘텐츠가 더 많으면 확장되게 했다.
+- `cargo test` 110개, wasm `cargo check`, clippy(`-D warnings`), `trunk build`, Python unittest 197개, `git diff --check` 통과.
+
+### Blockers
+
+- iPhone 17 Simulator 실행은 시도했으나 앱은 흰 화면으로 남았다. `cargo tauri ios dev`는 기본 포트 점유 후 별도 포트에서 Xcode를 열었고, 직접 `xcodebuild` 빌드·`simctl` 설치/실행은 성공했지만 화면 렌더링이 되지 않아 Figma 픽셀/기기 검증은 완료하지 못했다.
+
+### Notes
+
+- 기사 ID와 이슈 ID는 다를 수 있어 두 상세 화면의 기존 이슈 조회 결과를 매핑에 재사용하고, 단위 테스트로 불일치 ID를 고정했다.
+- 기존 dirty 변경은 덮어쓰거나 스테이징하지 않았다. 독립 커밋 및 원격 작업은 하지 않았다.
+
+### Next
+
+- Tauri iOS Simulator의 빈 화면 원인을 해결한 뒤 댓글·의견 지도 저장 동작과 브리핑·댓글·의견 지도/Activity/Settings 헤더를 iPhone 393×852 Figma 프레임과 비교한다. 기존 `.agents/TODO.md`의 IA19 및 기기 비교 항목을 완료하기 전에는 시각 검증 완료로 표시하지 않는다.
+
+## 2026-10-30 — 배포 실행: API·DB 배포 완료, iOS TestFlight는 서명 경로 부재로 중단
+
+### Completed
+
+- **API·DB 배포 완료**(승인 "API·DB와 TestFlight", 사용자 원문 "배포 ㄱ"): 형제 저장소 `../prism-api`에서 운영 D1 `0015_public_profile.sql` 적용 + Worker 배포를 수행했고 운영 smoke까지 통과했다. 상세 대상·명령·rollback 기준은 `../prism-api/.agents/PROGRESS.md` 참조(운영 version `8579a487-…`, 직전 `2a07b5cb-…`).
+- **앱 소스 상태**: HEAD `acc2362` (`feat/activity`), 버전 `0.2.0`(Cargo.toml·tauri.conf.json 일치). 이번 배포 창에서 앱 소스·설정 파일은 변경하지 않았다(문서만 갱신).
+
+### Blockers
+
+- **iOS TestFlight 업로드 중단 — 배포 서명 경로 부재(정확 근거)**:
+  1. **Apple Distribution 인증서·개인키 없음**: `security find-identity -v -p codesigning` → Apple Development 2건뿐, distribution 0건. `security find-certificate -a -c "Apple Distribution"` → 0건. 검색 목록은 login keychain 하나뿐이고 System keychain도 0건. Xcode 배포 로그가 참조한 배포 인증서 hash(`59548C3F…`)도 로컬에 존재하지 않는다(프로비저닝 프로파일이 인증서를 지칭하지만 개인키가 없어 재서명 불가).
+  2. **App Store Connect API key 없음**: `~/.appstoreconnect`·`~/private_keys` 부재 → `-allowProvisioningUpdates`로 클라우드 관리 배포 인증서를 만들 수 없다.
+  3. **ASC 계정 세션 없음**: `~/Library/Developer/Xcode/UserData/Accounts` 부재, `defaults read com.apple.dt.Xcode IDEProvisioningTeams` 키 없음.
+  4. **재현된 export 실패**: `xcodebuild -exportArchive`(method `app-store-connect`, destination `export`, 로컬 전용·업로드 없음) → `error: exportArchive Copy failed` / `** EXPORT FAILED **`. 같은 배포 로그에 ASC의 `bundle version must be higher than the previously uploaded version`(-19241/-19232, `ERROR.ATTRIBUTE.INVALID.DUPLICATE`)가 기록돼 **0.1.6 빌드가 이미 사용됨**을 확인했다.
+  5. **기존 archive 2건은 사용 불가**: `~/Library/Developer/Xcode/Archives/2026-10-29·2026-10-30/prism_iOS.xcarchive` 모두 **0.1.6**·`Apple Development` 서명이며 현재 소스(0.2.0)보다 오래됐다 — 업로드 대상이 아니다.
+  6. 저장소 `src-tauri/gen/apple/ExportOptions.plist`는 `method: debugging`(개발용)이라 그대로는 App Store export가 아니다.
+- **필요한 사용자 조치(이 순서로)**:
+  1. 이 머신에서 **Apple Distribution 인증서+개인키** 확보: Xcode → Settings → Accounts → Manage Certificates → `+` → Apple Distribution(이 머신 CSR로 생성) 또는 기존 distribution 인증서 `.p12`(개인키 포함)를 login keychain에 import.
+  2. Xcode에 **ASC 계정 로그인**(자동 서명으로 App Store 프로파일 조회) 또는 **ASC API key** 준비(`-authenticationKeyPath/-authenticationKeyID/-authenticationKeyIssuerID`).
+  3. 이후 `method: app-store-connect` ExportOptions로 export → **build 번호는 이미 사용된 0.1.6보다 높아야** 한다(현재 소스 0.2.0이 충족 — 버전 조정 불필요, 다만 동일 0.2.0 재업로드 시 build 번호 증가 필요).
+- 이전 세션의 인증 실패(0.1.6 archive 업로드 시 `Failed to Use Accounts`, Apple Distribution 인증서+개인키 부재)는 **해소되지 않았으며 은폐하지 않는다** — 위 1~3이 그대로 남아 있다.
+
+### Notes
+
+- 원격 작업은 형제 저장소 API·DB에만 수행했다. 앱 저장소의 Git 원격 작업·push는 하지 않았고 `secret_exec`도 사용하지 않았다. 비밀·PII는 출력하지 않았다.
+- TestFlight 단계는 빌드 전 단계에서 중단했다: 서명 경로가 없으면 업로드 가능한 산출물을 만들 수 없어, 시간을 쓰는 archive 빌드 대신 정확한 차단 근거를 기록했다.
+- 기존 dirty 문서(`.agents/PROGRESS.md`, `.agents/TODO.md`)의 이전 내용은 보존하고 이 항목만 추가했다.
+
+### Next
+
+- 위 사용자 조치 1~3 완료 후: `tauri ios build`로 현재 소스(0.2.0) iOS 아카이브 생성 → `method: app-store-connect` export → TestFlight 업로드. **업로드 성공 / ASC processing / TestFlight availability를 각각 분리해 확인**한다(업로드 성공이 배포 가능을 의미하지 않는다).
+## 2026-10-30 — 설정 기능 완결: 추천 설정·공개 닉네임·차단 목록·공지사항·로그아웃 진입
+
+### Completed
+
+- **추천 설정(IA25)**: 사용자 결정 "추천 설정 전체"·"기존 기준 전체"·"개인화만 끄기"에 따라 `GET/PUT /v1/me/recommendation`(`{personalization}`)을 Settings에서 켜고 끈다. off이면 서버가 관심 분야 기반 정렬 개인화와 추천 이유(`recommendation_interest`)를 비활성하고, `추천순`/`최신순` 자체 동작은 그대로다. "추천 기준(관심 분야) 변경"은 기존 Interests 화면으로 연결. 저장 성공 후 Home 복귀 시 피드가 재조회된다(`returns_from_preference_screen`).
+- **공개 닉네임(별도)**: 사용자 결정 "별도 공개 닉네임"·"중립 기본값 + 변경"·"중복 허용"에 따라 Settings에서 공개 닉네임을 조회·수정한다(`GET/PUT /v1/me/profile`). 댓글·답글·프로필·차단 목록 표시명이 계정 이메일 local part를 파생하지 않는다(API 계약 변경, prism-api DEC-011).
+- **차단 목록(IA26)**: 기존 조회/해제 위에 API가 공개 닉네임을 반환하도록 전환돼 행별 표시명이 실제 공개 닉네임이 된다(미설정 계정은 중립 기본값 폴백).
+- **공지사항**: 사용자 결정 "앱 내 정적 목록"·"초기 빈 목록"에 따라 API 없이 앱 내 정적 `NOTICES`(초기 `&[]`)로 구현하고 빈 상태를 표시한다. 로그인 없이 볼 수 있다.
+- **계정 관리(IA27)**: 사용자 결정 "로그아웃만"에 따라 로그아웃 진입만 제공하고, 기존 서버 revoke 흐름·실패 처리를 공유 `LogoutContext`로 재사용한다(헤더 진입과 동일 구현·동일 상태).
+- **소유권/수명 근원 수정(독립 리뷰 5라운드)**: 설정 값·쓰기 슬롯·행별 pending을 **셸/세션 소유 `SettingsState`**로 옮기고, 쓰기 직렬화(설정별 `WriteSlot` ticket), **write-aware load revision**(settle된 PUT 값을 stale GET이 덮지 않음), **generation+ticket 소유권**(토큰 A→B→A ABA 차단), **로그아웃 cleanup 세션 가드**를 적용했다. `settings.rs`는 렌더 전용(로컬 신호는 sub-page `view`뿐).
+- 검증: `cargo test -p prism-ui` 108, `cargo clippy -p prism-ui --target wasm32-unknown-unknown -- -D warnings` clean, `trunk build` success, `python3 -m unittest discover -s tests` 115, `git diff --check` 0. 파일: `settings.rs`/`settings_logic.rs`/`settings_actions.rs`/`settings_state.rs`/`settings_slots.rs` (모두 <300 LOC).
+
+### Blockers
+
+- **앱 실행 의존(서버 미배포)**: 이 설정 기능은 API의 공개 닉네임/추천 preference 계약에 의존한다. `0015_public_profile.sql`은 **로컬·테스트 D1에만** 적용됐고 원격 D1·Worker에는 배포되지 않았다 — 운영 API에는 `/v1/me/profile`·`/v1/me/recommendation`이 없어 설정 화면의 해당 항목이 실패한다(차단 목록도 `users.nickname` 조회가 없으면 500). 원격 적용·배포는 사용자 승인 단계로 이번 범위 밖이다.
+- 없음(원격 금지 준수). 커밋·push 미실행.
+
+### Notes
+
+- 사용자 결정 원문: "추천 설정 전체"; "로그아웃만"; "앱 내 정적 목록"; "별도 공개 닉네임"; "중립 기본값 + 변경"; "중복 허용"; "기존 기준 전체"; "초기 빈 목록"; "개인화만 끄기".
+- **미검증(브라우저/기기)**: 실브라우저·시뮬레이터·실기기에서 설정 재진입 경합, 동시 차단 해제, 로그아웃 세대 전환을 실행 검증하지 않았다 — 순수 상태 기계 단위 테스트와 소스 구조 pin으로만 고정했다(하네스 부재).
+- **잔여 위험**: PUT 응답만 유실되면 낙관값을 `previous`로 롤백하고 다음 로드에서 수렴한다(적용 순서 자체는 직렬화로 보장). 차단 해제는 성공·실패 모두 목록을 권위 재조회한다(행 외 2건 GET 추가). `error`/`toast`는 세션 소유라 화면 이탈 후에도 남는다. 설정 화면에 로그아웃 진입이 2곳(헤더·계정 관리) 보이지만 공유 상태로 중복 revoke는 불가하다.
+- 기존 dirty 문서(`.agents/PROGRESS.md`, `.agents/TODO.md`)의 이전 내용은 보존하고 이 항목만 추가했다.
+
+### Next
+
+- API `0015_public_profile.sql` 원격 적용(승인·백업·preflight 후)과 Worker 배포 — 그 전까지 설정 기능은 로컬·테스트 API에서만 동작한다.
+- 실브라우저/기기에서 설정 재진입·동시 해제·로그아웃 세대 전환 수용 검증.
+- `fix/figma-sheet-shadow` 병합, ASC/TestFlight 재개 등 기존 항목은 각 조건 대기.
+
+## 2026-10-30 — debug fixture 경로에도 safe area 단일 소유 보존
+
+### Completed
+
+- **원인**: `comments_fixture_states.rs`의 Filter/Profile/Tone/M07(+신고) fixture가 `SheetShell` 없이 `.comments-sheet`를 직접 렌더 → 스타일시트에서 `env(safe-area-inset-bottom)`를 제거한 뒤 **fixture 경로에는 인셋이 전혀 없음**.
+- **수정**: 각 fixture 시트에 공유 `.prism-sheet-safe-area` 스페이서 추가 → fixture 경로도 **시트당 inset 소유자 1개** 유지(live 경로는 `SheetShell`이 담당).
+- **테스트**: `.comments-sheet fixture-sheet` 선언 수와 `.prism-sheet-safe-area` 수가 정확히 일치해야 함(새 fixture가 safe area를 조용히 빠뜨리지 못하게).
+- **브라우저 실측**: `comments-filter-sheet` / `comments-profile` fixture에서 `spacers: 1`, `padding-bottom: 24px`, `has_env: False` 확인.
+
+### Blockers
+
+- 없음(원격 금지 준수). 실기기 미실행.
+
+### Notes
+
+- 검증: python 97, `cargo test -p prism-ui` 84, `--workspace --all-targets` clippy clean, `trunk build` success, `git diff --check` 0.
+- Tone/M07 fixture는 URL 프레임 이름이 없어(다른 fixture에 포함 렌더) 브라우저 개별 측정 불가 → 동일 렌더러/소스 카운트 테스트로 커버.
+- iOS 실기기 safe-area 인셋 magnitude는 여전히 미실측(desktop Chromium `env()`=0px).
+
+## 2026-10-30 — safe area 단일 소유권 정정 (댓글 시트 2x inset 제거)
+
+### Completed
+
+- **원인**: `.comments-sheet`가 `calc(24px + env(safe-area-inset-bottom))`를 유지하면서 공유 `SheetShell`이 `.prism-sheet-safe-area`도 렌더 → 댓글 시트는 시스템 인셋을 **2번** 적용.
+- **수정(소유권 경계)**: safe area는 **공유 chrome(스페이서)이 단독 소유**. `.comments-sheet`는 24px gap만 유지(`padding: 8px 0 24px`)하고 `env(safe-area-inset-bottom)` 제거. 규칙·근거를 CSS 주석으로 명시.
+- **테스트(단일 소유 강제)**: 공유 chrome을 쓰는 시트(home/briefing/comments)는 `safe-area-inset-bottom`을 포함하지 않아야 하고, 공유 스페이서가 유일한 소유자이며, 24px gap은 별도로 고정(중복 제거가 gap을 지우지 못하게).
+- **브라우저 실측**: Home·Briefing 시트가 각각 `.prism-sheet-safe-area` **1개**, 자체 padding에 추가 인셋 없음(home 0px, briefing 20px), padding-top 8px.
+
+### Blockers
+
+- 없음(원격 금지 준수).
+
+### Notes
+
+- 검증: python 96, `cargo test -p prism-ui` 84, `--workspace --all-targets` clippy clean, `trunk build` success, `git diff --check` 0.
+- **기기 실측 gap 명시**: desktop Chromium에서 `env(safe-area-inset-bottom)`가 0px로 해석되어(`spacer_height: 0px`) 실제 인셋 크기는 실기기(iOS)에서만 확인 가능. 구조적 단일 소유권만 검증됨.
+- 경계: SheetShell을 쓰지 않는 시트(`.bottom-sheet` 신고 사유, `.thought-buffer-sheet`, `.map-detail-sheet`, `.map-correction-sheet`)는 스페이서가 없어 각자 `env()`를 소유 — 시트당 단일 소유 불변식은 유지되나 스타일이 이원화되어 있음(기록만).
+
+### Next
+
+- iOS 실기기에서 safe-area 인셋 실측.
+- 댓글 계열 시트 live 경로 실측(로그인+기사).
+
+## 2026-10-30 — 시트 chrome Figma 기하 정합 (safe area·이중 inset 정정, dead CSS)
+
+### Completed
+
+- **safe area 복원**: `SheetShell`이 `.prism-sheet-safe-area`(`env(safe-area-inset-bottom)`) 스페이서를 렌더 → Home 위임 시 사라졌던 홈 인디케이터 여백이 모든 시트에 공통 적용.
+- **이중 inset 정정**: 핸들 자체 margin 제거(시트가 `padding-top: 8px`로 Figma 10:260의 8px 담당), 공통 헤더를 Figma 52px 행(0/8/0/20 인셋, 44px 닫기)으로 정합. Briefing 시트는 `padding: 8px 0 20px` + `.sources-sheet-body`가 좌우 20px 담당, 댓글 시트는 상단 인셋+하단 gap만 유지하고 내용에 `margin-inline: 20px`.
+- **dead CSS 정리**: 이제 쓰이지 않는 `.home-sheet-handle`/`.home-sheet-header`/`.home-sheet-safe-area` 규칙 제거.
+- **회귀 테스트**: `SheetChromeLayoutTest`가 핸들 margin 0, 시트별 상단 인셋, 좌우 패딩 부재, 본문 인셋, 공유 safe area, dead 규칙 부재를 고정.
+- **브라우저 실측(playwright+Chrome, `trunk serve`)**: `home-category-sheet`·`briefing-sources-sheet` 모두 `handle_top=8`, `title_left=20`, safe area 존재, 열림 시 포커스 내부, Tab 30회 후 내부, 외부 강제 이동 후 회복, Escape 닫힘 — 전부 PASS.
+
+### Blockers
+
+- 없음(원격 배포 금지 준수). 실기기 미실행.
+
+### Notes
+
+- 검증: `cargo test -p prism-ui` 84, python 94, `--workspace --all-targets` clippy clean, `trunk build` success, `git diff --check` 0.
+- 댓글 필터 시트는 해당 fixture가 정적 뷰를 렌더해 live `SheetShell` 측정이 불가 → 댓글 계열은 CSS/단위 테스트로만 검증.
+
+### Next
+
+- 댓글 계열 시트를 live 경로(로그인+기사)에서 실측.
+- Settings IA25/IA27/공지사항(정책), IA20/21 노드 대조.
+
+## 2026-10-30 — 시트 공유 lifecycle을 Home·Briefing까지 일원화
+
+### Completed
+
+- **Home 시트 프레임과 Briefing 출처 시트를 `sheets::SheetShell`로 위임**(클래스 `home-sheet-overlay`/`home-bottom-sheet`, `briefing-sheet-overlay`/`briefing-sheet` 유지). 이전에는 활성 시트 레지스트리·focusout 회복이 `SheetShell`에만 있어 Home/Briefing 시트는 키보드 소유권 등록과 포커스 회복이 없었음.
+- 이제 모든 시트가 동일한 lifecycle(핸들+헤더+44px 닫기, 참조 카운트 body lock, focus trap, 활성 시트 소유권, focusout 회복)을 공유.
+- 회귀 테스트: `SheetCloseBehaviorTest`가 공유 계약( sheets.rs가 chrome/다이얼로그 시맨틱/Escape/트랩/레지스트리/focusout 소유, Home·Briefing이 위임)을 고정.
+- **브라우저 실측(playwright + 시스템 Chrome, `trunk serve`, `?prism-frame=home-category-sheet`)**: Home 시트가 공유 chrome으로 렌더, 열림 시 포커스 다이얼로그 내부, Tab 40회 후에도 내부 유지, **외부 강제 이동 후 자동 회복**, Escape 닫힘 — 모두 PASS.
+
+### Blockers
+
+- 없음(원격 배포는 금지 준수).
+
+### Notes
+
+- 검증: `cargo test -p prism-ui` 84, python 89, wasm 및 `--workspace --all-targets` clippy clean, `trunk build` success, `git diff --check` 0.
+- 트리밍: Home 시트의 `home-sheet-safe-area` 스페이서와 `home-sheet-*` chrome 클래스는 공유 `prism-sheet-*`로 대체(통일 결정). `.home-sheet-handle`/`.home-sheet-header`/`.home-sheet-safe-area` CSS는 이제 미사용(데드 CSS 별도 TODO 범위).
+
+### Next
+
+- 중첩 시트 실측(두 시트 동시 열림)과 나머지 화면 키보드 점검.
+- Settings IA25/IA27/공지사항(정책), IA20/21 노드 대조.
+
+## 2026-10-30 — 요청 소유권·생명주기 재리뷰 수정 (saved/shared set/loads/disposed)
+
+### Completed
+
+- **Saved 직접 해제의 공유 소유권 통합**: 이슈 단위 해제가 이제 공유 `SavedState`에서도 그 행을 소유(`begin`/`settle`/`abandon` + `is_pending` 가드) — 화면 전환 후 같은 이슈에 두 번째 요청이 시작되지 않고, 공유 집합이 낙관적 해제를 즉시 반영.
+- **load 시퀀싱**: `SavedState`가 `LoadTicket(seq, settle_epoch)`으로 full load를 직렬화 — 같은 세션의 두 fetch가 **나중에 시작한 쪽**으로 결정되고(역순 덮어쓰기 제거), mutation 이전에 시작한 load는 여전히 폐기.
+- **disposed 신호 위험 재현·수정**: disposed `RwSignal` 접근이 panic(`reactive_graph traits.rs:361`)함을 테스트로 재현. `saved.rs`는 await 후 `is_disposed()`를 먼저 검사해 폐기된 로컬 신호를 읽지 않음.
+- **포커스 트랩 공유·회복**: `sheets.rs`의 `run_focus_trap`/`trap_action`을 `SheetShell`·홈 시트·브리핑 출처 시트에 적용하고, 외부로 강제 이동한 포커스를 다이얼로그로 회복.
+- 회귀 테스트: 두 load 순서, disposed 신호 panic, 트랩 wrap/recover, LoadTicket 기반 저장 상태 테스트 갱신.
+
+### Blockers
+
+- 없음(원격 배포·기기 검증은 금지·미실행).
+
+### Notes
+
+- 검증: `cargo test -p prism-ui` 82, wasm 및 `--workspace --all-targets` clippy clean, `trunk build` success, `python3 -m unittest` 92, `git diff --check` 0.
+- 브라우저 실측(키보드 Tab 순환·중첩 시트)은 하네스 부재로 **미실행**이며 순수 상태 기계 테스트로 고정.
+- `.agents` dirty 기존 내용 보존.
+
+### Next
+
+- 브라우저 검증 하네스 도입 여부 결정 후 키보드/중첩 시트 실측.
+- Settings IA25/IA27/공지사항(정책), IA20/21 노드 대조.
+
+## 2026-10-30 — 저장 소유권·세션·시트 lifecycle 재리뷰 수정
+
+### Completed
+
+- **Explore 실제 세션/context**: `explore.rs`가 자체 `RwSignal(None)`+`HomeState::new(None)`을 만들던 것을 제거하고 셸의 `token`/`home_state`를 prop으로 주입(`app.rs`). 검색 저장이 실제 세션으로 수행되고 공유 saved 집합·분야 목록을 사용.
+- **저장 상태 소유권 재설계**: `SavedState`를 "mutation은 자기 이슈 1개만 소유(settle 시 `authoritative`에서 그 이슈만 편집), full load는 `settle_epoch`이 변하지 않았을 때만 적용"으로 변경. 역순 변이 응답·초기 GET 경쟁이 최신 결과를 덮어쓰지 않고, **이후 fresh reload는 서버 외부 변경을 정상 반영**. `begin_session`은 세션 전환 시 전부 무효화.
+- **Saved 탭 동시 해제**: 단일 `busy: Option<i64>` → per-item `Vec<i64>`, 해제 성공 시 전체 목록을 응답으로 교체하지 않고(다른 해제를 되살리지 않음) 해당 행의 낙관적 제거를 유지, 실패 시 `restore_saved`가 서버 정렬(`saved_at` DESC)로 복원.
+- **시트 body lock 소유권**: `home_sheet`의 body lock을 참조 카운트(`BodyLockState`)로 바꿔 중첩 시트가 비순서로 닫혀도 잠금이 깨지지 않음. `lock_body()`/`restore_sheet(opener, was_open)`로 계약 통일.
+- **포커스 트랩**: 공유 `SheetShell`이 Tab/Shift+Tab을 다이얼로그 내부에서 순환시켜 키보드 포커스가 시트를 벗어나지 않음(web-sys `Node`/`NodeList` feature 추가).
+
+### Blockers
+
+- 없음(원격 배포·기기 검증은 금지·미실행).
+
+### Notes
+
+- 검증: `cargo test -p prism-ui` 79, wasm 및 `--workspace --all-targets` clippy clean, `trunk build` success, `python3 -m unittest` 92, `git diff --check` 0.
+- 신규 회귀 테스트: `mutation_results_never_overwrite_each_other_in_any_order`, `a_stale_load_cannot_regress_a_settled_mutation`, `a_fresh_reload_still_reflects_changes_made_outside_this_client`, `a_failed_mutation_restores_the_value_it_started_with`, `a_session_load_forgets_every_override`, `a_failed_release_restores_the_row_in_the_server_order`, `nested_sheets_keep_the_body_locked_until_the_last_release`.
+- 브라우저 실측(deferred 응답·키보드/multiple sheet)은 이 세션에 하네스가 없어 **미실행**이며, 순수 상태 기계 테스트로 고정했다.
+- `.agents` dirty 기존 내용(0.1.6 TestFlight 항목)은 보존.
+
+### Next
+
+- 브라우저에서 deferred 응답·키보드 Tab 순환·중첩 시트 잠금 실측.
+- Settings IA25/IA27/공지사항(정책), IA20/21 노드 대조.
+
+## 2026-10-30 — Settings 08·차단 목록, Home 이슈 저장, 시트 헤더 통일, 저장 상태 공유
+
+### Completed
+
+- **Settings 08 + 차단 목록(조회/해제/진입)**: `src/screens/settings.rs` 신규(IA23 설정 메인 + IA26 차단 목록), `Screen::Settings` + 라우팅, BottomNav 설정 버튼이 실제 이동(준비 중 제거), 댓글 필터 시트 "차단한 사용자 관리" 행에서 진입. API는 `GET /v1/me/blocks`가 `count`+`items`를 반환하고 `DELETE /v1/users/:id/block`(호출자 스코프·멱등) 추가 — prism-api `69e2121`.
+- **차단 목록 개인정보 수정**: `listBlocks`가 대상 이메일 localpart를 반환하지 않고 비식별 중립 라벨(`차단한 사용자`)을 서버에서 반환 — prism-api `5fb1174`. 다른 API의 이메일 파생 표시명은 범위 밖 유지.
+- **Home 이슈 단위 저장 + 댓글/Opinion Map 연결**: Home 카드에서 저장/해제, 댓글·의견 지도 어포던스가 각 화면으로 이동(이슈 첫 기사 컨텍스트). 기사 없는 이슈는 명시적 비활성.
+- **저장 상태 세션 공유·동시성**: `home::SavedState`(authoritative snapshot + per-issue pending override)와 `spawn_issue_save` 공유 헬퍼, 세션당 1회 로드(`home_feed::connect`)로 Home/Explore/Saved/Briefing이 같은 집합을 사용. 계정 전환 시 무효화로 이전 계정 개인 저장 노출을 제거하고, 겹치는 요청·실패 rollback을 권위 상태 기준으로 정리 — `9a2bb6a`.
+- **Explore 저장 연결 + 분야 필터 행(15:1522)**: 검색 결과 카드에 이슈 단위 저장 배선, `category_filter_label` + 기존 `home_context.category`/HomeOverlay 재사용 필터 행.
+- **시트 헤더 통일(10:260)**: 공유 `.prism-sheet-*` 클래스로 댓글 계열 시트와 브리핑 출처 시트에 핸들 + 44px 닫기 적용.
+- **데이터 손실 수정**: 생각 편집 BottomNav 이탈 가드(`draft_guard_screen`), 저장 후 남는 이탈 다이얼로그 제거(`leave_prompt_destination`), 반응 토글 가드·생각 편집 입력 검증 — `41d889a`, `9a2bb6a`.
+- **terms.rs all-targets clippy 해결**(동작 불변) → `cargo clippy --workspace --all-targets -- -D warnings` clean.
+- **CSS 데드 룰 정리**: 사용처 0건 재감사 후 `.chips`(3규칙)·`.pill-button`·`.briefing-head`·`.briefing-header h1`·`.sources-updates` 제거.
+
+### Blockers
+
+- 없음(원격 배포·기기 검증은 금지·미실행).
+
+### Notes
+
+- 검증: `cargo test -p prism-ui` 73, wasm clippy 및 `--workspace --all-targets` clippy clean, `trunk build` success, `python3 -m unittest` 92, `git diff --check` 0, prism-api `vitest` 114 + `tsc --noEmit` 0.
+- `.agents` dirty 기존 내용(0.1.6 TestFlight 항목)은 보존.
+- Settings 잔여(IA25 추천 설정·IA27 계정 관리·공지사항)는 정책 확인이 필요해 보류.
+- **보안 재리뷰 갭(기존, 신규 도입 아님)**: 댓글 작성자·프로필 통계의 표시명이 `nicknameFromEmail`(이메일 localpart)에서 파생된다. 차단 목록은 비식별 중립 라벨로 수정했으나, 댓글/프로필의 표시 정체성 계약은 제품 결정 사항이라 **임의 변경하지 않고 갭으로 기록**한다.
+- 저장 상태 소유권 재설계: 요청별 소유를 per-issue override로 한정하고 `authoritative`는 full load만 소유 → 응답 순서 가정 없이 역순/동시 GET/변이/세션 케이스를 결정적 테스트로 고정.
+- 시트 라이프사이클 공유(`screens/sheets.rs::SheetShell`): 댓글 계열 시트에 opener 캡처·body 잠금·닫기 포커스·Escape·unmount 복원을 적용.
+
+### Next
+
+- Settings IA25/IA27 정책 확정 후 구현, 공지사항 콘텐츠 소스 결정.
+- Briefing 저장/해제의 `HomeState.saved` 전파 여부 결정.
+- 기기/시뮬레이터 수용 및 실브라우저 E2E.
+
+## 2026-10-30 — 0.1.6 TestFlight 업로드 시도
+
+### Completed
+
+- 기존 `prism_iOS.xcarchive`의 앱 버전/빌드 번호가 0.1.6이고 bundle ID가 `com.norangtongdal.prism`임을 확인했다. 저장소는 `feat/activity`에서 clean이었고 `tauri.conf.json` 버전도 0.1.6이었다.
+- `codesign --verify --deep --strict`에서 archive 앱이 valid on disk 및 designated requirement 만족으로 확인됐다.
+- 승인된 `xcodebuild -exportArchive` 업로드 시도는 `** EXPORT FAILED **`로 종료됐다. 정확한 오류: `App Store Connect access for “SVRJUE76G4” is required. Ensure that your Apple Account usernames and passwords are correct in Accounts settings.` `Upload succeeded`는 보고되지 않았다.
+
+### Blockers
+
+- Xcode 계정의 App Store Connect 접근/인증 오류로 업로드가 차단됐다. 재시도는 계정 접근 문제가 해결된 후 가능하다. ASC 처리, Export Compliance, TestFlight 사용 가능 여부는 모두 미확인이다.
+
+### Notes
+
+- 버전/빌드 번호, archive, 저장소 ExportOptions 파일은 변경하지 않았다. 임시 업로드 설정과 export 산출물은 `/private/var/folders/dc/jl2vnvjx7wg294hnm6lfxj7c0000gn/T/opencode/prism-0.1.6-upload`에 두었다.
+
+### Next
+
+- Xcode Accounts에서 Team `SVRJUE76G4`의 App Store Connect 접근을 복구한 뒤 동일한 0.1.6 archive를 업로드하고, ASC 처리/준수/TestFlight 상태를 별도로 확인한다.
 
 ## 2026-10-30 — ASC export 재시도도 동일 차단: 인증서 미설치·계정 세션 없음 (NEEDS_INPUT 유지)
 
