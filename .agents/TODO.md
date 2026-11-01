@@ -1,12 +1,15 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-10-30
+updated: 2026-11-01
 ---
 
 # TODO
 
 ## Current Session
+
+- [x] 2026-11-01 — Simulator 시각 수용을 실행 완료: iPhone 17에서 커밋 상태(`a67a0b0`)로 6화면(home · briefing · comments · 의견 지도 · 내 활동 · 설정)을 재캡처하고 전부 콘텐츠 렌더를 육안 확인했다(`sim/final2/`). 흰 화면 원인(타 워크트리 스테일 trunk, devUrl 경로·쿼리로 인한 Tauri iOS 자산 프록시 파손)도 규명·해소했다. 잔여: 실기기 픽셀·접근성 검증과 IA19/20/21 노드 단위 대조는 아래 항목으로 유지.
+- [x] 2026-11-01 — `@security` MEDIUM finding 종결: `IssueLookupTicket`이 세션 토큰까지 결속해 순수 토큰 변경(로그아웃·계정 전환) 후 늦은 조회 응답이 stale issue id를 게시하지 못하도록 수정(`a67a0b0`) + 회귀 테스트 추가.
 
 - [ ] ASC export/upload 재개 — **재시도(35936eb 이후 두 번째 원실행)도 동일 차단**: Xcode 계정 세션 부재(No Accounts)와 Apple Distribution 인증서+개인키 부재가 **동시에** 남아 있음(login·System keychain 모두 0개). 재개 조건: Xcode GUI에서 ①ASC 계정 로그인 ②Manage Certificates에서 + Apple Distribution 생성(이 머신 CSR 필요 — 웹 생성 인증서는 개인키 없음) → 재시도 승인 → export → IPA 검증 → 1회 업로드. 원실행: `ios_020_export_ipa.*`, `ios_020_export_retry2.*`(exit=70, 동일 2 error), `ios_020_export_retry2_identities.txt`.
 - [x] 2026-10-30 — 엔드포인트 컴파일 구성 증거 체인 완성: archive 커맨드 `env -u PRISM_API_URL` + option_env! 폴백 + prod/local wasm 문자열·해시 대조(prod는 bdev만, local은 local만, 해시 상이) + prod 재빌드 결정론(f6ccef59 재현). version 0.2.0 5소스+archive plist 최종 검증.

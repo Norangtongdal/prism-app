@@ -1,10 +1,33 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-10-31
+updated: 2026-11-01
 ---
 
 # Progress
+
+## 2026-11-01 — 최종 검증 패스: 5개 체크 재실행, Simulator 6화면 재캡처, 보안 finding 종결
+
+### Completed
+
+- 커밋된 상태(`a67a0b0`)에서 결정적 검사 5종을 새로 실행해 전부 통과했다: `git diff --check acc2362..HEAD` clean, `cargo test` 114 passed / 0 failed, `cargo clippy -- -D warnings` warning 없음, `trunk build` success, `python3 -m unittest discover -s tests` 198 OK.
+- iPhone 17 Simulator에서 커밋 상태를 재검증했다. 1420에 fresh `trunk serve`(현 빌드, wasm 78,374,103 bytes)를 띄우고 앱을 재실행해 6화면(home · briefing · comments · 의견 지도 · 내 활동 · 설정)을 `sim/final2/`에 재캡처했고, 각 화면이 실제 콘텐츠(헤더·탭·카드·버블·설정 행 등)를 렌더함을 육안으로 확인했다.
+- `@security` 게이트의 MEDIUM finding(issue-lookup 세션 경쟁)을 `a67a0b0`에서 종결했다: `IssueLookupTicket`이 요청에 사용한 토큰까지 결속하고 `still_owns`가 토큰을 함께 비교하므로, 순수 토큰 변경(로그아웃·계정 전환) 뒤 도착한 이전 세션의 응답이 stale issue id를 게시하지 못한다. 회귀 테스트 `issue_lookup_ticket_rejects_token_change`를 추가했다.
+- 기능 커밋 5개(`415f950`, `d554f62`, `ecbf510`, `e7b0fb6`, `a67a0b0`)가 `origin/feat/activity`에 반영되어 로컬·원격 HEAD가 동일함을 `git status`(ahead/behind 없음)로 확인했다.
+
+### Blockers
+
+- None
+
+### Notes
+
+- 흰 화면의 원인 두 가지를 규명·해소했다: (1) 1420을 점유한 타 워크트리(`worktrees/prism-release/app`)의 스테일 trunk가 구 빌드를 서비스, (2) devUrl에 `/index.html?prism-frame=…` 경로·쿼리를 넣은 오버라이드가 Tauri iOS 자산 프록시를 깨뜨려 `.wasm` 요청이 8,951바이트 HTML로 반환됨(그 결과 wasm 초기화가 끝나지 않아 흰 화면). devUrl은 루트(`http://localhost:1420/`)여야 한다.
+- iOS Tauri는 `tauri://localhost`를 로드해 devUrl의 경로·쿼리를 전달하지 않으므로, Simulator 캡처 시에만 `index.html`에 임시 `history.replaceState('?prism-frame=…')`를 주입했고 캡처 후 완전히 제거해 `index.html`을 커밋 상태로 복원했다(`git diff --quiet` clean).
+- 원격 push는 이미 완료되어 있어 추가 push를 하지 않았고, 다른 저장소도 건드리지 않았다.
+
+### Next
+
+- 남은 항목은 `.agents/TODO.md`의 IA19/IA20/IA21 노드 단위 대조와 실기기(비시뮬레이터) 픽셀·접근성 검증이다.
 
 ## 2026-10-31 — 로그인 진입·조회 실패 회귀 수정 및 URL/포트 일치 Simulator 재시도
 
