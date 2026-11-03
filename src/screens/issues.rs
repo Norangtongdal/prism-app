@@ -1,4 +1,6 @@
-//! Public issue-feed screen: multi-outlet summary with its source article list.
+//! Public issue-feed screen: multi-outlet summary with its source article
+//! list. The pool pages by issue (150 per page, API DEC-013), so load-more
+//! walks past the live generation into the archive pool.
 
 use {
     super::{
@@ -8,7 +10,8 @@ use {
     crate::{
         api,
         core::RequestEpoch,
-        types::{Issue, Items, Screen},
+        pagination,
+        types::{Issue, Screen},
     },
     leptos::{prelude::*, task::spawn_local},
 };
@@ -19,6 +22,10 @@ fn IssueBody(
     error: RwSignal<String>,
     items: RwSignal<Vec<Issue>>,
     retry: RwSignal<u32>,
+    loading_more: RwSignal<bool>,
+    can_load_more: RwSignal<bool>,
+    load_more_error: RwSignal<String>,
+    on_load_more: Callback<()>,
 ) -> impl IntoView {
     move || {
         if loading.get() {
@@ -29,7 +36,22 @@ fn IssueBody(
         } else if items.with(Vec::is_empty) {
             view! { <p class="state">"비교할 이슈가 아직 없습니다. 새 이슈가 등록되면 여기에 보여드릴게요."</p> }.into_any()
         } else {
-            view! { <IssueCards items=items.get()/> }.into_any()
+            view! { <IssueCards items=items.get()/>
+                {if loading_more.get() {
+                    view! { <div class="home-load-more" role="status" aria-live="polite">
+                        <img src="public/brand/spinner.png" alt=""/><span>"이슈를 더 불러오고 있어요"</span>
+                    </div> }.into_any()
+                } else if can_load_more.get() {
+                    view! { <button type="button" class="home-load-more-button" on:click=move |_| on_load_more.run(())>
+                        "더 불러오기"
+                    </button> }.into_any()
+                } else {
+                    view! { <p class="home-end-of-feed" role="status">"마지막 이슈입니다."</p> }.into_any()
+                }}
+                {(!load_more_error.get().is_empty()).then(|| view! {
+                    <p class="home-cursor-warning" role="status">{load_more_error.get()}</p>
+                })}
+            }.into_any()
         }
     }
 }
@@ -67,6 +89,12 @@ pub fn Issues(screen: RwSignal<Screen>) -> impl IntoView {
     let error = RwSignal::new(String::new());
     let retry = RwSignal::new(0_u32);
     let epoch = RwSignal::new(RequestEpoch::default());
+    // Issue-unit paging state: offset counts consumed issues, so a retried
+    // page replaces instead of duplicating (merge_page truncates first).
+    let offset = RwSignal::new(0_usize);
+    let can_load_more = RwSignal::new(false);
+    let loading_more = RwSignal::new(false);
+    let load_more_error = RwSignal::new(String::new());
     Effect::new(move |_| {
         retry.track();
         epoch.update(|state| {
@@ -76,22 +104,59 @@ pub fn Issues(screen: RwSignal<Screen>) -> impl IntoView {
         loading.set(true);
         error.set(String::new());
         spawn_local(async move {
-            let result = api::request::<Items<Issue>>("GET", "/v1/issues", None, None::<&()>).await;
+            let result = api::fetch_issues(None, 0).await;
             if !epoch.get_untracked().accepts(generation) {
                 return;
             }
             match result {
-                Ok(response) => items.set(response.items),
+                Ok(response) => {
+                    let received = response.items.len();
+                    items.set(response.items);
+                    offset.set(received);
+                    can_load_more.set(pagination::issues_can_load_more(0, received));
+                },
                 Err(message) => error.set(message),
             }
             loading.set(false);
         });
     });
+    let load_more = move || {
+        let page_offset = offset.get_untracked();
+        loading_more.set(true);
+        load_more_error.set(String::new());
+        epoch.update(|state| {
+            state.next();
+        });
+        let generation = epoch.get_untracked().current();
+        spawn_local(async move {
+            let result = api::fetch_issues(None, page_offset).await;
+            if !epoch.get_untracked().accepts(generation) {
+                return;
+            }
+            match result {
+                Ok(response) => {
+                    let received = response.items.len();
+                    items.update(|existing| pagination::merge_page(existing, response.items, page_offset));
+                    match pagination::issues_next_offset(page_offset, received) {
+                        Some(next) => {
+                            offset.set(next);
+                            can_load_more.set(true);
+                        },
+                        None => can_load_more.set(false),
+                    }
+                },
+                Err(message) => load_more_error.set(message),
+            }
+            loading_more.set(false);
+        });
+    };
     view! { <section class="page issue-page" aria-labelledby="issues-title">
         <header class="issue-page-heading">
             <button class="back" on:click=move |_| screen.set(Screen::Home)>"← 홈으로"</button>
             <h1 id="issues-title">"이슈 비교"</h1>
         </header>
-        <IssueBody loading=loading error=error items=items retry=retry/>
+        <IssueBody loading=loading error=error items=items retry=retry
+            loading_more=loading_more can_load_more=can_load_more
+            load_more_error=load_more_error on_load_more=Callback::new(move |()| load_more())/>
     </section> }
 }

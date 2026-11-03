@@ -2,10 +2,25 @@
 
 pub const PAGE_SIZE: usize = 20;
 pub const MAX_ITEMS: usize = 10_000;
+/// `/v1/issues` pages by issue with its own cap (`ISSUES_PAGE_LIMIT`, API
+/// DEC-013); the home feed's 20-item pages stay untouched.
+pub const ISSUES_PAGE_SIZE: usize = 150;
+pub const ISSUES_MAX_ITEMS: usize = 10_000;
 
 pub fn merge_page<T>(existing: &mut Vec<T>, page: Vec<T>, offset: usize) {
   existing.truncate(offset.min(existing.len()));
   existing.extend(page.into_iter().take(MAX_ITEMS.saturating_sub(offset)));
+}
+
+/// Load-more boundary for the issue comparison screen: a full 150-issue page
+/// that still leaves room under the 10,000 offset cap may be followed by
+/// another page; anything else is the end of the pool.
+pub fn issues_can_load_more(offset: usize, received: usize) -> bool {
+  received == ISSUES_PAGE_SIZE && offset + received < ISSUES_MAX_ITEMS
+}
+
+pub fn issues_next_offset(offset: usize, received: usize) -> Option<usize> {
+  issues_can_load_more(offset, received).then_some(offset + received)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -88,6 +103,20 @@ mod tests {
     state.accept_page_with_more(PAGE_SIZE, true);
     assert!(state.next_page());
     assert_eq!(state.offset(), 2 * PAGE_SIZE);
+  }
+
+  #[test]
+  fn issue_pages_advance_by_150_and_stop_at_short_pages_or_the_cap() {
+    assert_eq!(ISSUES_PAGE_SIZE, 150);
+    assert_eq!(ISSUES_MAX_ITEMS, 10_000);
+    assert_eq!(issues_next_offset(0, ISSUES_PAGE_SIZE), Some(ISSUES_PAGE_SIZE));
+    assert_eq!(issues_next_offset(150, ISSUES_PAGE_SIZE), Some(300));
+    assert_eq!(issues_next_offset(0, ISSUES_PAGE_SIZE - 1), None);
+    assert_eq!(issues_next_offset(0, 0), None);
+    // The offset cap ends paging even when the page comes back full.
+    assert_eq!(issues_next_offset(9850, ISSUES_PAGE_SIZE), None);
+    assert_eq!(issues_next_offset(9849, ISSUES_PAGE_SIZE), Some(9999));
+    assert!(!issues_can_load_more(9999, 1));
   }
 
   #[test]

@@ -127,7 +127,7 @@ pub fn Briefing(
             // entries keep the existing list-scan fallback.
             let fetched = match detail_id {
                 Some(issue_id) => api::fetch_issue(issue_id, None).await.map(|issue| vec![issue]),
-                None => api::fetch_issues(None).await.map(|feed| feed.items),
+                None => api::fetch_issues(None, 0).await.map(|feed| feed.items),
             };
             match fetched {
                 Ok(issues) => {
