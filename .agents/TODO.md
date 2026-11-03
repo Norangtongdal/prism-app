@@ -1,12 +1,15 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-11-01
+updated: 2026-11-03
 ---
 
 # TODO
 
 ## Current Session
+
+- [ ] 2026-11-03 — API 브랜치 통합(`feat/issue-archive` → develop, `feat/activity` fast-forward 선행)과 배포 후 실기기에서 아카이브 이슈 탭·상세·피드 무한 스크롤을 확인한다 — 원격/통합 작업은 승인 필요. DEC-022.
+- [x] 2026-11-03 — 이슈 상세 issue-id 조회(`HomeContext.selected_issue` → `/v1/issues/{id}`), 캐시 briefing 매핑, `MAX_ITEMS` 10,000 상향, 단위 테스트 5건 추가; clippy/test/trunk/diff-check 통과 on `feat/issue-archive` / DEC-022.
 
 - [x] 2026-11-01 — Simulator 시각 수용을 실행 완료: iPhone 17에서 커밋 상태(`a67a0b0`)로 6화면(home · briefing · comments · 의견 지도 · 내 활동 · 설정)을 재캡처하고 전부 콘텐츠 렌더를 육안 확인했다(`sim/final2/`). 흰 화면 원인(타 워크트리 스테일 trunk, devUrl 경로·쿼리로 인한 Tauri iOS 자산 프록시 파손)도 규명·해소했다. 잔여: 실기기 픽셀·접근성 검증과 IA19/20/21 노드 단위 대조는 아래 항목으로 유지.
 - [x] 2026-11-01 — `@security` MEDIUM finding 종결: `IssueLookupTicket`이 세션 토큰까지 결속해 순수 토큰 변경(로그아웃·계정 전환) 후 늦은 조회 응답이 stale issue id를 게시하지 못하도록 수정(`a67a0b0`) + 회귀 테스트 추가.

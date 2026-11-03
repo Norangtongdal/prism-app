@@ -1,11 +1,530 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-11-01
+updated: 2026-11-03
 ---
 
 # Progress
 
+
+## 2026-11-03 — 이슈 상세 issue-id 조회·오프셋 상한 on `feat/issue-archive`
+
+### Completed
+
+- A0 정리: 기존 dirty 7파일(`Cargo.toml`, `home.css`, `scripts/release_ios.py`, `src-tauri/Cargo.toml`, `Info.plist`, `project.yml`, `tauri.conf.json`)을 전수 검토 후 `feat/activity`에 3개 분리 커밋으로 기록했다(578e133 버전 0.2.2/build 3, deac52d release preflight unittest 게이트 보류, 726f1f5 홈 새 이슈 pill 하단 고정). 커밋 후 트리 clean.
+- `feat/issue-archive` 브랜치를 앱 `develop`(fdfb49d)에서 생성하고 구현했다: `HomeContext.selected_issue` 신호 추가와 홈 카드 열람 시 이슈 id 전달(`home.rs`, `home_issue.rs`, `app.rs` 셸 배선·세션 만료 초기화), `api.rs` `fetch_issue`+경로 빌더(단위 테스트), `briefing.rs` per-issue 조회(캐시 briefing 매핑 `apply_issue`, briefing 없는 아카이브 이슈는 기사 perspectives 폴백, id 없으면 기존 목록 스캔 폴백 유지), `pagination.rs` `MAX_ITEMS` 10,000, `Issue.briefing`+`BriefingData` 타입과 역직렬화 테스트, `explore.rs`/`home_fixtures.rs` 생성처 정리.
+- 검증 트리(app develop)에서 clippy `-D warnings` gate를 막던 `terms.rs` 테스트 모듈 순서 lint를 기계 정리했다(기존 결함, 기능 변경 없음).
+- 검증: `CARGO_INCREMENTAL=0 cargo clippy -p prism-ui --all-targets --target wasm32-unknown-unknown -- -D warnings` 통과, `cargo test -p prism-ui` 50 passed, `trunk build` success, `git diff --check` clean.
+- 문서: DEC-022 신설.
+
+### Blockers
+
+- None
+
+### Notes
+
+- 브랜치는 앱 `develop`(fdfb49d) 기반이며 `feat/activity`의 81파일 차분(10,673줄)을 포함하지 않는다. 통합 정책상 develop fast-forward는 가능하지만, `feat/activity` 라인과 합치려면 rebase/merge 조율이 필요하다(원격 작업 아님).
+- `/v1/issues/{id}` 응답은 API 측 기존 `Issue` 필드에 `briefing` 추가만 있어 기존 파싱 회귀가 없음을 테스트로 고정했다.
+
+### Next
+
+- API 브랜치 통합·배포 후 실기기에서 아카이브 이슈 탭 동작을 확인한다.
+
+## 2026-10-28 — Phase 5 Comments completion on `feat/comments-live`
+
+### Completed
+
+- Replaced the comments placeholder with an API-backed Comments tab: issue-resolved list, threaded replies, lightbulb reactions, edit/delete, report/block, profile stats, tone filter/reveal, AI tone/rewrite/SuggestBar, caret insertion, leave guard, and in-memory M01 draft handoff.
+- Added all 38 `?prism-frame=` query mappings and the frame→fixture→renderer table in `README.md`; fixture sample data is debug-only.
+- App commits on `feat/comments-live`: `8b0517c`, `53afe74`, `828b2ce`, `4137ae3`, `6ea80de`, `d43a2a1`, `f99af90`, `3a7305b`, `a34c4a3`, `6d7788e`, `7b95f53`. API contract/edited timestamp commits are listed in sibling `../prism-api/.agents/PROGRESS.md`.
+- Verification on the current feature tree: `cargo check --target wasm32-unknown-unknown`, `cargo clippy --target wasm32-unknown-unknown -- -D warnings`, 44 Rust tests, `trunk build`, and 8 Python tests passed. Local D1 migration `0012_comments_edited_at.sql` was applied; remote migration/deploy was not.
+
+### Blockers
+
+- Remote D1 migrations `0009`–`0012` remain unapplied.
+- Unsafe-link allowed-domain policy, accumulated-report auto-hide criteria, and report-result notification behavior are undecided in the Figma/product contract.
+- Settings block-list navigation remains deferred. Diverse-opinion groups are an Opinion Map Phase 6 dependency and sort falls back to latest order without groups.
+- Pixel-perfect simulator acceptance was not run.
+
+### Notes
+
+- Parent commit `8dfbe8c` had described the earlier placeholder as complete; the parent history is corrected by a later documentation commit without rewriting that commit.
+
+### Next
+
+- Add the documentation commits, run the required feature-branch checks, then fast-forward-only merge to local `develop`; no push or remote migration.
+
+## 2026-10-27 — Phase 2 Figma Home 구현
+
+### Completed
+
+- Figma Home section `4091:13920`의 7개 화면 상태 및 IA05/M02/M03 sheet를 실제 node tree와 인계 메모에 맞춰 구현했다. Notification bell/reward 정책은 미정이므로 live 동작은 inert이고, issue save/comment/opinion-map 액션은 후속 section으로 남겼다.
+- API `0009_home_view_cursors.sql`, `GET /v1/home`, authenticated `POST /v1/me/home-view`를 구현했다. 전체 active-generation 이슈 수는 페이지/카테고리와 무관하게 집계하고, interest match인 경우에만 추천 근거를 제공한다. Migration은 local D1에서만 적용했다.
+- App Home feed runner에서 회원의 서버 cursor, guest-local cursor, 첫 페이지 성공 후 cursor advance, Figma filters/sheets/states와 debug-only fixtures를 연결했다. Sample copy/counts는 release WASM에서 제외됨을 검사했다.
+- App checks: WASM check, Clippy, 39 Rust tests, Trunk build, Python 8 tests 통과. API typecheck 및 8 files/84 tests 통과. `cargo clippy --target wasm32-unknown-unknown --all-targets -- -D warnings`는 기존 `src/screens/terms.rs` lint 때문에 실패했으나 기본 Clippy command는 통과했다.
+- Commits: API `TBD`; App `TBD`; local feature branches fast-forward to each `develop`. No push, remote D1 apply, or Worker deploy.
+
+### Blockers
+
+- Figma memo leaves notification and attendance rewards behavior unspecified; Home does not activate them. Issue-level save target remains undecided because current API saves articles, and comments/opinion-map routes are later sections.
+- Screenshot/simulator acceptance is out of scope and still pending.
+
+### Notes
+
+- The 393×852 iPhone Home frame uses final Figma semantic tokens. Debug fixtures are reachable via `?prism-frame=home-*` only in debug builds.
+
+### Next
+
+- Start Search section `4091:13925` as the next independent feature phase; keep the unresolved Home actions inactive until policy is decided.
+
+## 2026-10-27 — 0.1.3 release preparation
+
+### Completed
+
+- Set app package, Tauri config, generated iOS Info.plist and XcodeGen project version/build metadata to `0.1.3`.
+- Pre-commit validation passed: `cargo check --target wasm32-unknown-unknown`, `cargo clippy`, `cargo test` (31), `trunk build`, Python tests (8), `cargo check --workspace`, `cargo test --workspace` and `git diff --check`.
+- The approved API category migration and Worker deployment are recorded in sibling `../prism-api/.agents/PROGRESS.md`.
+- The first archive attempt hit the documented `memory.copy` wasm-opt limitation. For the retry, temporarily added `data-wasm-opt-params="--enable-bulk-memory-opt"` to the Rust link in `index.html`; the archive succeeded and the original file was restored.
+- Archive: `src-tauri/gen/apple/build/prism_iOS.xcarchive`; bundle ID `com.norangtongdal.prism`; `CFBundleShortVersionString=0.1.3`, `CFBundleVersion=0.1.3`. `codesign --verify --deep --strict` reported the app valid on disk and satisfying its designated requirement.
+- `xcodebuild -exportArchive` completed the App Store Connect upload: `Upload succeeded` / `** EXPORT SUCCEEDED **`. The final upload output said `Uploaded package is processing.`
+
+### Blockers
+
+- App Store Connect processing completion, Export Compliance, and TestFlight availability have not been independently confirmed. Upload acceptance alone does not establish release availability.
+
+### Notes
+
+- App version metadata is aligned at `0.1.3` and pushed. The temporary `index.html` parameter was restored; no persistent source/version change was made for the wasm-opt workaround. API migration/deployment completed separately.
+
+### Next
+
+- Check App Store Connect for 0.1.3 processing completion, Export Compliance, and TestFlight availability; then perform device acceptance before claiming the release is available.
+
+## 2026-10-27 — Phase 2 홈 결정 및 준비
+
+### Completed
+
+- Phase 2 계약을 사용자 문구 그대로 기록했다: 계정별 서버 cursor, 전체 이슈 서버 집계, 성공한 피드 로드 후 cursor 갱신, 관심사 일치 시에만 추천 이유 (DEC-012; parent DEC-010, API DEC-002).
+- Release build가 debug-only failure fixture를 참조하지 않도록 `#[cfg(debug_assertions)]`를 fixture 주입부에 적용하고 Release 경고도 제거했다.
+
+### Blockers
+
+- Phase 2 구현은 시작하지 않았다. UI·API·migration 및 계약 테스트가 후속이다.
+
+### Notes
+
+- 원격 D1 및 Worker 배포는 범위 밖이다.
+
+### Next
+
+- `feat/home`에서 Figma 홈 구현, API cursor contract 연동, 게스트 로컬 cursor를 구현하고 오류·성공 경로를 테스트한다.
+
+## 2026-10-27 — Final Figma category contract (category-contract)
+
+### Completed
+
+- Replaced the app category constants and contract test with `정치, 사회, 경제, 국제, 환경, 과학·기술, 교육, 문화` (DEC-010; cross-project parent DEC-009).
+- Updated the API source mapping and local D1 migration `0008_figma_categories.sql`: `/tech`→`과학·기술`; `환경`/`교육` stay selectable but unmapped; legacy `IT과학` is converted and `생활`/`스포츠` values/articles are removed where no user FK dependents prevent it.
+- Applied migrations through `0008` to local D1 only. Migration tests verify conversion, legacy removal, and atomic failure preserving comments/interests when a retired article has user references.
+- API `npm run typecheck`, `npm test` (79), local-only Wrangler migration and post-migration category query passed. App `cargo check`, `cargo clippy`, `cargo test` (26) passed on `feat/category-contract`; commit `cb0e8e2` was fast-forward merged into `develop`, where all five required app checks passed.
+
+### Blockers
+
+- No category-code blocker. `환경` and `교육` remain unmapped to Daum sources; old referenced unsupported articles cause the migration to fail atomically instead of deleting user data. Remote apply is not approved or performed.
+
+### Notes
+
+- The category contract was isolated on matching `feat/category-contract` branches in app and API; API merge commit is `2385d95`, app merge commit is `cb0e8e2`, and parent decision commit `01bc3b7` is separate.
+
+### Next
+
+- Phase 1 is blocked before implementation by the email-only/SSO Figma login controls versus the existing email+password API contract. Resolve that flow before creating `feat/onboarding-auth`.
+
+## 2026-10-27 — Phase 1 start/login frames (feature branch)
+
+### Completed
+
+- Implemented the 13 section `4091:13913` screen states, added the IA01 screen, and routed first-run/returning users through Start. Onboarding copy and its Figma 1/3–3/3 sequence are updated to the final handoff.
+- Reused the existing email/password API after an email-first login screen and additional password step; signup uses password → terms → interests. Kakao/Google/Apple buttons display Figma labels and show `준비 중` without making a request.
+- Rebuilt the terms and interests surfaces with final Figma copy/layout and the shared primitives. Agreement rows remain research/mock labels already present in the repo; no legal terms are invented. Interests persist through existing GET/PUT endpoints.
+- Added debug-only `?prism-frame=` entry points for all 13 Figma frame states plus password-step fixtures; local debug fixtures bypass auth/session/interest network requests. Release WASM build completed and a string check found the fixture route tokens absent.
+- Feature commit `386beac` was fast-forward merged into `develop`; follow-up fix `eecb4d7` corrects Figma character aspect ratios and was also fast-forward merged. All five app checks passed on final merged `develop`: wasm check, Clippy, 31 Rust tests, Trunk build, 8 Python tests. Release target check/build passed; a string scan confirms debug fixture tokens are absent from optimized WASM.
+
+### Blockers
+
+- No product/API decision blocker. Actual social sign-in is a user-approved nonfunctional placeholder. Legal-text/detail navigation remains unavailable in Figma/repo; no legal copy was invented. Final visual 393×852 screenshot comparison remains a later phase.
+
+### Notes
+
+- Figma-specified sub-AA combinations remain per user blanket exception DEC-009; known extra disabled-state examples include tertiary `#A9A7B1` on white `2.37:1` / disabled fill `#E6E6E9` `1.91:1`, danger `#E5484D` on white `3.91:1`, and brand `#6478FF` on white `3.70:1`.
+- `cargo fmt -- --check` was separately inspected; stable rustfmt cannot honor existing nightly-only repository settings and reports formatting differences in older sources. Only newly added helper files were formatted; no broad repository reformat was applied.
+
+### Next
+
+- Screenshot acceptance for this and remaining sections is scheduled for the final phase. Both feature and develop branches are local; no push was performed.
+
+## 2026-10-27 — Phase 0 shared design foundation
+
+### Completed
+
+- Replaced the superseded Figma reference with final file `tTZI0OhLwdCGmbT7RSi0Si`, recorded the 9 UI sections, and added semantic tokens for Figma colors, Pretendard type sizes/line heights, spacing, radii, and shadows.
+- Added reusable button, card, chip, comment/reply/activity, reaction/suggestion, opinion-map bubble, and settings row/toggle Leptos components. The onboarding Primary CTA uses the shared button primitive; other screens remain unchanged.
+- Phase 1 on `feat/onboarding-auth`: added Start, final onboarding copy/illustration states, Figma-layout email login and API-backed password step, signup password→terms→interests, Figma SSO buttons with notice-only behavior, terms all-required checkbox state, and interests GET/PUT UI.
+- Added all 13 debug-only query fixtures (`?prism-frame=<id>`); release wasm build succeeds and has none of the fixture route tokens in its strings.
+- Pre-merge checks passed on the feature branch: wasm check, Clippy, 30 Rust tests, Trunk build, and 8 Python tests. Release check/build also passed.
+- The user approved retaining every Figma-specified color combination verbatim (“전부 Figma 그대로 (일괄 예외)”). Known sub-AA examples and blanket policy are recorded in DEC-009.
+- Commits `c6161f7`, `ca6eae8`, and `781f8e0` are on `develop` after a fast-forward merge from `feat/design-system`. Final `develop` verification passed: WASM check, Clippy, 26 Rust tests, Trunk build, and 8 Python tests.
+
+### Blockers
+
+- No code blocker. Full 393×852 simulator screenshot comparison remains deferred to the final design acceptance round.
+
+### Notes
+
+- `cargo fmt -- --check` was separately attempted; existing repository-wide formatting differences and stable-rustfmt warnings make it fail. No broad reformat was applied. The separate initial Info.plist commit used `chore(app):` per the user instruction; later work follows repository `type<scope>:` history.
+
+### Next
+
+- The 393×852 iOS simulator visual comparison remains scheduled with the other section acceptance checks. The checkout is `develop`; no remote push was performed.
+
+## 2026-10-27 — 0.1.2 iOS archive 및 App Store Connect 업로드
+
+### Completed
+
+- 기존 0.1.1보다 높은 앱 버전/`CFBundleVersion` 0.1.2를 설정하고 `b3c6088 chore<app>: bump iOS release to 0.1.2`로 커밋했다.
+- 기존 `origin/feat/basic`의 `77af374`에서 앱 업로드 기록 `1042e1d`까지 push했다. API `main`도 `d692824..ff747da`로 기존 origin에 push됐다.
+- `cargo check --workspace`, `cargo test --workspace` (26 tests), `git diff --check`를 통과했다. `cargo tauri ios build --ci --archive-only --export-method app-store-connect`로 0.1.2 archive를 생성하고 `xcodebuild -exportArchive`의 App Store Connect 업로드가 `Upload succeeded` / `** EXPORT SUCCEEDED **`를 보고했다.
+
+### Blockers
+
+- App Store Connect processing 완료, Export Compliance, TestFlight 설치·기기 수용 검증은 확인하지 않았다. 업로드 성공만 확인했다.
+
+### Notes
+
+- Trunk `wasm-opt` 123/126이 Rust 출력의 `memory.copy`를 기본 설정에서 거부했다. Archive 시에만 `index.html`에 `data-wasm-opt-params="--enable-bulk-memory-opt"`를 임시 지정해 최적화를 유지했고, 성공 후 원본으로 복원했다. 현재 저장소 기본 설정으로 같은 archive를 재생성하면 오류가 재현될 수 있다.
+- 첫 export는 `rsync`의 서로 다른 버전(`/usr/bin/rsync`와 Homebrew 3.5.1)이 충돌해 `Copy failed`였다. 재시도에서 system binaries가 먼저 선택되도록 `PATH`를 설정해 업로드했다. 새 인증정보를 생성하거나 읽지 않았다.
+
+### Next
+
+- App Store Connect의 0.1.2 processing·준수 상태를 확인하고 publisher 권리 재확인 및 iOS 기기 수용 검증을 마친 뒤 배포 범위를 결정한다.
+
+## 2026-10-27 — P5 운영 검증 및 CI
+
+### Completed
+
+- 앱 GitHub Actions에서 workspace 테스트, wasm32 check, `prism-ui` wasm Clippy deny warnings, Python unittest를 실행하도록 구성했다. CI에는 secret을 사용하지 않는다.
+- 변경 없이 release profile 설정을 non-root `src-tauri/Cargo.toml`에서 workspace root `Cargo.toml`로 옮겼다. `cargo test --workspace`에서 무시되는 profile 경고가 사라졌다.
+- 검증: workspace tests 26개, wasm check, wasm Clippy `-D warnings`, Python tests 8개, `git diff --check` 통과.
+
+### Blockers
+
+- CI/profile 차단 사항은 없다. iOS/macOS 기기의 Keychain·접근성 수용 검증은 P4 잔여다.
+
+### Notes
+
+- API 소유 session cleanup, database index, auth limiter, cron metrics는 부모 handoff와 API 저장소에 기록한다. 앱 commit에는 앱 소유 파일만 포함한다.
+
+### Next
+
+- 배포 전 simulator/device에서 iOS/macOS Keychain 복원, 만료 세션 로그인 라우팅, modal focus/scroll 동작을 확인한다.
+
+## 2026-10-27 — P4 앱 요약·이슈·세션·접근성
+
+### Completed
+
+- Article and issue summaries now render only when text is present and `ai_generated` is true; text is ordinary escaped Leptos text, with explicit AI labels, safe source links, and metadata fallback. Added the public multi-outlet issue comparison screen using `GET /v1/issues`.
+- Added 20-item home/explore pagination with a 1000-item cap, load-more/end states, page replacement on retry, and `RequestEpoch` stale-response protection.
+- Added iOS/macOS Keychain token persistence through exact-pinned `keyring = 3.6.3` (`apple-native`), launch restore, compensating logout if storage fails, generation-bound 401 handling, and token-matched Keychain deletion. No token enters localStorage. DEC-007 records the user's choice.
+- Mapped API error codes to distinct Korean copy, added pure tests for error mapping, summary visibility, pagination, and session restore/expiry. Confirmed `greet` had no remaining references and removed it.
+- Added dialog focus restoration to opener and body scroll lock/unlock including component cleanup. Added progress and decision records; parent P4 status is coordinated in `../.agents/HANDOFF.md`.
+- Automated verification: workspace Rust tests, wasm target check, prism-ui wasm Clippy with `-D warnings`, Python tests and `git diff --check` passed. Device/simulator accessibility and Keychain tests were not run.
+
+### Blockers
+
+- No code blocker. iOS/macOS Keychain behavior and visual/keyboard/VoiceOver accessibility still require a device or simulator acceptance check.
+
+### Notes
+
+- Browser-only Trunk preview explicitly reports that its session lasts only for that run; no browser storage fallback is used. Native iOS/macOS Tauri mode requires the Keychain command to succeed before accepting the session.
+- Reviews found and the implementation fixed stale 401/session-generation, browser-preview persistence ambiguity, server-session compensation after Keychain write failure, saved-list account-generation checks, URL authority validation, same-process Keychain deletion races, and a forgeable page-event session-expiry boundary. Final focused security re-review found no remaining Critical/High/Medium finding. Process-local serialization does not claim cross-process atomicity.
+- P4 당시 non-root Cargo profile 경고는 P5에서 workspace root로 옮겨 해결했다.
+
+### Next
+
+- Verify iOS/macOS Keychain persistence, expired-session route to login, and modal focus/scroll behavior on simulator/device before distribution.
+
+## 2026-10-26 — 8개 공통 카테고리 계약 (DEC-006)
+
+### Completed
+
+- API와 앱의 카테고리를 정치·경제·사회·국제·IT과학·문화·생활·스포츠 순으로 통일하고 `src/types.rs` 계약 테스트를 추가했다.
+- 부모 `.agents/HANDOFF.md`에 제품 방향/구현 단계/위험을 기록했다. API 쪽에서는 legacy `기술` rows를 옮기는 신규 migration을 작성하고 로컬 test DB에서 articles/interests 및 중복 관심사 병합을 검증했다.
+- 검증: API Vitest 30개와 TypeScript typecheck 통과, workspace Rust tests 18개 통과.
+
+### Blockers
+
+- API의 `0002_eight_categories.sql`은 운영 D1에 적용하지 않았다. 원격 migration은 별도 승인 전 금지한다.
+- 직접 크롤러·본문 저장·clustering·OpenRouter summaries는 다음 구현 단계다. 크롤링 권리/robots/약관도 미확정이다.
+
+### Notes
+
+- API Git 저장소는 이미 독립 `.git`과 기존 commit/`origin` remote가 확인되어 재초기화 또는 원격 작업하지 않았다.
+
+### Next
+
+- `.agents/HANDOFF.md`의 P1에서 법적/robots/host allowlist 조건을 확인한 후 크롤러를 구현한다.
+
+## 2026-10-26 — 공개 샘플 피드 및 iOS 0.1.1 업로드
+
+### Completed
+
+- Production D1에 승인된 가상 샘플 기사 6개(id 1–6)를 넣었고 `https://prism.bdev.io` API에서 확인했다. 공개 클라이언트에도 보인다. 별도 승인이 있기 전까지 유지하며 삭제하거나 재시드하지 않는다.
+- `src-tauri/tauri.conf.json`의 0.1.1 설정으로 Apple Distribution 서명 Team `SVRJUE76G4`의 archive를 App Store Connect 전송 단계까지 업로드했다(업로드 UUID `299e0b39-5334-4812-8ee6-17eebf17c559`).
+- 앱 검증: Rust 테스트 17개 및 wasm Clippy 통과. API 검증: 테스트 29개 통과. iPhone 0.1.0 로그인이 사용자 확인으로 성공했다.
+
+### Blockers
+
+- App Store Connect의 처리 완료, TestFlight 제공 여부/접근 및 Export Compliance 상태는 확인되지 않았다. 업로드 성공은 처리 완료나 배포 가능 상태를 뜻하지 않는다.
+- iPhone에서 0.1.1 설치 및 운영 API 피드 smoke는 아직 확인되지 않았다. 사용자 확인은 0.1.0 로그인에 한정된다.
+
+### Notes
+
+- 앱의 기본 API host는 이미 `https://prism.bdev.io`이며 Tauri production CSP도 이를 허용한다. 이전 네트워크 실패 원인은 확인되지 않았으므로 추측성 API 변경은 하지 않았다.
+- `cargo audit`의 Tokio 경고가 현재 코드에서 도달 가능한 경로인지 검증되지 않았다.
+
+### Next
+
+- App Store Connect processing 상태와 Export Compliance를 확인하고, TestFlight에서 0.1.1 설치 후 iPhone 피드/API 성공 및 실패 경로를 smoke-test한다.
+
+## 2026-10-26 — production native scrypt 교체
+
+### Completed
+
+- Production D1에서 deploy 직전 사용자 수 0을 확인했다. `node:crypto` scrypt `N=2^15,r=8,p=3`, key 32 bytes, salt 16 bytes, `maxmem=64 MiB`로 바꾸고 Argon2id legacy code 및 `@noble/hashes`를 제거했다. hash format은 `scrypt$ln=15,r=8,p=3$...`이며 입력 파라미터는 승인된 OWASP 프로파일만 허용한다.
+- Vitest workerd에서 scrypt hash는 98ms wall time으로 성공했다. `npm run typecheck`, 전체 테스트 23개, `npm audit`, `npm audit --omit=dev`가 통과했다.
+- Worker version `91d64e39-0202-4936-b8fb-c8182e2ae638`를 기존 D1·Rate Limit binding·`prism.bdev.io`·cron 설정으로 재배포했다.
+- Production GraphQL window `2026-10-26T06:31:00Z`–`06:32:00Z`: requests 8, CPU P50 746µs, CPU P99 235,184µs, wall P99 481,220µs. Nonexistent-email login 401, curl total 0.971196s. Window에는 그 login 한 건과 일반 smoke 요청 7건이 있었다.
+
+### Blockers
+
+- GraphQL P99는 혼합된 8개 production requests의 percentile이며 KDF 단일 span은 제공하지 않는다. 따라서 235,184µs는 dummy scrypt login의 production CPU proxy다.
+- Rate Limit binding은 location별 approximate/eventually consistent이다. Provider keys는 미설정이며 실제 ingestion은 확인하지 않았다.
+
+### Notes
+
+- 93ms/hash 기존 Argon2id test benchmark는 production CPU P99 1,460,756µs를 약 15배 과소평가했다. Current scrypt limiter 30/min을 production P99 proxy로 계산하면 약 7.06 CPU seconds/minute/location이다.
+- Test runtime의 예전 `2025-09-02` compatibility fallback warning은 Vitest plugin upgrade 이후 재현되지 않았다.
+
+### Next
+
+- Provider secrets는 별도 승인 후 설정한다. 만료된 session row 정리 및 실제 기기 흐름은 별도 범위다.
+
+## 2026-10-26 — Worker 보안 검토 후속 및 전역 해시 제한
+
+### Completed
+
+- 리뷰·보안 지적을 반영해 interests 교체를 D1 batch transaction으로 묶고, 요청 body를 Content-Length 없이 스트리밍 제한하며, Bearer token 형식을 엄격히 검증했다. Python `html.unescape`와 일치하도록 HTML5 named/numeric entity decoding을 추가했다. 중복 가입은 Python과 같이 409를 반환하되 해시는 한 번만 수행한다.
+- D1 IP 제한 뒤 고정 키 Workers Rate Limiting binding(`PASSWORD_HASH_LIMITER`, namespace `2414291535942553`, 30회/60초/location)을 추가했다. 사용자 승인 trade-off: 대규모 공격 중 정상 사용도 잠시 429를 받을 수 있다.
+- Vitest plugin을 `@cloudflare/vitest-plugin` 1.4.7 / Vitest 5.0.5로 올리고 의존성 보안 업데이트를 적용했다. Vitest 22개, typecheck 및 npm audit 모두 통과했다.
+- Worker version `f8df1efe-26e7-4e92-9b08-6b0f746d9d9c`를 `prism.bdev.io`에 재배포했다. Production smoke: health 200 + 보안 헤더, saved 401, Tauri preflight 204, evil origin 403, categories 200, 존재하지 않는 계정 login 401 (`time_total=2.135820s`), 잘못된 Bearer 401.
+
+### Blockers
+
+- Cloudflare Rate Limiting은 location별 근사·eventually consistent 제한이므로 임계값을 넘길 수 있다. 별도 KDF CPU span은 없고 GraphQL 결과는 혼합 요청 percentile이다.
+- 제공자 키는 여전히 승인 범위 밖이며 live ingestion은 확인하지 않았다.
+
+### Notes
+
+- 10개 기존 Worker의 최신 version bindings를 Cloudflare API로 read-only 확인했고 `ratelimit` binding은 발견하지 않았다. 이전 Argon2id production CPU P99는 약 1.46s/hash였고, scrypt 교체 결과 및 현재 rate cap 추정치는 이 파일 상단의 최신 entry를 따른다.
+- duplicate registration은 HTTP 409로 이메일 등록 여부를 노출한다. Python API와 동작 일치를 유지하기 위해 이 enumeration risk를 수용했다.
+- npm 보안 검사는 `npm audit` 및 `npm audit --omit=dev` 모두 취약점 0건. 현재 vitest 실행에서 compatibility-date fallback warning은 재현되지 않았다.
+
+### Next
+
+- 제공자 secret은 별도 승인 후 설정한다. iOS/실기기 앱 흐름은 별도 검증한다.
+
+## 2026-10-26 — Cloudflare Worker API 전환
+
+### Completed
+
+- 형제 프로젝트의 Python/Docker API를 TypeScript Cloudflare Worker, D1 스키마, 매시간 Cron Trigger 및 Worker API 테스트로 대체했다. 앱 기본 API는 `https://prism.bdev.io`이며 운영·개발 CSP에서 배포 API와 로컬 Wrangler 주소를 분리했다.
+- 제공자 자격증명은 명시된 범위에 따라 배포하지 않았다. 키를 설정할 때까지 API는 빈 피드를 반환한다.
+
+### Blockers
+
+- 실제 자격증명을 통한 제공자 수집은 검증하지 않았다. 승인된 범위에서 키를 설정하지 않았다.
+- 당시 workerd test benchmark의 Argon2id wall time은 약 92ms였으나 이후 production GraphQL CPU P99는 약 1.46s였고, 해당 test benchmark는 운영 비용을 과소평가했다. 당시 테스트에서 보인 `2025-09-02` compatibility-date fallback은 Vitest plugin upgrade 후 해소됐다.
+
+### Notes
+
+- API 원본은 `/private/var/folders/dc/jl2vnvjx7wg294hnm6lfxj7c0000gn/T/opencode/prism-api-python-backup.tgz`에 백업했다.
+- D1 `prism-api` (`151a6c19-76ee-4203-bf0c-7ca23c2eb26d`)와 Worker 버전 `ee160ed7-8b6c-46f9-8245-65be8a12a893`를 사용자 지정 도메인 `prism.bdev.io`, cron `0 * * * *`로 배포했다. Smoke test: health 200 + 보안 헤더, 비인증 저장 목록 401, 허용 preflight 204, 거부 preflight 403, categories 200.
+- 검증 당시: `npm ci`, `npx tsc --noEmit`, `npx vitest run`(10개), 앱 `cargo check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`(17개), `trunk build`, 앱 Python 테스트(8개)가 통과했다. Argon2id의 92ms workerd 결과는 이후 production 측정으로 대체되었다.
+
+### Next
+
+- 제공자 키는 별도 사용자 승인을 받은 뒤 Worker secret으로 설정하고 실제 데스크톱/iOS 사용자 흐름을 별도로 확인한다.
+
+## 2026-10-26 — 앱·API 경계 점검 및 로그아웃 연결
+
+### Completed
+
+- 앱·API를 함께 점검하고 서버에 이미 있던 세션 폐기 경로를 앱의 로그아웃 화면에 연결했다. 서버 확인 후에만 계정 토큰·검색 기록·선택 기사·필터를 지우며, 실패 시 서버 세션이 남을 수 있음을 밝히는 기기 전용 종료를 제공한다.
+- 요청 세대와 토큰을 함께 확인하여 로그아웃 응답이 교체된 계정에 적용되지 않도록 하고, API 통합 검사에 미인증·중복 로그아웃 실패를 추가했다.
+- wasm 검사·Clippy·Trunk 빌드와 Rust 테스트 17개, 앱 Python 테스트 7개, 백엔드 테스트 5개 및 Compose 설정 검사를 통과했다.
+- 별도 임시 Docker 컨테이너에서 `/health` 200 및 미인증 저장 목록 401을 확인하고 컨테이너를 정리했다.
+
+### Blockers
+
+- 실제 브라우저/iOS 사용자 여정, Compose 기본 호스트 포트 구동·공급자 데이터, 운영 HTTPS API 주소는 아직 검증하지 못했다. 기본 `127.0.0.1:8000`은 기존 `pll-svc-graph` 컨테이너와 충돌하므로 해당 서비스는 건드리지 않았다. 인증 시도 제한은 현재 서버 프로세스 내 IP별 카운터라 다중 IP·재시작에 취약하다.
+
+### Notes
+
+- `cargo audit`의 `glib`·`tokio` unsoundness 경고 및 비유지보수 의존성은 별도 영향 분석이 필요하다. 계정 자동 복원 정책은 미정이므로 메모리 토큰만 유지한다.
+- 실패한 Compose 기동이 빈 `prism-api_prism-data` 이름 붙은 볼륨을 생성했다. 사용자 승인 없이 삭제하지 않았다.
+
+### Next
+
+- 브라우저 및 iOS에서 로그인→로그아웃 성공·네트워크 실패·기기 전용 종료를 확인하고, 운영 API origin과 인증 시도 제한 정책을 확정한다.
+
+## 2026-10-26 — Figma 진입 경로와 최근 검색어 재확인
+
+### Completed
+
+- Figma의 01 스플래시 인계와 03 최근 검색어 상태를 다시 확인하고, 완료 표시가 정확히 `yes`일 때만 재방문으로 판정하도록 수정했다. 첫 실행은 온보딩, 로그인하지 않은 재방문은 시작/로그인, 활성 세션은 홈으로 가도록 순수 전이와 테스트를 추가했다.
+- 최근 검색어를 앱 실행 동안 공유하여 탐색 화면을 나갔다 돌아와도 유지하고, 기기 저장소에는 기록하지 않도록 했다. wasm 검사·Clippy·Trunk 빌드, Rust 테스트 15개, 앱 Python 테스트 7개, 백엔드 테스트 5개, Compose 설정 검사를 통과했다.
+
+### Blockers
+
+- 인증 토큰이 메모리에만 있으므로 앱을 재시작한 뒤 인증 세션 복원은 제공하지 않는다. Docker 실행·공급자 실데이터·iOS 실화면은 이번 검증에 포함되지 않았다.
+
+### Notes
+
+- 확인한 공개 Figma 파일의 최종 수정 시각은 2026-10-19로, 이후 새 디자인 개정이 확인된 것은 아니다. 기존 인계와 구현 사이의 차이를 바로잡았다.
+
+### Next
+
+- 세션 복원 여부를 제품·보안 계약으로 결정하고, 남은 화면별 Figma 상태 및 실제 iOS 동작을 검증한다.
+
+## 2026-10-19 — 01~07 화면별 서브에이전트 구현·통합
+
+### Completed
+
+- 7개 Figma 섹션을 개별 `src/screens/{onboarding,home,explore,briefing,account,saved,states}.rs`로 구현하고 `app.rs`의 화면 전환·공통 상태·CSS에 연결했다. 기존 기록 화면은 `src/records.rs`에서 확장했다.
+- 리뷰에서 확인한 분야만 선택했을 때의 조회 누락, API보다 긴 검색어 허용, 관심 분야 응답 경합을 수정했다. Rust 테스트 14개, 앱 자산 검사 4개, 백엔드 테스트 5개와 Clippy·Trunk 빌드를 통과했다.
+
+### Blockers
+
+- Docker 데몬·실제 네이버/카카오 API 자격증명·iOS 기기 검증 환경을 확보하지 못했다. 전체 Figma 상태와 사용자 여정의 실기기 수용 검증은 남았다.
+
+### Notes
+
+- 기사 제목·언론사·링크만 표시하며 약관·알림·보상은 MockUp이다. 출처 링크만으로 검증된 논점·기사 요약을 만들지 않는다.
+- 전체 기사에 걸친 내 댓글, 생각 기록 수정·삭제, 답글·좋아요는 백엔드 계약이 없어 미구현이다. Figma 관심 분야 8개와 서버 5개도 아직 다르다.
+- 온보딩 원문 중 지원하지 않는 요약·입장 주장 문구와 장식용 선택 표시를 제거했다. 기존 미커밋 자산은 보존했다.
+
+### Next
+
+- API 미지원 활동 기능의 계약을 확정하고 화면별 통합/기기 테스트를 수행한다. 운영 HTTPS API origin이 정해지면 CSP/CORS를 검증한다.
+
+## 2026-10-19 — 01~07 연구용 기본 흐름
+
+### Completed
+
+- 사용자 결정에 따라 01~07 기초 탐색, 이메일 가입·로그인, 저장·댓글·생각 기록, 오류·빈 상태와 연구용 MockUp을 연결하고 `../prism-api`에 Docker·SQLite·제공자별 메타데이터 수집을 추가했다(DEC-002).
+- 백엔드 HTTP 통합 테스트 5개, Rust 정적 분석·테스트 3개, Trunk 번들, 자산 검사 4개를 통과했다. 실제 공급자 API 키는 제공되지 않았다.
+
+### Blockers
+
+- Docker 데몬 소켓이 없어 컨테이너 실행을 검증하지 못했다. iOS 시뮬레이터/실기기 탐색, 실제 제공자 키로 기사 적재 및 전체 디자인 상태 수용 테스트는 미완료다.
+- 실기기/운영 HTTPS API 주소와 CSP/CORS 연동은 환경 정보를 받은 뒤 검증해야 한다.
+
+### Notes
+
+- 기존 브랜드·번들 아이콘의 미커밋 변경을 유지했다. 새 형제 디렉터리는 기존 앱 Git 저장소에 포함되지 않는다.
+- 기사 요약/본문·자동 주장 분류는 제공하지 않는다. 이메일 소유 확인·복구도 사용자 결정상 제공하지 않는다.
+- 화면 간 검색 요청 세대 검증으로 오래된 응답의 상태 덮어쓰기를 방지했고, 로그인 후 관심사 조회 실패를 명시적으로 표시한다.
+
+### Next
+
+- Docker 엔진과 제공자 키를 준비해 실제 기사 유입과 네트워크 실패를 검증하고 iOS 기기에서 01~07의 개별 화면·디자인·성공/실패를 확인한다.
+
+## 2026-10-19
+
+### Completed
+
+- 최종 Figma 파일의 `Handoff`, `component`, `Prism UI` 세 페이지와 7개 UI 섹션을 확인했다.
+- `Logo/*`, 11종 `Character/*`, 68종 outline + 6종 filled `Icon/*` 자산을 전달용 Figma에서 확보하고 기존 삼각형 로고를 대체했다.
+- 환영 화면에 새 브랜드 블루와 원본 이미지를 적용하고, 데스크톱/iOS 번들 아이콘 슬롯을 새 심볼로 재생성했다.
+- README 및 6개 프로젝트 문서에 최신 범위·방향·미정 항목을 반영했다.
+- `cargo check --target wasm32-unknown-unknown`, `cargo clippy --all-targets --target wasm32-unknown-unknown -- -D warnings`, `cargo test`(Rust 테스트 0개), `trunk build` 및 자산 검증용 Python 단위 테스트 4개가 통과했다. 비루트 Cargo 패키지의 profile 무시 경고는 유지된다.
+
+### Blockers
+
+- iOS 시뮬레이터/실기기 시각 검증과 최종 제품 화면 구현은 아직 완료되지 않았다.
+- Figma에서 제공된 심볼은 흰 배경의 래스터 이미지다. 배경 없는 벡터 원본은 확보되지 않았다.
+- 알림·보상/로그인·약관/데이터 출처 등 일부 서비스 계약과 외부 이미지 사용 권리는 미확정이다.
+
+### Notes
+
+- 예전 brand-kit의 A/B/C 세 색 로고는 새 전달용 Figma의 방사형 블루 심볼과 다르다(DEC-001).
+- Figma Handoff는 화면 샘플 데이터를 가상으로 명시하고 로고·아이콘 SVG/PNG 선행 내보내기를 완료하지 않은 상태였다. 이번 자산은 해당 컴포넌트에서 직접 추출했다.
+- 기존 환영 화면의 버튼 문구를 실제 인사말 동작에 맞춰 변경했다. 기존 `greet` 명령의 실패 처리와 Tauri의 비활성 CSP는 별도 후속 보안 점검이 필요하다.
+- 빌드/테스트 결과는 이번 작업 종료 보고에 따르며, 기기 검증으로 대체할 수 없다.
+
+### Next
+
+- 개발자 핸드오프의 미정 내용을 제품 담당자와 확정하고 전체 화면 구현을 계획한다.
+- iOS 시뮬레이터/기기 화면에서 실제 앱 아이콘, 색상, 서체, 로고를 확인한다.
+
+## 2026-10-08
+
+### Completed
+
+- 최초 브랜드 키트의 Pretendard와 구형 삼각형 로고를 환영 화면에 연결하고 6개 프로젝트 문서를 생성했다. 2026-10-19 최종 전달용 디자인으로 대체했다.
+
+### Blockers
+
+- 최초 작업 당시 iOS 실화면은 검증하지 않았다.
+
+## 2026-10-27 — Phase 3 Search clippy warning cleanup
+
+### 완료
+
+- `cargo clippy` 경고 3종 제거: `SORTS` 상수, `sort_label` 함수 및 테스트 단언 삭제; `Explore`에서 미사용 `pagination` 파라미터 제거(app.rs 호출부 동시 갱신).
+- `README.md`에 Phase 3 Search 디버그 fixture 5종 표 추가; 상단 요약에 Phase 3 반영.
+- `.agents/TODO.md`에 Phase 3 Search 완료 항목 추가.
+- app 5개 checks 통과, `cargo clippy` 경고 0.
+
+### 다음
+
+- Redesign Phase 4 Briefing (`4091:13930`).
+
+## 2026-10-27 — Phase 4 Figma Briefing 구현
+
+### 완료
+
+- Figma section `4091:13928` 프레임 6종(collapsed/expanded/loading/related-error/unavailable/sources-sheet) 구현.
+- 브리핑 탭 헤더(브리핑/댓글/의견 지도), 출처·업데이트 버튼, 히어로 사진, 핵심 요약, 뉴스 본문, 미확인 내용, IA09 관점 비교(collapsed/expanded), IA10 관련 기사·영상, 하단 CTA, 출처·업데이트 바텀시트 구현.
+- debug-only fixtures 6종 추가; release wasm 미포함 검증.
+- API 변경 없음 (기존 /v1/articles/:id/perspectives 재사용). 중립 본문/미확인 내용/구조화된 관점은 API 미지원 → summary 기반 fallback + TODO.
+- app 5개 checks 통과, clippy 경고 0.
+
+### 다음
+
+- Redesign Phase 5 Comments.
+
+## 2026-10-27 — Phase 5 Figma Comments 구현
+
+### 완료
+
+- Figma section `4091:13932` 38개 debug fixture 구현 및 파싱 테스트.
+- issue-level 댓글 API (threads/reactions/sort/filter/report/block/profile/AI tone-check fallback) 백엔드 완료.
+- Comments 화면 Briefing 탭에 연결.
+
+### 다음
+
+- Redesign Phase 6 Opinion Map.
 ## 2026-11-01 — 최종 검증 패스: 5개 체크 재실행, Simulator 6화면 재캡처, 보안 finding 종결
 
 ### Completed
