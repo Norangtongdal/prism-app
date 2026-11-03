@@ -21,6 +21,7 @@ const SOURCE_SKELETON_ROWS: usize = 2;
 async fn fill_perspectives(content: RwSignal<super::briefing_data::BriefingContent>, article_id: i64) {
     let path = format!("/v1/articles/{article_id}/perspectives");
     let result = api::request::<Items<Article>>("GET", &path, None, None::<&()>).await;
+    if content.is_disposed() { return; }
     if let Ok(items) = result {
         content.update(|c| {
             c.related = items.items.clone();
@@ -168,7 +169,6 @@ pub fn Briefing(
                         // level and shared, so this screen reads it directly.
                         if !had_briefing && detail_id.is_some() {
                             fill_perspectives(content, article.id).await;
-                            if content.is_disposed() { return; }
                         }
                     } else {
                         content.update(|value| { value.loading = false; value.unavailable = true; });
