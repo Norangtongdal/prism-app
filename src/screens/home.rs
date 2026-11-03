@@ -289,6 +289,7 @@ pub struct HomeContext {
   pub screen:             RwSignal<Screen>,
   pub token:              RwSignal<Option<String>>,
   pub selected_article:   RwSignal<Option<Article>>,
+  pub selected_issue:     RwSignal<Option<i64>>,
   pub category:           RwSignal<String>,
   pub sort:               RwSignal<String>,
   pub interest_return_to: RwSignal<Screen>,

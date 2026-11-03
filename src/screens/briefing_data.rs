@@ -174,3 +174,32 @@ pub(super) fn from_article(article: &Article) -> BriefingContent {
         sources: vec![article.clone()],
     }
 }
+
+/// The issue id an opener carries into the detail screen. Openers holding a
+/// real issue id (Home and Saved issue cards, issue-target thought records)
+/// pass it through; article-only entries (Search synthetic cards, legacy
+/// saved articles, linked comment rows) carry `None`, so the screen uses its
+/// list-scan fallback instead of trusting a stale or synthetic id. Openers
+/// write both `selected_article` and `selected_issue` together through the
+/// card `on_open` handlers and the activity open paths — a navigation that
+/// cannot name an issue must clear the id, never leave it from a previous
+/// issue.
+pub(super) fn detail_issue_id(carried: Option<i64>) -> Option<i64> {
+    carried.filter(|id| *id > 0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::detail_issue_id;
+
+    #[test]
+    fn issue_carrying_entries_pass_real_ids_and_article_entries_carry_none() {
+        assert_eq!(detail_issue_id(Some(90)), Some(90));
+        // A stale or synthetic id must not survive: non-positive ids are
+        // rejected, and article-only openers pass None so the fallback scan
+        // is used.
+        assert_eq!(detail_issue_id(Some(0)), None);
+        assert_eq!(detail_issue_id(Some(-7)), None);
+        assert_eq!(detail_issue_id(None), None);
+    }
+}

@@ -20,6 +20,10 @@ pub fn navigation_target_article(issue: &Issue) -> Option<Article> {
 pub fn HomeIssueCard(
   context: HomeContext,
   issue: Issue,
+  /// Whether `issue.id` is a real API issue id. Home and Saved issue cards
+  /// pass true; Search renders synthetic per-article issues whose ids must
+  /// never drive the per-issue detail fetch.
+  #[prop(default = true)] carries_issue_id: bool,
   #[prop(default = false)] is_saved: bool,
   #[prop(default = false)] is_new: bool,
   /// Per-card in-flight flag: the save/unsave request this card owns. Callers
@@ -33,10 +37,16 @@ pub fn HomeIssueCard(
   let navigable = navigation_target_article(&issue).is_some();
   let issue_for_open = issue.clone();
   let on_open = move |_| {
+    // The carried id decides the detail fetch path: real issue cards go to
+    // `/v1/issues/{id}`, synthetic article cards clear it so a stale id from
+    // a previous issue can never be applied.
+    context.selected_issue.set(super::briefing_data::detail_issue_id(
+      carries_issue_id.then_some(issue_for_open.id),
+    ));
     if let Some(article) = navigation_target_article(&issue_for_open) {
       context.selected_article.set(Some(article));
-      context.screen.set(Screen::Briefing);
     }
+    context.screen.set(Screen::Briefing);
   };
   let issue_for_comments = issue.clone();
   let on_comments = move |_| {

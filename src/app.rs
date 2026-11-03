@@ -62,6 +62,7 @@ pub fn App() -> impl IntoView {
   let account_password = RwSignal::new(String::new());
   let articles = RwSignal::new(Vec::<Article>::new());
   let selected = RwSignal::new(None::<Article>);
+  let selected_issue = RwSignal::new(None::<i64>);
   let category = RwSignal::new(String::new());
   category.set(initial_home_category);
   let query = RwSignal::new(String::new());
@@ -138,6 +139,7 @@ pub fn App() -> impl IntoView {
     articles.set(Vec::new());
     home_state.clear();
     selected.set(None);
+    selected_issue.set(None);
     spawn_local(async move {
       if let Err(message) = session::delete(Some(&expired_token)).await {
         leptos::logging::error!("session expired but keychain cleanup failed: {message}");
@@ -256,26 +258,26 @@ pub fn App() -> impl IntoView {
               Screen::Onboarding(step) => view! { <Onboarding screen=screen step=step/> }.into_any(),
               Screen::Start => view! { <Start screen=screen/> }.into_any(),
               Screen::Home => view! {
-                  <Home context=HomeContext { screen, token, selected_article:selected, category, sort:home_sort,
+                  <Home context=HomeContext { screen, token, selected_article:selected, selected_issue, category, sort:home_sort,
                       interest_return_to, state:home_state }/>
               }.into_any(),
               Screen::Search => view! {
-                  <Explore screen=screen articles=articles selected=selected category=category recent=recent
+                  <Explore screen=screen articles=articles selected=selected selected_issue=selected_issue category=category recent=recent
                         query=query sort=sort loading=loading error=error refresh=refresh
                         search_epoch=request_epoch token=token home_state=home_state/>
               }.into_any(),
               Screen::Issues => view! { <Issues screen=screen/> }.into_any(),
-              Screen::Briefing => view! { <Briefing screen=screen token=token selected=selected thought_buffer_open=m01_open saved=home_state.saved/> }.into_any(),
+              Screen::Briefing => view! { <Briefing screen=screen token=token selected=selected selected_issue=selected_issue thought_buffer_open=m01_open saved=home_state.saved/> }.into_any(),
               Screen::Login | Screen::Register => view! {
                   <Account screen=screen token=token restore_error=restore_error email=account_email password=account_password/>
               }.into_any(),
               Screen::Terms => view! { <Terms screen=screen/> }.into_any(),
               Screen::Interests => view! { <Interests screen=screen token=token return_to=interest_return_to/> }.into_any(),
-               Screen::Saved => view! { <Saved screen=screen token=token selected=selected positions=activity_scroll home_context=HomeContext { screen, token, selected_article:selected, category, sort:home_sort, interest_return_to, state:home_state }/> }.into_any(),
-               Screen::ActivityComments => view! { <crate::screens::activity_comments::ActivityComments screen=screen token=token selected=selected reply_target=activity_reply_target positions=activity_scroll/> }.into_any(),
+               Screen::Saved => view! { <Saved screen=screen token=token selected=selected positions=activity_scroll home_context=HomeContext { screen, token, selected_article:selected, selected_issue, category, sort:home_sort, interest_return_to, state:home_state }/> }.into_any(),
+               Screen::ActivityComments => view! { <crate::screens::activity_comments::ActivityComments screen=screen token=token selected=selected selected_issue=selected_issue reply_target=activity_reply_target positions=activity_scroll/> }.into_any(),
                Screen::Comments => view! { <crate::screens::comments::Comments screen=screen token=token selected=selected login_return_to=comments_login_return draft_dirty=comments_draft_dirty leave_to=comments_leave_destination thought_draft=thought_draft cluster_filter=opinion_group_filter thought_buffer_open=m01_open initial_reply_id=activity_reply_target pending_comment_draft=pending_comment_draft saved=home_state.saved/> }.into_any(),
                 Screen::OpinionMap => view! { <crate::screens::opinion_map::OpinionMap screen=screen token=token selected=selected group_filter=opinion_group_filter saved=home_state.saved login_return_to=comments_login_return/> }.into_any(),
-               Screen::Thoughts => view! { <Records screen=screen token=token selected=selected thoughts=true dirty=comments_draft_dirty leave_to=comments_leave_destination positions=activity_scroll/> }.into_any(),
+               Screen::Thoughts => view! { <Records screen=screen token=token selected=selected selected_issue=selected_issue thoughts=true dirty=comments_draft_dirty leave_to=comments_leave_destination positions=activity_scroll/> }.into_any(),
                Screen::Settings => view! { <Settings state=settings_state interest_return_to=interest_return_to logout=logout_context/> }.into_any(),
               Screen::Notifications => view! { <Mock screen=screen title="알림"/> }.into_any(),
               Screen::Rewards => view! { <Mock screen=screen title="보상"/> }.into_any(),

@@ -46,6 +46,8 @@ pub fn ActivityScrollPane(index: usize, positions: RwSignal<[i32; 3]>, children:
 #[component]
 pub fn Records(
     screen: RwSignal<Screen>, token: RwSignal<Option<String>>, selected: RwSignal<Option<crate::types::Article>>,
+    /// The app-level issue-id signal threaded into the detail openers.
+    selected_issue: RwSignal<Option<i64>>,
     thoughts: bool,
     #[prop(optional)] dirty: Option<RwSignal<bool>>, #[prop(optional)] leave_to: Option<RwSignal<Option<Screen>>>,
     #[prop(optional)] positions: Option<RwSignal<[i32; 3]>>,
@@ -54,8 +56,8 @@ pub fn Records(
     if thoughts {
         let dirty = dirty.unwrap_or(RwSignal::new(false));
         let leave_to = leave_to.unwrap_or(RwSignal::new(None));
-        view! { <crate::screens::activity_thoughts::ThoughtsActivity screen=screen token=token selected=selected dirty=dirty leave_to=leave_to positions=positions/> }.into_any()
+        view! { <crate::screens::activity_thoughts::ThoughtsActivity screen=screen token=token selected=selected selected_issue=selected_issue dirty=dirty leave_to=leave_to positions=positions/> }.into_any()
     } else {
-        view! { <crate::screens::activity_comments::ActivityComments screen=screen token=token selected=selected reply_target=RwSignal::new(None::<i64>) positions=positions/> }.into_any()
+        view! { <crate::screens::activity_comments::ActivityComments screen=screen token=token selected=selected selected_issue=selected_issue reply_target=RwSignal::new(None::<i64>) positions=positions/> }.into_any()
     }
 }

@@ -57,6 +57,7 @@ pub struct Issue {
   #[serde(default)]
   pub recommendation_interest: Option<String>,
   pub articles: Vec<Article>,
+  /// Cached AI briefing; present on `/v1/issues/:id`, optional on list items.
   #[serde(default)]
   pub briefing: Option<BriefingData>,
 }
@@ -388,5 +389,23 @@ mod tests {
     let issue: Issue = serde_json::from_str(r#"{"id":1,"title":"이슈","category":"정치","updated_at":1,"summary":null,"ai_generated":false,"summary_model":null,"articles":[]}"#).unwrap();
     assert_eq!(issue.comment_count, 0);
     assert_eq!(issue.recommendation_interest, None);
+    assert_eq!(issue.briefing, None);
+  }
+
+  #[test]
+  fn issue_detail_payload_parses_the_cached_briefing() {
+    let issue: Issue = serde_json::from_str(
+      r#"{"id":7,"title":"이슈","category":"정치","updated_at":9,"summary":"요약","ai_generated":true,
+          "summary_model":"m","comment_count":2,"recommendation_interest":null,"articles":[],
+          "briefing":{"body":["본문"],"unconfirmed":["미확인"],
+          "perspectives":[{"name":"A","keyword":"k","claim":"주장","evidence":"근거","alternative":null,"source_ref":3}],
+          "related":[{"id":3,"title":"관련","url":"https://x","provider":"P","category":"정치","published_at":"2026-11-01T00:00:00Z"}]}}"#,
+    )
+    .unwrap();
+    let briefing = issue.briefing.expect("briefing parsed");
+    assert_eq!(briefing.body, vec!["본문".to_owned()]);
+    assert_eq!(briefing.unconfirmed, vec!["미확인".to_owned()]);
+    assert_eq!(briefing.perspectives[0].source_ref, 3);
+    assert_eq!(briefing.related[0].id, 3);
   }
 }

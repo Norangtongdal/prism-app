@@ -55,6 +55,9 @@ fn validate_thought_edit(
 #[component]
 pub fn ThoughtsActivity(
     screen: RwSignal<Screen>, token: RwSignal<Option<String>>, selected: RwSignal<Option<crate::types::Article>>,
+    /// Issue-target records open the detail screen by real issue id;
+    /// article-only records clear it so the fallback scan is used.
+    selected_issue: RwSignal<Option<i64>>,
     #[prop(optional)] dirty: Option<RwSignal<bool>>, #[prop(optional)] leave_to: Option<RwSignal<Option<Screen>>>,
     positions: RwSignal<[i32; 3]>,
 ) -> impl IntoView {
@@ -194,20 +197,28 @@ pub fn ThoughtsActivity(
     let open_issue = move |record: ThoughtRecord| {
         let target = issue_target(record.article_id, record.issue_id);
         error.set(String::new());
-        spawn_local(async move {
-            let result: Result<Option<crate::types::Article>, String> = match target {
-                IssueTarget::Article(article_id) =>
-                    api::request::<crate::types::Article>("GET", &format!("/v1/articles/{article_id}"), None, None::<&()>).await.map(Some),
-                IssueTarget::Issue(issue_id) =>
-                    api::fetch_issues(None).await.map(|feed| feed.items.into_iter().find(|issue| issue.id == issue_id).and_then(|issue| issue.articles.into_iter().next())),
-                IssueTarget::Unavailable => Ok(None),
-            };
-            match result {
-                Ok(Some(article)) => { selected.set(Some(article)); navigate.run(Screen::Briefing); },
-                Ok(None) => error.set("연결된 이슈를 찾지 못했어요.".into()),
-                Err(message) => error.set(message),
-            }
-        });
+        // Article-target records keep the legacy path: seed the article and
+        // clear the carried id so the detail screen uses its fallback scan.
+        // Issue-target records carry a real issue id and open by id directly,
+        // with no seed article of their own.
+        match target {
+            IssueTarget::Issue(issue_id) => {
+                selected.set(None);
+                selected_issue.set(Some(issue_id));
+                navigate.run(Screen::Briefing);
+            },
+            IssueTarget::Article(article_id) => {
+                selected_issue.set(None);
+                let selected_for_open = selected;
+                spawn_local(async move {
+                    match api::request::<crate::types::Article>("GET", &format!("/v1/articles/{article_id}"), None, None::<&()>).await {
+                        Ok(article) => { selected_for_open.set(Some(article)); navigate.run(Screen::Briefing); }
+                        Err(message) => error.set(message),
+                    }
+                });
+            },
+            IssueTarget::Unavailable => error.set("연결된 이슈를 찾지 못했어요.".into()),
+        }
     };
 
     let list_view = move || match records.get() {
