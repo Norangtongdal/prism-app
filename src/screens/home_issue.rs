@@ -50,6 +50,11 @@ pub fn HomeIssueCard(
   };
   let issue_for_comments = issue.clone();
   let on_comments = move |_| {
+    // Comments and Opinion Map can tab back to the briefing: carry the same
+    // issue identity the open action would (real id, synthetic clears).
+    context.selected_issue.set(super::briefing_data::detail_issue_id(
+      carries_issue_id.then_some(issue_for_comments.id),
+    ));
     if let Some(article) = navigation_target_article(&issue_for_comments) {
       context.selected_article.set(Some(article));
       context.screen.set(Screen::Comments);
@@ -57,6 +62,9 @@ pub fn HomeIssueCard(
   };
   let issue_for_map = issue.clone();
   let on_opinion_map = move |_| {
+    context.selected_issue.set(super::briefing_data::detail_issue_id(
+      carries_issue_id.then_some(issue_for_map.id),
+    ));
     if let Some(article) = navigation_target_article(&issue_for_map) {
       context.selected_article.set(Some(article));
       context.screen.set(Screen::OpinionMap);
