@@ -7,6 +7,21 @@ updated: 2026-11-03
 # Progress
 
 
+## 2026-11-03 — develop fast-forward 통합 (feat/issue-archive → develop)
+
+### Completed
+
+- `feat/issue-archive`(089f45f)를 `develop`으로 fast-forward 통합했다: develop@fdfb49d → 089f45f(본 브랜치는 feat/activity 726f1f5 위 재구성 — A0 릴리스 커밋 포함 버전 0.2.2/build 3·session ticket binding a67a0b0·activity 작업 전부 포함, ff-only 성공). 통합 결과 게이트 재실행: `cargo test -p prism-ui` 120 passed, wasm clippy `-D warnings` clean, `trunk build` success, `git diff --check` clean.
+- 원격: 승인된 `origin develop` push를 이 커밋 직후 실행한다. 운영 백필·Worker 배포는 별도 승인 대기다.
+
+### Blockers
+
+- None
+
+### Next
+
+- API 원격 D1 0016·0017 apply(승인됨) 이후 배포 시 실기기 수용 항목을 이어서 진행한다.
+
 ## 2026-11-03 — 이슈 비교 화면 150페이지 load-more on `feat/issue-archive`
 
 ### Completed
