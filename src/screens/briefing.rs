@@ -144,11 +144,14 @@ pub fn Briefing(
                     };
                     if let Some(issue) = matched {
                         // The perspectives fallback anchors on the opener's
-                        // article, or the issue's first article for id-only
-                        // entries (thought records).
-                        let anchor = article.as_ref()
-                            .or_else(|| issue.articles.first())
-                            .map(|item| item.id);
+                        // article for list-scan entries; id-carrying entries
+                        // anchor on the issue's own first article so a stale
+                        // opener article can never pull foreign perspectives.
+                        let anchor = if detail_id.is_some() {
+                            issue.articles.first().map(|item| item.id)
+                        } else {
+                            article.as_ref().map(|item| item.id)
+                        };
                         let had_briefing = issue.briefing.is_some();
                         content.update(|value| {
                             value.loading = false;
