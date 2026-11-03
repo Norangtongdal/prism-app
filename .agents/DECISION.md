@@ -13,7 +13,7 @@ decisions: [DEC-022, DEC-021, DEC-020, DEC-019, DEC-018, DEC-017, DEC-016, DEC-0
 - **Status**: Active
 - **Context**: 사용자 요구("로그인 이후 처음 이슈 피드 화면에서 예전 이슈들도 볼수있게 해야함")에 따라 API(API DEC-005)가 아카이브 pool을 공개하고 `GET /v1/issues/{id}` 상세를 제공했다. 기존 브리핑 화면은 선택 기사 id만으로 `/v1/issues` 목록을 스캔해 이슈 헤더를 맞췄고, 아카이브 이슈는 목록에 없어 헤더 갱신이 불가능했다. 피드 오프셋 상한도 기존 1,000이었다.
 - **Decision**: `HomeContext`에 `selected_issue` 신호를 추가하고 홈 이슈 카드 열람 시 이슈 id를 함께 전달한다. 브리핑 화면은 id가 있으면 `GET /v1/issues/{id}`(신설 `api::fetch_issue`, 경로 빌더 단위 테스트)로 헤더·요약·캐시 briefing(본문/미확인/관점/관련)을 채우고, id가 없으면(예: Search의 synthetic id) 기존 목록 스캔 + 기사 perspectives 폴백을 유지한다. briefing이 아직 없는 아카이브 이슈는 기사 perspectives로 관련 기사만 채운다. `pagination::MAX_ITEMS`를 10,000으로 상향해 API 오프셋 상한과 정렬한다.
-- **Consequences**: `Issue`에 `briefing` 필드가 추가되어 목록 응답의 캐시 briefing도 역직렬화된다(기본값 None). 검증 트리(app develop 기반)에서 기존 clippy gate(`-D warnings`)를 막던 `terms.rs` 테스트 모듈 순서 lint를 기계적으로 정리했다(feat/activity에는 이미 반영된 수정).
+- **Consequences**: `Issue`에 `briefing` 필드가 추가되어 목록 응답의 캐시 briefing도 역직렬화된다(기본값 None). 모든 브리핑 진입은 기사와 이슈 id를 쌍으로 기록해야 하며, 이슈 id를 알 수 없는 진입은 반드시 None으로 지운다 — 이 계약이 어기면 이전 이슈의 id가 상세 조회에 새어 들어간다.
 - **Alternatives**: 목록 스캔만 유지 — 아카이브 이슈가 목록 페이지에서 벗어나면 조회 불가라 기각. 상세 전용 신규 스키마 — 기존 `Issue` 파싱 회귀 위험이 있어 기존 필드 유지 + `briefing` 추가만 선택. 커서 페이징 전환 — API 측과 동일하게 유보.
 ## DEC-021 — Settings IA25/IA27/공지사항 범위 확정 (사용자 결정)
 

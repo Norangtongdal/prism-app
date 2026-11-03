@@ -7,15 +7,16 @@ updated: 2026-11-03
 # Progress
 
 
-## 2026-11-03 — 이슈 상세 issue-id 조회·오프셋 상한 on `feat/issue-archive`
+## 2026-11-03 — 이슈 상세 issue-id 조회·stale 선택 제거·activity 통합 on `feat/issue-archive`
 
 ### Completed
 
 - A0 정리: 기존 dirty 7파일(`Cargo.toml`, `home.css`, `scripts/release_ios.py`, `src-tauri/Cargo.toml`, `Info.plist`, `project.yml`, `tauri.conf.json`)을 전수 검토 후 `feat/activity`에 3개 분리 커밋으로 기록했다(578e133 버전 0.2.2/build 3, deac52d release preflight unittest 게이트 보류, 726f1f5 홈 새 이슈 pill 하단 고정). 커밋 후 트리 clean.
-- `feat/issue-archive` 브랜치를 앱 `develop`(fdfb49d)에서 생성하고 구현했다: `HomeContext.selected_issue` 신호 추가와 홈 카드 열람 시 이슈 id 전달(`home.rs`, `home_issue.rs`, `app.rs` 셸 배선·세션 만료 초기화), `api.rs` `fetch_issue`+경로 빌더(단위 테스트), `briefing.rs` per-issue 조회(캐시 briefing 매핑 `apply_issue`, briefing 없는 아카이브 이슈는 기사 perspectives 폴백, id 없으면 기존 목록 스캔 폴백 유지), `pagination.rs` `MAX_ITEMS` 10,000, `Issue.briefing`+`BriefingData` 타입과 역직렬화 테스트, `explore.rs`/`home_fixtures.rs` 생성처 정리.
-- 검증 트리(app develop)에서 clippy `-D warnings` gate를 막던 `terms.rs` 테스트 모듈 순서 lint를 기계 정리했다(기존 결함, 기능 변경 없음).
-- 검증: `CARGO_INCREMENTAL=0 cargo clippy -p prism-ui --all-targets --target wasm32-unknown-unknown -- -D warnings` 통과, `cargo test -p prism-ui` 50 passed, `trunk build` success, `git diff --check` clean.
-- 문서: DEC-022 신설.
+- 로컬 통합을 저장소 정책대로 정리했다: `feat/issue-archive`를 `feat/activity`(726f1f5 — session ticket binding a67a0b0 보안 수정과 issue-lookup·save-control 작업 포함) 위로 rebase해 activity 작업을 잃지 않고 한 브랜치에 모았다. per-issue 브리핑 경로는 activity 브리핑 Effect 구조(retry·generation·disposed 처리)에 통합됐다. develop이 feat/activity를 fast-forward하면 본 브랜치도 fast-forward로 통합된다(원격 작업 없음).
+- 리뷰 결함(stale selection) 근본 수정: `selected_issue`를 앱 수준 단일 신호로 두고, 모든 브리핑 진입이 쌍으로 기록한다. `HomeIssueCard`에 `carries_issue_id` prop을 추가해 실제 이슈 카드(홈·저장)만 id를 전달하고 Search의 synthetic 카드(`article_to_issue`)는 None으로 지운다(explore는 로컬 신호가 아닌 앱 신호를 받는다). 기사 전용 진입(saved 기사 행, comment 행, thought 기록)도 id를 지운다. thought 기록의 `IssueTarget::Issue`는 목록 스캔 없이 바로 id로 연다. `briefing_data.rs`의 `detail_issue_id` 순수 계약 함수로 카드 경로 결정을 일원화하고 계약 테스트를 추가했다.
+- 브리핑 화면: id가 있으면 `GET /v1/issues/{id}`(api.rs `fetch_issue`+경로 빌더 테스트)로 헤더·요약·캐시 briefing을 채우고, briefing이 없는 아카이브 이슈는 기사 perspectives로 관련 기사만 채운다. id 없으면 기존 목록 스캔 폴백. per-issue 조회 실패는 related 오류가 아니라 "이 이슈를 볼 수 없어요" 상태로 처리한다. `pagination.rs` `MAX_ITEMS` 10,000, `Issue.briefing` 타입과 역직렬화 테스트 유지.
+- 검증: `CARGO_INCREMENTAL=0 cargo clippy -p prism-ui --all-targets --target wasm32-unknown-unknown -- -D warnings` 통과, `cargo test -p prism-ui` 118 passed, `trunk build` success, `git diff --check` clean.
+- 문서: DEC-022 신설(activity 트리 번호 관례상 다음 번호; 계획 문서의 "DEC-013"은 구 develop 기준 번호였음).
 
 ### Blockers
 
@@ -23,12 +24,12 @@ updated: 2026-11-03
 
 ### Notes
 
-- 브랜치는 앱 `develop`(fdfb49d) 기반이며 `feat/activity`의 81파일 차분(10,673줄)을 포함하지 않는다. 통합 정책상 develop fast-forward는 가능하지만, `feat/activity` 라인과 합치려면 rebase/merge 조율이 필요하다(원격 작업 아님).
-- `/v1/issues/{id}` 응답은 API 측 기존 `Issue` 필드에 `briefing` 추가만 있어 기존 파싱 회귀가 없음을 테스트로 고정했다.
+- 통합은 로컬 rebase로 완료됐고 원격 작업은 수행하지 않았다. `/v1/issues/{id}` 응답은 기존 `Issue` 필드에 `briefing` 추가만 있어 파싱 회귀가 없음을 테스트로 고정했다.
+- 완전한 런타임 와이어링 검증(실제 네비게이션 시나리오)은 이 저장소의 순수 로직 테스트 하네스 범위 밖이다 — 실기기/시뮬레이터 수용 단계에서 확인 항목으로 남긴다.
 
 ### Next
 
-- API 브랜치 통합·배포 후 실기기에서 아카이브 이슈 탭 동작을 확인한다.
+- API 브랜치 통합·배포 후 실기기에서 아카이브 이슈 탭·상세 동작을 확인한다.
 
 ## 2026-10-28 — Phase 5 Comments completion on `feat/comments-live`
 

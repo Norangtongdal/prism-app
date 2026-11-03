@@ -8,22 +8,8 @@ updated: 2026-11-03
 
 ## Current Session
 
-- [ ] 2026-11-03 — API 브랜치 통합(`feat/issue-archive` → develop, `feat/activity` fast-forward 선행)과 배포 후 실기기에서 아카이브 이슈 탭·상세·피드 무한 스크롤을 확인한다 — 원격/통합 작업은 승인 필요. DEC-022.
-- [x] 2026-11-03 — 이슈 상세 issue-id 조회(`HomeContext.selected_issue` → `/v1/issues/{id}`), 캐시 briefing 매핑, `MAX_ITEMS` 10,000 상향, 단위 테스트 5건 추가; clippy/test/trunk/diff-check 통과 on `feat/issue-archive` / DEC-022.
-
-- [x] 2026-11-01 — Simulator 시각 수용을 실행 완료: iPhone 17에서 커밋 상태(`a67a0b0`)로 6화면(home · briefing · comments · 의견 지도 · 내 활동 · 설정)을 재캡처하고 전부 콘텐츠 렌더를 육안 확인했다(`sim/final2/`). 흰 화면 원인(타 워크트리 스테일 trunk, devUrl 경로·쿼리로 인한 Tauri iOS 자산 프록시 파손)도 규명·해소했다. 잔여: 실기기 픽셀·접근성 검증과 IA19/20/21 노드 단위 대조는 아래 항목으로 유지.
-- [x] 2026-11-01 — `@security` MEDIUM finding 종결: `IssueLookupTicket`이 세션 토큰까지 결속해 순수 토큰 변경(로그아웃·계정 전환) 후 늦은 조회 응답이 stale issue id를 게시하지 못하도록 수정(`a67a0b0`) + 회귀 테스트 추가.
-
-- [ ] ASC export/upload 재개 — **재시도(35936eb 이후 두 번째 원실행)도 동일 차단**: Xcode 계정 세션 부재(No Accounts)와 Apple Distribution 인증서+개인키 부재가 **동시에** 남아 있음(login·System keychain 모두 0개). 재개 조건: Xcode GUI에서 ①ASC 계정 로그인 ②Manage Certificates에서 + Apple Distribution 생성(이 머신 CSR 필요 — 웹 생성 인증서는 개인키 없음) → 재시도 승인 → export → IPA 검증 → 1회 업로드. 원실행: `ios_020_export_ipa.*`, `ios_020_export_retry2.*`(exit=70, 동일 2 error), `ios_020_export_retry2_identities.txt`.
-- [x] 2026-10-30 — 엔드포인트 컴파일 구성 증거 체인 완성: archive 커맨드 `env -u PRISM_API_URL` + option_env! 폴백 + prod/local wasm 문자열·해시 대조(prod는 bdev만, local은 local만, 해시 상이) + prod 재빌드 결정론(f6ccef59 재현). version 0.2.0 5소스+archive plist 최종 검증.
-- [x] 2026-10-30 — 복귀 draft 복원 수정(마운트 draft=committed query, fixture 우선·typing 격리 유지) + 하니스 18/18(재제출 없는 복귀 렌더·input 동일성·첫 진입 빈 검색·복귀 후 load-more 성공/실패) + 전체 스윙 재통과. **수정 HEAD 4913383 운영 엔드포인트 iOS archive 재생성(원실행 보존) — 부모 final review 전 export/upload HOLD. 이전 archive 전부 obsolete.**
-- [x] 2026-10-30 — 독립 리뷰 no-ship 2건 재현·수정: 카테고리 전용 검색 렌더+페이징(memo has_category 실값·가드 단일화·원시 query 키, 5/5), 폐기 화면 패닉 제거(부모 epoch 소유권+await 직후 screen 게이트, 13/13 — 수정 전 패닉/무반응 재현 확증). Home 탭 쿼리 리셋은 설계 동작으로 분류. **archive 2건(0aa5161·dfa8634) obsolete — 재아카이브 필수** / 35936eb.
-- [x] 2026-10-30 — 독립 리뷰 no-ship 2건 재현·수정: 카테고리 전용 검색 렌더+페이징(memo has_category 실값·가드 단일화·원시 query 키, 5/5), 폐기 화면 패닉 제거(부모 epoch 소유권+await 직후 screen 게이트, 13/13 — 수정 전 패닉/무반응 재현 확증). Home 탭 쿼리 리셋은 설계 동작으로 분류. **archive 2건(0aa5161·dfa8634) obsolete — 재아카이브 필수** / 35936eb.
-- [x] 2026-10-29 — 독립 리뷰 no-ship 2건 수정: 검색 요청 경로 단일 발원(`articles_search_path` — 페이지-1/load-more가 offset 외 동일 URL, 실측 6/6), load-more 완료의 소유권+문맥 게이트(Discard 시 spinner 포함 무기록, 실측 8/8), wasm-opt off 릴리스 아티팩트 스모크 7/7. **archive(0aa5161 트리)는 수정 이전 산출물로 업로드 금지 — 게이트 통과 후 수정 HEAD로 재아카이브 필수** / DEC-018.
-- [x] 2026-10-29 — 0.2.0 릴리스 체크포인트: 5파일 버전 bump 일관성 검증, 전체 체크 통과, wasm-opt 빌드 결함 우회(data-wasm-opt=0, binaryen 123-133 검증 실패 기록), iOS `prism_iOS.xcarchive` 생성 + 코드서명/버전/export-compliance 증거. 업로드는 부모 검증 게이트 대기 (e956f85, cb3e5fb).
-- [x] 2026-10-29 — 검색 load-more stale 응답 차단 완료(독립 리뷰 결함): 전체 요청 키 캡처(term+filter+sort+refresh+offset)와 성공/실패 양쪽 적용 전 단일 폐기 게이트, 순수 함수 회귀 테스트, route-hold 브라우저 증거 11/11(S1 성공-스테일 차단·S2 실패 무해·S3 대조 병합 유지) / DEC-016 원칙 적용.
-- [x] 2026-10-29 — 댓글 POST 양 분기(연결/미연결)+reply 경로 근원 수정 완료: `CommentPostOutcome` 이중 계약 파싱 + `author_id` alias 중복 제거(연결 기사 GET 목록도 함께 복구), 고유 시드(기사 46 미연결/47 연결) 실브라우저 4/4, DB 확증(연결 답글 parent_id 영속·미연결 parent_id 드롭), 263e6fd 범위 과대 서술 정정 / DEC-017.
-- [x] 2026-10-29 — Figma 충실도 패스 1차: 그림자 토큰화(시트/오버레이/메뉴), 미정의 `--prism-font-heading-20` 교체, 전역 600 정리, 30px pill+44px 타깃 패턴(DEC-014), 시트 닫기 계약 표준화(DEC-015), 다이얼로그/배지/설정 아이콘/톤 칩 수정 — `fix/figma-sheet-shadow` 14커밋, e2e 실측 증거 포함, 로컬 전용.
+- [ ] 실기기/시뮬레이터에서 아카이브 이슈 탭·상세·stale 선택 제거 동작(홈 카드 → 상세, Search 카드 → 폴백, 저장/생각 기록 진입)을 수용 확인한다 — API 통합·배포 후. DEC-022.
+- [x] 2026-11-03 — 리뷰 결함 수정: `selected_issue` 앱 수준 일원화, `carries_issue_id` prop으로 synthetic 카드 차단, 기사 전용 진입 클리어, thought issue-target 직접 조회, `detail_issue_id` 계약 테스트; activity 브랜치 rebase 통합(원격 없음); clippy/test(118)/trunk/diff-check 통과 on `feat/issue-archive` / DEC-022.
 - [x] 2026-10-27 — Phase 2 Home Figma states, account/guest cursors, server-wide issue count, successful-load cursor update, interest-match reasons, API/app tests, and local-only migration complete; merged to develop / DEC-012.
 - [x] 2026-10-27 — Phase 3 Search section 4091:13925 implemented: recent/empty/typing/results/no-results frames, Home IssuePost card reuse, 5 debug fixtures, API q tests; clippy warning-free follow-up (SORTS/sort_label/pagination dead code removed) on develop.
 - [x] 2026-10-27 — Phase 4 Briefing section 4091:13928 implemented: collapsed/expanded/loading/related-error/unavailable/sources-sheet frames, tabs, perspectives, related cards, sources sheet; 6 debug fixtures; clippy warning-free.
