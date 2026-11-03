@@ -115,7 +115,10 @@ pub fn Briefing(
             }
             return;
         }
-        let Some(article) = selected.get() else { return; };
+        // Article-only entries scan the list; issue-id entries fetch by id
+        // even without a seed article (thought records carry only the id).
+        let article = selected.get();
+        if article.is_none() && detail_id.is_none() { return; }
         request_generation.update(|value| *value = value.wrapping_add(1));
         let run = request_generation.get_untracked();
         content.update(|value| { value.loading = true; value.related_error = None; });
@@ -134,9 +137,18 @@ pub fn Briefing(
                     if request_generation.get_untracked() != run { return; }
                     let matched = match detail_id {
                         Some(issue_id) => issues.into_iter().find(|issue| issue.id == issue_id),
-                        None => issues.into_iter().find(|issue| issue.articles.iter().any(|item| item.id == article.id)),
+                        None => {
+                            let Some(article) = article.as_ref() else { return; };
+                            issues.into_iter().find(|issue| issue.articles.iter().any(|item| item.id == article.id))
+                        },
                     };
                     if let Some(issue) = matched {
+                        // The perspectives fallback anchors on the opener's
+                        // article, or the issue's first article for id-only
+                        // entries (thought records).
+                        let anchor = article.as_ref()
+                            .or_else(|| issue.articles.first())
+                            .map(|item| item.id);
                         let had_briefing = issue.briefing.is_some();
                         content.update(|value| {
                             value.loading = false;
@@ -168,7 +180,9 @@ pub fn Briefing(
                         // The saved set is loaded once per session at the shell
                         // level and shared, so this screen reads it directly.
                         if !had_briefing && detail_id.is_some() {
-                            fill_perspectives(content, article.id).await;
+                            if let Some(anchor_id) = anchor {
+                                fill_perspectives(content, anchor_id).await;
+                            }
                         }
                     } else {
                         content.update(|value| { value.loading = false; value.unavailable = true; });
