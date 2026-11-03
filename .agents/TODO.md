@@ -8,7 +8,8 @@ updated: 2026-11-03
 
 ## Current Session
 
-- [ ] 실기기/시뮬레이터에서 아카이브 이슈 탭·상세·stale 선택 제거 동작(홈 카드 → 상세, Search 카드 → 폴백, 저장/생각 기록 진입)을 수용 확인한다 — API 통합·배포 후. DEC-022.
+- [ ] 실기기/시뮬레이터에서 아카이브 이슈 탭·상세·stale 선택 제거 동작(홈 카드 → 상세, Search 카드 → 폴백, 저장/생각 기록 진입)과 이슈 비교 화면의 150페이지 load-more(1페이지 뒤 과거 이슈 도달, 상한 중단)을 수용 확인한다 — API 통합·배포 후. DEC-022.
+- [x] 2026-11-03 — 이슈 비교 화면 `/v1/issues` 150페이지 load-more 구현(offset 인자·경로 빌더·경계 상수·단위 테스트), 홈 20건 계약 미변경; clippy/test(120)/trunk/diff-check 통과 / DEC-022.
 - [x] 2026-11-03 — 리뷰 결함 수정: `selected_issue` 앱 수준 일원화, `carries_issue_id` prop으로 synthetic 카드 차단, 기사 전용 진입 클리어, thought issue-target 직접 조회, `detail_issue_id` 계약 테스트; activity 브랜치 rebase 통합(원격 없음); clippy/test(118)/trunk/diff-check 통과 on `feat/issue-archive` / DEC-022.
 - [x] 2026-10-27 — Phase 2 Home Figma states, account/guest cursors, server-wide issue count, successful-load cursor update, interest-match reasons, API/app tests, and local-only migration complete; merged to develop / DEC-012.
 - [x] 2026-10-27 — Phase 3 Search section 4091:13925 implemented: recent/empty/typing/results/no-results frames, Home IssuePost card reuse, 5 debug fixtures, API q tests; clippy warning-free follow-up (SORTS/sort_label/pagination dead code removed) on develop.

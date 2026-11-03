@@ -7,6 +7,23 @@ updated: 2026-11-03
 # Progress
 
 
+## 2026-11-03 — 이슈 비교 화면 150페이지 load-more on `feat/issue-archive`
+
+### Completed
+
+- 이슈 비교 화면(`issues.rs`)이 `/v1/issues`의 150건 이슈 페이지를 load-more로 이어 읽어 1페이지 뒤 과거(아카이브) 이슈에도 도달한다. 오프셋은 소비한 이슈 수로 전진, 150 미만 페이지·10,000 상한에서 중단(`pagination.rs` `ISSUES_PAGE_SIZE`/`ISSUES_MAX_ITEMS`/`issues_next_offset` — 단위 테스트). 실패 시 `merge_page`의 truncate-first 재시도 의미론으로 중복 없이 같은 페이지 재요청.
+- `api.rs` `fetch_issues`에 offset 인자 추가(`issues_list_path` 경로 빌더 + 테스트); 기존 호출부(briefing 폴백·opinion map·comments·thought buffer)는 offset 0으로 기존 동작 유지. 홈 피드 20건 계약·`MAX_ITEMS` 미변경.
+- 검증: wasm clippy `-D warnings` 통과, `cargo test -p prism-ui` 120 passed, `trunk build` success, `git diff --check` clean.
+- 문서: DEC-022에 이슈 페이지 계약 추가.
+
+### Blockers
+
+- None
+
+### Next
+
+- API 통합·배포 후 실기기에서 1페이지 뒤 과거 이슈 도달을 확인한다.
+
 ## 2026-11-03 — 이슈 상세 issue-id 조회·stale 선택 제거·activity 통합 on `feat/issue-archive`
 
 ### Completed
