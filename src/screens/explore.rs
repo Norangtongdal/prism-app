@@ -26,6 +26,9 @@ pub fn Explore(
     screen: RwSignal<Screen>,
     articles: RwSignal<Vec<Article>>,
     selected: RwSignal<Option<Article>>,
+    /// The app-level issue-id signal; Search cards are synthetic per-article
+    /// issues and always clear it instead of trusting a stale or synthetic id.
+    selected_issue: RwSignal<Option<i64>>,
     category: RwSignal<String>,
     query: RwSignal<String>,
     recent: RwSignal<Vec<String>>,
@@ -147,6 +150,7 @@ pub fn Explore(
         screen,
         token,
         selected_article: selected,
+        selected_issue,
         category,
         sort,
         interest_return_to,
@@ -353,7 +357,7 @@ pub fn Explore(
                         let pending = Signal::derive(move || home_context.state.saved.with(|state| state.is_pending(issue_id)));
                         let for_save = issue.clone();
                         let for_unsave = issue.clone();
-                        view! { <HomeIssueCard context=home_context issue=issue
+                        view! { <HomeIssueCard context=home_context issue=issue carries_issue_id=false
                             is_saved=is_saved
                             pending=pending
                             on_save=Callback::new(move |()| save_issue(for_save.clone(), true))
@@ -398,7 +402,7 @@ pub fn Explore(
                         let pending = Signal::derive(move || home_context.state.saved.with(|state| state.is_pending(issue_id)));
                         let for_save = issue.clone();
                         let for_unsave = issue.clone();
-                        view! { <HomeIssueCard context=home_context issue=issue
+                        view! { <HomeIssueCard context=home_context issue=issue carries_issue_id=false
                             is_saved=is_saved
                             pending=pending
                             on_save=Callback::new(move |()| save_issue(for_save.clone(), true))

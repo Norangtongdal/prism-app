@@ -2,10 +2,14 @@
 //! sources. API summary text stays plain text; private article bodies are never
 //! rendered (DEC-005).
 use {
-    super::states::{ConfirmDialog, DialogTone, SkeletonList},
+    super::{
+        briefing_data::{debug_content, from_article, Perspective},
+        states::{ConfirmDialog, DialogTone, SkeletonList},
+        summaries::safe_source,
+    },
     crate::{
         api, core,
-        types::{Article, Screen},
+        types::{Article, Items, Screen},
     },
     leptos::{prelude::*, task::spawn_local},
 };
@@ -13,13 +17,33 @@ use leptos::prelude::IsDisposed;
 
 const SOURCE_SKELETON_ROWS: usize = 2;
 
-use super::{briefing_data::{debug_content, from_article, Perspective}, summaries::safe_source};
+// IA10 related articles for issues whose briefing has not been generated yet.
+async fn fill_perspectives(content: RwSignal<super::briefing_data::BriefingContent>, article_id: i64) {
+    let path = format!("/v1/articles/{article_id}/perspectives");
+    let result = api::request::<Items<Article>>("GET", &path, None, None::<&()>).await;
+    if let Ok(items) = result {
+        content.update(|c| {
+            c.related = items.items.clone();
+            if c.perspectives.is_empty() {
+                c.perspectives = items.items.iter().map(|a| Perspective {
+                    name: a.provider.clone(),
+                    keyword: String::new(),
+                    claim: a.title.clone(),
+                    evidence: a.summary.clone().unwrap_or_default(),
+                    alternative: None,
+                    source: Some(a.clone()),
+                }).collect();
+            }
+        });
+    }
+}
 
 #[component]
 pub fn Briefing(
     screen: RwSignal<Screen>,
     token: RwSignal<Option<String>>,
     selected: RwSignal<Option<Article>>,
+    selected_issue: RwSignal<Option<i64>>,
     thought_buffer_open: RwSignal<bool>,
     /// The session-scoped saved-issue set shared with Home, Explore and Saved.
     saved: RwSignal<super::home::SavedState>,
@@ -66,6 +90,12 @@ pub fn Briefing(
     #[cfg(not(debug_assertions))]
     let is_debug = false;
 
+    // The opener decides which issue this screen shows: a real issue id goes
+    // to the per-issue detail fetch, article-only entries fall back to the
+    // list scan. The id is read once per mount so a retry re-uses the same
+    // issue and a stale id from a previous issue is never applied.
+    let detail_id = selected_issue.get_untracked();
+
     let request_generation = RwSignal::new(0_u64);
     Effect::new(move |_| {
         let _ = retry.get();
@@ -89,13 +119,24 @@ pub fn Briefing(
         let run = request_generation.get_untracked();
         content.update(|value| { value.loading = true; value.related_error = None; });
         spawn_local(async move {
-            match api::fetch_issues(None).await {
+            // A known issue id takes the direct detail fetch; article-only
+            // entries keep the existing list-scan fallback.
+            let fetched = match detail_id {
+                Some(issue_id) => api::fetch_issue(issue_id, None).await.map(|issue| vec![issue]),
+                None => api::fetch_issues(None).await.map(|feed| feed.items),
+            };
+            match fetched {
                 Ok(issues) => {
                     // The screen may have unmounted while the request was in
                     // flight; reading a disposed signal panics.
                     if content.is_disposed() { return; }
                     if request_generation.get_untracked() != run { return; }
-                    if let Some(issue) = issues.items.into_iter().find(|issue| issue.articles.iter().any(|item| item.id == article.id)) {
+                    let matched = match detail_id {
+                        Some(issue_id) => issues.into_iter().find(|issue| issue.id == issue_id),
+                        None => issues.into_iter().find(|issue| issue.articles.iter().any(|item| item.id == article.id)),
+                    };
+                    if let Some(issue) = matched {
+                        let had_briefing = issue.briefing.is_some();
                         content.update(|value| {
                             value.loading = false;
                             value.unavailable = false;
@@ -125,12 +166,20 @@ pub fn Briefing(
                         });
                         // The saved set is loaded once per session at the shell
                         // level and shared, so this screen reads it directly.
+                        if !had_briefing && detail_id.is_some() {
+                            fill_perspectives(content, article.id).await;
+                            if content.is_disposed() { return; }
+                        }
                     } else {
                         content.update(|value| { value.loading = false; value.unavailable = true; });
                     }
                 },
                 Err(message) if request_generation.get_untracked() == run => content.update(|value| {
-                    value.loading = false; value.related_error = Some(message);
+                    value.loading = false;
+                    // A direct detail fetch that misses the pool means the
+                    // issue itself is gone, not just its related content.
+                    if detail_id.is_some() { value.unavailable = true; }
+                    else { value.related_error = Some(message); }
                 }),
                 Err(_) => {},
             }

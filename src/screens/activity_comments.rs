@@ -17,6 +17,9 @@ fn reaction_allowed(inflight: &[i64], comment_id: i64) -> bool {
 #[component]
 pub fn ActivityComments(
     screen: RwSignal<Screen>, token: RwSignal<Option<String>>, selected: RwSignal<Option<Article>>,
+    /// Cleared on article-only entries: comment rows carry no issue id, so the
+    /// detail screen must use its list-scan fallback instead of a stale id.
+    selected_issue: RwSignal<Option<i64>>,
     reply_target: RwSignal<Option<i64>>,
     positions: RwSignal<[i32; 3]>,
 ) -> AnyView {
@@ -155,7 +158,7 @@ pub fn ActivityComments(
                         on_open_issue=Callback::new({ let row=for_open; move |()| {
                             let item=row.clone(); spawn_local(async move {
                                 match api::request::<Article>("GET", &format!("/v1/articles/{}", item.article_id), None, None::<&()>).await {
-                                    Ok(article) => { selected.set(Some(article)); screen.set(Screen::Briefing); }
+                                    Ok(article) => { selected.set(Some(article)); selected_issue.set(None); screen.set(Screen::Briefing); }
                                     Err(message) => error.set(message),
                                 }
                             });

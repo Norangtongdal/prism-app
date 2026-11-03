@@ -1,7 +1,7 @@
-//! Pure feed pagination state bounded by the API's 1000-item offset cap.
+//! Pure feed pagination state bounded by the API's 10,000-item offset cap.
 
 pub const PAGE_SIZE: usize = 20;
-pub const MAX_ITEMS: usize = 1000;
+pub const MAX_ITEMS: usize = 10_000;
 
 pub fn merge_page<T>(existing: &mut Vec<T>, page: Vec<T>, offset: usize) {
   existing.truncate(offset.min(existing.len()));
@@ -73,9 +73,21 @@ mod tests {
     let mut items = (0..40).collect::<Vec<_>>();
     merge_page(&mut items, vec![20, 21], 20);
     assert_eq!(items, (0..22).collect::<Vec<_>>());
-    items = vec![0; 1000];
-    merge_page(&mut items, vec![0; 25], 990);
+    items = vec![0; MAX_ITEMS];
+    merge_page(&mut items, vec![0; 25], MAX_ITEMS - 10);
     assert_eq!(items.len(), MAX_ITEMS);
+  }
+
+  #[test]
+  fn the_item_cap_matches_the_api_offset_ceiling() {
+    assert_eq!(MAX_ITEMS, 10_000);
+    let mut state = Pagination::default();
+    state.accept_page(PAGE_SIZE);
+    assert!(state.next_page());
+    assert_eq!(state.offset(), PAGE_SIZE);
+    state.accept_page_with_more(PAGE_SIZE, true);
+    assert!(state.next_page());
+    assert_eq!(state.offset(), 2 * PAGE_SIZE);
   }
 
   #[test]

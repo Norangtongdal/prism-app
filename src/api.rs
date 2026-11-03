@@ -193,6 +193,16 @@ pub async fn search_articles(
     request("GET", &articles_search_path(filter, term, order, offset), None, None::<&()>).await
 }
 
+/// Issue-detail path; ids come from API integers so no path injection is possible.
+pub fn issue_path(issue_id: i64) -> String {
+    format!("/v1/issues/{issue_id}")
+}
+
+/// Fetch a single issue (live or archived) by id, including its cached briefing.
+pub async fn fetch_issue(issue_id: i64, token: Option<&str>) -> Result<crate::types::Issue, String> {
+    request("GET", &issue_path(issue_id), token, None::<&()>).await
+}
+
 pub async fn fetch_opinion_map(article_id: i64, token: Option<&str>, offset: usize) -> Result<crate::types::OpinionMapResponse, String> {
     let path = format!("/v1/articles/{article_id}/opinion-map?comments_offset={offset}");
     request("GET", &path, token, None::<&()>).await
@@ -402,11 +412,18 @@ pub async fn save_recommendation(personalization: bool, token: &str) -> Result<c
 
 #[cfg(test)]
 mod tests {
-    use super::{comment_path, error_message};
+    use super::{comment_path, error_message, issue_path};
 
     #[test]
     fn comment_mutations_are_addressed_by_comment_id() {
         assert_eq!(comment_path(73), "/v1/comments/73");
+    }
+
+    #[test]
+    fn issue_paths_are_built_from_bounded_integer_ids() {
+        assert_eq!(issue_path(42), "/v1/issues/42");
+        assert_eq!(issue_path(1), "/v1/issues/1");
+        assert_eq!(issue_path(9_999_999_999_999), "/v1/issues/9999999999999");
     }
 
     #[test]
