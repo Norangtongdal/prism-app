@@ -152,7 +152,7 @@ pub fn OpinionMap(
             auth.clone(),
         );
         spawn_local(async move {
-            match api::fetch_issues(auth.as_deref()).await {
+            match api::fetch_issues(auth.as_deref(), 0).await {
                 Ok(feed) => {
                     if lookup.is_disposed() { return; }
                     if !ticket.still_owns(

@@ -175,7 +175,7 @@ pub(super) fn issue_lookup(context: IssueLookupContext) -> leptos::prelude::Call
             token.clone(),
         );
         spawn_local(async move {
-            match crate::api::fetch_issues(token.as_deref()).await {
+            match crate::api::fetch_issues(token.as_deref(), 0).await {
                 Ok(feed) => {
                     if context.lookup.is_disposed() { return; }
                     if !ticket.still_owns(

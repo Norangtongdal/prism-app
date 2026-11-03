@@ -60,7 +60,7 @@ pub fn ThoughtBuffer(
             let auth = token.get();
             let Some(article_id) = article_id else { state.set(BufferState::Missing); return; };
             spawn_local(async move {
-                match crate::api::fetch_issues(auth.as_deref()).await {
+                match crate::api::fetch_issues(auth.as_deref(), 0).await {
                     Ok(issues) => {
                         let issue = issues.items.into_iter().find(|issue| issue.articles.iter().any(|article| article.id == article_id));
                         if generation.get_untracked() == run {

@@ -101,8 +101,14 @@ pub async fn fetch_comments(
 }
 
 /// Fetch issue metadata for the issue that owns a selected article.
-pub async fn fetch_issues(token: Option<&str>) -> Result<crate::types::Items<crate::types::Issue>, String> {
-    request("GET", "/v1/issues", token, None::<&()>).await
+pub async fn fetch_issues(token: Option<&str>, offset: usize) -> Result<crate::types::Items<crate::types::Issue>, String> {
+    request("GET", &issues_list_path(offset), token, None::<&()>).await
+}
+
+/// `/v1/issues` list path; the API pages by issue (150 per page) and rejects
+/// offsets above 10,000, which the pagination boundary never requests.
+pub fn issues_list_path(offset: usize) -> String {
+    format!("/v1/issues?offset={offset}")
 }
 
 pub async fn fetch_saved_issues(token: &str) -> Result<crate::types::Items<crate::types::ActivitySavedIssue>, String> {
@@ -412,11 +418,18 @@ pub async fn save_recommendation(personalization: bool, token: &str) -> Result<c
 
 #[cfg(test)]
 mod tests {
-    use super::{comment_path, error_message, issue_path};
+    use super::{comment_path, error_message, issue_path, issues_list_path};
 
     #[test]
     fn comment_mutations_are_addressed_by_comment_id() {
         assert_eq!(comment_path(73), "/v1/comments/73");
+    }
+
+    #[test]
+    fn issue_list_paths_carry_the_issue_offset() {
+        assert_eq!(issues_list_path(0), "/v1/issues?offset=0");
+        assert_eq!(issues_list_path(150), "/v1/issues?offset=150");
+        assert_eq!(issues_list_path(10_000), "/v1/issues?offset=10000");
     }
 
     #[test]
