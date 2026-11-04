@@ -12,9 +12,7 @@ use {
 /// The article every Home issue-card navigation opens with: the issue's first
 /// article is its canonical entry point (Figma IA04 cards always carry at least
 /// one). An issue without articles cannot open a detail screen.
-pub fn navigation_target_article(issue: &Issue) -> Option<Article> {
-  issue.articles.first().cloned()
-}
+pub fn navigation_target_article(issue: &Issue) -> Option<Article> { issue.articles.first().cloned() }
 
 #[component]
 pub fn HomeIssueCard(
@@ -23,12 +21,14 @@ pub fn HomeIssueCard(
   /// Whether `issue.id` is a real API issue id. Home and Saved issue cards
   /// pass true; Search renders synthetic per-article issues whose ids must
   /// never drive the per-issue detail fetch.
-  #[prop(default = true)] carries_issue_id: bool,
+  #[prop(default = true)]
+  carries_issue_id: bool,
   #[prop(default = false)] is_saved: bool,
   #[prop(default = false)] is_new: bool,
   /// Per-card in-flight flag: the save/unsave request this card owns. Callers
   /// that do not manage save state omit it.
-  #[prop(optional)] pending: Option<Signal<bool>>,
+  #[prop(optional)]
+  pending: Option<Signal<bool>>,
   #[prop(optional)] on_unsave: Option<Callback<()>>,
   #[prop(optional)] on_save: Option<Callback<()>>,
 ) -> impl IntoView {
@@ -40,9 +40,11 @@ pub fn HomeIssueCard(
     // The carried id decides the detail fetch path: real issue cards go to
     // `/v1/issues/{id}`, synthetic article cards clear it so a stale id from
     // a previous issue can never be applied.
-    context.selected_issue.set(super::briefing_data::detail_issue_id(
-      carries_issue_id.then_some(issue_for_open.id),
-    ));
+    context
+      .selected_issue
+      .set(super::briefing_data::detail_issue_id(
+        carries_issue_id.then_some(issue_for_open.id),
+      ));
     if let Some(article) = navigation_target_article(&issue_for_open) {
       context.selected_article.set(Some(article));
     }
@@ -52,9 +54,11 @@ pub fn HomeIssueCard(
   let on_comments = move |_| {
     // Comments and Opinion Map can tab back to the briefing: carry the same
     // issue identity the open action would (real id, synthetic clears).
-    context.selected_issue.set(super::briefing_data::detail_issue_id(
-      carries_issue_id.then_some(issue_for_comments.id),
-    ));
+    context
+      .selected_issue
+      .set(super::briefing_data::detail_issue_id(
+        carries_issue_id.then_some(issue_for_comments.id),
+      ));
     if let Some(article) = navigation_target_article(&issue_for_comments) {
       context.selected_article.set(Some(article));
       context.screen.set(Screen::Comments);
@@ -62,9 +66,11 @@ pub fn HomeIssueCard(
   };
   let issue_for_map = issue.clone();
   let on_opinion_map = move |_| {
-    context.selected_issue.set(super::briefing_data::detail_issue_id(
-      carries_issue_id.then_some(issue_for_map.id),
-    ));
+    context
+      .selected_issue
+      .set(super::briefing_data::detail_issue_id(
+        carries_issue_id.then_some(issue_for_map.id),
+      ));
     if let Some(article) = navigation_target_article(&issue_for_map) {
       context.selected_article.set(Some(article));
       context.screen.set(Screen::OpinionMap);
@@ -78,10 +84,18 @@ pub fn HomeIssueCard(
   let show_reason = matched_interest.is_some();
   let title = issue.title.clone();
   let category = issue.category.clone();
-  let reference_time = if is_saved { (js_sys::Date::now() / 1000.0) as i64 } else { context.state.snapshot_at.get_untracked() };
+  let reference_time = if is_saved {
+    (js_sys::Date::now() / 1000.0) as i64
+  } else {
+    context.state.snapshot_at.get_untracked()
+  };
   let updated = relative_update_time(issue.updated_at, reference_time);
   let source_count = issue.articles.len();
-  let meta = if is_saved && is_new { format!("새 소식 · {updated} · 출처 {source_count}") } else { format!("{updated} · 출처 {source_count}") };
+  let meta = if is_saved && is_new {
+    format!("새 소식 · {updated} · 출처 {source_count}")
+  } else {
+    format!("{updated} · 출처 {source_count}")
+  };
   let comment_count = issue.comment_count;
   let interest = matched_interest;
   let fresh = fresh_issue_reason(issue.updated_at, context.state.snapshot_at.get_untracked());
@@ -164,8 +178,10 @@ pub fn HomeIssueCard(
 
 #[cfg(test)]
 mod tests {
-  use super::navigation_target_article;
-  use crate::types::{Article, Issue};
+  use {
+    super::navigation_target_article,
+    crate::types::{Article, Issue},
+  };
 
   fn article(id: i64) -> Article {
     Article {

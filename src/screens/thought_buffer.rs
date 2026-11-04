@@ -1,166 +1,261 @@
-//! Three-step private M01 thought capture; side effects are limited to typed API calls.
-use crate::types::{Article, Screen, ThoughtAnswer, ThoughtPayload};
-use leptos::{prelude::*, task::spawn_local};
+//! Three-step private M01 thought capture; side effects are limited to typed
+//! API calls.
+use {
+  crate::types::{Article, Screen, ThoughtAnswer, ThoughtPayload},
+  leptos::{prelude::*, task::spawn_local},
+};
 
 #[derive(Clone, Debug)]
-enum BufferState { Loading, Missing, Failed(String), Ready { issue_id: i64, title: String, keywords: Vec<String> } }
+enum BufferState {
+  Loading,
+  Missing,
+  Failed(String),
+  Ready {
+    issue_id: i64,
+    title:    String,
+    keywords: Vec<String>,
+  },
+}
 
-fn sample_answer(value: &str) -> ThoughtAnswer { ThoughtAnswer { kind: "choice".into(), value: value.into() } }
+fn sample_answer(value: &str) -> ThoughtAnswer {
+  ThoughtAnswer {
+    kind:  "choice".into(),
+    value: value.into(),
+  }
+}
 
 #[component]
 pub fn ThoughtBuffer(
-    open: RwSignal<bool>, token: RwSignal<Option<String>>, selected: RwSignal<Option<Article>>, screen: RwSignal<Screen>,
-    comment_draft: RwSignal<Option<String>>, saved_notice: RwSignal<bool>,
+  open: RwSignal<bool>,
+  token: RwSignal<Option<String>>,
+  selected: RwSignal<Option<Article>>,
+  screen: RwSignal<Screen>,
+  comment_draft: RwSignal<Option<String>>,
+  saved_notice: RwSignal<bool>,
 ) -> impl IntoView {
-    let state = RwSignal::new(BufferState::Loading);
-    let step = RwSignal::new(1_u8);
-    let q1 = RwSignal::new(None::<ThoughtAnswer>);
-    let q1_custom_mode = RwSignal::new(false);
-    let q1_custom = RwSignal::new(String::new());
-    let q2 = RwSignal::new(String::new());
-    let q3 = RwSignal::new(None::<ThoughtAnswer>);
-    let q3_custom_mode = RwSignal::new(false);
-    let q3_custom = RwSignal::new(String::new());
-    let pending = RwSignal::new(false);
-    let error = RwSignal::new(String::new());
-    let retry = RwSignal::new(0_u32);
-    let generation = RwSignal::new(0_u64);
+  let state = RwSignal::new(BufferState::Loading);
+  let step = RwSignal::new(1_u8);
+  let q1 = RwSignal::new(None::<ThoughtAnswer>);
+  let q1_custom_mode = RwSignal::new(false);
+  let q1_custom = RwSignal::new(String::new());
+  let q2 = RwSignal::new(String::new());
+  let q3 = RwSignal::new(None::<ThoughtAnswer>);
+  let q3_custom_mode = RwSignal::new(false);
+  let q3_custom = RwSignal::new(String::new());
+  let pending = RwSignal::new(false);
+  let error = RwSignal::new(String::new());
+  let retry = RwSignal::new(0_u32);
+  let generation = RwSignal::new(0_u64);
 
-    #[cfg(debug_assertions)]
-    let fixture = crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::thought_buffer_fixture);
-    #[cfg(debug_assertions)]
-    let has_fixture = fixture.is_some();
-    #[cfg(not(debug_assertions))]
-    let has_fixture = false;
+  #[cfg(debug_assertions)]
+  let fixture = crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::thought_buffer_fixture);
+  #[cfg(debug_assertions)]
+  let has_fixture = fixture.is_some();
+  #[cfg(not(debug_assertions))]
+  let has_fixture = false;
 
-    #[cfg(debug_assertions)]
-    if let Some(fixture) = fixture {
-        let sample = crate::screens::opinion_map_fixtures::response(crate::debug::OpinionMapFixture::Default);
-        state.set(BufferState::Ready { issue_id: 1, title: sample.header.title, keywords: vec!["이동 편의".into(), "대기질 개선".into(), "지역 상권".into()] });
-        match fixture {
-            crate::debug::ThoughtBufferFixture::Step1 | crate::debug::ThoughtBufferFixture::FromComment => {},
-            crate::debug::ThoughtBufferFixture::Step2 => { step.set(2); q1.set(Some(sample_answer("이동 편의"))); q2.set("대체 이동 수단을 먼저 살펴봐야 해요.".into()); },
-            crate::debug::ThoughtBufferFixture::Step3 | crate::debug::ThoughtBufferFixture::Saved => {
-                step.set(3); q1.set(Some(sample_answer("이동 편의"))); q2.set("대체 이동 수단을 먼저 살펴봐야 해요.".into()); q3.set(Some(sample_answer("상권 위축")));
-                if fixture == crate::debug::ThoughtBufferFixture::Saved { open.set(false); saved_notice.set(true); }
-            },
+  #[cfg(debug_assertions)]
+  if let Some(fixture) = fixture {
+    let sample = crate::screens::opinion_map_fixtures::response(crate::debug::OpinionMapFixture::Default);
+    state.set(BufferState::Ready {
+      issue_id: 1,
+      title:    sample.header.title,
+      keywords: vec!["이동 편의".into(), "대기질 개선".into(), "지역 상권".into()],
+    });
+    match fixture {
+      crate::debug::ThoughtBufferFixture::Step1 | crate::debug::ThoughtBufferFixture::FromComment => {},
+      crate::debug::ThoughtBufferFixture::Step2 => {
+        step.set(2);
+        q1.set(Some(sample_answer("이동 편의")));
+        q2.set("대체 이동 수단을 먼저 살펴봐야 해요.".into());
+      },
+      crate::debug::ThoughtBufferFixture::Step3 | crate::debug::ThoughtBufferFixture::Saved => {
+        step.set(3);
+        q1.set(Some(sample_answer("이동 편의")));
+        q2.set("대체 이동 수단을 먼저 살펴봐야 해요.".into());
+        q3.set(Some(sample_answer("상권 위축")));
+        if fixture == crate::debug::ThoughtBufferFixture::Saved {
+          open.set(false);
+          saved_notice.set(true);
         }
+      },
     }
-    if !has_fixture {
-        Effect::new(move |_| {
-            if !open.get() { return; }
-            let _ = retry.get();
-            generation.update(|value| *value = value.wrapping_add(1));
-            let run = generation.get_untracked();
-            step.set(1); q1.set(None); q1_custom_mode.set(false); q1_custom.set(String::new());
-            q2.set(String::new()); q3.set(None); q3_custom_mode.set(false); q3_custom.set(String::new());
-            pending.set(false); error.set(String::new());
-            state.set(BufferState::Loading);
-            let article_id = selected.get().map(|article| article.id);
-            let auth = token.get();
-            let Some(article_id) = article_id else { state.set(BufferState::Missing); return; };
-            spawn_local(async move {
-                match crate::api::fetch_issues(auth.as_deref(), 0).await {
-                    Ok(issues) => {
-                        let issue = issues.items.into_iter().find(|issue| issue.articles.iter().any(|article| article.id == article_id));
-                        if generation.get_untracked() == run {
-                            state.set(issue.map(|issue| BufferState::Ready {
-                                issue_id: issue.id, title: issue.title,
-                                keywords: issue.briefing.map(|data| data.perspectives.into_iter().map(|item| item.keyword).collect()).unwrap_or_default(),
-                            }).unwrap_or(BufferState::Missing));
-                        }
-                    }
-                    Err(message) if generation.get_untracked() == run => state.set(BufferState::Failed(message)),
-                    _ => {},
-                }
+  }
+  if !has_fixture {
+    Effect::new(move |_| {
+      if !open.get() {
+        return;
+      }
+      let _ = retry.get();
+      generation.update(|value| *value = value.wrapping_add(1));
+      let run = generation.get_untracked();
+      step.set(1);
+      q1.set(None);
+      q1_custom_mode.set(false);
+      q1_custom.set(String::new());
+      q2.set(String::new());
+      q3.set(None);
+      q3_custom_mode.set(false);
+      q3_custom.set(String::new());
+      pending.set(false);
+      error.set(String::new());
+      state.set(BufferState::Loading);
+      let article_id = selected.get().map(|article| article.id);
+      let auth = token.get();
+      let Some(article_id) = article_id else {
+        state.set(BufferState::Missing);
+        return;
+      };
+      spawn_local(async move {
+        match crate::api::fetch_issues(auth.as_deref(), 0).await {
+          Ok(issues) => {
+            let issue = issues.items.into_iter().find(|issue| {
+              issue
+                .articles
+                .iter()
+                .any(|article| article.id == article_id)
             });
-        });
-    }
-
-    let save_private = move || {
-        let BufferState::Ready { issue_id, .. } = state.get_untracked() else { return; };
-        let Some(auth) = token.get_untracked() else { error.set("로그인 후 나만 보는 생각 기록을 저장할 수 있어요.".into()); return; };
-        let payload = ThoughtPayload { issue_id, q1: q1.get_untracked(), q2_text: q2.get_untracked(), q3: q3.get_untracked().unwrap_or_else(|| sample_answer("아직 모르겠어요")) };
-        pending.set(true); error.set(String::new());
-        spawn_local(async move {
-            match crate::api::create_thought(&payload, &auth).await {
-                Ok(_) => { pending.set(false); open.set(false); saved_notice.set(true); }
-                Err(message) => { pending.set(false); error.set(message); }
+            if generation.get_untracked() == run {
+              state.set(
+                issue
+                  .map(|issue| BufferState::Ready {
+                    issue_id: issue.id,
+                    title:    issue.title,
+                    keywords: issue
+                      .briefing
+                      .map(|data| {
+                        data
+                          .perspectives
+                          .into_iter()
+                          .map(|item| item.keyword)
+                          .collect()
+                      })
+                      .unwrap_or_default(),
+                  })
+                  .unwrap_or(BufferState::Missing),
+              );
             }
-        });
-    };
-    let write_comment_draft = move || {
-        let mut parts = Vec::new();
-        if let Some(answer) = q1.get_untracked() { parts.push(format!("가장 중요하게 보는 점은 {}이에요.", answer.value)); }
-        if !q2.get_untracked().trim().is_empty() { parts.push(q2.get_untracked().trim().to_owned()); }
-        if let Some(answer) = q3.get_untracked() { parts.push(format!("다른 입장에서는 {}을 우려할 수 있어요.", answer.value)); }
-        comment_draft.set(Some(parts.join(" ")));
-        open.set(false);
-        screen.set(Screen::Comments);
-    };
+          },
+          Err(message) if generation.get_untracked() == run => state.set(BufferState::Failed(message)),
+          _ => {},
+        }
+      });
+    });
+  }
 
-    view! {
-        {move || if open.get() {
-            view! { <div class="thought-buffer-overlay" role="presentation" on:click=move |_| open.set(false)>
-                <section class="thought-buffer-sheet" role="dialog" aria-modal="true" aria-label="내 생각 정리" on:click=|event| event.stop_propagation()>
-                    <header class="thought-buffer-header"><h2>"내 생각 정리"</h2><button type="button" aria-label="닫기" on:click=move |_| open.set(false)>"×"</button></header>
-                    {move || match state.get() {
-                        BufferState::Loading => view! { <p role="status">"이슈를 불러오는 중…"</p> }.into_any(),
-                        BufferState::Missing => view! { <div role="alert"><p>"연결된 이슈를 찾을 수 없어요."</p><button type="button" on:click=move |_| open.set(false)>"닫기"</button></div> }.into_any(),
-                        BufferState::Failed(message) => view! { <div role="alert"><p>{message}</p><button type="button" on:click=move |_| retry.update(|value| *value = value.wrapping_add(1))>"다시 시도"</button><button type="button" on:click=move |_| open.set(false)>"닫기"</button></div> }.into_any(),
-                        BufferState::Ready { title, keywords, .. } => {
-                            let q1_values = keywords.clone();
-                            view! { <>
-                                <p class="thought-buffer-context">{title}</p>
-                                <div class="thought-buffer-pager"><span>{format!("{}/3", step.get())}</span><div>
-                                    <span class:active=move || { step.get() >= 1 }></span>
-                                    <span class:active=move || { step.get() >= 2 }></span>
-                                    <span class:active=move || { step.get() >= 3 }></span>
-                                </div></div>
-                                <p class="thought-buffer-private">"답변은 나만 볼 수 있어요"</p>
-                                {move || match step.get() {
-                                    1 => view! { <section class="thought-buffer-step"><h3>"이 이슈에서 가장 중요하게 보는 점은 무엇인가요?"</h3>
-                                        <p>"정답은 없어요. 지금 떠오르는 것을 골라 주세요."</p>
-                                        <div class="thought-buffer-chips">{q1_values.iter().cloned().map(|value| {
-                                            let answer=value.clone(); let selected=value.clone(); view! { <button type="button" class=move || if q1.get().as_ref().is_some_and(|picked| picked.value==answer) { "thought-chip is-selected" } else { "thought-chip" }
-                                                on:click=move |_| { q1.set(Some(sample_answer(&selected))); q1_custom_mode.set(false); }>{value}</button> }
-                                        }).collect_view()}
-                                            <button type="button" class=move || if q1.get().as_ref().is_some_and(|picked| picked.value=="아직 모르겠어요") { "thought-chip is-selected" } else { "thought-chip" }
-                                                on:click=move |_| { q1.set(Some(sample_answer("아직 모르겠어요"))); q1_custom_mode.set(false); } >"아직 모르겠어요"</button>
-                                            <button type="button" class=move || if q1_custom_mode.get() { "thought-chip is-selected" } else { "thought-chip" }
-                                                on:click=move |_| { q1_custom_mode.set(true); q1.set(None); } >"직접 입력"</button>
-                                        </div>
-                                        {move || if q1_custom_mode.get() { view! { <input type="text" maxlength="80" placeholder="중요하게 보는 점을 적어 주세요"
-                                            prop:value=move || q1_custom.get() on:input=move |event| { let value=event_target_value(&event); q1.set(Some(ThoughtAnswer { kind:"custom".into(), value:value.clone() })); q1_custom.set(value); }/> }.into_any() } else { view! { <span></span> }.into_any() }}
-                                        <footer><button type="button" class="text-button" on:click=move |_| { q1.set(None); q1_custom_mode.set(false); step.set(2); } >"건너뛰기"</button>
-                                            <button type="button" class="prism-button prism-button--primary" disabled=move || q1.get().is_none_or(|answer| answer.value.trim().is_empty()) on:click=move |_| step.set(2)>"다음"</button></footer>
-                                    </section> }.into_any(),
-                                    2 => view! { <section class="thought-buffer-step"><h3>"그렇게 생각하는 이유는 무엇인가요?"</h3><p>"짧게 적어도 괜찮아요."</p>
-                                        <textarea maxlength="500" prop:value=move || q2.get() on:input=move |event| q2.set(event_target_value(&event))></textarea>
-                                        <small>{move || format!("{} / 500", q2.get().chars().count())}</small>
-                                        <footer><button type="button" class="text-button" on:click=move |_| step.set(1)>"이전"</button><button type="button" class="prism-button prism-button--primary" on:click=move |_| step.set(3)>"다음"</button></footer>
-                                    </section> }.into_any(),
-                                    _ => view! { <section class="thought-buffer-step"><h3>"다른 입장에서는 어떤 점을 우려할까요?"</h3><p>"나와 다른 생각을 한 번 떠올려 봐요."</p>
-                                        <div class="thought-buffer-chips">{["상권 위축", "주변 도로 혼잡", "아직 모르겠어요"].into_iter().map(|value| {
-                                            let selected_value=value.to_owned(); view! { <button type="button" class=move || if q3.get().as_ref().is_some_and(|picked| picked.value==selected_value) { "thought-chip is-selected" } else { "thought-chip" }
-                                                on:click=move |_| { q3.set(Some(sample_answer(value))); q3_custom_mode.set(false); }>{value}</button> }
-                                        }).collect_view()}
-                                            <button type="button" class=move || if q3_custom_mode.get() { "thought-chip is-selected" } else { "thought-chip" }
-                                                on:click=move |_| { q3_custom_mode.set(true); q3.set(None); } >"직접 입력"</button>
-                                        </div>
-                                        {move || if q3_custom_mode.get() { view! { <input type="text" maxlength="80" placeholder="다른 입장에서 우려하는 점을 적어 주세요"
-                                            prop:value=move || q3_custom.get() on:input=move |event| { let value=event_target_value(&event); q3.set(Some(ThoughtAnswer { kind:"custom".into(), value:value.clone() })); q3_custom.set(value); }/> }.into_any() } else { view! { <span></span> }.into_any() }}
-                                        <footer><button type="button" class="prism-button prism-button--primary" disabled=move || q3.get().is_none_or(|answer| answer.value.trim().is_empty()) on:click=move |_| write_comment_draft()>"이 생각으로 댓글 초안 쓰기"</button>
-                                            <button type="button" class="text-button" disabled=move || pending.get() || q3.get().is_none_or(|answer| answer.value.trim().is_empty()) on:click=move |_| save_private()>{move || if pending.get() { "처리 중" } else { "비공개로 기록하기" }}</button></footer>
-                                    </section> }.into_any(),
-                                }}
-                                <p class="form-error" role="alert">{move || error.get()}</p>
-                            </> }.into_any()
-                        }
-                    }}
-                </section>
-            </div> }.into_any()
-        } else { view! { <span></span> }.into_any() }}
-        {move || if saved_notice.get() { view! { <div class="thought-saved-toast" role="status">"생각 기록에 저장했어요"<button type="button" aria-label="닫기" on:click=move |_| saved_notice.set(false)>"×"</button></div> }.into_any() } else { view! { <span></span> }.into_any() }}
+  let save_private = move || {
+    let BufferState::Ready { issue_id, .. } = state.get_untracked() else {
+      return;
+    };
+    let Some(auth) = token.get_untracked() else {
+      error.set("로그인 후 나만 보는 생각 기록을 저장할 수 있어요.".into());
+      return;
+    };
+    let payload = ThoughtPayload {
+      issue_id,
+      q1: q1.get_untracked(),
+      q2_text: q2.get_untracked(),
+      q3: q3
+        .get_untracked()
+        .unwrap_or_else(|| sample_answer("아직 모르겠어요")),
+    };
+    pending.set(true);
+    error.set(String::new());
+    spawn_local(async move {
+      match crate::api::create_thought(&payload, &auth).await {
+        Ok(_) => {
+          pending.set(false);
+          open.set(false);
+          saved_notice.set(true);
+        },
+        Err(message) => {
+          pending.set(false);
+          error.set(message);
+        },
+      }
+    });
+  };
+  let write_comment_draft = move || {
+    let mut parts = Vec::new();
+    if let Some(answer) = q1.get_untracked() {
+      parts.push(format!("가장 중요하게 보는 점은 {}이에요.", answer.value));
     }
+    if !q2.get_untracked().trim().is_empty() {
+      parts.push(q2.get_untracked().trim().to_owned());
+    }
+    if let Some(answer) = q3.get_untracked() {
+      parts.push(format!(
+        "다른 입장에서는 {}을 우려할 수 있어요.",
+        answer.value
+      ));
+    }
+    comment_draft.set(Some(parts.join(" ")));
+    open.set(false);
+    screen.set(Screen::Comments);
+  };
+
+  view! {
+      {move || if open.get() {
+          view! { <div class="thought-buffer-overlay" role="presentation" on:click=move |_| open.set(false)>
+              <section class="thought-buffer-sheet" role="dialog" aria-modal="true" aria-label="내 생각 정리" on:click=|event| event.stop_propagation()>
+                  <header class="thought-buffer-header"><h2>"내 생각 정리"</h2><button type="button" aria-label="닫기" on:click=move |_| open.set(false)>"×"</button></header>
+                  {move || match state.get() {
+                      BufferState::Loading => view! { <p role="status">"이슈를 불러오는 중…"</p> }.into_any(),
+                      BufferState::Missing => view! { <div role="alert"><p>"연결된 이슈를 찾을 수 없어요."</p><button type="button" on:click=move |_| open.set(false)>"닫기"</button></div> }.into_any(),
+                      BufferState::Failed(message) => view! { <div role="alert"><p>{message}</p><button type="button" on:click=move |_| retry.update(|value| *value = value.wrapping_add(1))>"다시 시도"</button><button type="button" on:click=move |_| open.set(false)>"닫기"</button></div> }.into_any(),
+                      BufferState::Ready { title, keywords, .. } => {
+                          let q1_values = keywords.clone();
+                          view! { <>
+                              <p class="thought-buffer-context">{title}</p>
+                              <div class="thought-buffer-pager"><span>{format!("{}/3", step.get())}</span><div>
+                                  <span class:active=move || { step.get() >= 1 }></span>
+                                  <span class:active=move || { step.get() >= 2 }></span>
+                                  <span class:active=move || { step.get() >= 3 }></span>
+                              </div></div>
+                              <p class="thought-buffer-private">"답변은 나만 볼 수 있어요"</p>
+                              {move || match step.get() {
+                                  1 => view! { <section class="thought-buffer-step"><h3>"이 이슈에서 가장 중요하게 보는 점은 무엇인가요?"</h3>
+                                      <p>"정답은 없어요. 지금 떠오르는 것을 골라 주세요."</p>
+                                      <div class="thought-buffer-chips">{q1_values.iter().cloned().map(|value| {
+                                          let answer=value.clone(); let selected=value.clone(); view! { <button type="button" class=move || if q1.get().as_ref().is_some_and(|picked| picked.value==answer) { "thought-chip is-selected" } else { "thought-chip" }
+                                              on:click=move |_| { q1.set(Some(sample_answer(&selected))); q1_custom_mode.set(false); }>{value}</button> }
+                                      }).collect_view()}
+                                          <button type="button" class=move || if q1.get().as_ref().is_some_and(|picked| picked.value=="아직 모르겠어요") { "thought-chip is-selected" } else { "thought-chip" }
+                                              on:click=move |_| { q1.set(Some(sample_answer("아직 모르겠어요"))); q1_custom_mode.set(false); } >"아직 모르겠어요"</button>
+                                          <button type="button" class=move || if q1_custom_mode.get() { "thought-chip is-selected" } else { "thought-chip" }
+                                              on:click=move |_| { q1_custom_mode.set(true); q1.set(None); } >"직접 입력"</button>
+                                      </div>
+                                      {move || if q1_custom_mode.get() { view! { <input type="text" maxlength="80" placeholder="중요하게 보는 점을 적어 주세요"
+                                          prop:value=move || q1_custom.get() on:input=move |event| { let value=event_target_value(&event); q1.set(Some(ThoughtAnswer { kind:"custom".into(), value:value.clone() })); q1_custom.set(value); }/> }.into_any() } else { view! { <span></span> }.into_any() }}
+                                      <footer><button type="button" class="text-button" on:click=move |_| { q1.set(None); q1_custom_mode.set(false); step.set(2); } >"건너뛰기"</button>
+                                          <button type="button" class="prism-button prism-button--primary" disabled=move || q1.get().is_none_or(|answer| answer.value.trim().is_empty()) on:click=move |_| step.set(2)>"다음"</button></footer>
+                                  </section> }.into_any(),
+                                  2 => view! { <section class="thought-buffer-step"><h3>"그렇게 생각하는 이유는 무엇인가요?"</h3><p>"짧게 적어도 괜찮아요."</p>
+                                      <textarea maxlength="500" prop:value=move || q2.get() on:input=move |event| q2.set(event_target_value(&event))></textarea>
+                                      <small>{move || format!("{} / 500", q2.get().chars().count())}</small>
+                                      <footer><button type="button" class="text-button" on:click=move |_| step.set(1)>"이전"</button><button type="button" class="prism-button prism-button--primary" on:click=move |_| step.set(3)>"다음"</button></footer>
+                                  </section> }.into_any(),
+                                  _ => view! { <section class="thought-buffer-step"><h3>"다른 입장에서는 어떤 점을 우려할까요?"</h3><p>"나와 다른 생각을 한 번 떠올려 봐요."</p>
+                                      <div class="thought-buffer-chips">{["상권 위축", "주변 도로 혼잡", "아직 모르겠어요"].into_iter().map(|value| {
+                                          let selected_value=value.to_owned(); view! { <button type="button" class=move || if q3.get().as_ref().is_some_and(|picked| picked.value==selected_value) { "thought-chip is-selected" } else { "thought-chip" }
+                                              on:click=move |_| { q3.set(Some(sample_answer(value))); q3_custom_mode.set(false); }>{value}</button> }
+                                      }).collect_view()}
+                                          <button type="button" class=move || if q3_custom_mode.get() { "thought-chip is-selected" } else { "thought-chip" }
+                                              on:click=move |_| { q3_custom_mode.set(true); q3.set(None); } >"직접 입력"</button>
+                                      </div>
+                                      {move || if q3_custom_mode.get() { view! { <input type="text" maxlength="80" placeholder="다른 입장에서 우려하는 점을 적어 주세요"
+                                          prop:value=move || q3_custom.get() on:input=move |event| { let value=event_target_value(&event); q3.set(Some(ThoughtAnswer { kind:"custom".into(), value:value.clone() })); q3_custom.set(value); }/> }.into_any() } else { view! { <span></span> }.into_any() }}
+                                      <footer><button type="button" class="prism-button prism-button--primary" disabled=move || q3.get().is_none_or(|answer| answer.value.trim().is_empty()) on:click=move |_| write_comment_draft()>"이 생각으로 댓글 초안 쓰기"</button>
+                                          <button type="button" class="text-button" disabled=move || pending.get() || q3.get().is_none_or(|answer| answer.value.trim().is_empty()) on:click=move |_| save_private()>{move || if pending.get() { "처리 중" } else { "비공개로 기록하기" }}</button></footer>
+                                  </section> }.into_any(),
+                              }}
+                              <p class="form-error" role="alert">{move || error.get()}</p>
+                          </> }.into_any()
+                      }
+                  }}
+              </section>
+          </div> }.into_any()
+      } else { view! { <span></span> }.into_any() }}
+      {move || if saved_notice.get() { view! { <div class="thought-saved-toast" role="status">"생각 기록에 저장했어요"<button type="button" aria-label="닫기" on:click=move |_| saved_notice.set(false)>"×"</button></div> }.into_any() } else { view! { <span></span> }.into_any() }}
+  }
 }

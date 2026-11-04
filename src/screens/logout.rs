@@ -18,28 +18,24 @@ struct LogoutReply {
 
 fn confirmed(reply: &LogoutReply) -> bool { reply.status == "ok" }
 
-/// Whether a completed keychain cleanup may report into the current session. The
-/// cleanup belongs to the session that started the logout; a later login is a
-/// different session and must not show this attempt's failure.
-pub fn cleanup_reports_to_session(owner: u32, current: u32) -> bool {
-  owner == current
-}
+/// Whether a completed keychain cleanup may report into the current session.
+/// The cleanup belongs to the session that started the logout; a later login is
+/// a different session and must not show this attempt's failure.
+pub fn cleanup_reports_to_session(owner: u32, current: u32) -> bool { owner == current }
 
 /// Whether a logout submit may start. `pending` is shared by both entry points
-/// (the header control and the Settings 계정 관리 entry), so a second click from
-/// either one is ignored while a revoke is already in flight and the account can
-/// never be logged out twice concurrently.
-pub fn may_submit_logout(pending: bool, has_token: bool) -> bool {
-  !pending && has_token
-}
+/// (the header control and the Settings 계정 관리 entry), so a second click
+/// from either one is ignored while a revoke is already in flight and the
+/// account can never be logged out twice concurrently.
+pub fn may_submit_logout(pending: bool, has_token: bool) -> bool { !pending && has_token }
 
 fn current_response(epoch: core::RequestEpoch, generation: u64, active: Option<&str>, sent: &str) -> bool {
   epoch.accepts(generation) && active == Some(sent)
 }
 
 /// App-owned state that must not survive a local account exit, plus the shared
-/// logout request state. Both entry points hold the same `Copy` context, so they
-/// observe one `pending`/`error`/`epoch` and behave as a single caller.
+/// logout request state. Both entry points hold the same `Copy` context, so
+/// they observe one `pending`/`error`/`epoch` and behave as a single caller.
 #[derive(Clone, Copy)]
 pub struct LogoutContext {
   pub selected:      RwSignal<Option<Article>>,

@@ -5,17 +5,17 @@ pub mod activity_comments;
 pub mod activity_thoughts;
 mod auth;
 pub mod comments;
-mod comments_state;
-#[cfg(debug_assertions)]
-pub(super) mod comments_fixtures;
 #[cfg(debug_assertions)]
 pub(super) mod comments_fixture_data;
 #[cfg(debug_assertions)]
 pub(super) mod comments_fixture_states;
+#[cfg(debug_assertions)]
+pub(super) mod comments_fixtures;
+mod comments_state;
 
+pub(super) mod comments_controls;
 pub(super) mod comments_render;
 pub(super) mod comments_view;
-pub(super) mod comments_controls;
 
 pub(super) mod comments_view_sheets;
 pub(super) mod sheets;
@@ -23,12 +23,6 @@ pub(super) mod sheets;
 pub mod briefing;
 mod briefing_data;
 mod briefing_sections;
-pub mod thought_buffer;
-pub mod issue_tabs;
-pub mod opinion_map;
-pub mod opinion_map_detail;
-#[cfg(debug_assertions)]
-pub(super) mod opinion_map_fixtures;
 pub mod explore;
 pub mod explore_logic;
 pub mod home;
@@ -40,19 +34,25 @@ mod home_logic;
 mod home_sheet;
 pub mod interests;
 mod interests_logic;
+pub mod issue_tabs;
 pub mod issues;
 pub mod logout;
 pub mod onboarding;
+pub mod opinion_map;
+pub mod opinion_map_detail;
+#[cfg(debug_assertions)]
+pub(super) mod opinion_map_fixtures;
 pub mod saved;
-pub mod start;
-pub mod states;
-mod summaries;
-pub mod terms;
 pub mod settings;
 mod settings_actions;
 mod settings_logic;
 mod settings_slots;
 mod settings_state;
+pub mod start;
+pub mod states;
+mod summaries;
+pub mod terms;
+pub mod thought_buffer;
 
 use {crate::types::Screen, leptos::prelude::*};
 pub use {
@@ -62,12 +62,12 @@ pub use {
   home::{Home, HomeContext, HomeState},
   home_issue::HomeIssueCard,
   interests::Interests,
-  settings::Settings,
-  settings_state::SettingsState,
   issues::Issues,
   logout::{Logout, LogoutContext},
   onboarding::{Onboarding, Splash},
   saved::Saved,
+  settings::Settings,
+  settings_state::SettingsState,
   start::Start,
   terms::Terms,
 };

@@ -1,189 +1,242 @@
 //! Browser HTTP adapter. Tokens are never logged or placed in URLs.
 use {
-    gloo_net::http::Request,
-    serde::{Serialize, de::DeserializeOwned},
+  gloo_net::http::Request,
+  serde::{Serialize, de::DeserializeOwned},
 };
 
 #[derive(serde::Deserialize)]
 struct ErrorBody {
-    error: Option<String>,
+  error: Option<String>,
 }
 
 pub fn error_message(status: u16, code: Option<&str>) -> &'static str {
-    match code {
-        Some("invalid_input") => "입력한 내용을 확인해 주세요.",
-        Some("invalid_filter") => "검색어나 분야 필터를 확인해 주세요.",
-        Some("invalid_credentials") => "이메일 또는 비밀번호를 다시 확인해 주세요.",
-        Some("login_required") => "로그인 정보가 만료되었습니다. 다시 로그인해 주세요.",
-        Some("account_unavailable") => "이미 사용 중인 이메일입니다.",
-        Some("rate_limited") => "시도 횟수가 너무 많습니다. 잠시 뒤에 다시 시도해 주세요.",
-        Some("not_found") => "요청한 기사나 콘텐츠를 찾을 수 없습니다.",
-        Some("origin_denied") => "허용되지 않은 앱 연결입니다.",
-        _ if status >= 500 => "서버에 문제가 발생했습니다. 잠시 뒤 다시 시도해 주세요.",
-        _ => "요청을 처리하지 못했습니다. 다시 시도해 주세요.",
-    }
+  match code {
+    Some("invalid_input") => "입력한 내용을 확인해 주세요.",
+    Some("invalid_filter") => "검색어나 분야 필터를 확인해 주세요.",
+    Some("invalid_credentials") => "이메일 또는 비밀번호를 다시 확인해 주세요.",
+    Some("login_required") => "로그인 정보가 만료되었습니다. 다시 로그인해 주세요.",
+    Some("account_unavailable") => "이미 사용 중인 이메일입니다.",
+    Some("rate_limited") => "시도 횟수가 너무 많습니다. 잠시 뒤에 다시 시도해 주세요.",
+    Some("not_found") => "요청한 기사나 콘텐츠를 찾을 수 없습니다.",
+    Some("origin_denied") => "허용되지 않은 앱 연결입니다.",
+    _ if status >= 500 => "서버에 문제가 발생했습니다. 잠시 뒤 다시 시도해 주세요.",
+    _ => "요청을 처리하지 못했습니다. 다시 시도해 주세요.",
+  }
 }
 
 fn endpoint(path: &str) -> Result<String, String> {
-    let base = option_env!("PRISM_API_URL").unwrap_or("https://prism.bdev.io");
-    if !base.starts_with("https://") && base != "http://127.0.0.1:8787" {
-        return Err("HTTPS API 주소가 필요합니다.".into());
-    }
-    Ok(format!("{base}{path}"))
+  let base = option_env!("PRISM_API_URL").unwrap_or("https://prism.bdev.io");
+  if !base.starts_with("https://") && base != "http://127.0.0.1:8787" {
+    return Err("HTTPS API 주소가 필요합니다.".into());
+  }
+  Ok(format!("{base}{path}"))
 }
 
 pub async fn request<T: DeserializeOwned>(
-    method: &str,
-    path: &str,
-    token: Option<&str>,
-    payload: Option<&impl Serialize>,
+  method: &str,
+  path: &str,
+  token: Option<&str>,
+  payload: Option<&impl Serialize>,
 ) -> Result<T, String> {
-    let session_generation = token.map(|_| crate::session::generation());
-    let url = endpoint(path)?;
-    let mut builder = match method {
-        "GET" => Request::get(&url),
-        "POST" => Request::post(&url),
-        "PUT" => Request::put(&url),
-        "PATCH" => Request::patch(&url),
-        "DELETE" => Request::delete(&url),
-        _ => return Err("지원하지 않는 요청입니다.".into()),
-    };
-    if let Some(token) = token {
-        builder = builder.header("Authorization", &format!("Bearer {token}"));
+  let session_generation = token.map(|_| crate::session::generation());
+  let url = endpoint(path)?;
+  let mut builder = match method {
+    "GET" => Request::get(&url),
+    "POST" => Request::post(&url),
+    "PUT" => Request::put(&url),
+    "PATCH" => Request::patch(&url),
+    "DELETE" => Request::delete(&url),
+    _ => return Err("지원하지 않는 요청입니다.".into()),
+  };
+  if let Some(token) = token {
+    builder = builder.header("Authorization", &format!("Bearer {token}"));
+  }
+  let req = if let Some(body) = payload {
+    builder
+      .json(body)
+      .map_err(|_| "요청을 만들지 못했습니다.")?
+  } else {
+    builder.build().map_err(|_| "요청을 만들지 못했습니다.")?
+  };
+  let response = req
+    .send()
+    .await
+    .map_err(|_| "네트워크에 연결할 수 없습니다. 다시 시도해 주세요.")?;
+  if !response.ok() {
+    let status = response.status();
+    let code = response
+      .json::<ErrorBody>()
+      .await
+      .ok()
+      .and_then(|body| body.error);
+    if status == 401 && token.is_some() {
+      if let (Some(generation), Some(token)) = (session_generation, token) {
+        crate::session::notify_expired(generation, token);
+      }
     }
-    let req = if let Some(body) = payload {
-        builder
-            .json(body)
-            .map_err(|_| "요청을 만들지 못했습니다.")?
-    } else {
-        builder.build().map_err(|_| "요청을 만들지 못했습니다.")?
-    };
-    let response = req
-        .send()
-        .await
-        .map_err(|_| "네트워크에 연결할 수 없습니다. 다시 시도해 주세요.")?;
-    if !response.ok() {
-        let status = response.status();
-        let code = response
-            .json::<ErrorBody>()
-            .await
-            .ok()
-            .and_then(|body| body.error);
-        if status == 401 && token.is_some() {
-            if let (Some(generation), Some(token)) = (session_generation, token) {
-                crate::session::notify_expired(generation, token);
-            }
-        }
-        return Err(error_message(status, code.as_deref()).into());
-    }
-    response
-        .json::<T>()
-        .await
-        .map_err(|_| "서버 응답을 읽을 수 없습니다.".into())
+    return Err(error_message(status, code.as_deref()).into());
+  }
+  response
+    .json::<T>()
+    .await
+    .map_err(|_| "서버 응답을 읽을 수 없습니다.".into())
 }
 
 // ── Comment operations ─────────────────────────────────────────────
 
 /// Fetch comments for an article, with optional sort and pagination.
 pub async fn fetch_comments(
-    article_id: i64,
-    token: Option<&str>,
-    sort: &crate::types::CommentSort,
-    tone_filter: bool,
+  article_id: i64,
+  token: Option<&str>,
+  sort: &crate::types::CommentSort,
+  tone_filter: bool,
 ) -> Result<crate::types::Items<crate::types::Comment>, String> {
-    let sort_str = match sort {
-        crate::types::CommentSort::Newest => "latest",
-        crate::types::CommentSort::Reactions => "reactions",
-        crate::types::CommentSort::Diverse => "diverse",
-    };
-    let path = format!("/v1/articles/{article_id}/comments?sort={sort_str}&tone_filter={tone_filter}");
-    request("GET", &path, token, None::<&()>).await
+  let sort_str = match sort {
+    crate::types::CommentSort::Newest => "latest",
+    crate::types::CommentSort::Reactions => "reactions",
+    crate::types::CommentSort::Diverse => "diverse",
+  };
+  let path = format!("/v1/articles/{article_id}/comments?sort={sort_str}&tone_filter={tone_filter}");
+  request("GET", &path, token, None::<&()>).await
 }
 
 /// Fetch issue metadata for the issue that owns a selected article.
-pub async fn fetch_issues(token: Option<&str>, offset: usize) -> Result<crate::types::Items<crate::types::Issue>, String> {
-    request("GET", &issues_list_path(offset), token, None::<&()>).await
+pub async fn fetch_issues(
+  token: Option<&str>,
+  offset: usize,
+) -> Result<crate::types::Items<crate::types::Issue>, String> {
+  request("GET", &issues_list_path(offset), token, None::<&()>).await
 }
 
 /// `/v1/issues` list path; the API pages by issue (150 per page) and rejects
 /// offsets above 10,000, which the pagination boundary never requests.
-pub fn issues_list_path(offset: usize) -> String {
-    format!("/v1/issues?offset={offset}")
-}
+pub fn issues_list_path(offset: usize) -> String { format!("/v1/issues?offset={offset}") }
 
 pub async fn fetch_saved_issues(token: &str) -> Result<crate::types::Items<crate::types::ActivitySavedIssue>, String> {
-    request("GET", "/v1/me/saved-issues", Some(token), None::<&()>).await
+  request("GET", "/v1/me/saved-issues", Some(token), None::<&()>).await
 }
 
-pub async fn unsave_issue(issue_id: i64, token: &str) -> Result<crate::types::Items<crate::types::ActivitySavedIssue>, String> {
-    request("DELETE", &format!("/v1/issues/{issue_id}/saved"), Some(token), None::<&()>).await
+pub async fn unsave_issue(
+  issue_id: i64,
+  token: &str,
+) -> Result<crate::types::Items<crate::types::ActivitySavedIssue>, String> {
+  request(
+    "DELETE",
+    &format!("/v1/issues/{issue_id}/saved"),
+    Some(token),
+    None::<&()>,
+  )
+  .await
 }
 
-pub async fn save_issue(issue_id: i64, token: &str) -> Result<crate::types::Items<crate::types::ActivitySavedIssue>, String> {
-    request("POST", &format!("/v1/issues/{issue_id}/saved"), Some(token), None::<&()>).await
+pub async fn save_issue(
+  issue_id: i64,
+  token: &str,
+) -> Result<crate::types::Items<crate::types::ActivitySavedIssue>, String> {
+  request(
+    "POST",
+    &format!("/v1/issues/{issue_id}/saved"),
+    Some(token),
+    None::<&()>,
+  )
+  .await
 }
 
-pub async fn unsave_saved_article(article_id: i64, token: &str) -> Result<crate::types::Items<crate::types::ActivitySavedIssue>, String> {
-    let _: serde_json::Value = request("DELETE", &format!("/v1/me/saved/{article_id}"), Some(token), None::<&()>).await?;
-    fetch_saved_issues(token).await
+pub async fn unsave_saved_article(
+  article_id: i64,
+  token: &str,
+) -> Result<crate::types::Items<crate::types::ActivitySavedIssue>, String> {
+  let _: serde_json::Value = request(
+    "DELETE",
+    &format!("/v1/me/saved/{article_id}"),
+    Some(token),
+    None::<&()>,
+  )
+  .await?;
+  fetch_saved_issues(token).await
 }
 
 pub async fn fetch_my_comments(token: &str) -> Result<crate::types::Items<crate::types::ActivityComment>, String> {
-    request("GET", "/v1/me/comments", Some(token), None::<&()>).await
+  request("GET", "/v1/me/comments", Some(token), None::<&()>).await
 }
 
 pub async fn fetch_thoughts(token: &str) -> Result<crate::types::Items<crate::types::ThoughtRecord>, String> {
-    request("GET", "/v1/me/thoughts", Some(token), None::<&()>).await
+  request("GET", "/v1/me/thoughts", Some(token), None::<&()>).await
 }
 
-pub async fn create_thought(payload: &crate::types::ThoughtPayload, token: &str) -> Result<crate::types::ThoughtRecord, String> {
-    request("POST", "/v1/me/thoughts", Some(token), Some(payload)).await
+pub async fn create_thought(
+  payload: &crate::types::ThoughtPayload,
+  token: &str,
+) -> Result<crate::types::ThoughtRecord, String> {
+  request("POST", "/v1/me/thoughts", Some(token), Some(payload)).await
 }
 
-pub async fn update_thought(id: i64, payload: &crate::types::ThoughtPayload, token: &str) -> Result<crate::types::ThoughtRecord, String> {
-    request("PATCH", &format!("/v1/me/thoughts/{id}"), Some(token), Some(payload)).await
+pub async fn update_thought(
+  id: i64,
+  payload: &crate::types::ThoughtPayload,
+  token: &str,
+) -> Result<crate::types::ThoughtRecord, String> {
+  request(
+    "PATCH",
+    &format!("/v1/me/thoughts/{id}"),
+    Some(token),
+    Some(payload),
+  )
+  .await
 }
 
 pub async fn update_legacy_thought(id: i64, body: &str, token: &str) -> Result<crate::types::ThoughtRecord, String> {
-    let payload = serde_json::json!({ "body": body });
-    request("PATCH", &format!("/v1/me/thoughts/{id}"), Some(token), Some(&payload)).await
+  let payload = serde_json::json!({ "body": body });
+  request(
+    "PATCH",
+    &format!("/v1/me/thoughts/{id}"),
+    Some(token),
+    Some(&payload),
+  )
+  .await
 }
 
 pub async fn delete_thought(id: i64, token: &str) -> Result<(), String> {
-    let result: Result<serde_json::Value, String> = request("DELETE", &format!("/v1/me/thoughts/{id}"), Some(token), None::<&()>).await;
-    result.map(|_| ())
+  let result: Result<serde_json::Value, String> = request(
+    "DELETE",
+    &format!("/v1/me/thoughts/{id}"),
+    Some(token),
+    None::<&()>,
+  )
+  .await;
+  result.map(|_| ())
 }
 
 /// Shared percent-encoding for query components (moved from home_feed so
 /// every request path builds its arguments in one layer).
 pub(crate) fn encode_query_component(value: &str) -> String {
-    let mut encoded = String::with_capacity(value.len());
-    for byte in value.bytes() {
-        if byte.is_ascii_alphanumeric()
-            || matches!(
-                byte,
-                b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\'' | b'(' | b')'
-            )
-        {
-            encoded.push(char::from(byte));
-        } else {
-            encoded.push_str(&format!("%{byte:02X}"));
-        }
+  let mut encoded = String::with_capacity(value.len());
+  for byte in value.bytes() {
+    if byte.is_ascii_alphanumeric()
+      || matches!(
+        byte,
+        b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\'' | b'(' | b')'
+      )
+    {
+      encoded.push(char::from(byte));
+    } else {
+      encoded.push_str(&format!("%{byte:02X}"));
     }
-    encoded
+  }
+  encoded
 }
 
 /// The single origin for `/v1/articles` search paths: the parent page-1
 /// request and every offset load-more MUST build their request here, so all
 /// pages of one search mean the same filter, term, sort and offset.
 pub fn articles_search_path(filter: &str, term: &str, order: &str, offset: usize) -> String {
-    format!(
-        "/v1/articles?category={}&q={}&sort={}&offset={}",
-        encode_query_component(filter),
-        encode_query_component(term),
-        order,
-        offset
-    )
+  format!(
+    "/v1/articles?category={}&q={}&sort={}&offset={}",
+    encode_query_component(filter),
+    encode_query_component(term),
+    order,
+    offset
+  )
 }
 
 /// Search articles. The parent page-1 effect and the offset load-more both
@@ -191,43 +244,61 @@ pub fn articles_search_path(filter: &str, term: &str, order: &str, offset: usize
 /// load-more built without the filter and sort merged foreign rows into a
 /// filtered page 1.
 pub async fn search_articles(
-    filter: &str,
-    term: &str,
-    order: &str,
-    offset: usize,
+  filter: &str,
+  term: &str,
+  order: &str,
+  offset: usize,
 ) -> Result<crate::types::Items<crate::types::Article>, String> {
-    request("GET", &articles_search_path(filter, term, order, offset), None, None::<&()>).await
+  request(
+    "GET",
+    &articles_search_path(filter, term, order, offset),
+    None,
+    None::<&()>,
+  )
+  .await
 }
 
-/// Issue-detail path; ids come from API integers so no path injection is possible.
-pub fn issue_path(issue_id: i64) -> String {
-    format!("/v1/issues/{issue_id}")
-}
+/// Issue-detail path; ids come from API integers so no path injection is
+/// possible.
+pub fn issue_path(issue_id: i64) -> String { format!("/v1/issues/{issue_id}") }
 
-/// Fetch a single issue (live or archived) by id, including its cached briefing.
+/// Fetch a single issue (live or archived) by id, including its cached
+/// briefing.
 pub async fn fetch_issue(issue_id: i64, token: Option<&str>) -> Result<crate::types::Issue, String> {
-    request("GET", &issue_path(issue_id), token, None::<&()>).await
+  request("GET", &issue_path(issue_id), token, None::<&()>).await
 }
 
-pub async fn fetch_opinion_map(article_id: i64, token: Option<&str>, offset: usize) -> Result<crate::types::OpinionMapResponse, String> {
-    let path = format!("/v1/articles/{article_id}/opinion-map?comments_offset={offset}");
-    request("GET", &path, token, None::<&()>).await
+pub async fn fetch_opinion_map(
+  article_id: i64,
+  token: Option<&str>,
+  offset: usize,
+) -> Result<crate::types::OpinionMapResponse, String> {
+  let path = format!("/v1/articles/{article_id}/opinion-map?comments_offset={offset}");
+  request("GET", &path, token, None::<&()>).await
 }
 
 pub async fn fetch_opinion_intersection(
-    article_id: i64, group_a: &str, group_b: &str, page: u32, token: Option<&str>,
+  article_id: i64,
+  group_a: &str,
+  group_b: &str,
+  page: u32,
+  token: Option<&str>,
 ) -> Result<crate::types::OpinionMapIntersection, String> {
-    let a = js_sys::encode_uri_component(group_a);
-    let b = js_sys::encode_uri_component(group_b);
-    let path = format!("/v1/articles/{article_id}/opinion-map/intersection?group_a={a}&group_b={b}&page={page}");
-    request("GET", &path, token, None::<&()>).await
+  let a = js_sys::encode_uri_component(group_a);
+  let b = js_sys::encode_uri_component(group_b);
+  let path = format!("/v1/articles/{article_id}/opinion-map/intersection?group_a={a}&group_b={b}&page={page}");
+  request("GET", &path, token, None::<&()>).await
 }
 
-pub async fn request_opinion_correction(comment_id: i64, requested_group: Option<&str>, token: &str) -> Result<(), String> {
-    let payload = serde_json::json!({ "requested_group": requested_group });
-    let path = format!("/v1/comments/{comment_id}/opinion-map-correction");
-    let result: Result<serde_json::Value, String> = request("POST", &path, Some(token), Some(&payload)).await;
-    result.map(|_| ())
+pub async fn request_opinion_correction(
+  comment_id: i64,
+  requested_group: Option<&str>,
+  token: &str,
+) -> Result<(), String> {
+  let payload = serde_json::json!({ "requested_group": requested_group });
+  let path = format!("/v1/comments/{comment_id}/opinion-map-correction");
+  let result: Result<serde_json::Value, String> = request("POST", &path, Some(token), Some(&payload)).await;
+  result.map(|_| ())
 }
 
 /// Outcome of `POST /v1/articles/:id/comments`. The route branches on the
@@ -240,25 +311,25 @@ pub async fn request_opinion_correction(comment_id: i64, requested_group: Option
 /// parsing already validates the full shape against the typed models.
 #[derive(Debug)]
 pub enum CommentPostOutcome {
-    /// 200 `{items:[…]}` — the refreshed list from the unlinked branch.
-    Refreshed,
-    /// 201 single comment — the created comment from the linked branch.
-    Created,
+  /// 200 `{items:[…]}` — the refreshed list from the unlinked branch.
+  Refreshed,
+  /// 201 single comment — the created comment from the linked branch.
+  Created,
 }
 
 /// Classify one POST response body into its router branch (see
 /// [`CommentPostOutcome`]). Pure, so both captured contracts stay pinned by
 /// unit tests without a network round trip.
 fn parse_comment_post(value: serde_json::Value) -> Result<CommentPostOutcome, String> {
-    if value.get("items").is_some() {
-        serde_json::from_value::<crate::types::Items<crate::types::Comment>>(value)
-            .map(|_| CommentPostOutcome::Refreshed)
-            .map_err(|_| "댓글 응답을 이해하지 못했어요. 다시 시도해 주세요.".into())
-    } else {
-        serde_json::from_value::<crate::types::Comment>(value)
-            .map(|_| CommentPostOutcome::Created)
-            .map_err(|_| "댓글 응답을 이해하지 못했어요. 다시 시도해 주세요.".into())
-    }
+  if value.get("items").is_some() {
+    serde_json::from_value::<crate::types::Items<crate::types::Comment>>(value)
+      .map(|_| CommentPostOutcome::Refreshed)
+      .map_err(|_| "댓글 응답을 이해하지 못했어요. 다시 시도해 주세요.".into())
+  } else {
+    serde_json::from_value::<crate::types::Comment>(value)
+      .map(|_| CommentPostOutcome::Created)
+      .map_err(|_| "댓글 응답을 이해하지 못했어요. 다시 시도해 주세요.".into())
+  }
 }
 
 /// Post a new comment or reply. The API answers with two contracts by
@@ -268,273 +339,273 @@ fn parse_comment_post(value: serde_json::Value) -> Result<CommentPostOutcome, St
 /// shape (parsing every response as the list made linked-article posts
 /// report a parse failure and re-posting created duplicates).
 pub async fn post_comment(
-    article_id: i64,
-    body: &str,
-    parent_id: Option<i64>,
-    token: &str,
+  article_id: i64,
+  body: &str,
+  parent_id: Option<i64>,
+  token: &str,
 ) -> Result<CommentPostOutcome, String> {
-    let payload = crate::types::CommentPayload { body: body.to_owned(), parent_id };
-    let path = format!("/v1/articles/{article_id}/comments");
-    let value: serde_json::Value = request("POST", &path, Some(token), Some(&payload)).await?;
-    parse_comment_post(value)
+  let payload = crate::types::CommentPayload {
+    body: body.to_owned(),
+    parent_id,
+  };
+  let path = format!("/v1/articles/{article_id}/comments");
+  let value: serde_json::Value = request("POST", &path, Some(token), Some(&payload)).await?;
+  parse_comment_post(value)
 }
 
 /// Edit an existing comment body.
-pub async fn edit_comment(
-    comment_id: i64,
-    body: &str,
-    token: &str,
-) -> Result<crate::types::Comment, String> {
-    let payload = serde_json::json!({ "body": body });
-    let path = comment_path(comment_id);
-    request("PATCH", &path, Some(token), Some(&payload)).await
+pub async fn edit_comment(comment_id: i64, body: &str, token: &str) -> Result<crate::types::Comment, String> {
+  let payload = serde_json::json!({ "body": body });
+  let path = comment_path(comment_id);
+  request("PATCH", &path, Some(token), Some(&payload)).await
 }
 
 /// Delete a comment (own only).
-pub async fn delete_comment(
-    comment_id: i64,
-    token: &str,
-) -> Result<(), String> {
-    let path = comment_path(comment_id);
-    let result: Result<serde_json::Value, String> = request("DELETE", &path, Some(token), None::<&()>).await;
-    result.map(|_| ())
+pub async fn delete_comment(comment_id: i64, token: &str) -> Result<(), String> {
+  let path = comment_path(comment_id);
+  let result: Result<serde_json::Value, String> = request("DELETE", &path, Some(token), None::<&()>).await;
+  result.map(|_| ())
 }
 
 fn comment_path(comment_id: i64) -> String { format!("/v1/comments/{comment_id}") }
 
 /// Block a user by their author id (from comment context).
-pub async fn block_user(
-    author_id: i64,
-    token: &str,
-) -> Result<(), String> {
-    let path = format!("/v1/users/{author_id}/block");
-    let result: Result<serde_json::Value, String> = request("POST", &path, Some(token), None::<&()>).await;
-    result.map(|_| ())
+pub async fn block_user(author_id: i64, token: &str) -> Result<(), String> {
+  let path = format!("/v1/users/{author_id}/block");
+  let result: Result<serde_json::Value, String> = request("POST", &path, Some(token), None::<&()>).await;
+  result.map(|_| ())
 }
 
 /// Fetch replies for a specific comment.
 pub async fn fetch_replies(
-    article_id: i64,
-    comment_id: i64,
-    token: Option<&str>,
+  article_id: i64,
+  comment_id: i64,
+  token: Option<&str>,
 ) -> Result<crate::types::Items<crate::types::Comment>, String> {
-    let path = format!("/v1/comments/{comment_id}/replies?article_id={article_id}");
-    request("GET", &path, token, None::<&()>).await
+  let path = format!("/v1/comments/{comment_id}/replies?article_id={article_id}");
+  request("GET", &path, token, None::<&()>).await
 }
 
 /// Fetch a profile summary for a comment author.
 pub async fn fetch_author_profile(
-    author_id: i64,
-    issue_id: i64,
-    token: Option<&str>,
+  author_id: i64,
+  issue_id: i64,
+  token: Option<&str>,
 ) -> Result<serde_json::Value, String> {
-    let path = format!("/v1/users/{author_id}/profile-stats?article_id={issue_id}");
-    request("GET", &path, token, None::<&()>).await
+  let path = format!("/v1/users/{author_id}/profile-stats?article_id={issue_id}");
+  request("GET", &path, token, None::<&()>).await
 }
 
 /// Toggle reaction (lightbulb) on a comment.
 pub async fn toggle_reaction(
-    _article_id: i64,
-    comment_id: i64,
-    token: &str,
+  _article_id: i64,
+  comment_id: i64,
+  token: &str,
 ) -> Result<crate::types::CommentReaction, String> {
-    let path = format!("/v1/comments/{comment_id}/reactions");
-    request("POST", &path, Some(token), None::<&()>).await
+  let path = format!("/v1/comments/{comment_id}/reactions");
+  request("POST", &path, Some(token), None::<&()>).await
 }
 
 /// Report a comment.
 pub async fn report_comment(
-    _article_id: i64,
-    comment_id: i64,
-    reason: &crate::types::ReportReason,
-    note: Option<&str>,
-    block_user: bool,
-    token: &str,
+  _article_id: i64,
+  comment_id: i64,
+  reason: &crate::types::ReportReason,
+  note: Option<&str>,
+  block_user: bool,
+  token: &str,
 ) -> Result<(), String> {
-    let payload = serde_json::json!({ "reason": reason, "note": note, "block_user": block_user });
-    let path = format!("/v1/comments/{comment_id}/report");
-    let result: Result<serde_json::Value, String> = request("POST", &path, Some(token), Some(&payload)).await;
-    result.map(|_| ())
+  let payload = serde_json::json!({ "reason": reason, "note": note, "block_user": block_user });
+  let path = format!("/v1/comments/{comment_id}/report");
+  let result: Result<serde_json::Value, String> = request("POST", &path, Some(token), Some(&payload)).await;
+  result.map(|_| ())
 }
 
 /// Run the server-side cached tone filter for a comment draft.
 pub async fn comment_tone_check(body: &str, token: &str) -> Result<serde_json::Value, String> {
-    let payload = serde_json::json!({ "body": body });
-    request("POST", "/v1/ai/tone-check", Some(token), Some(&payload)).await
+  let payload = serde_json::json!({ "body": body });
+  request("POST", "/v1/ai/tone-check", Some(token), Some(&payload)).await
 }
 
 /// Request a user-reviewed, toned rewrite; this never posts automatically.
 pub async fn comment_toned_rewrite(body: &str, token: &str) -> Result<serde_json::Value, String> {
-    let payload = serde_json::json!({ "body": body });
-    request("POST", "/v1/ai/toned-rewrite", Some(token), Some(&payload)).await
+  let payload = serde_json::json!({ "body": body });
+  request("POST", "/v1/ai/toned-rewrite", Some(token), Some(&payload)).await
 }
 
 /// Fetch cached issue-aware question and phrase suggestions.
 pub async fn comment_suggestions(issue_id: i64, token: &str) -> Result<serde_json::Value, String> {
-    let payload = serde_json::json!({ "article_id": issue_id });
-    request("POST", "/v1/ai/suggestions", Some(token), Some(&payload)).await
+  let payload = serde_json::json!({ "article_id": issue_id });
+  request("POST", "/v1/ai/suggestions", Some(token), Some(&payload)).await
 }
 
 /// Fetch the number of accounts blocked by the viewer.
 pub async fn fetch_block_count(token: &str) -> Result<serde_json::Value, String> {
-    request("GET", "/v1/me/blocks", Some(token), None::<&()>).await
+  request("GET", "/v1/me/blocks", Some(token), None::<&()>).await
 }
 
 /// Blocked users for the Settings block list (Figma IA26). The same route backs
 /// `fetch_block_count`; both read `GET /v1/me/blocks`.
 pub async fn fetch_blocked_users(token: &str) -> Result<crate::types::Items<crate::types::BlockedUser>, String> {
-    request("GET", "/v1/me/blocks", Some(token), None::<&()>).await
+  request("GET", "/v1/me/blocks", Some(token), None::<&()>).await
 }
 
 /// Release a block by the blocked user's id (Settings 차단 해제). Idempotent on
 /// the server (`DELETE /v1/users/:id/block`).
 pub async fn unblock_user(user_id: i64, token: &str) -> Result<(), String> {
-    let result: Result<serde_json::Value, String> = request("DELETE", &format!("/v1/users/{user_id}/block"), Some(token), None::<&()>).await;
-    result.map(|_| ())
+  let result: Result<serde_json::Value, String> = request(
+    "DELETE",
+    &format!("/v1/users/{user_id}/block"),
+    Some(token),
+    None::<&()>,
+  )
+  .await;
+  result.map(|_| ())
 }
 
 /// Read the account's public nickname (`GET /v1/me/profile`).
 pub async fn fetch_profile(token: &str) -> Result<crate::types::ProfileNickname, String> {
-    request("GET", "/v1/me/profile", Some(token), None::<&()>).await
+  request("GET", "/v1/me/profile", Some(token), None::<&()>).await
 }
 
 /// Set the account's public nickname (`PUT /v1/me/profile`). The server trims,
 /// bounds and re-validates the value; the response carries the stored value.
 pub async fn save_profile(nickname: &str, token: &str) -> Result<crate::types::ProfileNickname, String> {
-    let payload = serde_json::json!({ "nickname": nickname });
-    request("PUT", "/v1/me/profile", Some(token), Some(&payload)).await
+  let payload = serde_json::json!({ "nickname": nickname });
+  request("PUT", "/v1/me/profile", Some(token), Some(&payload)).await
 }
 
 /// Read the personalization preference (`GET /v1/me/recommendation`).
 pub async fn fetch_recommendation(token: &str) -> Result<crate::types::RecommendationSettings, String> {
-    request("GET", "/v1/me/recommendation", Some(token), None::<&()>).await
+  request("GET", "/v1/me/recommendation", Some(token), None::<&()>).await
 }
 
 /// Persist the personalization preference (`PUT /v1/me/recommendation`).
-pub async fn save_recommendation(personalization: bool, token: &str) -> Result<crate::types::RecommendationSettings, String> {
-    let payload = serde_json::json!({ "personalization": personalization });
-    request("PUT", "/v1/me/recommendation", Some(token), Some(&payload)).await
+pub async fn save_recommendation(
+  personalization: bool,
+  token: &str,
+) -> Result<crate::types::RecommendationSettings, String> {
+  let payload = serde_json::json!({ "personalization": personalization });
+  request("PUT", "/v1/me/recommendation", Some(token), Some(&payload)).await
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{comment_path, error_message, issue_path, issues_list_path};
+  use super::{comment_path, error_message, issue_path, issues_list_path};
 
-    #[test]
-    fn comment_mutations_are_addressed_by_comment_id() {
-        assert_eq!(comment_path(73), "/v1/comments/73");
-    }
+  #[test]
+  fn comment_mutations_are_addressed_by_comment_id() {
+    assert_eq!(comment_path(73), "/v1/comments/73");
+  }
 
-    #[test]
-    fn issue_list_paths_carry_the_issue_offset() {
-        assert_eq!(issues_list_path(0), "/v1/issues?offset=0");
-        assert_eq!(issues_list_path(150), "/v1/issues?offset=150");
-        assert_eq!(issues_list_path(10_000), "/v1/issues?offset=10000");
-    }
+  #[test]
+  fn issue_list_paths_carry_the_issue_offset() {
+    assert_eq!(issues_list_path(0), "/v1/issues?offset=0");
+    assert_eq!(issues_list_path(150), "/v1/issues?offset=150");
+    assert_eq!(issues_list_path(10_000), "/v1/issues?offset=10000");
+  }
 
-    #[test]
-    fn issue_paths_are_built_from_bounded_integer_ids() {
-        assert_eq!(issue_path(42), "/v1/issues/42");
-        assert_eq!(issue_path(1), "/v1/issues/1");
-        assert_eq!(issue_path(9_999_999_999_999), "/v1/issues/9999999999999");
-    }
+  #[test]
+  fn issue_paths_are_built_from_bounded_integer_ids() {
+    assert_eq!(issue_path(42), "/v1/issues/42");
+    assert_eq!(issue_path(1), "/v1/issues/1");
+    assert_eq!(issue_path(9_999_999_999_999), "/v1/issues/9999999999999");
+  }
 
-    #[test]
-    fn api_codes_have_distinct_korean_messages() {
-        let codes = [
-            "invalid_input",
-            "invalid_filter",
-            "invalid_credentials",
-            "login_required",
-            "account_unavailable",
-            "rate_limited",
-            "not_found",
-            "origin_denied",
-        ];
-        let messages: std::collections::HashSet<_> = codes
-            .iter()
-            .map(|code| error_message(400, Some(code)))
-            .collect();
-        assert_eq!(messages.len(), codes.len());
-        assert_eq!(
-            error_message(401, Some("invalid_credentials")),
-            "이메일 또는 비밀번호를 다시 확인해 주세요."
-        );
-        assert_eq!(
-            error_message(503, None),
-            "서버에 문제가 발생했습니다. 잠시 뒤 다시 시도해 주세요."
-        );
-        assert_eq!(
-            error_message(418, None),
-            "요청을 처리하지 못했습니다. 다시 시도해 주세요."
-        );
-    }
+  #[test]
+  fn api_codes_have_distinct_korean_messages() {
+    let codes = [
+      "invalid_input",
+      "invalid_filter",
+      "invalid_credentials",
+      "login_required",
+      "account_unavailable",
+      "rate_limited",
+      "not_found",
+      "origin_denied",
+    ];
+    let messages: std::collections::HashSet<_> = codes
+      .iter()
+      .map(|code| error_message(400, Some(code)))
+      .collect();
+    assert_eq!(messages.len(), codes.len());
+    assert_eq!(
+      error_message(401, Some("invalid_credentials")),
+      "이메일 또는 비밀번호를 다시 확인해 주세요."
+    );
+    assert_eq!(
+      error_message(503, None),
+      "서버에 문제가 발생했습니다. 잠시 뒤 다시 시도해 주세요."
+    );
+    assert_eq!(
+      error_message(418, None),
+      "요청을 처리하지 못했습니다. 다시 시도해 주세요."
+    );
+  }
 
-    #[test]
-    fn articles_search_path_carries_filter_term_sort_and_offset() {
-        assert_eq!(
-            super::articles_search_path("", "검색 경계", "newest", 0),
-            "/v1/articles?category=&q=%EA%B2%80%EC%83%89%20%EA%B2%BD%EA%B3%84&sort=newest&offset=0"
-        );
-        assert_eq!(
-            super::articles_search_path("사회", "검색", "recommended", 20),
-            "/v1/articles?category=%EC%82%AC%ED%9A%8C&q=%EA%B2%80%EC%83%89&sort=recommended&offset=20"
-        );
-    }
+  #[test]
+  fn articles_search_path_carries_filter_term_sort_and_offset() {
+    assert_eq!(
+      super::articles_search_path("", "검색 경계", "newest", 0),
+      "/v1/articles?category=&q=%EA%B2%80%EC%83%89%20%EA%B2%BD%EA%B3%84&sort=newest&offset=0"
+    );
+    assert_eq!(
+      super::articles_search_path("사회", "검색", "recommended", 20),
+      "/v1/articles?category=%EC%82%AC%ED%9A%8C&q=%EA%B2%80%EC%83%89&sort=recommended&offset=20"
+    );
+  }
 
-    #[test]
-    fn page_one_and_load_more_paths_differ_only_in_offset() {
-        let page1 = super::articles_search_path("사회", "검색 경계", "newest", 0);
-        let page2 = super::articles_search_path("사회", "검색 경계", "newest", 20);
-        assert_eq!(
-            page1.strip_suffix("offset=0"),
-            page2.strip_suffix("offset=20"),
-            "every page of one search must share one path prefix"
-        );
-    }
+  #[test]
+  fn page_one_and_load_more_paths_differ_only_in_offset() {
+    let page1 = super::articles_search_path("사회", "검색 경계", "newest", 0);
+    let page2 = super::articles_search_path("사회", "검색 경계", "newest", 20);
+    assert_eq!(
+      page1.strip_suffix("offset=0"),
+      page2.strip_suffix("offset=20"),
+      "every page of one search must share one path prefix"
+    );
+  }
 
-    #[test]
-    fn comment_post_response_parses_the_unlinked_branch_as_the_refreshed_list() {
-        // Ground truth captured from the local API (2026-10-29): POST
-        // /v1/articles/:id/comments on an article WITHOUT issue_articles
-        // linkage answers 200 with the refreshed record list (recordRoute,
-        // router.ts:245-253). Parsing it as one Comment made every
-        // successful post report a parse failure.
-        let captured = r#"{"items":[{"id":18,"article_id":1,"body":"검증-1793275539-uniq","created_at":1793275539,"title":"[샘플] 가상의 시의회, 회의록 공개 방식 논의"},{"id":17,"article_id":1,"body":"@ 실패 경로 답글입니다","created_at":1793274899,"title":"[샘플] 가상의 시의회, 회의록 공개 방식 논의"}]}"#;
-        let parsed: serde_json::Value = serde_json::from_str(captured).expect("captured body");
-        assert!(matches!(
-            super::parse_comment_post(parsed),
-            Ok(super::CommentPostOutcome::Refreshed)
-        ));
-        // Field-level pins: the full typed model accepts the captured rows.
-        let items: crate::types::Items<crate::types::Comment> =
-            serde_json::from_str(captured).expect("typed list parse");
-        assert_eq!(items.items.len(), 2);
-        assert_eq!(items.items[0].body, "검증-1793275539-uniq");
-    }
+  #[test]
+  fn comment_post_response_parses_the_unlinked_branch_as_the_refreshed_list() {
+    // Ground truth captured from the local API (2026-10-29): POST
+    // /v1/articles/:id/comments on an article WITHOUT issue_articles
+    // linkage answers 200 with the refreshed record list (recordRoute,
+    // router.ts:245-253). Parsing it as one Comment made every
+    // successful post report a parse failure.
+    let captured = r#"{"items":[{"id":18,"article_id":1,"body":"검증-1793275539-uniq","created_at":1793275539,"title":"[샘플] 가상의 시의회, 회의록 공개 방식 논의"},{"id":17,"article_id":1,"body":"@ 실패 경로 답글입니다","created_at":1793274899,"title":"[샘플] 가상의 시의회, 회의록 공개 방식 논의"}]}"#;
+    let parsed: serde_json::Value = serde_json::from_str(captured).expect("captured body");
+    assert!(matches!(
+      super::parse_comment_post(parsed),
+      Ok(super::CommentPostOutcome::Refreshed)
+    ));
+    // Field-level pins: the full typed model accepts the captured rows.
+    let items: crate::types::Items<crate::types::Comment> = serde_json::from_str(captured).expect("typed list parse");
+    assert_eq!(items.items.len(), 2);
+    assert_eq!(items.items[0].body, "검증-1793275539-uniq");
+  }
 
-    #[test]
-    fn comment_post_response_parses_the_linked_branch_as_the_created_comment() {
-        // Ground truth from the createComment handler (adapters/comments.ts
-        // :115, toComment :81): an issue-LINKED article answers 201 with the
-        // created comment alone — no items key. The live test article must
-        // be issue-linked for this branch to exist, which no local seed had
-        // until the 2026-10-29 branch verification.
-        let captured = r#"{"id":92,"issue_id":9100,"parent_id":91,"user_id":5,"nickname":"e2e-fidelity","author_id":5,"mine":true,"toned":false,"deleted":false,"body":"검증-연결-답글-uniq","toned_body":null,"created_at":1795000001,"edited_at":null,"deleted_at":null,"reaction_count":0,"reacted":false,"reply_count":0,"blocked":false}"#;
-        let parsed: serde_json::Value = serde_json::from_str(captured).expect("captured body");
-        assert!(matches!(
-            super::parse_comment_post(parsed),
-            Ok(super::CommentPostOutcome::Created)
-        ));
-        // Field-level pins: the captured shape carries BOTH user_id and
-        // author_id (toComment), so the typed model must accept the pair —
-        // a serde alias on author_id rejected the whole response before.
-        let comment: crate::types::Comment =
-            serde_json::from_str(captured).expect("typed comment parse");
-        assert_eq!(comment.id, 92);
-        assert_eq!(comment.parent_id, Some(91));
-        assert_eq!(comment.body, "검증-연결-답글-uniq");
-        assert_eq!(comment.author, "e2e-fidelity");
-        assert!(comment.mine);
-    }
+  #[test]
+  fn comment_post_response_parses_the_linked_branch_as_the_created_comment() {
+    // Ground truth from the createComment handler (adapters/comments.ts
+    // :115, toComment :81): an issue-LINKED article answers 201 with the
+    // created comment alone — no items key. The live test article must
+    // be issue-linked for this branch to exist, which no local seed had
+    // until the 2026-10-29 branch verification.
+    let captured = r#"{"id":92,"issue_id":9100,"parent_id":91,"user_id":5,"nickname":"e2e-fidelity","author_id":5,"mine":true,"toned":false,"deleted":false,"body":"검증-연결-답글-uniq","toned_body":null,"created_at":1795000001,"edited_at":null,"deleted_at":null,"reaction_count":0,"reacted":false,"reply_count":0,"blocked":false}"#;
+    let parsed: serde_json::Value = serde_json::from_str(captured).expect("captured body");
+    assert!(matches!(
+      super::parse_comment_post(parsed),
+      Ok(super::CommentPostOutcome::Created)
+    ));
+    // Field-level pins: the captured shape carries BOTH user_id and
+    // author_id (toComment), so the typed model must accept the pair —
+    // a serde alias on author_id rejected the whole response before.
+    let comment: crate::types::Comment = serde_json::from_str(captured).expect("typed comment parse");
+    assert_eq!(comment.id, 92);
+    assert_eq!(comment.parent_id, Some(91));
+    assert_eq!(comment.body, "검증-연결-답글-uniq");
+    assert_eq!(comment.author, "e2e-fidelity");
+    assert!(comment.mine);
+  }
 }

@@ -1,9 +1,8 @@
 //! Debug-only overlays for the 38 Comments frame states.
-use crate::debug::CommentsFixture as F;
-use leptos::prelude::*;
+use {crate::debug::CommentsFixture as F, leptos::prelude::*};
 
 pub(super) fn overlay(frame: F) -> Option<AnyView> {
-    let view = match frame {
+  let view = match frame {
         F::SortMenu => view! { <div class="comments-sort-menu fixture-menu"><button>"최신순"</button><button>"반응순"</button><button>"다양한 의견 보기"</button></div> }.into_any(),
         F::SortDiverse => view! { <div class="fixture-groups"><h3>"대기질·건강"</h3><h3>"대중교통 대안"</h3><h3>"기타"</h3></div> }.into_any(),
         F::FilterSheet => view! { <section class="comments-sheet fixture-sheet"><h2>"댓글 필터"</h2><p>"공격적인 표현 숨기기"</p><p>"욕설·혐오·인신공격이 담긴 댓글을 가려요. 가려진 댓글은 '허용 범위 내 보기'로 다듬어진 문장을 볼 수 있어요."</p><button>"차단한 사용자 관리　1명"</button><div class="prism-sheet-safe-area" aria-hidden="true"></div></section> }.into_any(),
@@ -27,33 +26,37 @@ pub(super) fn overlay(frame: F) -> Option<AnyView> {
         F::BlockConfirm => view! { <section class="confirm-dialog fixture-dialog"><h2>"도심출근러 님을 차단할까요?"</h2><p>"이 사용자의 댓글과 답글이 더 이상 보이지 않아요. 설정의 차단 목록에서 언제든 해제할 수 있어요."</p><button>"차단하기"</button><button>"취소"</button></section> }.into_any(),
         _ => return None,
     };
-    Some(view)
+  Some(view)
 }
 
 fn report_fixture() -> AnyView {
-    let selected = RwSignal::new(None::<crate::types::ReportReason>);
-    let note = RwSignal::new(String::new());
-    let block = RwSignal::new(false);
-    let reasons = [
-        (crate::types::ReportReason::Insult, "욕설·비하"),
-        (crate::types::ReportReason::HateSpeech, "혐오 표현"),
-        (crate::types::ReportReason::Harassment, "인신공격·괴롭힘"),
-        (crate::types::ReportReason::Misinformation, "허위 정보"),
-        (crate::types::ReportReason::Spam, "스팸·광고"),
-        (crate::types::ReportReason::PersonalInformation, "개인정보 노출"),
-        (crate::types::ReportReason::Other, "기타"),
-    ];
-    view! { <section class="comments-sheet fixture-sheet"><h2>"⚑ 신고하기"</h2>
-        <p>"도심출근러 님의 댓글을 신고하는 이유를 골라 주세요."</p>
-        {reasons.into_iter().map(|(reason, label)| view! {
-            <button type="button" aria-pressed=move || selected.get() == Some(reason)
-                on:click=move |_| selected.set(Some(reason))>{label}</button>
-        }).collect_view()}
-        <textarea maxlength="500" placeholder="추가로 알려줄 내용 (선택)" prop:value=move || note.get()
-            on:input=move |ev| note.set(event_target_value(&ev))/>
-        <label><input type="checkbox" prop:checked=move || block.get()
-            on:change=move |ev| block.set(event_target_checked(&ev))/>"이 사용자도 차단하기"</label>
-        <button disabled=move || selected.get().is_none()>"신고하기"</button>
-        <div class="prism-sheet-safe-area" aria-hidden="true"></div>
-    </section> }.into_any()
+  let selected = RwSignal::new(None::<crate::types::ReportReason>);
+  let note = RwSignal::new(String::new());
+  let block = RwSignal::new(false);
+  let reasons = [
+    (crate::types::ReportReason::Insult, "욕설·비하"),
+    (crate::types::ReportReason::HateSpeech, "혐오 표현"),
+    (crate::types::ReportReason::Harassment, "인신공격·괴롭힘"),
+    (crate::types::ReportReason::Misinformation, "허위 정보"),
+    (crate::types::ReportReason::Spam, "스팸·광고"),
+    (
+      crate::types::ReportReason::PersonalInformation,
+      "개인정보 노출",
+    ),
+    (crate::types::ReportReason::Other, "기타"),
+  ];
+  view! { <section class="comments-sheet fixture-sheet"><h2>"⚑ 신고하기"</h2>
+      <p>"도심출근러 님의 댓글을 신고하는 이유를 골라 주세요."</p>
+      {reasons.into_iter().map(|(reason, label)| view! {
+          <button type="button" aria-pressed=move || selected.get() == Some(reason)
+              on:click=move |_| selected.set(Some(reason))>{label}</button>
+      }).collect_view()}
+      <textarea maxlength="500" placeholder="추가로 알려줄 내용 (선택)" prop:value=move || note.get()
+          on:input=move |ev| note.set(event_target_value(&ev))/>
+      <label><input type="checkbox" prop:checked=move || block.get()
+          on:change=move |ev| block.set(event_target_checked(&ev))/>"이 사용자도 차단하기"</label>
+      <button disabled=move || selected.get().is_none()>"신고하기"</button>
+      <div class="prism-sheet-safe-area" aria-hidden="true"></div>
+  </section> }
+  .into_any()
 }

@@ -2,10 +2,7 @@
 //! the load/save requests for the block list, the recommendation preference and
 //! the public nickname, and the pure decisions the screen renders.
 use {
-  crate::{
-    records::Load,
-    types::BlockedUser,
-  },
+  crate::{records::Load, types::BlockedUser},
   leptos::prelude::*,
 };
 
@@ -42,7 +39,8 @@ pub fn settings_title(view: SettingsView) -> &'static str {
 }
 
 /// The block-list body for the current load state. A failure is never treated
-/// as an empty list, so an error can never masquerade as "차단한 사용자가 없어요".
+/// as an empty list, so an error can never masquerade as "차단한 사용자가
+/// 없어요".
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum BlocksBody {
   Loading,
@@ -61,19 +59,13 @@ pub fn blocks_body(load: Load<Vec<BlockedUser>>) -> BlocksBody {
 }
 
 /// Figma IA26 row caption: the blocked date plus the "차단" suffix.
-pub fn blocked_on_label(date: &str) -> String {
-  format!("{date} 차단")
-}
+pub fn blocked_on_label(date: &str) -> String { format!("{date} 차단") }
 
 /// Figma IA23 차단 목록 row caption: "3명".
-pub fn blocked_count_label(count: usize) -> String {
-  format!("{count}명")
-}
+pub fn blocked_count_label(count: usize) -> String { format!("{count}명") }
 
 /// Drop a released block; the server response is the authority for the rest.
-pub fn remove_blocked(items: &mut Vec<BlockedUser>, user_id: i64) {
-  items.retain(|row| row.user_id != user_id);
-}
+pub fn remove_blocked(items: &mut Vec<BlockedUser>, user_id: i64) { items.retain(|row| row.user_id != user_id); }
 
 /// True only while `run` is still the current generation and the active session
 /// token is the one the request was sent with.
@@ -81,10 +73,10 @@ pub fn current_request(run: u64, generation: u64, active: Option<&str>, sent: &s
   run == generation && active == Some(sent)
 }
 
-/// Whether a completion still belongs to the session that started it. The session
-/// generation is monotonic, so a sequence A → B → A never re-uses an earlier
-/// value — unlike the token string, which can repeat. A completion from a
-/// previous session must therefore be refused on the generation, never on the
+/// Whether a completion still belongs to the session that started it. The
+/// session generation is monotonic, so a sequence A → B → A never re-uses an
+/// earlier value — unlike the token string, which can repeat. A completion from
+/// a previous session must therefore be refused on the generation, never on the
 /// token alone.
 pub fn completion_in_session(owner_generation: u32, current_generation: u32) -> bool {
   owner_generation == current_generation
@@ -98,7 +90,9 @@ pub const NICKNAME_MAX: usize = 20;
 /// they must never reach a public response. The zero-width joiners are NOT
 /// listed: international scripts and emoji sequences legitimately need them.
 fn is_disallowed_nickname_char(ch: char) -> bool {
-  if ch.is_control() { return true; }
+  if ch.is_control() {
+    return true;
+  }
   matches!(ch,
     '\u{00ad}'                // soft hyphen
     | '\u{061c}'              // Arabic letter mark
@@ -111,15 +105,21 @@ fn is_disallowed_nickname_char(ch: char) -> bool {
   )
 }
 
-/// The trimmed value a save may send, or `None` when it would be rejected by the
-/// server anyway: empty after trimming, over `NICKNAME_MAX` code points, or
+/// The trimmed value a save may send, or `None` when it would be rejected by
+/// the server anyway: empty after trimming, over `NICKNAME_MAX` code points, or
 /// carrying a control or invisible-format character. The server re-validates
 /// regardless, so this is a convenience pre-check, not the trust boundary.
 pub fn nickname_candidate(input: &str) -> Option<String> {
   let trimmed = input.trim();
-  if trimmed.is_empty() { return None; }
-  if trimmed.chars().count() > NICKNAME_MAX { return None; }
-  if trimmed.chars().any(is_disallowed_nickname_char) { return None; }
+  if trimmed.is_empty() {
+    return None;
+  }
+  if trimmed.chars().count() > NICKNAME_MAX {
+    return None;
+  }
+  if trimmed.chars().any(is_disallowed_nickname_char) {
+    return None;
+  }
   Some(trimmed.to_owned())
 }
 
@@ -132,16 +132,22 @@ pub fn next_request(epoch: RwSignal<u64>) -> u64 {
 
 #[cfg(test)]
 mod tests {
-  use super::{
-    blocked_count_label, blocked_on_label, blocks_body, completion_in_session, current_request,
-    next_request, nickname_candidate, remove_blocked, requires_account, settings_title, BlocksBody,
-    SettingsView, NICKNAME_MAX,
+  use {
+    super::{
+      BlocksBody, NICKNAME_MAX, SettingsView, blocked_count_label, blocked_on_label, blocks_body,
+      completion_in_session, current_request, next_request, nickname_candidate, remove_blocked, requires_account,
+      settings_title,
+    },
+    crate::{records::Load, types::BlockedUser},
+    leptos::prelude::{GetUntracked, RwSignal},
   };
-  use crate::{records::Load, types::BlockedUser};
-  use leptos::prelude::{GetUntracked, RwSignal};
 
   fn blocked(user_id: i64) -> BlockedUser {
-    BlockedUser { user_id, nickname: "표시명".into(), created_at: 0 }
+    BlockedUser {
+      user_id,
+      nickname: "표시명".into(),
+      created_at: 0,
+    }
   }
 
   #[test]
@@ -149,7 +155,12 @@ mod tests {
     assert!(!requires_account(SettingsView::Main));
     // Static notices stay public; every private destination needs an account.
     assert!(!requires_account(SettingsView::Notices));
-    for view in [SettingsView::Blocks, SettingsView::Recommendation, SettingsView::Nickname, SettingsView::Account] {
+    for view in [
+      SettingsView::Blocks,
+      SettingsView::Recommendation,
+      SettingsView::Nickname,
+      SettingsView::Account,
+    ] {
       assert!(requires_account(view), "{view:?}");
     }
   }
@@ -171,16 +182,25 @@ mod tests {
   #[test]
   fn a_failed_fetch_never_becomes_an_empty_block_list() {
     assert_eq!(blocks_body(Load::Loading), BlocksBody::Loading);
-    assert_eq!(blocks_body(Load::Failed("boom".into())), BlocksBody::Failed("boom".into()));
+    assert_eq!(
+      blocks_body(Load::Failed("boom".into())),
+      BlocksBody::Failed("boom".into())
+    );
     assert_eq!(blocks_body(Load::Ready(Vec::new())), BlocksBody::Empty);
-    assert_eq!(blocks_body(Load::Ready(vec![blocked(1)])), BlocksBody::Ready(vec![blocked(1)]));
+    assert_eq!(
+      blocks_body(Load::Ready(vec![blocked(1)])),
+      BlocksBody::Ready(vec![blocked(1)])
+    );
   }
 
   #[test]
   fn releasing_a_block_drops_only_that_row() {
     let mut items = vec![blocked(1), blocked(2), blocked(3)];
     remove_blocked(&mut items, 2);
-    assert_eq!(items.iter().map(|row| row.user_id).collect::<Vec<_>>(), vec![1, 3]);
+    assert_eq!(
+      items.iter().map(|row| row.user_id).collect::<Vec<_>>(),
+      vec![1, 3]
+    );
     remove_blocked(&mut items, 99);
     assert_eq!(items.len(), 2);
   }
@@ -213,7 +233,10 @@ mod tests {
   #[test]
   fn nickname_candidates_are_trimmed_bounded_and_control_free() {
     assert_eq!(nickname_candidate("  별빛  ").as_deref(), Some("별빛"));
-    assert_eq!(nickname_candidate("프리즘 사용자").as_deref(), Some("프리즘 사용자"));
+    assert_eq!(
+      nickname_candidate("프리즘 사용자").as_deref(),
+      Some("프리즘 사용자")
+    );
     // Exactly the maximum is accepted; one more code point is not.
     let max = "가".repeat(NICKNAME_MAX);
     assert_eq!(nickname_candidate(&max).as_deref(), Some(max.as_str()));
@@ -225,7 +248,8 @@ mod tests {
   #[test]
   fn nickname_candidates_keep_international_text_but_drop_invisible_formatting() {
     // Legitimate display names, including a ZWJ emoji sequence, are accepted.
-    for name in ["café", "김철수", "محمد", "עברית", "👨‍👩‍👧 가족", "가족👨‍👩‍👧"] {
+    for name in ["café", "김철수", "محمد", "עברית", "👨‍👩‍👧 가족", "가족👨‍👩‍👧"]
+    {
       assert_eq!(nickname_candidate(name).as_deref(), Some(name), "{name}");
     }
     // Control and invisible-format characters are rejected.
@@ -252,8 +276,19 @@ mod tests {
     // A second request (e.g. a rapid second toggle) starts and takes over.
     let second = next_request(epoch);
     assert!(second > first);
-    // The earlier request's response no longer applies, whatever order it lands.
-    assert!(!current_request(first, epoch.get_untracked(), Some("account-a"), "account-a"));
-    assert!(current_request(second, epoch.get_untracked(), Some("account-a"), "account-a"));
+    // The earlier request's response no longer applies, whatever order it
+    // lands.
+    assert!(!current_request(
+      first,
+      epoch.get_untracked(),
+      Some("account-a"),
+      "account-a"
+    ));
+    assert!(current_request(
+      second,
+      epoch.get_untracked(),
+      Some("account-a"),
+      "account-a"
+    ));
   }
 }

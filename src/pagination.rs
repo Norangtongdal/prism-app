@@ -109,7 +109,10 @@ mod tests {
   fn issue_pages_advance_by_150_and_stop_at_short_pages_or_the_cap() {
     assert_eq!(ISSUES_PAGE_SIZE, 150);
     assert_eq!(ISSUES_MAX_ITEMS, 10_000);
-    assert_eq!(issues_next_offset(0, ISSUES_PAGE_SIZE), Some(ISSUES_PAGE_SIZE));
+    assert_eq!(
+      issues_next_offset(0, ISSUES_PAGE_SIZE),
+      Some(ISSUES_PAGE_SIZE)
+    );
     assert_eq!(issues_next_offset(150, ISSUES_PAGE_SIZE), Some(300));
     assert_eq!(issues_next_offset(0, ISSUES_PAGE_SIZE - 1), None);
     assert_eq!(issues_next_offset(0, 0), None);

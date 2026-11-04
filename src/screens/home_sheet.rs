@@ -161,9 +161,9 @@ fn SheetFrame(title: &'static str, open: Signal<bool>, on_close: Callback<()>, c
   }
 }
 
-/// Reference-counted body-scroll lock shared by every sheet. Nesting is counted,
-/// so two sheets that close out of order cannot leave the page locked or
-/// unlocked: the overflow the page had before the first holder locked it is
+/// Reference-counted body-scroll lock shared by every sheet. Nesting is
+/// counted, so two sheets that close out of order cannot leave the page locked
+/// or unlocked: the overflow the page had before the first holder locked it is
 /// restored only when the last holder releases.
 #[derive(Default)]
 pub(crate) struct BodyLockState {
@@ -208,12 +208,16 @@ thread_local! {
 }
 
 fn current_overflow() -> Option<String> {
-  document().body().and_then(|body| body.style().get_property_value("overflow").ok())
+  document()
+    .body()
+    .and_then(|body| body.style().get_property_value("overflow").ok())
 }
 
 fn apply_overflow(value: Option<String>) {
   if let Some(body) = document().body() {
-    let _ = body.style().set_property("overflow", value.as_deref().unwrap_or(""));
+    let _ = body
+      .style()
+      .set_property("overflow", value.as_deref().unwrap_or(""));
   }
 }
 
@@ -225,8 +229,8 @@ pub(crate) fn lock_body() {
 }
 
 /// Release this sheet: restore the body scroll, and return focus to the opener
-/// only when `refocus` is set. A sheet that closes while another one is still on
-/// top must not steal the keyboard from it.
+/// only when `refocus` is set. A sheet that closes while another one is still
+/// on top must not steal the keyboard from it.
 pub(crate) fn restore_sheet(opener: RwSignal<Option<web_sys::Element>>, was_open: RwSignal<bool>, refocus: bool) {
   if !was_open.get_untracked() {
     return;
@@ -248,7 +252,7 @@ pub(crate) fn restore_sheet(opener: RwSignal<Option<web_sys::Element>>, was_open
 #[cfg(test)]
 mod tests {
   use {
-    super::{toggle_sort, BodyLockAction, BodyLockState},
+    super::{BodyLockAction, BodyLockState, toggle_sort},
     crate::screens::home::{HomeOverlay, HomeState},
     leptos::prelude::GetUntracked,
   };

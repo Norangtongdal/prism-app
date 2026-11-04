@@ -2,233 +2,317 @@
 //! sources. API summary text stays plain text; private article bodies are never
 //! rendered (DEC-005).
 use {
-    super::{
-        briefing_data::{debug_content, from_article, Perspective},
-        states::{ConfirmDialog, DialogTone, SkeletonList},
-        summaries::safe_source,
-    },
-    crate::{
-        api, core,
-        types::{Article, Items, Screen},
-    },
-    leptos::{prelude::*, task::spawn_local},
+  super::{
+    briefing_data::{Perspective, debug_content, from_article},
+    states::{ConfirmDialog, DialogTone, SkeletonList},
+    summaries::safe_source,
+  },
+  crate::{
+    api, core,
+    types::{Article, Items, Screen},
+  },
+  leptos::{
+    prelude::{IsDisposed, *},
+    task::spawn_local,
+  },
 };
-use leptos::prelude::IsDisposed;
 
 const SOURCE_SKELETON_ROWS: usize = 2;
 
 // IA10 related articles for issues whose briefing has not been generated yet.
 async fn fill_perspectives(content: RwSignal<super::briefing_data::BriefingContent>, article_id: i64) {
-    let path = format!("/v1/articles/{article_id}/perspectives");
-    let result = api::request::<Items<Article>>("GET", &path, None, None::<&()>).await;
-    if content.is_disposed() { return; }
-    if let Ok(items) = result {
-        content.update(|c| {
-            c.related = items.items.clone();
-            if c.perspectives.is_empty() {
-                c.perspectives = items.items.iter().map(|a| Perspective {
-                    name: a.provider.clone(),
-                    keyword: String::new(),
-                    claim: a.title.clone(),
-                    evidence: a.summary.clone().unwrap_or_default(),
-                    alternative: None,
-                    source: Some(a.clone()),
-                }).collect();
-            }
-        });
-    }
+  let path = format!("/v1/articles/{article_id}/perspectives");
+  let result = api::request::<Items<Article>>("GET", &path, None, None::<&()>).await;
+  if content.is_disposed() {
+    return;
+  }
+  if let Ok(items) = result {
+    content.update(|c| {
+      c.related = items.items.clone();
+      if c.perspectives.is_empty() {
+        c.perspectives = items
+          .items
+          .iter()
+          .map(|a| Perspective {
+            name:        a.provider.clone(),
+            keyword:     String::new(),
+            claim:       a.title.clone(),
+            evidence:    a.summary.clone().unwrap_or_default(),
+            alternative: None,
+            source:      Some(a.clone()),
+          })
+          .collect();
+      }
+    });
+  }
 }
 
 #[component]
 pub fn Briefing(
-    screen: RwSignal<Screen>,
-    token: RwSignal<Option<String>>,
-    selected: RwSignal<Option<Article>>,
-    selected_issue: RwSignal<Option<i64>>,
-    thought_buffer_open: RwSignal<bool>,
-    /// The session-scoped saved-issue set shared with Home, Explore and Saved.
-    saved: RwSignal<super::home::SavedState>,
+  screen: RwSignal<Screen>,
+  token: RwSignal<Option<String>>,
+  selected: RwSignal<Option<Article>>,
+  selected_issue: RwSignal<Option<i64>>,
+  thought_buffer_open: RwSignal<bool>,
+  /// The session-scoped saved-issue set shared with Home, Explore and Saved.
+  saved: RwSignal<super::home::SavedState>,
 ) -> impl IntoView {
-    #[cfg(debug_assertions)]
-    if crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::comments_fixture).is_some() {
-        return view! { <super::comments::Comments screen=screen/> }.into_any();
-    }
-    let login_prompt = RwSignal::new(false);
-    let save = RwSignal::new(false);
-    let save_pending = RwSignal::new(false);
-    let save_error = RwSignal::new(String::new());
-    let sources_sheet = RwSignal::new(false);
-    let source_target = RwSignal::new(None::<i64>);
-    let perspectives_expanded = RwSignal::new(false);
-    let retry = RwSignal::new(0_u32);
+  #[cfg(debug_assertions)]
+  if crate::debug::frame_from_query()
+    .and_then(crate::debug::DebugFrame::comments_fixture)
+    .is_some()
+  {
+    return view! { <super::comments::Comments screen=screen/> }.into_any();
+  }
+  let login_prompt = RwSignal::new(false);
+  let save = RwSignal::new(false);
+  let save_pending = RwSignal::new(false);
+  let save_error = RwSignal::new(String::new());
+  let sources_sheet = RwSignal::new(false);
+  let source_target = RwSignal::new(None::<i64>);
+  let perspectives_expanded = RwSignal::new(false);
+  let retry = RwSignal::new(0_u32);
 
-    Effect::new(move |_| {
-        if sources_sheet.get() {
-            if let Some(id) = source_target.get() {
-                let element_id = format!("briefing-source-{id}");
-                if let Some(element) = web_sys::window().and_then(|window| window.document()).and_then(|document| document.get_element_by_id(&element_id)) {
-                    element.scroll_into_view();
-                }
-            }
+  Effect::new(move |_| {
+    if sources_sheet.get() {
+      if let Some(id) = source_target.get() {
+        let element_id = format!("briefing-source-{id}");
+        if let Some(element) = web_sys::window()
+          .and_then(|window| window.document())
+          .and_then(|document| document.get_element_by_id(&element_id))
+        {
+          element.scroll_into_view();
         }
-    });
-
-    // Seed content from debug fixture or selected article.
-    let initial_content = debug_content().unwrap_or_else(|| {
-        selected.get_untracked().as_ref().map(from_article).unwrap_or_default()
-    });
-    let content = RwSignal::new(initial_content.clone());
-    if initial_content.perspectives_expanded {
-        perspectives_expanded.set(true);
+      }
     }
-    if initial_content.sources_sheet_open {
-        sources_sheet.set(true);
-    }
+  });
 
-    // Load the current issue snapshot and retry on the related-content error action.
-    #[cfg(debug_assertions)]
-    let is_debug = crate::debug::frame_from_query().is_some_and(|frame| frame.briefing_fixture().is_some() || frame.thought_buffer_fixture().is_some());
-    #[cfg(not(debug_assertions))]
-    let is_debug = false;
+  // Seed content from debug fixture or selected article.
+  let initial_content = debug_content().unwrap_or_else(|| {
+    selected
+      .get_untracked()
+      .as_ref()
+      .map(from_article)
+      .unwrap_or_default()
+  });
+  let content = RwSignal::new(initial_content.clone());
+  if initial_content.perspectives_expanded {
+    perspectives_expanded.set(true);
+  }
+  if initial_content.sources_sheet_open {
+    sources_sheet.set(true);
+  }
 
-    // The opener decides which issue this screen shows: a real issue id goes
-    // to the per-issue detail fetch, article-only entries fall back to the
-    // list scan. The id is read once per mount so a retry re-uses the same
-    // issue and a stale id from a previous issue is never applied.
-    let detail_id = selected_issue.get_untracked();
+  // Load the current issue snapshot and retry on the related-content error
+  // action.
+  #[cfg(debug_assertions)]
+  let is_debug = crate::debug::frame_from_query()
+    .is_some_and(|frame| frame.briefing_fixture().is_some() || frame.thought_buffer_fixture().is_some());
+  #[cfg(not(debug_assertions))]
+  let is_debug = false;
 
-    let request_generation = RwSignal::new(0_u64);
-    Effect::new(move |_| {
-        let _ = retry.get();
-        if is_debug {
-            #[cfg(debug_assertions)]
-            if crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::briefing_fixture) == Some(crate::debug::BriefingFixture::RelatedError)
-                && retry.get_untracked() > 0 {
-                content.update(|value| {
-                    value.related_error = None;
-                    value.related = vec![Article {
-                        id: 902, url: "https://example.com/debug-related".into(), title: "도심 통행 제한 정책 사례".into(),
-                        provider: "샘플 매체".into(), category: "사회".into(), published_at: "2026-10-28".into(),
-                        summary: Some("다른 도시의 정책 사례를 다룹니다.".into()), ai_generated: false, summary_model: None,
-                    }];
-                });
-            }
-            return;
-        }
-        // Article-only entries scan the list; issue-id entries fetch by id
-        // even without a seed article (thought records carry only the id).
-        let article = selected.get();
-        if article.is_none() && detail_id.is_none() { return; }
-        request_generation.update(|value| *value = value.wrapping_add(1));
-        let run = request_generation.get_untracked();
-        content.update(|value| { value.loading = true; value.related_error = None; });
-        spawn_local(async move {
-            // A known issue id takes the direct detail fetch; article-only
-            // entries keep the existing list-scan fallback.
-            let fetched = match detail_id {
-                Some(issue_id) => api::fetch_issue(issue_id, None).await.map(|issue| vec![issue]),
-                None => api::fetch_issues(None, 0).await.map(|feed| feed.items),
-            };
-            match fetched {
-                Ok(issues) => {
-                    // The screen may have unmounted while the request was in
-                    // flight; reading a disposed signal panics.
-                    if content.is_disposed() { return; }
-                    if request_generation.get_untracked() != run { return; }
-                    let matched = match detail_id {
-                        Some(issue_id) => issues.into_iter().find(|issue| issue.id == issue_id),
-                        None => {
-                            let Some(article) = article.as_ref() else { return; };
-                            issues.into_iter().find(|issue| issue.articles.iter().any(|item| item.id == article.id))
-                        },
-                    };
-                    if let Some(issue) = matched {
-                        // The perspectives fallback anchors on the opener's
-                        // article for list-scan entries; id-carrying entries
-                        // anchor on the issue's own first article so a stale
-                        // opener article can never pull foreign perspectives.
-                        let anchor = if detail_id.is_some() {
-                            issue.articles.first().map(|item| item.id)
-                        } else {
-                            article.as_ref().map(|item| item.id)
-                        };
-                        let had_briefing = issue.briefing.is_some();
-                        content.update(|value| {
-                            value.loading = false;
-                            value.unavailable = false;
-                            value.issue_id = Some(issue.id);
-                            value.category = issue.category;
-                            value.title = issue.title;
-                            value.source_count = issue.articles.len();
-                            value.updated_at_epoch = issue.updated_at;
-                            value.updated_at = crate::components::issue_header::issue_update_label(issue.updated_at);
-                            value.sources = issue.articles.clone();
-                            value.summary = crate::types::visible_summary(issue.summary.as_deref(), issue.ai_generated).map(str::to_owned);
-                            if let Some(briefing) = issue.briefing {
-                                value.body = briefing.body;
-                                value.unconfirmed = briefing.unconfirmed;
-                                value.perspectives = briefing.perspectives.into_iter().map(|perspective| Perspective {
-                                    name: perspective.name,
-                                    keyword: perspective.keyword,
-                                    claim: perspective.claim,
-                                    evidence: perspective.evidence,
-                                    alternative: perspective.alternative,
-                                    source: issue.articles.iter().find(|source| source.id == perspective.source_ref).cloned(),
-                                }).collect();
-                                value.related = briefing.related;
-                            } else {
-                                value.body.clear(); value.unconfirmed.clear(); value.perspectives.clear(); value.related.clear();
-                            }
-                        });
-                        // The saved set is loaded once per session at the shell
-                        // level and shared, so this screen reads it directly.
-                        if !had_briefing && detail_id.is_some() {
-                            if let Some(anchor_id) = anchor {
-                                fill_perspectives(content, anchor_id).await;
-                            }
-                        }
-                    } else {
-                        content.update(|value| { value.loading = false; value.unavailable = true; });
-                    }
-                },
-                Err(message) if request_generation.get_untracked() == run => content.update(|value| {
-                    value.loading = false;
-                    // A direct detail fetch that misses the pool means the
-                    // issue itself is gone, not just its related content.
-                    if detail_id.is_some() { value.unavailable = true; }
-                    else { value.related_error = Some(message); }
-                }),
-                Err(_) => {},
-            }
+  // The opener decides which issue this screen shows: a real issue id goes
+  // to the per-issue detail fetch, article-only entries fall back to the
+  // list scan. The id is read once per mount so a retry re-uses the same
+  // issue and a stale id from a previous issue is never applied.
+  let detail_id = selected_issue.get_untracked();
+
+  let request_generation = RwSignal::new(0_u64);
+  Effect::new(move |_| {
+    let _ = retry.get();
+    if is_debug {
+      #[cfg(debug_assertions)]
+      if crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::briefing_fixture)
+        == Some(crate::debug::BriefingFixture::RelatedError)
+        && retry.get_untracked() > 0
+      {
+        content.update(|value| {
+          value.related_error = None;
+          value.related = vec![Article {
+            id:            902,
+            url:           "https://example.com/debug-related".into(),
+            title:         "도심 통행 제한 정책 사례".into(),
+            provider:      "샘플 매체".into(),
+            category:      "사회".into(),
+            published_at:  "2026-10-28".into(),
+            summary:       Some("다른 도시의 정책 사례를 다룹니다.".into()),
+            ai_generated:  false,
+            summary_model: None,
+          }];
         });
+      }
+      return;
+    }
+    // Article-only entries scan the list; issue-id entries fetch by id
+    // even without a seed article (thought records carry only the id).
+    let article = selected.get();
+    if article.is_none() && detail_id.is_none() {
+      return;
+    }
+    request_generation.update(|value| *value = value.wrapping_add(1));
+    let run = request_generation.get_untracked();
+    content.update(|value| {
+      value.loading = true;
+      value.related_error = None;
     });
-
-    let gate = move |target: Screen| match core::require_account(token.get_untracked().is_some(), target) {
-        Screen::Login if target != Screen::Login => login_prompt.set(true),
-        next => screen.set(next),
-    };
-
-    let is_saved = move || {
-        if is_debug { return save.get(); }
-        content.get().issue_id.is_some_and(|issue_id| saved.with(|state| state.is_saved(issue_id)))
-    };
-    let save_busy = move || {
-        if is_debug { return save_pending.get(); }
-        content.get().issue_id.is_some_and(|issue_id| saved.with(|state| state.is_pending(issue_id)))
-    };
-    let toggle_saved_issue = move || {
-        if is_debug { save.update(|value| *value = !*value); return; }
-        if token.get_untracked().is_none() { login_prompt.set(true); return; }
-        let Some(issue_id) = content.get_untracked().issue_id else {
-            save_error.set("이슈 저장 정보를 불러오지 못했어요. 다시 시도해 주세요.".into());
+    spawn_local(async move {
+      // A known issue id takes the direct detail fetch; article-only
+      // entries keep the existing list-scan fallback.
+      let fetched = match detail_id {
+        Some(issue_id) => api::fetch_issue(issue_id, None)
+          .await
+          .map(|issue| vec![issue]),
+        None => api::fetch_issues(None, 0).await.map(|feed| feed.items),
+      };
+      match fetched {
+        Ok(issues) => {
+          // The screen may have unmounted while the request was in
+          // flight; reading a disposed signal panics.
+          if content.is_disposed() {
             return;
-        };
-        save_error.set(String::new());
-        let save_now = !saved.with(|state| state.is_saved(issue_id));
-        super::home::spawn_issue_save(saved, token, screen, issue_id, save_now, Callback::new(move |message| save_error.set(message)));
-    };
+          }
+          if request_generation.get_untracked() != run {
+            return;
+          }
+          let matched = match detail_id {
+            Some(issue_id) => issues.into_iter().find(|issue| issue.id == issue_id),
+            None => {
+              let Some(article) = article.as_ref() else {
+                return;
+              };
+              issues
+                .into_iter()
+                .find(|issue| issue.articles.iter().any(|item| item.id == article.id))
+            },
+          };
+          if let Some(issue) = matched {
+            // The perspectives fallback anchors on the opener's
+            // article for list-scan entries; id-carrying entries
+            // anchor on the issue's own first article so a stale
+            // opener article can never pull foreign perspectives.
+            let anchor = if detail_id.is_some() {
+              issue.articles.first().map(|item| item.id)
+            } else {
+              article.as_ref().map(|item| item.id)
+            };
+            let had_briefing = issue.briefing.is_some();
+            content.update(|value| {
+              value.loading = false;
+              value.unavailable = false;
+              value.issue_id = Some(issue.id);
+              value.category = issue.category;
+              value.title = issue.title;
+              value.source_count = issue.articles.len();
+              value.updated_at_epoch = issue.updated_at;
+              value.updated_at = crate::components::issue_header::issue_update_label(issue.updated_at);
+              value.sources = issue.articles.clone();
+              value.summary =
+                crate::types::visible_summary(issue.summary.as_deref(), issue.ai_generated).map(str::to_owned);
+              if let Some(briefing) = issue.briefing {
+                value.body = briefing.body;
+                value.unconfirmed = briefing.unconfirmed;
+                value.perspectives = briefing
+                  .perspectives
+                  .into_iter()
+                  .map(|perspective| Perspective {
+                    name:        perspective.name,
+                    keyword:     perspective.keyword,
+                    claim:       perspective.claim,
+                    evidence:    perspective.evidence,
+                    alternative: perspective.alternative,
+                    source:      issue
+                      .articles
+                      .iter()
+                      .find(|source| source.id == perspective.source_ref)
+                      .cloned(),
+                  })
+                  .collect();
+                value.related = briefing.related;
+              } else {
+                value.body.clear();
+                value.unconfirmed.clear();
+                value.perspectives.clear();
+                value.related.clear();
+              }
+            });
+            // The saved set is loaded once per session at the shell
+            // level and shared, so this screen reads it directly.
+            if !had_briefing && detail_id.is_some() {
+              if let Some(anchor_id) = anchor {
+                fill_perspectives(content, anchor_id).await;
+              }
+            }
+          } else {
+            content.update(|value| {
+              value.loading = false;
+              value.unavailable = true;
+            });
+          }
+        },
+        Err(message) if request_generation.get_untracked() == run => content.update(|value| {
+          value.loading = false;
+          // A direct detail fetch that misses the pool means the
+          // issue itself is gone, not just its related content.
+          if detail_id.is_some() {
+            value.unavailable = true;
+          } else {
+            value.related_error = Some(message);
+          }
+        }),
+        Err(_) => {},
+      }
+    });
+  });
 
-    view! { <section class="page briefing">
+  let gate = move |target: Screen| match core::require_account(token.get_untracked().is_some(), target) {
+    Screen::Login if target != Screen::Login => login_prompt.set(true),
+    next => screen.set(next),
+  };
+
+  let is_saved = move || {
+    if is_debug {
+      return save.get();
+    }
+    content
+      .get()
+      .issue_id
+      .is_some_and(|issue_id| saved.with(|state| state.is_saved(issue_id)))
+  };
+  let save_busy = move || {
+    if is_debug {
+      return save_pending.get();
+    }
+    content
+      .get()
+      .issue_id
+      .is_some_and(|issue_id| saved.with(|state| state.is_pending(issue_id)))
+  };
+  let toggle_saved_issue = move || {
+    if is_debug {
+      save.update(|value| *value = !*value);
+      return;
+    }
+    if token.get_untracked().is_none() {
+      login_prompt.set(true);
+      return;
+    }
+    let Some(issue_id) = content.get_untracked().issue_id else {
+      save_error.set("이슈 저장 정보를 불러오지 못했어요. 다시 시도해 주세요.".into());
+      return;
+    };
+    save_error.set(String::new());
+    let save_now = !saved.with(|state| state.is_saved(issue_id));
+    super::home::spawn_issue_save(
+      saved,
+      token,
+      screen,
+      issue_id,
+      save_now,
+      Callback::new(move |message| save_error.set(message)),
+    );
+  };
+
+  view! { <section class="page briefing">
         // Top bar
         // Figma TopBar/Detail (10:228): ← back and a bookmark save toggle.
         <header class="detail-topbar briefing-bar">
@@ -336,16 +420,17 @@ pub fn Briefing(
             confirm_label="로그인하기" cancel_label="취소"
             on_confirm=move |()| { login_prompt.set(false); screen.set(Screen::Login); }
             on_cancel=move |()| login_prompt.set(false)/>
-    </section> }.into_any() }
+    </section> }.into_any()
+}
 
 #[cfg(test)]
 mod tests {
-    use super::safe_source;
+  use super::safe_source;
 
-    #[test]
-    fn only_clean_https_links_pass() {
-        assert!(safe_source("https://news.example.com/a?b=1").is_some());
-        assert!(safe_source("http://news.example.com").is_none());
-        assert!(safe_source("javascript:alert(1)").is_none());
-    }
+  #[test]
+  fn only_clean_https_links_pass() {
+    assert!(safe_source("https://news.example.com/a?b=1").is_some());
+    assert!(safe_source("http://news.example.com").is_none());
+    assert!(safe_source("javascript:alert(1)").is_none());
+  }
 }

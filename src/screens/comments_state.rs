@@ -1,357 +1,454 @@
 //! Typed transient states for the Comments screen.
-use crate::types::Comment;
-use leptos::prelude::*;
-use leptos::prelude::IsDisposed;
+use {
+  crate::types::Comment,
+  leptos::prelude::{IsDisposed, *},
+};
 /// Remote state for the comments list.
 #[derive(Clone, Debug)]
 pub(super) enum CommentsState {
-    Loading,
-    Failed(String),
-    Ready(Vec<Comment>),
+  Loading,
+  Failed(String),
+  Ready(Vec<Comment>),
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(super) enum ActiveSheet {
-    #[default]
-    None,
-    Menu(i64),
-    Report(i64),
-    DeleteConfirm(i64),
-    BlockConfirm(String, i64),
+  #[default]
+  None,
+  Menu(i64),
+  Report(i64),
+  DeleteConfirm(i64),
+  BlockConfirm(String, i64),
 }
 
 /// All ephemeral signals owned by the Comments screen.
 pub(super) struct CommentsUiState {
-    pub(super) comments: leptos::prelude::RwSignal<CommentsState>,
-    pub(super) issue_header: leptos::prelude::RwSignal<Option<crate::types::IssueHeader>>,
-    pub(super) issue_id: leptos::prelude::RwSignal<Option<i64>>,
-    pub(super) issue_id_error: leptos::prelude::RwSignal<String>,
-    pub(super) lookup: leptos::prelude::RwSignal<crate::screens::issue_tabs::IssueLookupStatus>,
-    /// Owns issue-lookup requests only, so retrying the lookup cannot cancel an
-    /// in-flight comments request.
-    pub(super) lookup_generation: leptos::prelude::RwSignal<u64>,
-    pub(super) sort: leptos::prelude::RwSignal<crate::types::CommentSort>,
-    pub(super) sort_menu_open: leptos::prelude::RwSignal<bool>,
-    pub(super) tone_filter: leptos::prelude::RwSignal<bool>,
-    pub(super) filter_sheet_open: leptos::prelude::RwSignal<bool>,
-    pub(super) block_count: leptos::prelude::RwSignal<u32>,
-    pub(super) composer_text: leptos::prelude::RwSignal<String>,
-    pub(super) composer_error: leptos::prelude::RwSignal<String>,
-    pub(super) composer_retryable: leptos::prelude::RwSignal<bool>,
-    pub(super) tone_suggestion: leptos::prelude::RwSignal<Option<(String, String)>>,
-    pub(super) tone_bypass: leptos::prelude::RwSignal<bool>,
-    pub(super) suggestion_question: leptos::prelude::RwSignal<String>,
-    pub(super) phrase_suggestions: leptos::prelude::RwSignal<Vec<String>>,
-    pub(super) m07_phrases: leptos::prelude::RwSignal<Vec<crate::types::SuggestionPhrase>>,
-    pub(super) phrase_sheet_open: leptos::prelude::RwSignal<bool>,
-    pub(super) posting: leptos::prelude::RwSignal<bool>,
-    pub(super) comment_posted: leptos::prelude::RwSignal<bool>,
-    pub(super) generation: leptos::prelude::RwSignal<u64>,
-    pub(super) retry: leptos::prelude::RwSignal<u32>,
-    pub(super) login_prompt: leptos::prelude::RwSignal<bool>,
-    pub(super) active_sheet: leptos::prelude::RwSignal<ActiveSheet>,
-    pub(super) reply_parent_id: leptos::prelude::RwSignal<Option<i64>>,
-    pub(super) reply_scroll_y: leptos::prelude::RwSignal<f64>,
-    pub(super) reply_text: leptos::prelude::RwSignal<String>,
-    pub(super) reply_error: leptos::prelude::RwSignal<String>,
-    pub(super) reply_retryable: leptos::prelude::RwSignal<bool>,
-    pub(super) editing_id: leptos::prelude::RwSignal<Option<i64>>,
-    pub(super) editing_text: leptos::prelude::RwSignal<String>,
-    pub(super) editing_error: leptos::prelude::RwSignal<String>,
-    pub(super) delete_completed: leptos::prelude::RwSignal<bool>,
-    pub(super) report_done: leptos::prelude::RwSignal<bool>,
-    pub(super) block_done: leptos::prelude::RwSignal<bool>,
-    pub(super) hidden_reported: leptos::prelude::RwSignal<Vec<i64>>,
-    pub(super) profile_data: leptos::prelude::RwSignal<Option<serde_json::Value>>,
-    pub(super) profile_author_id: leptos::prelude::RwSignal<Option<i64>>,
+  pub(super) comments:            leptos::prelude::RwSignal<CommentsState>,
+  pub(super) issue_header:        leptos::prelude::RwSignal<Option<crate::types::IssueHeader>>,
+  pub(super) issue_id:            leptos::prelude::RwSignal<Option<i64>>,
+  pub(super) issue_id_error:      leptos::prelude::RwSignal<String>,
+  pub(super) lookup:              leptos::prelude::RwSignal<crate::screens::issue_tabs::IssueLookupStatus>,
+  /// Owns issue-lookup requests only, so retrying the lookup cannot cancel an
+  /// in-flight comments request.
+  pub(super) lookup_generation:   leptos::prelude::RwSignal<u64>,
+  pub(super) sort:                leptos::prelude::RwSignal<crate::types::CommentSort>,
+  pub(super) sort_menu_open:      leptos::prelude::RwSignal<bool>,
+  pub(super) tone_filter:         leptos::prelude::RwSignal<bool>,
+  pub(super) filter_sheet_open:   leptos::prelude::RwSignal<bool>,
+  pub(super) block_count:         leptos::prelude::RwSignal<u32>,
+  pub(super) composer_text:       leptos::prelude::RwSignal<String>,
+  pub(super) composer_error:      leptos::prelude::RwSignal<String>,
+  pub(super) composer_retryable:  leptos::prelude::RwSignal<bool>,
+  pub(super) tone_suggestion:     leptos::prelude::RwSignal<Option<(String, String)>>,
+  pub(super) tone_bypass:         leptos::prelude::RwSignal<bool>,
+  pub(super) suggestion_question: leptos::prelude::RwSignal<String>,
+  pub(super) phrase_suggestions:  leptos::prelude::RwSignal<Vec<String>>,
+  pub(super) m07_phrases:         leptos::prelude::RwSignal<Vec<crate::types::SuggestionPhrase>>,
+  pub(super) phrase_sheet_open:   leptos::prelude::RwSignal<bool>,
+  pub(super) posting:             leptos::prelude::RwSignal<bool>,
+  pub(super) comment_posted:      leptos::prelude::RwSignal<bool>,
+  pub(super) generation:          leptos::prelude::RwSignal<u64>,
+  pub(super) retry:               leptos::prelude::RwSignal<u32>,
+  pub(super) login_prompt:        leptos::prelude::RwSignal<bool>,
+  pub(super) active_sheet:        leptos::prelude::RwSignal<ActiveSheet>,
+  pub(super) reply_parent_id:     leptos::prelude::RwSignal<Option<i64>>,
+  pub(super) reply_scroll_y:      leptos::prelude::RwSignal<f64>,
+  pub(super) reply_text:          leptos::prelude::RwSignal<String>,
+  pub(super) reply_error:         leptos::prelude::RwSignal<String>,
+  pub(super) reply_retryable:     leptos::prelude::RwSignal<bool>,
+  pub(super) editing_id:          leptos::prelude::RwSignal<Option<i64>>,
+  pub(super) editing_text:        leptos::prelude::RwSignal<String>,
+  pub(super) editing_error:       leptos::prelude::RwSignal<String>,
+  pub(super) delete_completed:    leptos::prelude::RwSignal<bool>,
+  pub(super) report_done:         leptos::prelude::RwSignal<bool>,
+  pub(super) block_done:          leptos::prelude::RwSignal<bool>,
+  pub(super) hidden_reported:     leptos::prelude::RwSignal<Vec<i64>>,
+  pub(super) profile_data:        leptos::prelude::RwSignal<Option<serde_json::Value>>,
+  pub(super) profile_author_id:   leptos::prelude::RwSignal<Option<i64>>,
 }
 
 impl CommentsUiState {
-    pub(super) fn new() -> Self {
-        use leptos::prelude::RwSignal;
-        Self {
-            comments: RwSignal::new(CommentsState::Loading),
-            issue_header: RwSignal::new(None),
-            issue_id: RwSignal::new(None),
-            issue_id_error: RwSignal::new(String::new()),
-            lookup: RwSignal::new(crate::screens::issue_tabs::IssueLookupStatus::Loading),
-            lookup_generation: RwSignal::new(0),
-            sort: RwSignal::new(crate::types::CommentSort::Newest),
-            sort_menu_open: RwSignal::new(false),
-            tone_filter: RwSignal::new(true),
-            filter_sheet_open: RwSignal::new(false),
-            block_count: RwSignal::new(0),
-            composer_text: RwSignal::new(String::new()),
-            composer_error: RwSignal::new(String::new()),
-            composer_retryable: RwSignal::new(false),
-            tone_suggestion: RwSignal::new(None),
-            tone_bypass: RwSignal::new(false),
-            suggestion_question: RwSignal::new("통행 제한, 누구에게 어떤 변화가 생길까요?".to_owned()),
-            phrase_suggestions: RwSignal::new(vec!["왜냐하면".to_owned(), "다만".to_owned(), "만약".to_owned()]),
-            m07_phrases: RwSignal::new(vec![
-                crate::types::SuggestionPhrase { label: "생각 말하기".into(), text: "저는 이 부분이 중요하다고 생각해요.".into() },
-                crate::types::SuggestionPhrase { label: "이유 설명하기".into(), text: "그렇게 생각한 이유는…".into() },
-                crate::types::SuggestionPhrase { label: "다른 의견 묻기".into(), text: "이 부분을 조금 더 설명해주실 수 있나요?".into() },
-                crate::types::SuggestionPhrase { label: "공통점 찾기".into(), text: "말씀하신 내용 중 이 부분에는 공감해요.".into() },
-                crate::types::SuggestionPhrase { label: "다른 입장 표현하기".into(), text: "저는 이 점에서는 다르게 생각해요.".into() },
-                crate::types::SuggestionPhrase { label: "판단 유보하기".into(), text: "아직 판단하기 어려워서 더 알아보고 싶어요.".into() },
-            ]),
-            phrase_sheet_open: RwSignal::new(false),
-            posting: RwSignal::new(false),
-            comment_posted: RwSignal::new(false),
-            generation: RwSignal::new(0),
-            retry: RwSignal::new(0),
-            login_prompt: RwSignal::new(false),
-            active_sheet: RwSignal::new(ActiveSheet::None),
-            reply_parent_id: RwSignal::new(None),
-            reply_scroll_y: RwSignal::new(0.0),
-            reply_text: RwSignal::new(String::new()),
-            reply_error: RwSignal::new(String::new()),
-            reply_retryable: RwSignal::new(false),
-            editing_id: RwSignal::new(None),
-            editing_text: RwSignal::new(String::new()),
-            editing_error: RwSignal::new(String::new()),
-            delete_completed: RwSignal::new(false),
-            report_done: RwSignal::new(false),
-            block_done: RwSignal::new(false),
-            hidden_reported: RwSignal::new(Vec::new()),
-            profile_data: RwSignal::new(None),
-            profile_author_id: RwSignal::new(None),
-        }
+  pub(super) fn new() -> Self {
+    use leptos::prelude::RwSignal;
+    Self {
+      comments:            RwSignal::new(CommentsState::Loading),
+      issue_header:        RwSignal::new(None),
+      issue_id:            RwSignal::new(None),
+      issue_id_error:      RwSignal::new(String::new()),
+      lookup:              RwSignal::new(crate::screens::issue_tabs::IssueLookupStatus::Loading),
+      lookup_generation:   RwSignal::new(0),
+      sort:                RwSignal::new(crate::types::CommentSort::Newest),
+      sort_menu_open:      RwSignal::new(false),
+      tone_filter:         RwSignal::new(true),
+      filter_sheet_open:   RwSignal::new(false),
+      block_count:         RwSignal::new(0),
+      composer_text:       RwSignal::new(String::new()),
+      composer_error:      RwSignal::new(String::new()),
+      composer_retryable:  RwSignal::new(false),
+      tone_suggestion:     RwSignal::new(None),
+      tone_bypass:         RwSignal::new(false),
+      suggestion_question: RwSignal::new("통행 제한, 누구에게 어떤 변화가 생길까요?".to_owned()),
+      phrase_suggestions:  RwSignal::new(vec![
+        "왜냐하면".to_owned(),
+        "다만".to_owned(),
+        "만약".to_owned(),
+      ]),
+      m07_phrases:         RwSignal::new(vec![
+        crate::types::SuggestionPhrase {
+          label: "생각 말하기".into(),
+          text:  "저는 이 부분이 중요하다고 생각해요.".into(),
+        },
+        crate::types::SuggestionPhrase {
+          label: "이유 설명하기".into(),
+          text:  "그렇게 생각한 이유는…".into(),
+        },
+        crate::types::SuggestionPhrase {
+          label: "다른 의견 묻기".into(),
+          text:  "이 부분을 조금 더 설명해주실 수 있나요?".into(),
+        },
+        crate::types::SuggestionPhrase {
+          label: "공통점 찾기".into(),
+          text:  "말씀하신 내용 중 이 부분에는 공감해요.".into(),
+        },
+        crate::types::SuggestionPhrase {
+          label: "다른 입장 표현하기".into(),
+          text:  "저는 이 점에서는 다르게 생각해요.".into(),
+        },
+        crate::types::SuggestionPhrase {
+          label: "판단 유보하기".into(),
+          text:  "아직 판단하기 어려워서 더 알아보고 싶어요.".into(),
+        },
+      ]),
+      phrase_sheet_open:   RwSignal::new(false),
+      posting:             RwSignal::new(false),
+      comment_posted:      RwSignal::new(false),
+      generation:          RwSignal::new(0),
+      retry:               RwSignal::new(0),
+      login_prompt:        RwSignal::new(false),
+      active_sheet:        RwSignal::new(ActiveSheet::None),
+      reply_parent_id:     RwSignal::new(None),
+      reply_scroll_y:      RwSignal::new(0.0),
+      reply_text:          RwSignal::new(String::new()),
+      reply_error:         RwSignal::new(String::new()),
+      reply_retryable:     RwSignal::new(false),
+      editing_id:          RwSignal::new(None),
+      editing_text:        RwSignal::new(String::new()),
+      editing_error:       RwSignal::new(String::new()),
+      delete_completed:    RwSignal::new(false),
+      report_done:         RwSignal::new(false),
+      block_done:          RwSignal::new(false),
+      hidden_reported:     RwSignal::new(Vec::new()),
+      profile_data:        RwSignal::new(None),
+      profile_author_id:   RwSignal::new(None),
     }
+  }
 }
 
 pub(super) fn current_token(token: Option<leptos::prelude::RwSignal<Option<String>>>) -> Option<String> {
-    token.and_then(|state| state.get_untracked())
+  token.and_then(|state| state.get_untracked())
 }
 
-pub(super) fn selected_article_id(selected: Option<leptos::prelude::RwSignal<Option<crate::types::Article>>>) -> Option<i64> {
-    selected.and_then(|state| state.get_untracked().map(|article| article.id))
+pub(super) fn selected_article_id(
+  selected: Option<leptos::prelude::RwSignal<Option<crate::types::Article>>>,
+) -> Option<i64> {
+  selected.and_then(|state| state.get_untracked().map(|article| article.id))
 }
 
 pub(super) fn require_token(
-    token: Option<leptos::prelude::RwSignal<Option<String>>>,
-    login_prompt: leptos::prelude::RwSignal<bool>,
+  token: Option<leptos::prelude::RwSignal<Option<String>>>,
+  login_prompt: leptos::prelude::RwSignal<bool>,
 ) -> Option<String> {
-    let token = current_token(token);
-    if token.is_none() { login_prompt.set(true); }
-    token
+  let token = current_token(token);
+  if token.is_none() {
+    login_prompt.set(true);
+  }
+  token
 }
 
 /// Everything the owning-issue lookup needs. Kept separate from the comments
 /// request so a failed lookup can be retried on its own.
 pub(super) struct IssueLookupContext {
-    pub(super) selected: Option<leptos::prelude::RwSignal<Option<crate::types::Article>>>,
-    pub(super) token: Option<leptos::prelude::RwSignal<Option<String>>>,
-    pub(super) issue_header: leptos::prelude::RwSignal<Option<crate::types::IssueHeader>>,
-    pub(super) issue_id: leptos::prelude::RwSignal<Option<i64>>,
-    pub(super) issue_id_error: leptos::prelude::RwSignal<String>,
-    pub(super) lookup: leptos::prelude::RwSignal<crate::screens::issue_tabs::IssueLookupStatus>,
-    pub(super) generation: leptos::prelude::RwSignal<u64>,
+  pub(super) selected:       Option<leptos::prelude::RwSignal<Option<crate::types::Article>>>,
+  pub(super) token:          Option<leptos::prelude::RwSignal<Option<String>>>,
+  pub(super) issue_header:   leptos::prelude::RwSignal<Option<crate::types::IssueHeader>>,
+  pub(super) issue_id:       leptos::prelude::RwSignal<Option<i64>>,
+  pub(super) issue_id_error: leptos::prelude::RwSignal<String>,
+  pub(super) lookup:         leptos::prelude::RwSignal<crate::screens::issue_tabs::IssueLookupStatus>,
+  pub(super) generation:     leptos::prelude::RwSignal<u64>,
 }
 
 /// Resolve the selected article's owning issue and publish an explicit
 /// `Loading`/`Ready`/`Failed` status. Returned as a callback so the initial
 /// screen load and an explicit retry share one path and one generation guard.
 pub(super) fn issue_lookup(context: IssueLookupContext) -> leptos::prelude::Callback<()> {
-    use leptos::{prelude::Callback, task::spawn_local};
-    Callback::new(move |()| {
-        context.generation.update(|value| *value = value.wrapping_add(1));
-        let run = context.generation.get_untracked();
-        context.issue_header.set(None);
-        context.issue_id.set(None);
-        context.issue_id_error.set(String::new());
-        context.lookup.set(crate::screens::issue_tabs::IssueLookupStatus::Loading);
-        let Some(article_id) = selected_article_id(context.selected) else {
-            context.lookup.set(crate::screens::issue_tabs::IssueLookupStatus::Failed);
-            context.issue_id_error.set("이슈를 먼저 선택해 주세요.".into());
+  use leptos::{prelude::Callback, task::spawn_local};
+  Callback::new(move |()| {
+    context
+      .generation
+      .update(|value| *value = value.wrapping_add(1));
+    let run = context.generation.get_untracked();
+    context.issue_header.set(None);
+    context.issue_id.set(None);
+    context.issue_id_error.set(String::new());
+    context
+      .lookup
+      .set(crate::screens::issue_tabs::IssueLookupStatus::Loading);
+    let Some(article_id) = selected_article_id(context.selected) else {
+      context
+        .lookup
+        .set(crate::screens::issue_tabs::IssueLookupStatus::Failed);
+      context
+        .issue_id_error
+        .set("이슈를 먼저 선택해 주세요.".into());
+      return;
+    };
+    let token = current_token(context.token);
+    let ticket =
+      crate::screens::issue_tabs::IssueLookupTicket::new(run, article_id, crate::session::generation(), token.clone());
+    spawn_local(async move {
+      match crate::api::fetch_issues(token.as_deref(), 0).await {
+        Ok(feed) => {
+          if context.lookup.is_disposed() {
             return;
-        };
-        let token = current_token(context.token);
-        let ticket = crate::screens::issue_tabs::IssueLookupTicket::new(
-            run,
-            article_id,
+          }
+          if !ticket.still_owns(
+            context.generation.get_untracked(),
+            selected_article_id(context.selected),
             crate::session::generation(),
-            token.clone(),
-        );
-        spawn_local(async move {
-            match crate::api::fetch_issues(token.as_deref(), 0).await {
-                Ok(feed) => {
-                    if context.lookup.is_disposed() { return; }
-                    if !ticket.still_owns(
-                        context.generation.get_untracked(),
-                        selected_article_id(context.selected),
-                        crate::session::generation(),
-                        current_token(context.token).as_deref(),
-                    ) { return; }
-                    let resolved_issue_id = crate::screens::home::issue_id_for_article(&feed.items, article_id);
-                    let issue = feed.items.into_iter().find(|issue| issue.articles.iter().any(|article| article.id == article_id));
-                    match (resolved_issue_id, issue) {
-                        (Some(issue_id), Some(issue)) => {
-                            context.issue_id.set(Some(issue_id));
-                            context.lookup.set(crate::screens::issue_tabs::IssueLookupStatus::Ready);
-                            context.issue_header.set(Some(crate::types::IssueHeader {
-                                title: issue.title,
-                                category: issue.category,
-                                updated_at: issue.updated_at,
-                                source_count: issue.articles.len() as u32,
-                            }));
-                        }
-                        _ => {
-                            context.issue_header.set(None);
-                            context.issue_id.set(None);
-                            context.lookup.set(crate::screens::issue_tabs::IssueLookupStatus::Failed);
-                            context.issue_id_error.set("이 이슈 저장 정보를 불러오지 못했어요.".into());
-                        }
-                    }
-                }
-                Err(message) if !context.lookup.is_disposed() && ticket.still_owns(
-                    context.generation.get_untracked(),
-                    selected_article_id(context.selected),
-                    crate::session::generation(),
-                    current_token(context.token).as_deref(),
-                ) => {
-                    context.issue_header.set(None);
-                    context.issue_id.set(None);
-                    context.lookup.set(crate::screens::issue_tabs::IssueLookupStatus::Failed);
-                    context.issue_id_error.set(message);
-                }
-                Err(_) => {},
-            }
-        });
-    })
+            current_token(context.token).as_deref(),
+          ) {
+            return;
+          }
+          let resolved_issue_id = crate::screens::home::issue_id_for_article(&feed.items, article_id);
+          let issue = feed.items.into_iter().find(|issue| {
+            issue
+              .articles
+              .iter()
+              .any(|article| article.id == article_id)
+          });
+          match (resolved_issue_id, issue) {
+            (Some(issue_id), Some(issue)) => {
+              context.issue_id.set(Some(issue_id));
+              context
+                .lookup
+                .set(crate::screens::issue_tabs::IssueLookupStatus::Ready);
+              context.issue_header.set(Some(crate::types::IssueHeader {
+                title:        issue.title,
+                category:     issue.category,
+                updated_at:   issue.updated_at,
+                source_count: issue.articles.len() as u32,
+              }));
+            },
+            _ => {
+              context.issue_header.set(None);
+              context.issue_id.set(None);
+              context
+                .lookup
+                .set(crate::screens::issue_tabs::IssueLookupStatus::Failed);
+              context
+                .issue_id_error
+                .set("이 이슈 저장 정보를 불러오지 못했어요.".into());
+            },
+          }
+        },
+        Err(message)
+          if !context.lookup.is_disposed()
+            && ticket.still_owns(
+              context.generation.get_untracked(),
+              selected_article_id(context.selected),
+              crate::session::generation(),
+              current_token(context.token).as_deref(),
+            ) =>
+        {
+          context.issue_header.set(None);
+          context.issue_id.set(None);
+          context
+            .lookup
+            .set(crate::screens::issue_tabs::IssueLookupStatus::Failed);
+          context.issue_id_error.set(message);
+        },
+        Err(_) => {},
+      }
+    });
+  })
 }
 
 pub(super) struct LoadContext {
-    pub(super) selected: Option<leptos::prelude::RwSignal<Option<crate::types::Article>>>,
-    pub(super) token: Option<leptos::prelude::RwSignal<Option<String>>>,
-    pub(super) comments: leptos::prelude::RwSignal<CommentsState>,
-    pub(super) sort: leptos::prelude::RwSignal<crate::types::CommentSort>,
-    pub(super) tone_filter: leptos::prelude::RwSignal<bool>,
-    pub(super) block_count: leptos::prelude::RwSignal<u32>,
-    pub(super) generation: leptos::prelude::RwSignal<u64>,
-    pub(super) question: leptos::prelude::RwSignal<String>,
-    pub(super) phrases: leptos::prelude::RwSignal<Vec<String>>,
-    pub(super) m07_phrases: leptos::prelude::RwSignal<Vec<crate::types::SuggestionPhrase>>,
-    /// Re-runs the owning-issue lookup, which owns its own generation.
-    pub(super) lookup: leptos::prelude::Callback<()>,
+  pub(super) selected:    Option<leptos::prelude::RwSignal<Option<crate::types::Article>>>,
+  pub(super) token:       Option<leptos::prelude::RwSignal<Option<String>>>,
+  pub(super) comments:    leptos::prelude::RwSignal<CommentsState>,
+  pub(super) sort:        leptos::prelude::RwSignal<crate::types::CommentSort>,
+  pub(super) tone_filter: leptos::prelude::RwSignal<bool>,
+  pub(super) block_count: leptos::prelude::RwSignal<u32>,
+  pub(super) generation:  leptos::prelude::RwSignal<u64>,
+  pub(super) question:    leptos::prelude::RwSignal<String>,
+  pub(super) phrases:     leptos::prelude::RwSignal<Vec<String>>,
+  pub(super) m07_phrases: leptos::prelude::RwSignal<Vec<crate::types::SuggestionPhrase>>,
+  /// Re-runs the owning-issue lookup, which owns its own generation.
+  pub(super) lookup:      leptos::prelude::Callback<()>,
 }
 
 pub(super) fn load_comments(context: LoadContext) -> leptos::prelude::Callback<()> {
-    use leptos::{prelude::Callback, task::spawn_local};
-    Callback::new(move |()| {
-        let Some(article_id) = selected_article_id(context.selected) else {
-            context.comments.set(CommentsState::Failed("이슈를 먼저 선택해 주세요.".into()));
-            context.lookup.run(());
-            return;
-        };
-        let token = current_token(context.token);
-        context.generation.update(|value| *value += 1);
-        let run = context.generation.get_untracked();
-        context.comments.set(CommentsState::Loading);
-        // The issue lookup owns its own generation, so a lookup retry can never
-        // cancel this comments request.
-        context.lookup.run(());
-        let sort = context.sort.get_untracked();
-        let tone_filter = context.tone_filter.get_untracked();
-        spawn_local(async move {
-            match crate::api::fetch_comments(article_id, token.as_deref(), &sort, tone_filter).await {
-                Ok(result) if context.generation.get_untracked() == run => context.comments.set(CommentsState::Ready(result.items)),
-                Err(error) if context.generation.get_untracked() == run => context.comments.set(CommentsState::Failed(error)),
-                _ => {}
-            }
-        });
-        if let Some(token) = current_token(context.token) {
-            let block_count = context.block_count;
-            spawn_local(async move {
-                if let Ok(result) = crate::api::fetch_block_count(&token).await {
-                    if let Some(count) = result.get("count").and_then(serde_json::Value::as_u64) {
-                        block_count.set(count as u32);
-                    }
-                }
-                if let Ok(data) = crate::api::comment_suggestions(article_id, &token).await {
-                    if let Some(question) = data.get("questions").and_then(|value| value.as_array()).and_then(|items| items.first()).and_then(|value| value.as_str()) {
-                        context.question.set(question.to_owned());
-                    }
-                    if let Some(phrases) = data.get("phrases").and_then(|value| value.as_array()) {
-                        context.phrases.set(phrases.iter().filter_map(serde_json::Value::as_str).map(str::to_owned).collect());
-                    }
-                    if let Some(phrases) = data.get("m07") {
-                        if let Ok(parsed) = serde_json::from_value::<Vec<crate::types::SuggestionPhrase>>(phrases.clone()) {
-                            context.m07_phrases.set(parsed);
-                        }
-                    }
-                }
-            });
+  use leptos::{prelude::Callback, task::spawn_local};
+  Callback::new(move |()| {
+    let Some(article_id) = selected_article_id(context.selected) else {
+      context
+        .comments
+        .set(CommentsState::Failed("이슈를 먼저 선택해 주세요.".into()));
+      context.lookup.run(());
+      return;
+    };
+    let token = current_token(context.token);
+    context.generation.update(|value| *value += 1);
+    let run = context.generation.get_untracked();
+    context.comments.set(CommentsState::Loading);
+    // The issue lookup owns its own generation, so a lookup retry can never
+    // cancel this comments request.
+    context.lookup.run(());
+    let sort = context.sort.get_untracked();
+    let tone_filter = context.tone_filter.get_untracked();
+    spawn_local(async move {
+      match crate::api::fetch_comments(article_id, token.as_deref(), &sort, tone_filter).await {
+        Ok(result) if context.generation.get_untracked() == run => {
+          context.comments.set(CommentsState::Ready(result.items))
+        },
+        Err(error) if context.generation.get_untracked() == run => context.comments.set(CommentsState::Failed(error)),
+        _ => {},
+      }
+    });
+    if let Some(token) = current_token(context.token) {
+      let block_count = context.block_count;
+      spawn_local(async move {
+        if let Ok(result) = crate::api::fetch_block_count(&token).await {
+          if let Some(count) = result.get("count").and_then(serde_json::Value::as_u64) {
+            block_count.set(count as u32);
+          }
         }
-    })
+        if let Ok(data) = crate::api::comment_suggestions(article_id, &token).await {
+          if let Some(question) = data
+            .get("questions")
+            .and_then(|value| value.as_array())
+            .and_then(|items| items.first())
+            .and_then(|value| value.as_str())
+          {
+            context.question.set(question.to_owned());
+          }
+          if let Some(phrases) = data.get("phrases").and_then(|value| value.as_array()) {
+            context.phrases.set(
+              phrases
+                .iter()
+                .filter_map(serde_json::Value::as_str)
+                .map(str::to_owned)
+                .collect(),
+            );
+          }
+          if let Some(phrases) = data.get("m07") {
+            if let Ok(parsed) = serde_json::from_value::<Vec<crate::types::SuggestionPhrase>>(phrases.clone()) {
+              context.m07_phrases.set(parsed);
+            }
+          }
+        }
+      });
+    }
+  })
 }
 
 #[derive(Clone, Copy)]
 pub(super) struct NavigationContext {
-    pub screen: leptos::prelude::RwSignal<crate::types::Screen>,
-    pub token: Option<leptos::prelude::RwSignal<Option<String>>>,
-    pub selected: Option<leptos::prelude::RwSignal<Option<crate::types::Article>>>,
-    pub draft_dirty: Option<leptos::prelude::RwSignal<bool>>,
-    pub leave_to: Option<leptos::prelude::RwSignal<Option<crate::types::Screen>>>,
-    pub thought_draft: Option<leptos::prelude::RwSignal<Option<String>>>,
-    pub thought_buffer_open: Option<leptos::prelude::RwSignal<bool>>,
-    pub composer_text: leptos::prelude::RwSignal<String>,
-    pub reply_text: leptos::prelude::RwSignal<String>,
-    pub editing_text: leptos::prelude::RwSignal<String>,
-    pub reply_parent_id: leptos::prelude::RwSignal<Option<i64>>,
-    pub reply_scroll_y: leptos::prelude::RwSignal<f64>,
-    pub editing_id: leptos::prelude::RwSignal<Option<i64>>,
-    pub login_prompt: leptos::prelude::RwSignal<bool>,
-    pub question: leptos::prelude::RwSignal<String>,
+  pub screen:              leptos::prelude::RwSignal<crate::types::Screen>,
+  pub token:               Option<leptos::prelude::RwSignal<Option<String>>>,
+  pub selected:            Option<leptos::prelude::RwSignal<Option<crate::types::Article>>>,
+  pub draft_dirty:         Option<leptos::prelude::RwSignal<bool>>,
+  pub leave_to:            Option<leptos::prelude::RwSignal<Option<crate::types::Screen>>>,
+  pub thought_draft:       Option<leptos::prelude::RwSignal<Option<String>>>,
+  pub thought_buffer_open: Option<leptos::prelude::RwSignal<bool>>,
+  pub composer_text:       leptos::prelude::RwSignal<String>,
+  pub reply_text:          leptos::prelude::RwSignal<String>,
+  pub editing_text:        leptos::prelude::RwSignal<String>,
+  pub reply_parent_id:     leptos::prelude::RwSignal<Option<i64>>,
+  pub reply_scroll_y:      leptos::prelude::RwSignal<f64>,
+  pub editing_id:          leptos::prelude::RwSignal<Option<i64>>,
+  pub login_prompt:        leptos::prelude::RwSignal<bool>,
+  pub question:            leptos::prelude::RwSignal<String>,
 }
 
 pub(super) struct NavigationCallbacks {
-    pub refresh_suggestions: leptos::prelude::Callback<()>,
-    pub open_thought: leptos::prelude::Callback<()>,
-    pub discard_leave: leptos::prelude::Callback<()>,
-    pub back_from_replies: leptos::prelude::Callback<()>,
+  pub refresh_suggestions: leptos::prelude::Callback<()>,
+  pub open_thought:        leptos::prelude::Callback<()>,
+  pub discard_leave:       leptos::prelude::Callback<()>,
+  pub back_from_replies:   leptos::prelude::Callback<()>,
 }
 
 pub(super) fn navigation_callbacks(context: NavigationContext) -> NavigationCallbacks {
-    use leptos::{prelude::Callback, task::spawn_local};
-    let refresh_suggestions = Callback::new(move |()| {
-        let (Some(article), Some(token)) = (selected_article_id(context.selected), current_token(context.token)) else { return; };
-        spawn_local(async move {
-            if let Ok(data) = crate::api::comment_suggestions(article, &token).await {
-                if let Some(question) = data.get("questions").and_then(|value| value.as_array()).and_then(|items| items.first()).and_then(|value| value.as_str()) {
-                    context.question.set(question.to_owned());
-                }
-            }
-        });
-    });
-    let open_thought = Callback::new(move |()| {
-        if current_token(context.token).is_none() { context.login_prompt.set(true); }
-        else if let Some(open) = context.thought_buffer_open { open.set(true); }
-        else {
-            if let Some(draft) = context.thought_draft { draft.set(Some(context.composer_text.get_untracked())); }
-            context.screen.set(crate::types::Screen::Thoughts);
+  use leptos::{prelude::Callback, task::spawn_local};
+  let refresh_suggestions = Callback::new(move |()| {
+    let (Some(article), Some(token)) = (
+      selected_article_id(context.selected),
+      current_token(context.token),
+    ) else {
+      return;
+    };
+    spawn_local(async move {
+      if let Ok(data) = crate::api::comment_suggestions(article, &token).await {
+        if let Some(question) = data
+          .get("questions")
+          .and_then(|value| value.as_array())
+          .and_then(|items| items.first())
+          .and_then(|value| value.as_str())
+        {
+          context.question.set(question.to_owned());
         }
+      }
     });
-    let discard_leave = Callback::new(move |()| {
-        context.composer_text.set(String::new()); context.reply_text.set(String::new()); context.editing_text.set(String::new());
-        context.reply_parent_id.set(None); context.editing_id.set(None);
-        if let Some(dirty) = context.draft_dirty { dirty.set(false); }
-        if let Some(destination) = context.leave_to {
-            if let Some(target) = destination.get_untracked() {
-                destination.set(None);
-                if target != crate::types::Screen::Comments { context.screen.set(target); }
-                else if let Some(window) = web_sys::window() { window.scroll_to_with_x_and_y(0.0, context.reply_scroll_y.get_untracked()); }
-            }
+  });
+  let open_thought = Callback::new(move |()| {
+    if current_token(context.token).is_none() {
+      context.login_prompt.set(true);
+    } else if let Some(open) = context.thought_buffer_open {
+      open.set(true);
+    } else {
+      if let Some(draft) = context.thought_draft {
+        draft.set(Some(context.composer_text.get_untracked()));
+      }
+      context.screen.set(crate::types::Screen::Thoughts);
+    }
+  });
+  let discard_leave = Callback::new(move |()| {
+    context.composer_text.set(String::new());
+    context.reply_text.set(String::new());
+    context.editing_text.set(String::new());
+    context.reply_parent_id.set(None);
+    context.editing_id.set(None);
+    if let Some(dirty) = context.draft_dirty {
+      dirty.set(false);
+    }
+    if let Some(destination) = context.leave_to {
+      if let Some(target) = destination.get_untracked() {
+        destination.set(None);
+        if target != crate::types::Screen::Comments {
+          context.screen.set(target);
+        } else if let Some(window) = web_sys::window() {
+          window.scroll_to_with_x_and_y(0.0, context.reply_scroll_y.get_untracked());
         }
-    });
-    let back_from_replies = Callback::new(move |()| {
-        if crate::components::comments::has_reply_content(&context.reply_text.get_untracked()) {
-            if let Some(destination) = context.leave_to { destination.set(Some(crate::types::Screen::Comments)); }
-        } else {
-            context.reply_parent_id.set(None);
-            if let Some(window) = web_sys::window() { window.scroll_to_with_x_and_y(0.0, context.reply_scroll_y.get_untracked()); }
-        }
-    });
-    NavigationCallbacks { refresh_suggestions, open_thought, discard_leave, back_from_replies }
+      }
+    }
+  });
+  let back_from_replies = Callback::new(move |()| {
+    if crate::components::comments::has_reply_content(&context.reply_text.get_untracked()) {
+      if let Some(destination) = context.leave_to {
+        destination.set(Some(crate::types::Screen::Comments));
+      }
+    } else {
+      context.reply_parent_id.set(None);
+      if let Some(window) = web_sys::window() {
+        window.scroll_to_with_x_and_y(0.0, context.reply_scroll_y.get_untracked());
+      }
+    }
+  });
+  NavigationCallbacks {
+    refresh_suggestions,
+    open_thought,
+    discard_leave,
+    back_from_replies,
+  }
 }

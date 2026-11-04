@@ -63,13 +63,43 @@ pub enum CommentsFixture {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum OpinionMapFixture { Default, Insufficient, Loading, GroupDetail, CommonYes, CommonNo, HowToRead, Correction, CorrectionDone }
+pub enum OpinionMapFixture {
+  Default,
+  Insufficient,
+  Loading,
+  GroupDetail,
+  CommonYes,
+  CommonNo,
+  HowToRead,
+  Correction,
+  CorrectionDone,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ActivityFixture { Saved, SavedOld, SavedEmpty, Guest, Comments, CommentsEmpty, Thoughts, ThoughtsEmpty, ThoughtRead, ThoughtEdit, ThoughtCustom, ThoughtSaving, ThoughtFailed }
+pub enum ActivityFixture {
+  Saved,
+  SavedOld,
+  SavedEmpty,
+  Guest,
+  Comments,
+  CommentsEmpty,
+  Thoughts,
+  ThoughtsEmpty,
+  ThoughtRead,
+  ThoughtEdit,
+  ThoughtCustom,
+  ThoughtSaving,
+  ThoughtFailed,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ThoughtBufferFixture { Step1, Step2, Step3, Saved, FromComment }
+pub enum ThoughtBufferFixture {
+  Step1,
+  Step2,
+  Step3,
+  Saved,
+  FromComment,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DebugFrame {
@@ -220,7 +250,9 @@ impl DebugFrame {
       Self::Briefing(_) => Screen::Briefing,
       Self::Comments(_) => Screen::Briefing,
       Self::OpinionMap(_) => Screen::OpinionMap,
-      Self::Activity(ActivityFixture::Saved | ActivityFixture::SavedOld | ActivityFixture::SavedEmpty | ActivityFixture::Guest) => Screen::Saved,
+      Self::Activity(
+        ActivityFixture::Saved | ActivityFixture::SavedOld | ActivityFixture::SavedEmpty | ActivityFixture::Guest,
+      ) => Screen::Saved,
       Self::Activity(ActivityFixture::Comments | ActivityFixture::CommentsEmpty) => Screen::ActivityComments,
       Self::Activity(_) => Screen::Thoughts,
       Self::ThoughtBuffer(ThoughtBufferFixture::FromComment) => Screen::Comments,
@@ -257,15 +289,24 @@ impl DebugFrame {
   }
 
   pub fn opinion_map_fixture(self) -> Option<OpinionMapFixture> {
-    match self { Self::OpinionMap(fixture) => Some(fixture), _ => None }
+    match self {
+      Self::OpinionMap(fixture) => Some(fixture),
+      _ => None,
+    }
   }
 
   pub fn activity_fixture(self) -> Option<ActivityFixture> {
-    match self { Self::Activity(fixture) => Some(fixture), _ => None }
+    match self {
+      Self::Activity(fixture) => Some(fixture),
+      _ => None,
+    }
   }
 
   pub fn thought_buffer_fixture(self) -> Option<ThoughtBufferFixture> {
-    match self { Self::ThoughtBuffer(fixture) => Some(fixture), _ => None }
+    match self {
+      Self::ThoughtBuffer(fixture) => Some(fixture),
+      _ => None,
+    }
   }
 
   pub fn home_category(self) -> Option<&'static str> {
@@ -318,7 +359,10 @@ mod tests {
         .all(|frame| DebugFrame::parse(frame).is_some())
     );
     assert_eq!(DebugFrame::parse("unknown"), None);
-    assert_eq!(DebugFrame::parse("settings").map(DebugFrame::screen), Some(Screen::Settings));
+    assert_eq!(
+      DebugFrame::parse("settings").map(DebugFrame::screen),
+      Some(Screen::Settings)
+    );
   }
 
   #[test]
@@ -389,18 +433,50 @@ mod tests {
   #[test]
   fn all_comments_frame_fixtures_are_debug_only() {
     let frames = [
-      "comments-default", "comments-hidden-expanded", "comments-guest", "comments-empty",
-      "comments-loading", "comments-error", "comments-deleted-placeholder", "comments-url-posted",
-      "comments-sort-menu", "comments-sort-diverse", "comments-filter-sheet", "comments-profile",
-      "replies-default", "replies-original-deleted", "replies-unavailable",
-      "compose-empty", "compose-typing", "compose-phrase-applied", "compose-tone-suggestion",
-      "compose-suggestion-applied", "compose-posting", "compose-failed", "compose-posted",
-      "compose-m01-draft", "compose-leave", "m07-phrases", "reply-empty", "reply-phrase-applied",
-      "menu-others", "menu-mine", "edit-active", "edit-done", "delete-confirm", "delete-done",
-      "report-reasons", "report-done", "block-confirm", "block-done",
+      "comments-default",
+      "comments-hidden-expanded",
+      "comments-guest",
+      "comments-empty",
+      "comments-loading",
+      "comments-error",
+      "comments-deleted-placeholder",
+      "comments-url-posted",
+      "comments-sort-menu",
+      "comments-sort-diverse",
+      "comments-filter-sheet",
+      "comments-profile",
+      "replies-default",
+      "replies-original-deleted",
+      "replies-unavailable",
+      "compose-empty",
+      "compose-typing",
+      "compose-phrase-applied",
+      "compose-tone-suggestion",
+      "compose-suggestion-applied",
+      "compose-posting",
+      "compose-failed",
+      "compose-posted",
+      "compose-m01-draft",
+      "compose-leave",
+      "m07-phrases",
+      "reply-empty",
+      "reply-phrase-applied",
+      "menu-others",
+      "menu-mine",
+      "edit-active",
+      "edit-done",
+      "delete-confirm",
+      "delete-done",
+      "report-reasons",
+      "report-done",
+      "block-confirm",
+      "block-done",
     ];
     assert!(frames.iter().all(|f| DebugFrame::parse(f).is_some()));
-    assert_eq!(DebugFrame::parse("comments-default").map(DebugFrame::screen), Some(Screen::Briefing));
+    assert_eq!(
+      DebugFrame::parse("comments-default").map(DebugFrame::screen),
+      Some(Screen::Briefing)
+    );
   }
 
   #[test]
@@ -413,7 +489,11 @@ mod tests {
       "briefing-unavailable",
       "briefing-sources-sheet",
     ];
-    assert!(frames.iter().all(|frame| DebugFrame::parse(frame).is_some()));
+    assert!(
+      frames
+        .iter()
+        .all(|frame| DebugFrame::parse(frame).is_some())
+    );
     assert_eq!(
       DebugFrame::parse("briefing-collapsed").map(DebugFrame::screen),
       Some(Screen::Briefing)
@@ -422,16 +502,63 @@ mod tests {
 
   #[test]
   fn all_nine_opinion_map_fixtures_are_debug_only() {
-    let frames = ["map-default", "map-insufficient", "map-loading", "map-group-detail", "map-common-yes", "map-common-no", "map-how-to-read", "map-correction", "map-correction-done"];
-    assert!(frames.iter().all(|frame| DebugFrame::parse(frame).is_some()));
-    assert_eq!(DebugFrame::parse("map-default").map(DebugFrame::screen), Some(Screen::OpinionMap));
+    let frames = [
+      "map-default",
+      "map-insufficient",
+      "map-loading",
+      "map-group-detail",
+      "map-common-yes",
+      "map-common-no",
+      "map-how-to-read",
+      "map-correction",
+      "map-correction-done",
+    ];
+    assert!(
+      frames
+        .iter()
+        .all(|frame| DebugFrame::parse(frame).is_some())
+    );
+    assert_eq!(
+      DebugFrame::parse("map-default").map(DebugFrame::screen),
+      Some(Screen::OpinionMap)
+    );
   }
 
   #[test]
   fn all_thirteen_activity_and_five_m01_fixtures_are_debug_only() {
-    let frames = ["activity-saved", "activity-saved-old", "activity-unsaved", "activity-saved-empty", "activity-guest", "activity-comments", "activity-comments-empty", "activity-thoughts", "activity-thoughts-empty", "thought-read", "thought-edit", "thought-custom", "thought-saving", "thought-failed", "m01-step1", "m01-step2", "m01-step3", "m01-saved", "m01-from-comment"];
-    assert!(frames.iter().all(|frame| DebugFrame::parse(frame).is_some()));
-    assert_eq!(DebugFrame::parse("m01-from-comment").map(DebugFrame::screen), Some(Screen::Comments));
-    assert_eq!(DebugFrame::parse("activity-comments").map(DebugFrame::screen), Some(Screen::ActivityComments));
+    let frames = [
+      "activity-saved",
+      "activity-saved-old",
+      "activity-unsaved",
+      "activity-saved-empty",
+      "activity-guest",
+      "activity-comments",
+      "activity-comments-empty",
+      "activity-thoughts",
+      "activity-thoughts-empty",
+      "thought-read",
+      "thought-edit",
+      "thought-custom",
+      "thought-saving",
+      "thought-failed",
+      "m01-step1",
+      "m01-step2",
+      "m01-step3",
+      "m01-saved",
+      "m01-from-comment",
+    ];
+    assert!(
+      frames
+        .iter()
+        .all(|frame| DebugFrame::parse(frame).is_some())
+    );
+    assert_eq!(
+      DebugFrame::parse("m01-from-comment").map(DebugFrame::screen),
+      Some(Screen::Comments)
+    );
+    assert_eq!(
+      DebugFrame::parse("activity-comments").map(DebugFrame::screen),
+      Some(Screen::ActivityComments)
+    );
   }
 }

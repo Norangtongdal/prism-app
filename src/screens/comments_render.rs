@@ -1,37 +1,56 @@
 //! Comment-thread rendering helpers for the Comments screen.
-use crate::{components::comments::{CommentCard, CommentCardData, ReplyCard, ReplyCardData, format_time}, types::Comment};
-use leptos::prelude::*;
-use super::comments_state::ActiveSheet;
+use {
+  super::comments_state::ActiveSheet,
+  crate::{
+    components::comments::{CommentCard, CommentCardData, ReplyCard, ReplyCardData, format_time},
+    types::Comment,
+  },
+  leptos::prelude::*,
+};
 
 // ── Render a single comment with its replies ─────────────────────
 
 pub(super) struct ThreadContext {
-    pub(super) active_sheet: RwSignal<ActiveSheet>,
-    pub(super) editing_id: RwSignal<Option<i64>>,
-    pub(super) editing_text: RwSignal<String>,
-    pub(super) editing_error: RwSignal<String>,
-    pub(super) posting: RwSignal<bool>,
-    pub(super) submit_edit: Callback<i64>,
-    pub(super) toggle_react: Callback<i64>,
-    pub(super) load_all_replies: Callback<i64>,
-    pub(super) on_profile: Callback<i64>,
-    pub(super) begin_reply: Callback<i64>,
-    pub(super) hidden_reported: RwSignal<Vec<i64>>,
-    pub(super) unhide_reported: Callback<i64>,
+  pub(super) active_sheet:     RwSignal<ActiveSheet>,
+  pub(super) editing_id:       RwSignal<Option<i64>>,
+  pub(super) editing_text:     RwSignal<String>,
+  pub(super) editing_error:    RwSignal<String>,
+  pub(super) posting:          RwSignal<bool>,
+  pub(super) submit_edit:      Callback<i64>,
+  pub(super) toggle_react:     Callback<i64>,
+  pub(super) load_all_replies: Callback<i64>,
+  pub(super) on_profile:       Callback<i64>,
+  pub(super) begin_reply:      Callback<i64>,
+  pub(super) hidden_reported:  RwSignal<Vec<i64>>,
+  pub(super) unhide_reported:  Callback<i64>,
 }
 
 pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyView {
-    let ThreadContext { active_sheet, editing_id, editing_text, editing_error, posting, submit_edit, toggle_react, load_all_replies, on_profile, hidden_reported, unhide_reported, begin_reply } = context;
-    if hidden_reported.get().contains(&comment.id) {
-        let id = comment.id;
-        return view! { <article class="comment-reported-hidden" role="status">
-            <p>"신고한 댓글이라 내 화면에서 숨겼어요."</p>
-            <button type="button" on:click=move |_| unhide_reported.run(id)>"그래도 보기"</button>
-        </article> }.into_any();
-    }
-    // Main comment card
-    let card = {
-        let c = comment.clone();
+  let ThreadContext {
+    active_sheet,
+    editing_id,
+    editing_text,
+    editing_error,
+    posting,
+    submit_edit,
+    toggle_react,
+    load_all_replies,
+    on_profile,
+    hidden_reported,
+    unhide_reported,
+    begin_reply,
+  } = context;
+  if hidden_reported.get().contains(&comment.id) {
+    let id = comment.id;
+    return view! { <article class="comment-reported-hidden" role="status">
+        <p>"신고한 댓글이라 내 화면에서 숨겼어요."</p>
+        <button type="button" on:click=move |_| unhide_reported.run(id)>"그래도 보기"</button>
+    </article> }
+    .into_any();
+  }
+  // Main comment card
+  let card = {
+    let c = comment.clone();
     view! {
         <div class="comment-thread">
             <CommentCard
@@ -144,35 +163,42 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
             })}
         </div>
     }.into_any()
-    };
+  };
 
-    card
+  card
 }
-
 
 // ── Helpers ───────────────────────────────────────────────────────
 
 pub(super) fn find_comment(items: &[Comment], id: i64) -> Option<&Comment> {
-    for item in items {
-        if item.id == id { return Some(item); }
-        for reply in &item.replies {
-            if reply.id == id { return Some(reply); }
-        }
+  for item in items {
+    if item.id == id {
+      return Some(item);
     }
-    None
+    for reply in &item.replies {
+      if reply.id == id {
+        return Some(reply);
+      }
+    }
+  }
+  None
 }
 
 pub(super) fn update_comment_reaction(items: &mut [Comment], id: i64, active: bool, count: u32) {
-    if let Some(c) = find_comment_mut(items, id) {
-        c.reacted = active;
-        c.reaction_count = count;
-    }
+  if let Some(c) = find_comment_mut(items, id) {
+    c.reacted = active;
+    c.reaction_count = count;
+  }
 }
 
 pub(super) fn find_comment_mut(items: &mut [Comment], id: i64) -> Option<&mut Comment> {
-    for item in items.iter_mut() {
-        if item.id == id { return Some(item); }
-        if let Some(reply) = item.replies.iter_mut().find(|reply| reply.id == id) { return Some(reply); }
+  for item in items.iter_mut() {
+    if item.id == id {
+      return Some(item);
     }
-    None
+    if let Some(reply) = item.replies.iter_mut().find(|reply| reply.id == id) {
+      return Some(reply);
+    }
+  }
+  None
 }

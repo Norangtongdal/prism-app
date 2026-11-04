@@ -15,9 +15,7 @@ use {
 /// shell must route their exits through the leave prompt instead of discarding
 /// the draft silently; the private thought editor shares this signal with
 /// Comments, so a bottom-nav exit from either screen is guarded.
-fn draft_guard_screen(screen: Screen) -> bool {
-  matches!(screen, Screen::Comments | Screen::Thoughts)
-}
+fn draft_guard_screen(screen: Screen) -> bool { matches!(screen, Screen::Comments | Screen::Thoughts) }
 
 #[component]
 pub fn App() -> impl IntoView {
@@ -51,7 +49,11 @@ pub fn App() -> impl IntoView {
   let thought_draft = RwSignal::new(None::<String>);
   let opinion_group_filter = RwSignal::new(None::<String>);
   #[cfg(debug_assertions)]
-  let m01_open = RwSignal::new(debug_frame.and_then(crate::debug::DebugFrame::thought_buffer_fixture).is_some());
+  let m01_open = RwSignal::new(
+    debug_frame
+      .and_then(crate::debug::DebugFrame::thought_buffer_fixture)
+      .is_some(),
+  );
   #[cfg(not(debug_assertions))]
   let m01_open = RwSignal::new(false);
   let m01_saved_notice = RwSignal::new(false);
@@ -80,7 +82,9 @@ pub fn App() -> impl IntoView {
   let request_navigation = move |target: Screen| {
     if draft_guard_screen(screen.get_untracked()) && comments_draft_dirty.get_untracked() {
       comments_leave_destination.set(Some(target));
-    } else { screen.set(target); }
+    } else {
+      screen.set(target);
+    }
   };
 
   Effect::new(move |_| {
@@ -159,7 +163,6 @@ pub fn App() -> impl IntoView {
     let order = sort.get();
     let retry = refresh.get();
     if screen_page != Screen::Search || !explore_logic::has_active_search_key(&search, &filter) {
-
       request_epoch.update(|epoch| {
         epoch.next();
       });
@@ -168,9 +171,9 @@ pub fn App() -> impl IntoView {
       return;
     }
     let key = explore_logic::SearchKey {
-      filter: filter.clone(),
-      search: search.clone(),
-      order: order.clone(),
+      filter:  filter.clone(),
+      search:  search.clone(),
+      order:   order.clone(),
       refresh: retry,
     };
     // The effect is re-run by writes from its own completion and by
@@ -209,7 +212,12 @@ pub fn App() -> impl IntoView {
   // both trigger the same server revoke and share one pending/error/epoch — a
   // click on either disables both and only one revoke can be in flight.
   let logout_context = LogoutContext {
-    selected, articles, recent, query, category, home: home_state,
+    selected,
+    articles,
+    recent,
+    query,
+    category,
+    home: home_state,
     pending: RwSignal::new(false),
     error: RwSignal::new(String::new()),
     cleanup_error: RwSignal::new(String::new()),
@@ -301,8 +309,7 @@ pub fn App() -> impl IntoView {
 
 #[cfg(test)]
 mod tests {
-  use super::draft_guard_screen;
-  use crate::types::Screen;
+  use {super::draft_guard_screen, crate::types::Screen};
 
   #[test]
   fn draft_exits_are_guarded_on_comments_and_thoughts() {

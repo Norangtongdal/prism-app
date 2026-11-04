@@ -1,26 +1,26 @@
 //! Section 08 settings (Figma IA23) with the block list (IA26), the
 //! recommendation settings (IA25), the public nickname editor, the in-app
-//! static notices list and the account controls (IA27). The screen renders only:
-//! the loaded values and write slots live in the shell-owned [`SettingsState`],
-//! so a request that is in flight while this screen unmounts still lands and a
-//! second visit cannot start a duplicate write.
+//! static notices list and the account controls (IA27). The screen renders
+//! only: the loaded values and write slots live in the shell-owned
+//! [`SettingsState`], so a request that is in flight while this screen unmounts
+//! still lands and a second visit cannot start a duplicate write.
 use {
-  crate::{
-    components::settings::{SettingsToggleData, SettingsToggleItem},
-    records::{thought_date, Load},
-    screens::states::{EmptyState, ErrorState, InlineAlert, SkeletonList},
-    types::Screen,
-  },
-  leptos::prelude::*,
   super::{
     logout::{Logout, LogoutContext},
     settings_actions::{connect, save_nickname, set_personalization, unblock},
     settings_logic::{
-      blocked_count_label, blocked_on_label, blocks_body, requires_account, settings_title,
-      BlocksBody, SettingsView, NICKNAME_MAX,
+      BlocksBody, NICKNAME_MAX, SettingsView, blocked_count_label, blocked_on_label, blocks_body, requires_account,
+      settings_title,
     },
     settings_state::SettingsState,
   },
+  crate::{
+    components::settings::{SettingsToggleData, SettingsToggleItem},
+    records::{Load, thought_date},
+    screens::states::{EmptyState, ErrorState, InlineAlert, SkeletonList},
+    types::Screen,
+  },
+  leptos::prelude::*,
 };
 
 const SKELETON_ROWS: usize = 3;
@@ -29,7 +29,7 @@ const SKELETON_ROWS: usize = 3;
 /// initial list is intentionally empty until there is content to publish.
 struct Notice {
   title: &'static str,
-  body: &'static str,
+  body:  &'static str,
 }
 
 const NOTICES: &[Notice] = &[];
@@ -47,11 +47,7 @@ fn SubHeader(title: &'static str, on_back: Callback<()>) -> impl IntoView {
 }
 
 #[component]
-pub fn Settings(
-  state: SettingsState,
-  interest_return_to: RwSignal<Screen>,
-  logout: LogoutContext,
-) -> impl IntoView {
+pub fn Settings(state: SettingsState, interest_return_to: RwSignal<Screen>, logout: LogoutContext) -> impl IntoView {
   // Which destination is on screen is a pure UI concern of this visit, so it
   // stays local; everything a request touches is session-owned.
   let view = RwSignal::new(SettingsView::Main);
@@ -117,7 +113,8 @@ pub fn Settings(
           "추천 기준(관심 분야) 변경"
         </button>
       </div>
-    }.into_any()
+    }
+    .into_any()
   };
 
   let nickname_view = move || {
@@ -155,7 +152,8 @@ pub fn Settings(
               <span class="settings-description">{notice.body}</span>
             </span>
           </li> }).collect_view()}
-      </ul> }.into_any()
+      </ul> }
+      .into_any()
     };
     view! { <SubHeader title=settings_title(SettingsView::Notices) on_back=back/>{notice_list} }.into_any()
   };
@@ -169,11 +167,15 @@ pub fn Settings(
         // server revoke flow and its failure handling stay identical.
         <Logout screen=state.screen token=state.token context=logout/>
       </div>
-    }.into_any()
+    }
+    .into_any()
   };
 
   let settings_main = move || {
-    let count = state.blocks.with(|current| match current { Load::Ready(items) => items.len(), _ => 0 });
+    let count = state.blocks.with(|current| match current {
+      Load::Ready(items) => items.len(),
+      _ => 0,
+    });
     view! {
       <header class="settings-header"><h1>"설정"</h1></header>
       <ul class="settings-list">

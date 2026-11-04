@@ -1,342 +1,617 @@
 //! Live Comments screen wiring and mutation flows.
-use crate::{api, components::comments::{has_reply_content, validate_body, MenuAction}, types::{CommentSort, ReportReason, Screen}};
-use leptos::{prelude::*, task::spawn_local};
-use wasm_bindgen::JsCast;
-use super::{comments_render::{find_comment, find_comment_mut, update_comment_reaction}, comments_state::{ActiveSheet, CommentsState, CommentsUiState}};
+use {
+  super::{
+    comments_render::{find_comment, find_comment_mut, update_comment_reaction},
+    comments_state::{ActiveSheet, CommentsState, CommentsUiState},
+  },
+  crate::{
+    api,
+    components::comments::{MenuAction, has_reply_content, validate_body},
+    types::{CommentSort, ReportReason, Screen},
+  },
+  leptos::{prelude::*, task::spawn_local},
+  wasm_bindgen::JsCast,
+};
 #[component]
-pub fn Comments(screen: RwSignal<Screen>, #[prop(optional)] token: Option<RwSignal<Option<String>>>, #[prop(optional)] selected: Option<RwSignal<Option<crate::types::Article>>>, #[prop(optional)] login_return_to: Option<RwSignal<Option<Screen>>>, #[prop(optional)] draft_dirty: Option<RwSignal<bool>>, #[prop(optional)] leave_to: Option<RwSignal<Option<Screen>>>, #[prop(optional)] thought_draft: Option<RwSignal<Option<String>>>, #[prop(optional)] cluster_filter: Option<RwSignal<Option<String>>>, #[prop(optional)] thought_buffer_open: Option<RwSignal<bool>>, #[prop(optional)] initial_reply_id: Option<RwSignal<Option<i64>>>, #[prop(optional)] pending_comment_draft: Option<RwSignal<Option<String>>>, #[prop(optional)] saved: Option<RwSignal<super::home::SavedState>>) -> impl IntoView {
-    let CommentsUiState { comments, issue_header, issue_id, issue_id_error, lookup, lookup_generation, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, composer_retryable, tone_suggestion, tone_bypass, suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open, posting, comment_posted, generation, retry, login_prompt, active_sheet, reply_parent_id, reply_scroll_y, reply_text, reply_error, reply_retryable, editing_id, editing_text, editing_error, delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id } = CommentsUiState::new();
-    if cluster_filter.and_then(|filter| filter.get_untracked()).is_some() { sort.set(CommentSort::Diverse); }
-    if let Some(target) = initial_reply_id {
-        if let Some(comment_id) = target.get_untracked() { reply_parent_id.set(Some(comment_id)); target.set(None); }
+pub fn Comments(
+  screen: RwSignal<Screen>,
+  #[prop(optional)] token: Option<RwSignal<Option<String>>>,
+  #[prop(optional)] selected: Option<RwSignal<Option<crate::types::Article>>>,
+  #[prop(optional)] login_return_to: Option<RwSignal<Option<Screen>>>,
+  #[prop(optional)] draft_dirty: Option<RwSignal<bool>>,
+  #[prop(optional)] leave_to: Option<RwSignal<Option<Screen>>>,
+  #[prop(optional)] thought_draft: Option<RwSignal<Option<String>>>,
+  #[prop(optional)] cluster_filter: Option<RwSignal<Option<String>>>,
+  #[prop(optional)] thought_buffer_open: Option<RwSignal<bool>>,
+  #[prop(optional)] initial_reply_id: Option<RwSignal<Option<i64>>>,
+  #[prop(optional)] pending_comment_draft: Option<RwSignal<Option<String>>>,
+  #[prop(optional)] saved: Option<RwSignal<super::home::SavedState>>,
+) -> impl IntoView {
+  let CommentsUiState {
+    comments,
+    issue_header,
+    issue_id,
+    issue_id_error,
+    lookup,
+    lookup_generation,
+    sort,
+    sort_menu_open,
+    tone_filter,
+    filter_sheet_open,
+    block_count,
+    composer_text,
+    composer_error,
+    composer_retryable,
+    tone_suggestion,
+    tone_bypass,
+    suggestion_question,
+    phrase_suggestions,
+    m07_phrases,
+    phrase_sheet_open,
+    posting,
+    comment_posted,
+    generation,
+    retry,
+    login_prompt,
+    active_sheet,
+    reply_parent_id,
+    reply_scroll_y,
+    reply_text,
+    reply_error,
+    reply_retryable,
+    editing_id,
+    editing_text,
+    editing_error,
+    delete_completed,
+    report_done,
+    block_done,
+    hidden_reported,
+    profile_data,
+    profile_author_id,
+  } = CommentsUiState::new();
+  if cluster_filter
+    .and_then(|filter| filter.get_untracked())
+    .is_some()
+  {
+    sort.set(CommentSort::Diverse);
+  }
+  if let Some(target) = initial_reply_id {
+    if let Some(comment_id) = target.get_untracked() {
+      reply_parent_id.set(Some(comment_id));
+      target.set(None);
     }
-    let tab_navigation = Callback::new(move |target: Screen| {
-        if target != Screen::Comments { if let Some(filter) = cluster_filter { filter.set(None); } }
-        if draft_dirty.is_some_and(|dirty| dirty.get_untracked()) {
-            if let Some(destination) = leave_to { destination.set(Some(target)); } else { screen.set(target); }
-        } else { screen.set(target); }
-    });
-    #[cfg(debug_assertions)]
-    if crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::thought_buffer_fixture) == Some(crate::debug::ThoughtBufferFixture::FromComment) {
-        return super::comments_fixtures::fixture_view(crate::debug::CommentsFixture::Default, screen, token, selected, login_return_to);
+  }
+  let tab_navigation = Callback::new(move |target: Screen| {
+    if target != Screen::Comments {
+      if let Some(filter) = cluster_filter {
+        filter.set(None);
+      }
     }
-    #[cfg(debug_assertions)]
-    let fixture = crate::debug::frame_from_query()
-        .and_then(crate::debug::DebugFrame::comments_fixture);
-    #[cfg(debug_assertions)]
-    if let Some(fixture) = fixture.filter(|fixture| {
-        *fixture != crate::debug::CommentsFixture::Guest || token.and_then(|state| state.get_untracked()).is_none()
-    }) {
-        return super::comments_fixtures::fixture_view(fixture, screen, token, selected, login_return_to);
+    if draft_dirty.is_some_and(|dirty| dirty.get_untracked()) {
+      if let Some(destination) = leave_to {
+        destination.set(Some(target));
+      } else {
+        screen.set(target);
+      }
+    } else {
+      screen.set(target);
     }
-    let get_token = move || super::comments_state::current_token(token); let get_article_id = move || super::comments_state::selected_article_id(selected);
-    // One shared lookup path backs both the initial load and the explicit retry
-    // surfaced by the save control when the issue lookup fails.
-    let load_issue = super::comments_state::issue_lookup(super::comments_state::IssueLookupContext {
-        selected, token, issue_header, issue_id, issue_id_error, lookup, generation: lookup_generation,
-    });
-    let save_control = super::issue_tabs::IssueSaveControl {
-        saved: saved.unwrap_or_else(|| RwSignal::new(super::home::SavedState::default())),
-        issue_id,
-        token: token.unwrap_or_else(|| RwSignal::new(None)),
-        screen,
-        on_login: Callback::new(move |()| login_prompt.set(true)),
-        error: issue_id_error,
-        debug_saved: None,
-        lookup,
-        on_retry_lookup: load_issue,
+  });
+  #[cfg(debug_assertions)]
+  if crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::thought_buffer_fixture)
+    == Some(crate::debug::ThoughtBufferFixture::FromComment)
+  {
+    return super::comments_fixtures::fixture_view(
+      crate::debug::CommentsFixture::Default,
+      screen,
+      token,
+      selected,
+      login_return_to,
+    );
+  }
+  #[cfg(debug_assertions)]
+  let fixture = crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::comments_fixture);
+  #[cfg(debug_assertions)]
+  if let Some(fixture) = fixture.filter(|fixture| {
+    *fixture != crate::debug::CommentsFixture::Guest || token.and_then(|state| state.get_untracked()).is_none()
+  }) {
+    return super::comments_fixtures::fixture_view(fixture, screen, token, selected, login_return_to);
+  }
+  let get_token = move || super::comments_state::current_token(token);
+  let get_article_id = move || super::comments_state::selected_article_id(selected);
+  // One shared lookup path backs both the initial load and the explicit retry
+  // surfaced by the save control when the issue lookup fails.
+  let load_issue = super::comments_state::issue_lookup(super::comments_state::IssueLookupContext {
+    selected,
+    token,
+    issue_header,
+    issue_id,
+    issue_id_error,
+    lookup,
+    generation: lookup_generation,
+  });
+  let save_control = super::issue_tabs::IssueSaveControl {
+    saved: saved.unwrap_or_else(|| RwSignal::new(super::home::SavedState::default())),
+    issue_id,
+    token: token.unwrap_or_else(|| RwSignal::new(None)),
+    screen,
+    on_login: Callback::new(move |()| login_prompt.set(true)),
+    error: issue_id_error,
+    debug_saved: None,
+    lookup,
+    on_retry_lookup: load_issue,
+  };
+  let require_token = move || super::comments_state::require_token(token, login_prompt);
+  let load_comments = super::comments_state::load_comments(super::comments_state::LoadContext {
+    selected,
+    token,
+    comments,
+    sort,
+    tone_filter,
+    block_count,
+    generation,
+    question: suggestion_question,
+    phrases: phrase_suggestions,
+    m07_phrases,
+    lookup: load_issue,
+  });
+  Effect::new(move |_| {
+    if let Some(draft) = pending_comment_draft.and_then(|state| state.get()) {
+      composer_text.set(draft);
+      if let Some(state) = pending_comment_draft {
+        state.set(None);
+      }
+    }
+  });
+  Effect::new(move |_| {
+    let _ = selected.and_then(|state| state.get());
+    let _ = token.and_then(|state| state.get());
+    let _ = retry.get();
+    let _ = sort.get();
+    let _ = tone_filter.get();
+    load_comments.run(());
+  });
+  Effect::new(move |_| {
+    if let Some(dirty) = draft_dirty {
+      dirty.set(
+        !composer_text.get().trim().is_empty()
+          || has_reply_content(&reply_text.get())
+          || !editing_text.get().trim().is_empty(),
+      );
+    }
+  });
+  let submit_comment = move || {
+    let Some(article_id) = get_article_id() else {
+      return;
     };
-    let require_token = move || super::comments_state::require_token(token, login_prompt);
-    let load_comments = super::comments_state::load_comments(super::comments_state::LoadContext {
-        selected, token, comments, sort, tone_filter, block_count, generation, question: suggestion_question, phrases: phrase_suggestions, m07_phrases, lookup: load_issue,
-    });
-    Effect::new(move |_| {
-        if let Some(draft) = pending_comment_draft.and_then(|state| state.get()) {
-            composer_text.set(draft);
-            if let Some(state) = pending_comment_draft { state.set(None); }
+    let Some(tok) = require_token() else {
+      return;
+    };
+    let body = match validate_body(&composer_text.get_untracked()) {
+      Ok(b) => b,
+      Err(msg) => {
+        composer_error.set(msg.into());
+        return;
+      },
+    };
+    let run = generation.get_untracked();
+    let skip_tone_check = tone_bypass.get_untracked();
+    tone_bypass.set(false);
+    posting.set(true);
+    composer_error.set(String::new());
+    composer_retryable.set(false);
+    spawn_local(async move {
+      if !skip_tone_check {
+        if let Ok(check) = api::comment_tone_check(&body, &tok).await {
+          if check.get("flagged").and_then(serde_json::Value::as_bool) == Some(true) {
+            if let Ok(rewrite) = api::comment_toned_rewrite(&body, &tok).await {
+              if let Some(suggestion) = rewrite.get("toned").and_then(serde_json::Value::as_str) {
+                if suggestion != body {
+                  tone_suggestion.set(Some((body.clone(), suggestion.to_owned())));
+                  posting.set(false);
+                  return;
+                }
+              }
+            }
+          }
         }
+      }
+      let result = api::post_comment(article_id, &body, None, &tok).await;
+      posting.set(false);
+      if generation.get_untracked() != run {
+        return;
+      }
+      match result {
+        // Both router branches (unlinked 200 list / linked 201
+        // single) mean success; the list is re-fetched below, which
+        // stays the single source of truth for both shapes.
+        Ok(api::CommentPostOutcome::Refreshed | api::CommentPostOutcome::Created) => {
+          composer_text.set(String::new());
+          sort.set(CommentSort::Newest);
+          comment_posted.set(true);
+          if let Some(element) = web_sys::window()
+            .and_then(|window| window.document())
+            .and_then(|document| document.get_element_by_id("composer-textarea"))
+            .and_then(|element| element.dyn_into::<web_sys::HtmlElement>().ok())
+          {
+            let _ = element.blur();
+          }
+          load_comments.run(());
+        },
+        Err(_msg) => {
+          composer_error.set("게시하지 못했어요. 작성한 내용은 그대로 있어요".into());
+          composer_retryable.set(true);
+        },
+      }
     });
-    Effect::new(move |_| {
-        let _ = selected.and_then(|state| state.get());
-        let _ = token.and_then(|state| state.get());
-        let _ = retry.get();
-        let _ = sort.get();
-        let _ = tone_filter.get();
+  };
+  let submit_reply = move || {
+    let Some(parent) = reply_parent_id.get_untracked() else {
+      return;
+    };
+    let Some(article_id) = get_article_id() else {
+      return;
+    };
+    let Some(tok) = require_token() else {
+      return;
+    };
+    if !has_reply_content(&reply_text.get_untracked()) {
+      reply_error.set("내용을 입력해 주세요.".into());
+      return;
+    }
+    let body = match validate_body(&reply_text.get_untracked()) {
+      Ok(b) => b,
+      Err(msg) => {
+        reply_error.set(msg.into());
+        return;
+      },
+    };
+    let run = generation.get_untracked();
+    posting.set(true);
+    reply_error.set(String::new());
+    reply_retryable.set(false);
+    spawn_local(async move {
+      let result = api::post_comment(article_id, &body, Some(parent), &tok).await;
+      posting.set(false);
+      if generation.get_untracked() != run {
+        return;
+      }
+      match result {
+        // Same dual contract as the root post; a linked article
+        // nests the reply server-side, an unlinked one records it
+        // as a root comment (recordRoute drops parent_id) — both
+        // are surfaced by the re-fetched list.
+        Ok(api::CommentPostOutcome::Refreshed | api::CommentPostOutcome::Created) => {
+          reply_parent_id.set(None);
+          reply_text.set(String::new());
+          reply_retryable.set(false);
+          load_comments.run(());
+        },
+        Err(msg) => {
+          reply_error.set(msg);
+          reply_retryable.set(true);
+        },
+      }
+    });
+  };
+  let submit_edit = move |comment_id: i64| {
+    let Some(tok) = require_token() else {
+      return;
+    };
+    let body = match validate_body(&editing_text.get_untracked()) {
+      Ok(b) => b,
+      Err(msg) => {
+        editing_error.set(msg.into());
+        return;
+      },
+    };
+    let run = generation.get_untracked();
+    posting.set(true);
+    editing_error.set(String::new());
+    spawn_local(async move {
+      let result = api::edit_comment(comment_id, &body, &tok).await;
+      posting.set(false);
+      if generation.get_untracked() != run {
+        return;
+      }
+      match result {
+        Ok(_) => {
+          editing_id.set(None);
+          editing_text.set(String::new());
+          load_comments.run(());
+        },
+        Err(msg) => editing_error.set(msg),
+      }
+    });
+  };
+  let confirm_delete = move |comment_id: i64| {
+    let Some(tok) = require_token() else {
+      return;
+    };
+    active_sheet.set(ActiveSheet::None);
+    let run = generation.get_untracked();
+    spawn_local(async move {
+      let result = api::delete_comment(comment_id, &tok).await;
+      if generation.get_untracked() != run {
+        return;
+      }
+      if result.is_ok() {
+        delete_completed.set(true);
         load_comments.run(());
+      }
     });
-    Effect::new(move |_| {
-        if let Some(dirty) = draft_dirty {
-            dirty.set(!composer_text.get().trim().is_empty() || has_reply_content(&reply_text.get()) || !editing_text.get().trim().is_empty());
+  };
+  let toggle_react = move |comment_id: i64| {
+    let Some(article_id) = get_article_id() else {
+      return;
+    };
+    let Some(tok) = require_token() else {
+      login_prompt.set(true);
+      return;
+    };
+    let run = generation.get_untracked();
+    spawn_local(async move {
+      if let Ok(reaction) = api::toggle_reaction(article_id, comment_id, &tok).await {
+        if generation.get_untracked() != run {
+          return;
         }
+        comments.update(|state| {
+          if let CommentsState::Ready(items) = state {
+            update_comment_reaction(items, comment_id, reaction.reacted, reaction.count);
+          }
+        });
+      }
     });
-    let submit_comment = move || {
-        let Some(article_id) = get_article_id() else { return; };
-        let Some(tok) = require_token() else { return; };
-        let body = match validate_body(&composer_text.get_untracked()) {
-            Ok(b) => b,
-            Err(msg) => { composer_error.set(msg.into()); return; }
-        };
-        let run = generation.get_untracked();
-        let skip_tone_check = tone_bypass.get_untracked();
-        tone_bypass.set(false);
-        posting.set(true);
-        composer_error.set(String::new());
-        composer_retryable.set(false);
-        spawn_local(async move {
-            if !skip_tone_check {
-                if let Ok(check) = api::comment_tone_check(&body, &tok).await {
-                    if check.get("flagged").and_then(serde_json::Value::as_bool) == Some(true) {
-                        if let Ok(rewrite) = api::comment_toned_rewrite(&body, &tok).await {
-                            if let Some(suggestion) = rewrite.get("toned").and_then(serde_json::Value::as_str) {
-                                if suggestion != body {
-                                    tone_suggestion.set(Some((body.clone(), suggestion.to_owned())));
-                                    posting.set(false);
-                                    return;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            let result = api::post_comment(article_id, &body, None, &tok).await;
-            posting.set(false);
-            if generation.get_untracked() != run { return; }
-            match result {
-                // Both router branches (unlinked 200 list / linked 201
-                // single) mean success; the list is re-fetched below, which
-                // stays the single source of truth for both shapes.
-                Ok(api::CommentPostOutcome::Refreshed | api::CommentPostOutcome::Created) => {
-                    composer_text.set(String::new());
-                    sort.set(CommentSort::Newest);
-                    comment_posted.set(true);
-                    if let Some(element) = web_sys::window().and_then(|window| window.document())
-                        .and_then(|document| document.get_element_by_id("composer-textarea"))
-                        .and_then(|element| element.dyn_into::<web_sys::HtmlElement>().ok()) { let _ = element.blur(); }
-                    load_comments.run(());
-                },
-                Err(_msg) => {
-                    composer_error.set("게시하지 못했어요. 작성한 내용은 그대로 있어요".into());
-                    composer_retryable.set(true);
-                },
-            }
-        });
+  };
+  let submit_report = move |comment_id: i64, reason: ReportReason, note: String, block_user: bool| {
+    let Some(article_id) = get_article_id() else {
+      return;
     };
-    let submit_reply = move || {
-        let Some(parent) = reply_parent_id.get_untracked() else { return; };
-        let Some(article_id) = get_article_id() else { return; };
-        let Some(tok) = require_token() else { return; };
-        if !has_reply_content(&reply_text.get_untracked()) { reply_error.set("내용을 입력해 주세요.".into()); return; }
-        let body = match validate_body(&reply_text.get_untracked()) {
-            Ok(b) => b,
-            Err(msg) => { reply_error.set(msg.into()); return; }
-        };
-        let run = generation.get_untracked();
-        posting.set(true);
-        reply_error.set(String::new());
-        reply_retryable.set(false);
-        spawn_local(async move {
-            let result = api::post_comment(article_id, &body, Some(parent), &tok).await;
-            posting.set(false);
-            if generation.get_untracked() != run { return; }
-            match result {
-                // Same dual contract as the root post; a linked article
-                // nests the reply server-side, an unlinked one records it
-                // as a root comment (recordRoute drops parent_id) — both
-                // are surfaced by the re-fetched list.
-                Ok(api::CommentPostOutcome::Refreshed | api::CommentPostOutcome::Created) => {
-                    reply_parent_id.set(None);
-                    reply_text.set(String::new());
-                    reply_retryable.set(false);
-                    load_comments.run(());
-                },
-                Err(msg) => {
-                    reply_error.set(msg);
-                    reply_retryable.set(true);
-                },
-            }
-        });
+    let Some(tok) = require_token() else {
+      return;
     };
-    let submit_edit = move |comment_id: i64| {
-        let Some(tok) = require_token() else { return; };
-        let body = match validate_body(&editing_text.get_untracked()) {
-            Ok(b) => b,
-            Err(msg) => { editing_error.set(msg.into()); return; }
-        };
-        let run = generation.get_untracked();
-        posting.set(true);
+    active_sheet.set(ActiveSheet::None);
+    let run = generation.get_untracked();
+    spawn_local(async move {
+      let result = api::report_comment(
+        article_id,
+        comment_id,
+        &reason,
+        Some(&note),
+        block_user,
+        &tok,
+      )
+      .await;
+      if generation.get_untracked() != run {
+        return;
+      }
+      if result.is_ok() {
+        report_done.set(true);
+        hidden_reported.update(|ids| {
+          if !ids.contains(&comment_id) {
+            ids.push(comment_id)
+          }
+        });
+        if block_user {
+          load_comments.run(());
+        }
+      }
+    });
+  };
+  let confirm_block = move |author_id: i64| {
+    let Some(tok) = require_token() else {
+      return;
+    };
+    active_sheet.set(ActiveSheet::None);
+    let run = generation.get_untracked();
+    spawn_local(async move {
+      let result = api::block_user(author_id, &tok).await;
+      if generation.get_untracked() != run {
+        return;
+      }
+      if result.is_ok() {
+        block_done.set(true);
+        load_comments.run(());
+      }
+    });
+  };
+  let load_all_replies = move |comment_id: i64| {
+    let Some(article_id) = get_article_id() else {
+      return;
+    };
+    let tok = get_token();
+    spawn_local(async move {
+      if let Ok(data) = api::fetch_replies(article_id, comment_id, tok.as_deref()).await {
+        comments.update(|state| {
+          if let CommentsState::Ready(items) = state {
+            if let Some(comment) = find_comment_mut(items, comment_id) {
+              comment.replies = data.items;
+            }
+          }
+        });
+      }
+    });
+  };
+  let unhide_reported = move |comment_id: i64| hidden_reported.update(|ids| ids.retain(|id| *id != comment_id));
+  let block_profile = move |author_id: i64| {
+    let nickname = profile_data
+      .get_untracked()
+      .and_then(|data| {
+        data
+          .get("nickname")
+          .and_then(serde_json::Value::as_str)
+          .map(str::to_owned)
+      })
+      .unwrap_or_else(|| "이 사용자".into());
+    profile_data.set(None);
+    active_sheet.set(ActiveSheet::BlockConfirm(nickname, author_id));
+  };
+  let begin_reply = move |comment_id: i64| {
+    if get_token().is_none() {
+      login_prompt.set(true);
+      return;
+    }
+    let target = comments.with(|state| match state {
+      CommentsState::Ready(items) => find_comment(items, comment_id).map(|comment| {
+        (
+          comment.parent_id.unwrap_or(comment.id),
+          comment.author.clone(),
+        )
+      }),
+      _ => None,
+    });
+    if let Some((parent_id, nickname)) = target {
+      reply_scroll_y.set(
+        web_sys::window()
+          .and_then(|window| window.scroll_y().ok())
+          .unwrap_or(0.0),
+      );
+      reply_parent_id.set(Some(parent_id));
+      load_all_replies(parent_id);
+      reply_text.set(format!("@{nickname} "));
+      reply_error.set(String::new());
+    }
+  };
+  let super::comments_state::NavigationCallbacks {
+    refresh_suggestions,
+    open_thought,
+    discard_leave,
+    back_from_replies,
+  } = super::comments_state::navigation_callbacks(super::comments_state::NavigationContext {
+    screen,
+    token,
+    selected,
+    draft_dirty,
+    leave_to,
+    thought_draft,
+    composer_text,
+    reply_text,
+    editing_text,
+    reply_parent_id,
+    reply_scroll_y,
+    editing_id,
+    login_prompt,
+    question: suggestion_question,
+    thought_buffer_open,
+  });
+  let open_profile = move |author_id: i64| {
+    let Some(article_id) = get_article_id() else {
+      return;
+    };
+    let Some(tok) = require_token() else {
+      return;
+    };
+    spawn_local(async move {
+      if let Ok(profile) = api::fetch_author_profile(author_id, article_id, Some(&tok)).await {
+        profile_author_id.set(Some(author_id));
+        profile_data.set(Some(profile));
+      }
+    });
+  };
+  let handle_menu = move |comment_id: i64, action: MenuAction| {
+    active_sheet.set(ActiveSheet::None);
+    match action {
+      MenuAction::Edit => {
+        let text = comments
+          .with(|state| {
+            if let CommentsState::Ready(items) = state {
+              find_comment(items, comment_id).map(|c| c.body.clone())
+            } else {
+              None
+            }
+          })
+          .unwrap_or_default();
+        editing_id.set(Some(comment_id));
+        editing_text.set(text);
         editing_error.set(String::new());
-        spawn_local(async move {
-            let result = api::edit_comment(comment_id, &body, &tok).await;
-            posting.set(false);
-            if generation.get_untracked() != run { return; }
-            match result {
-                Ok(_) => {
-                    editing_id.set(None);
-                    editing_text.set(String::new());
-                    load_comments.run(());
-                },
-                Err(msg) => editing_error.set(msg),
-            }
+      },
+      MenuAction::Delete => {
+        active_sheet.set(ActiveSheet::DeleteConfirm(comment_id));
+      },
+      MenuAction::Reply => begin_reply(comment_id),
+      MenuAction::Report => {
+        active_sheet.set(ActiveSheet::Report(comment_id));
+      },
+      MenuAction::Block => {
+        let author = comments.with(|state| {
+          if let CommentsState::Ready(items) = state {
+            find_comment(items, comment_id).and_then(|c| c.author_id.map(|id| (c.author.clone(), id)))
+          } else {
+            None
+          }
         });
-    };
-    let confirm_delete = move |comment_id: i64| {
-        let Some(tok) = require_token() else { return; };
-        active_sheet.set(ActiveSheet::None);
-        let run = generation.get_untracked();
-        spawn_local(async move {
-            let result = api::delete_comment(comment_id, &tok).await;
-            if generation.get_untracked() != run { return; }
-            if result.is_ok() {
-                delete_completed.set(true);
-                load_comments.run(());
-            }
-        });
-    };
-    let toggle_react = move |comment_id: i64| {
-        let Some(article_id) = get_article_id() else { return; };
-        let Some(tok) = require_token() else { login_prompt.set(true); return; };
-        let run = generation.get_untracked();
-        spawn_local(async move {
-            if let Ok(reaction) = api::toggle_reaction(article_id, comment_id, &tok).await {
-                if generation.get_untracked() != run { return; }
-                comments.update(|state| {
-                    if let CommentsState::Ready(items) = state {
-                        update_comment_reaction(items, comment_id, reaction.reacted, reaction.count);
-                    }
-                });
-            }
-        });
-    };
-    let submit_report = move |comment_id: i64, reason: ReportReason, note: String, block_user: bool| {
-        let Some(article_id) = get_article_id() else { return; };
-        let Some(tok) = require_token() else { return; };
-        active_sheet.set(ActiveSheet::None);
-        let run = generation.get_untracked();
-        spawn_local(async move {
-            let result = api::report_comment(article_id, comment_id, &reason, Some(&note), block_user, &tok).await;
-            if generation.get_untracked() != run { return; }
-            if result.is_ok() {
-                report_done.set(true);
-                hidden_reported.update(|ids| if !ids.contains(&comment_id) { ids.push(comment_id) });
-                if block_user { load_comments.run(()); }
-            }
-        });
-    };
-    let confirm_block = move |author_id: i64| {
-        let Some(tok) = require_token() else { return; };
-        active_sheet.set(ActiveSheet::None);
-        let run = generation.get_untracked();
-        spawn_local(async move {
-            let result = api::block_user(author_id, &tok).await;
-            if generation.get_untracked() != run { return; }
-            if result.is_ok() {
-                block_done.set(true);
-                load_comments.run(());
-            }
-        });
-    };
-    let load_all_replies = move |comment_id: i64| {
-        let Some(article_id) = get_article_id() else { return; };
-        let tok = get_token();
-        spawn_local(async move {
-            if let Ok(data) = api::fetch_replies(article_id, comment_id, tok.as_deref()).await {
-                comments.update(|state| {
-                    if let CommentsState::Ready(items) = state {
-                        if let Some(comment) = find_comment_mut(items, comment_id) {
-                            comment.replies = data.items;
-                        }
-                    }
-                });
-            }
-        });
-    };
-    let unhide_reported = move |comment_id: i64| hidden_reported.update(|ids| ids.retain(|id| *id != comment_id));
-    let block_profile = move |author_id: i64| {
-        let nickname = profile_data.get_untracked().and_then(|data| data.get("nickname").and_then(serde_json::Value::as_str).map(str::to_owned)).unwrap_or_else(|| "이 사용자".into());
-        profile_data.set(None);
-        active_sheet.set(ActiveSheet::BlockConfirm(nickname, author_id));
-    };
-    let begin_reply = move |comment_id: i64| {
-        if get_token().is_none() { login_prompt.set(true); return; }
-        let target = comments.with(|state| match state {
-            CommentsState::Ready(items) => find_comment(items, comment_id).map(|comment| (comment.parent_id.unwrap_or(comment.id), comment.author.clone())),
-            _ => None,
-        });
-        if let Some((parent_id, nickname)) = target {
-            reply_scroll_y.set(web_sys::window().and_then(|window| window.scroll_y().ok()).unwrap_or(0.0));
-            reply_parent_id.set(Some(parent_id));
-            load_all_replies(parent_id);
-            reply_text.set(format!("@{nickname} "));
-            reply_error.set(String::new());
+        if let Some((name, id)) = author {
+          active_sheet.set(ActiveSheet::BlockConfirm(name, id));
         }
-    };
-    let super::comments_state::NavigationCallbacks { refresh_suggestions, open_thought, discard_leave, back_from_replies } =
-        super::comments_state::navigation_callbacks(super::comments_state::NavigationContext {
-            screen, token, selected, draft_dirty, leave_to, thought_draft, composer_text, reply_text, editing_text,
-            reply_parent_id, reply_scroll_y, editing_id, login_prompt, question: suggestion_question, thought_buffer_open,
-        });
-    let open_profile = move |author_id: i64| {
-        let Some(article_id) = get_article_id() else { return; };
-        let Some(tok) = require_token() else { return; };
-        spawn_local(async move {
-            if let Ok(profile) = api::fetch_author_profile(author_id, article_id, Some(&tok)).await {
-                profile_author_id.set(Some(author_id));
-                profile_data.set(Some(profile));
-            }
-        });
-    };
-    let handle_menu = move |comment_id: i64, action: MenuAction| {
-        active_sheet.set(ActiveSheet::None);
-        match action {
-            MenuAction::Edit => {
-                let text = comments.with(|state| {
-                    if let CommentsState::Ready(items) = state {
-                        find_comment(items, comment_id).map(|c| c.body.clone())
-                    } else { None }
-                }).unwrap_or_default();
-                editing_id.set(Some(comment_id));
-                editing_text.set(text);
-                editing_error.set(String::new());
-            },
-            MenuAction::Delete => {
-                active_sheet.set(ActiveSheet::DeleteConfirm(comment_id));
-            },
-            MenuAction::Reply => begin_reply(comment_id),
-            MenuAction::Report => {
-                active_sheet.set(ActiveSheet::Report(comment_id));
-            },
-            MenuAction::Block => {
-                let author = comments.with(|state| {
-                    if let CommentsState::Ready(items) = state {
-                        find_comment(items, comment_id).and_then(|c| c.author_id.map(|id| (c.author.clone(), id)))
-                    } else { None }
-                });
-                if let Some((name, id)) = author {
-                    active_sheet.set(ActiveSheet::BlockConfirm(name, id));
-                }
-            },
-            MenuAction::Cancel => {},
-        }
-    };
-    super::comments_view::view(
-        super::comments_view::ViewState {
-            screen, token, login_return_to, leave_to, selected, comments, issue_header, save_control, tab_navigation, cluster_filter, sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, composer_text, composer_error, composer_retryable, posting, comment_posted, login_prompt,
-            active_sheet, reply_parent_id, reply_text, reply_error, reply_retryable, editing_id, editing_text, editing_error,
-            delete_completed, report_done, block_done, hidden_reported, profile_data, profile_author_id, tone_suggestion, tone_bypass,
-            suggestion_question, phrase_suggestions, m07_phrases, phrase_sheet_open,
-        },
-        super::comments_view::ViewActions {
-            submit_comment: Callback::new(move |()| submit_comment()),
-            submit_reply: Callback::new(move |()| submit_reply()),
-            submit_edit: Callback::new(submit_edit),
-            handle_menu: Callback::new(move |pair: (i64, MenuAction)| handle_menu(pair.0, pair.1)),
-            submit_report: Callback::new(move |(id, reason, note, block): (i64, ReportReason, String, bool)| submit_report(id, reason, note, block)),
-            confirm_delete: Callback::new(confirm_delete), confirm_block: Callback::new(confirm_block),
-            toggle_react: Callback::new(toggle_react), load_replies: Callback::new(load_all_replies),
-            open_profile: Callback::new(open_profile), refresh_suggestions, open_thought,
-            block_profile: Callback::new(block_profile), unhide_reported: Callback::new(unhide_reported),
-            begin_reply: Callback::new(begin_reply), back_from_replies, discard_leave,
-            retry: Callback::new(move |()| retry.update(|n| *n += 1)),
-        },
-    )
+      },
+      MenuAction::Cancel => {},
+    }
+  };
+  super::comments_view::view(
+    super::comments_view::ViewState {
+      screen,
+      token,
+      login_return_to,
+      leave_to,
+      selected,
+      comments,
+      issue_header,
+      save_control,
+      tab_navigation,
+      cluster_filter,
+      sort,
+      sort_menu_open,
+      tone_filter,
+      filter_sheet_open,
+      block_count,
+      composer_text,
+      composer_error,
+      composer_retryable,
+      posting,
+      comment_posted,
+      login_prompt,
+      active_sheet,
+      reply_parent_id,
+      reply_text,
+      reply_error,
+      reply_retryable,
+      editing_id,
+      editing_text,
+      editing_error,
+      delete_completed,
+      report_done,
+      block_done,
+      hidden_reported,
+      profile_data,
+      profile_author_id,
+      tone_suggestion,
+      tone_bypass,
+      suggestion_question,
+      phrase_suggestions,
+      m07_phrases,
+      phrase_sheet_open,
+    },
+    super::comments_view::ViewActions {
+      submit_comment: Callback::new(move |()| submit_comment()),
+      submit_reply: Callback::new(move |()| submit_reply()),
+      submit_edit: Callback::new(submit_edit),
+      handle_menu: Callback::new(move |pair: (i64, MenuAction)| handle_menu(pair.0, pair.1)),
+      submit_report: Callback::new(
+        move |(id, reason, note, block): (i64, ReportReason, String, bool)| submit_report(id, reason, note, block),
+      ),
+      confirm_delete: Callback::new(confirm_delete),
+      confirm_block: Callback::new(confirm_block),
+      toggle_react: Callback::new(toggle_react),
+      load_replies: Callback::new(load_all_replies),
+      open_profile: Callback::new(open_profile),
+      refresh_suggestions,
+      open_thought,
+      block_profile: Callback::new(block_profile),
+      unhide_reported: Callback::new(unhide_reported),
+      begin_reply: Callback::new(begin_reply),
+      back_from_replies,
+      discard_leave,
+      retry: Callback::new(move |()| retry.update(|n| *n += 1)),
+    },
+  )
 }

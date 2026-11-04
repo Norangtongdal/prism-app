@@ -3,7 +3,7 @@
 use {
   crate::{
     api, core, pagination,
-    screens::home::{saved_issue_ids, HomeState},
+    screens::home::{HomeState, saved_issue_ids},
     session,
     types::{HomeFeed, HomeViewUpdated, Screen},
   },
@@ -38,22 +38,29 @@ pub fn connect(
   let last_request = RwSignal::new(None::<RequestKey>);
   let previous_screen = RwSignal::new(None::<Screen>);
 
-  // The saved-issue set is session-scoped and shared by Home, Explore, Saved and
-  // Briefing. It lives here, at the shell level, so every screen sees one
+  // The saved-issue set is session-scoped and shared by Home, Explore, Saved
+  // and Briefing. It lives here, at the shell level, so every screen sees one
   // authoritative set. Invalidation happens first, so a previous account's
-  // private saves are never on screen while this session loads — or if it fails.
+  // private saves are never on screen while this session loads — or if it
+  // fails.
   Effect::new(move |_| {
     let credential = token.get();
     let ticket = std::cell::Cell::new(None);
-    state.saved.update(|saved| ticket.set(Some(saved.begin_session())));
+    state
+      .saved
+      .update(|saved| ticket.set(Some(saved.begin_session())));
     let ticket = ticket.get();
-    let Some(credential) = credential else { return; };
+    let Some(credential) = credential else {
+      return;
+    };
     let generation = session::generation();
     spawn_local(async move {
       if let Ok(items) = api::fetch_saved_issues(&credential).await {
         if session::generation() == generation && token.get_untracked().as_deref() == Some(credential.as_str()) {
           if let Some(ticket) = ticket {
-            state.saved.update(|saved| saved.apply_snapshot(saved_issue_ids(&items.items), ticket));
+            state
+              .saved
+              .update(|saved| saved.apply_snapshot(saved_issue_ids(&items.items), ticket));
           }
         }
       }
@@ -241,8 +248,10 @@ fn write_guest_cursor(snapshot_at: i64, state: HomeState) {
 
 #[cfg(test)]
 mod tests {
-  use super::{home_path, returns_from_preference_screen};
-  use crate::types::Screen;
+  use {
+    super::{home_path, returns_from_preference_screen},
+    crate::types::Screen,
+  };
 
   #[test]
   fn guest_cursor_is_only_added_for_guest_requests() {
@@ -258,8 +267,9 @@ mod tests {
 
   #[test]
   fn returning_from_a_preference_screen_refreshes_the_feed() {
-    // Interests changes the interest basis and Settings can toggle personalization;
-    // neither is part of the feed request key, so both must refetch on return.
+    // Interests changes the interest basis and Settings can toggle
+    // personalization; neither is part of the feed request key, so both must
+    // refetch on return.
     assert!(returns_from_preference_screen(Some(Screen::Interests)));
     assert!(returns_from_preference_screen(Some(Screen::Settings)));
     assert!(!returns_from_preference_screen(Some(Screen::Saved)));
