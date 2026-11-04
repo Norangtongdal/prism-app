@@ -56,8 +56,8 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        CFBundleShortVersionString: 0.2.2
-        CFBundleVersion: "3"
+        CFBundleShortVersionString: 0.2.3
+        CFBundleVersion: "4"
         ITSAppUsesNonExemptEncryption: false
     entitlements:
       path: prism_iOS/prism_iOS.entitlements
