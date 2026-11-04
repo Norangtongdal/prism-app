@@ -1,25 +1,43 @@
 //! Login, profile, and tone suggestion overlays for the Comments screen.
-use crate::types::Screen;
-use leptos::prelude::*;
+use {crate::types::Screen, leptos::prelude::*};
 
 pub(super) struct OverlayState {
-    pub screen: RwSignal<Screen>,
-    pub login_return_to: Option<RwSignal<Option<Screen>>>,
-    pub leave_to: Option<RwSignal<Option<Screen>>>,
-    pub login_prompt: RwSignal<bool>,
-    pub profile_data: RwSignal<Option<serde_json::Value>>,
-    pub profile_author_id: RwSignal<Option<i64>>,
-    pub tone_suggestion: RwSignal<Option<(String, String)>>,
-    pub tone_bypass: RwSignal<bool>,
-    pub composer_text: RwSignal<String>,
-    pub composer_error: RwSignal<String>,
+  pub screen:            RwSignal<Screen>,
+  pub login_return_to:   Option<RwSignal<Option<Screen>>>,
+  pub leave_to:          Option<RwSignal<Option<Screen>>>,
+  pub login_prompt:      RwSignal<bool>,
+  pub profile_data:      RwSignal<Option<serde_json::Value>>,
+  pub profile_author_id: RwSignal<Option<i64>>,
+  pub tone_suggestion:   RwSignal<Option<(String, String)>>,
+  pub tone_bypass:       RwSignal<bool>,
+  pub composer_text:     RwSignal<String>,
+  pub composer_error:    RwSignal<String>,
 }
-pub(super) struct OverlayActions { pub submit_comment: Callback<()>, pub block_profile: Callback<i64>, pub discard_leave: Callback<()> }
+pub(super) struct OverlayActions {
+  pub submit_comment: Callback<()>,
+  pub block_profile:  Callback<i64>,
+  pub discard_leave:  Callback<()>,
+}
 
 pub(super) fn render(state: OverlayState, actions: OverlayActions) -> AnyView {
-    let OverlayState { screen, login_prompt, login_return_to, leave_to, profile_data, profile_author_id, tone_suggestion, tone_bypass, composer_text, composer_error } = state;
-    let OverlayActions { submit_comment: on_submit_comment, block_profile: on_block_profile, discard_leave } = actions;
-    view! { <>
+  let OverlayState {
+    screen,
+    login_prompt,
+    login_return_to,
+    leave_to,
+    profile_data,
+    profile_author_id,
+    tone_suggestion,
+    tone_bypass,
+    composer_text,
+    composer_error,
+  } = state;
+  let OverlayActions {
+    submit_comment: on_submit_comment,
+    block_profile: on_block_profile,
+    discard_leave,
+  } = actions;
+  view! { <>
             {move || profile_data.get().map(|data| view! {
                 <super::sheets::SheetShell open=Signal::derive(|| true)
                     on_close=Callback::new(move |()| profile_data.set(None))
@@ -96,8 +114,14 @@ pub(super) fn render(state: OverlayState, actions: OverlayActions) -> AnyView {
     </> }.into_any()
 }
 
-pub(super) fn phrase_sheet(open: RwSignal<bool>, phrases: RwSignal<Vec<crate::types::SuggestionPhrase>>, text: RwSignal<String>, reply_text: RwSignal<String>, reply_parent: RwSignal<Option<i64>>) -> AnyView {
-    view! { <Show when=move || open.get()>
+pub(super) fn phrase_sheet(
+  open: RwSignal<bool>,
+  phrases: RwSignal<Vec<crate::types::SuggestionPhrase>>,
+  text: RwSignal<String>,
+  reply_text: RwSignal<String>,
+  reply_parent: RwSignal<Option<i64>>,
+) -> AnyView {
+  view! { <Show when=move || open.get()>
         <super::sheets::SheetShell open=Signal::derive(move || open.get())
             on_close=Callback::new(move |()| open.set(false))
             title="추천 문구" overlay_class="comments-sheet-overlay" section_class="comments-sheet">
@@ -118,15 +142,17 @@ pub(super) fn phrase_sheet(open: RwSignal<bool>, phrases: RwSignal<Vec<crate::ty
 }
 
 pub(super) fn reply_unavailable(on_back: Callback<()>) -> AnyView {
-    view! { <section class="comments-unavailable" role="status">
-        <h2>"볼 수 없는 댓글이에요"</h2>
-        <p>"삭제되었거나 신고·차단으로 숨겨진 댓글이에요"</p>
-        <button type="button" on:click=move |_| on_back.run(())>"댓글 목록으로"</button>
-    </section> }.into_any()
+  view! { <section class="comments-unavailable" role="status">
+      <h2>"볼 수 없는 댓글이에요"</h2>
+      <p>"삭제되었거나 신고·차단으로 숨겨진 댓글이에요"</p>
+      <button type="button" on:click=move |_| on_back.run(())>"댓글 목록으로"</button>
+  </section> }
+  .into_any()
 }
 
 pub(super) fn posted_notice(open: RwSignal<bool>) -> AnyView {
-    view! { <div class="feedback-banner" role="status"><span>"의견을 남겼어요"</span>
-        <button type="button" class="feedback-dismiss" on:click=move |_| open.set(false)>"×"</button>
-    </div> }.into_any()
+  view! { <div class="feedback-banner" role="status"><span>"의견을 남겼어요"</span>
+      <button type="button" class="feedback-dismiss" on:click=move |_| open.set(false)>"×"</button>
+  </div> }
+  .into_any()
 }

@@ -1,45 +1,102 @@
-//! Opinion Map screen shell; network work stays in the API adapter and visual pieces in detail sheets.
-use crate::{api, components::map::{MapBubble, MapBubbleData, MapBubbleState}, types::{IssueHeader, OpinionMapGroup, OpinionMapIntersection, OpinionMapResponse, Screen}};
-use leptos::{prelude::*, task::spawn_local};
-use leptos::prelude::IsDisposed;
+//! Opinion Map screen shell; network work stays in the API adapter and visual
+//! pieces in detail sheets.
+use {
+  crate::{
+    api,
+    components::map::{MapBubble, MapBubbleData, MapBubbleState},
+    types::{IssueHeader, OpinionMapGroup, OpinionMapIntersection, OpinionMapResponse, Screen},
+  },
+  leptos::{
+    prelude::{IsDisposed, *},
+    task::spawn_local,
+  },
+};
 
 #[derive(Clone, Debug)]
-enum MapState { Loading, Failed, Ready(OpinionMapResponse) }
+enum MapState {
+  Loading,
+  Failed,
+  Ready(OpinionMapResponse),
+}
 
 #[derive(Clone, Copy)]
 struct MapViewSignals {
-    map: RwSignal<MapState>, header: RwSignal<Option<IssueHeader>>, retry: RwSignal<u32>, selected_article: RwSignal<Option<crate::types::Article>>,
-    token: RwSignal<Option<String>>, selected_group: RwSignal<Option<String>>, common: RwSignal<bool>,
-    pair_a: RwSignal<Option<String>>, pair_b: RwSignal<Option<String>>, intersection: RwSignal<Option<OpinionMapIntersection>>,
-    help_open: RwSignal<bool>, correction_open: RwSignal<bool>, correction_done: RwSignal<bool>,
-    correction_error: RwSignal<String>, correction_pending: RwSignal<bool>, requested_group: RwSignal<String>,
+  map:                RwSignal<MapState>,
+  header:             RwSignal<Option<IssueHeader>>,
+  retry:              RwSignal<u32>,
+  selected_article:   RwSignal<Option<crate::types::Article>>,
+  token:              RwSignal<Option<String>>,
+  selected_group:     RwSignal<Option<String>>,
+  common:             RwSignal<bool>,
+  pair_a:             RwSignal<Option<String>>,
+  pair_b:             RwSignal<Option<String>>,
+  intersection:       RwSignal<Option<OpinionMapIntersection>>,
+  help_open:          RwSignal<bool>,
+  correction_open:    RwSignal<bool>,
+  correction_done:    RwSignal<bool>,
+  correction_error:   RwSignal<String>,
+  correction_pending: RwSignal<bool>,
+  requested_group:    RwSignal<String>,
 }
 
 #[derive(Clone)]
-struct MapActions { on_bubble: Callback<OpinionMapGroup>, load_pair: Callback<(String, String, u32)>, show_comments: Callback<Option<String>>, on_navigate: Callback<Screen>, save_control: Option<crate::screens::issue_tabs::IssueSaveControl> }
+struct MapActions {
+  on_bubble:     Callback<OpinionMapGroup>,
+  load_pair:     Callback<(String, String, u32)>,
+  show_comments: Callback<Option<String>>,
+  on_navigate:   Callback<Screen>,
+  save_control:  Option<crate::screens::issue_tabs::IssueSaveControl>,
+}
 
 struct CorrectionContext {
-    group: OpinionMapGroup, groups: Vec<OpinionMapGroup>, requested: RwSignal<String>, token: RwSignal<Option<String>>,
-    open: RwSignal<bool>, done: RwSignal<bool>, error: RwSignal<String>, pending: RwSignal<bool>,
+  group:     OpinionMapGroup,
+  groups:    Vec<OpinionMapGroup>,
+  requested: RwSignal<String>,
+  token:     RwSignal<Option<String>>,
+  open:      RwSignal<bool>,
+  done:      RwSignal<bool>,
+  error:     RwSignal<String>,
+  pending:   RwSignal<bool>,
 }
 
 fn correction_sheet(context: CorrectionContext) -> AnyView {
-    let CorrectionContext { group, groups, requested, token, open, done, error, pending } = context;
-    let comment_id = group.my_comment.as_ref().map(|comment| comment.id);
-    let submit = Callback::new(move |target: Option<String>| {
-        let Some(id) = comment_id else { return; };
-        let Some(auth) = token.get_untracked() else { error.set("로그인해 주세요.".into()); return; };
-        pending.set(true);
-        error.set(String::new());
-        spawn_local(async move {
-            match api::request_opinion_correction(id, target.as_deref(), &auth).await {
-                Ok(()) => { pending.set(false); open.set(false); done.set(true); }
-                Err(message) => { pending.set(false); error.set(message); }
-            }
-        });
+  let CorrectionContext {
+    group,
+    groups,
+    requested,
+    token,
+    open,
+    done,
+    error,
+    pending,
+  } = context;
+  let comment_id = group.my_comment.as_ref().map(|comment| comment.id);
+  let submit = Callback::new(move |target: Option<String>| {
+    let Some(id) = comment_id else {
+      return;
+    };
+    let Some(auth) = token.get_untracked() else {
+      error.set("로그인해 주세요.".into());
+      return;
+    };
+    pending.set(true);
+    error.set(String::new());
+    spawn_local(async move {
+      match api::request_opinion_correction(id, target.as_deref(), &auth).await {
+        Ok(()) => {
+          pending.set(false);
+          open.set(false);
+          done.set(true);
+        },
+        Err(message) => {
+          pending.set(false);
+          error.set(message);
+        },
+      }
     });
-    let close = Callback::new(move |()| open.set(false));
-    view! {
+  });
+  let close = Callback::new(move |()| open.set(false));
+  view! {
         <crate::screens::opinion_map_detail::CorrectionSheet group=group groups=groups requested=requested pending=pending on_submit=submit on_close=close/>
         <Show when=move || pending.get()><p class="map-feedback" role="status">"요청을 보내고 있어요"</p></Show>
         <Show when=move || !error.get().is_empty()><p class="map-feedback" role="alert">{move || error.get()}</p></Show>
@@ -47,230 +104,383 @@ fn correction_sheet(context: CorrectionContext) -> AnyView {
 }
 
 #[cfg(debug_assertions)]
-fn fixture_view(fixture: crate::debug::OpinionMapFixture, screen: RwSignal<Screen>, group_filter: RwSignal<Option<String>>) -> AnyView {
-    use crate::screens::opinion_map_fixtures::response;
-    if fixture == crate::debug::OpinionMapFixture::Loading {
-        let data = response(crate::debug::OpinionMapFixture::Default);
-        return view! { <section class="opinion-map-page">
+fn fixture_view(
+  fixture: crate::debug::OpinionMapFixture,
+  screen: RwSignal<Screen>,
+  group_filter: RwSignal<Option<String>>,
+) -> AnyView {
+  use crate::screens::opinion_map_fixtures::response;
+  if fixture == crate::debug::OpinionMapFixture::Loading {
+    let data = response(crate::debug::OpinionMapFixture::Default);
+    return view! { <section class="opinion-map-page">
             <crate::components::issue_header::IssueHeaderView header=data.header/>
             <crate::screens::issue_tabs::IssueTabs active=Screen::OpinionMap on_navigate=Callback::new(move |target| screen.set(target))
                 on_back=Callback::new(move |()| screen.set(Screen::Home)) save=Some(fixture_save_control(screen))/>
             <div class="map-bubbles is-loading"><span class="map-placeholder-bubble"></span><span class="map-placeholder-bubble"></span><span class="map-placeholder-bubble"></span>
                 <p>"의견을 이유별로 묶는 중이에요"</p></div>
         </section> }.into_any();
-    }
-    let mut data = response(fixture);
-    let details = matches!(fixture, crate::debug::OpinionMapFixture::GroupDetail | crate::debug::OpinionMapFixture::Correction | crate::debug::OpinionMapFixture::CorrectionDone);
-    let help = fixture == crate::debug::OpinionMapFixture::HowToRead;
-    let common = matches!(fixture, crate::debug::OpinionMapFixture::CommonYes | crate::debug::OpinionMapFixture::CommonNo);
-    let group = details.then(|| data.groups.get(1).cloned()).flatten();
-    let intersection = if common {
-        Some(OpinionMapIntersection {
-            group_a: "대기질·건강".into(), group_b: "도로 혼잡".into(),
-            common_points: if fixture == crate::debug::OpinionMapFixture::CommonYes { vec!["주민의 건강과 이동을 함께 고려해야 해요.".into(), "시행 전 충분한 근거가 필요해요.".into(), "대안과 시행 시기를 함께 검토해야 해요.".into()] } else { vec![] },
-            divergence: "대기질 개선을 먼저 볼지, 교통 흐름을 먼저 볼지 의견이 달라요.".into(), page: 1, pages: 2, none: fixture == crate::debug::OpinionMapFixture::CommonNo,
-        })
-    } else { None };
-    if fixture == crate::debug::OpinionMapFixture::CorrectionDone { data.cached = true; }
-    let header = RwSignal::new(Some(data.header.clone()));
-    let map = RwSignal::new(MapState::Ready(data));
-    let selected_group = RwSignal::new(group.map(|item| item.id));
-    let pair_a = RwSignal::new(common.then(|| "대기질·건강".into()));
-    let pair_b = RwSignal::new(common.then(|| "도로 혼잡".into()));
-    let intersection_state = RwSignal::new(intersection);
-    let group_filter_action = group_filter;
-    let screen_action = screen;
-    let actions = MapActions {
-        on_bubble: Callback::new(move |group: OpinionMapGroup| selected_group.set(Some(group.id))),
-        load_pair: Callback::new(move |(_a, _b, page)| {
-            intersection_state.update(|current| if let Some(data) = current { data.page = page; });
-        }),
-        show_comments: Callback::new(move |name| { group_filter_action.set(name); screen_action.set(Screen::Comments); }),
-        on_navigate: Callback::new(move |target| { if target != Screen::Comments { group_filter.set(None); } screen.set(target); }),
-        save_control: Some(fixture_save_control(screen)),
-    };
-    render_page(MapViewSignals {
-        map, header, retry: RwSignal::new(0), selected_article: RwSignal::new(None), token: RwSignal::new(None), selected_group,
-        common: RwSignal::new(common), pair_a, pair_b, intersection: intersection_state, help_open: RwSignal::new(help),
-        correction_open: RwSignal::new(fixture == crate::debug::OpinionMapFixture::Correction),
-        correction_done: RwSignal::new(fixture == crate::debug::OpinionMapFixture::CorrectionDone),
-        correction_error: RwSignal::new(String::new()), correction_pending: RwSignal::new(false), requested_group: RwSignal::new(String::new()),
-    }, actions)
+  }
+  let mut data = response(fixture);
+  let details = matches!(
+    fixture,
+    crate::debug::OpinionMapFixture::GroupDetail
+      | crate::debug::OpinionMapFixture::Correction
+      | crate::debug::OpinionMapFixture::CorrectionDone
+  );
+  let help = fixture == crate::debug::OpinionMapFixture::HowToRead;
+  let common = matches!(
+    fixture,
+    crate::debug::OpinionMapFixture::CommonYes | crate::debug::OpinionMapFixture::CommonNo
+  );
+  let group = details.then(|| data.groups.get(1).cloned()).flatten();
+  let intersection = if common {
+    Some(OpinionMapIntersection {
+      group_a:       "대기질·건강".into(),
+      group_b:       "도로 혼잡".into(),
+      common_points: if fixture == crate::debug::OpinionMapFixture::CommonYes {
+        vec![
+          "주민의 건강과 이동을 함께 고려해야 해요.".into(),
+          "시행 전 충분한 근거가 필요해요.".into(),
+          "대안과 시행 시기를 함께 검토해야 해요.".into(),
+        ]
+      } else {
+        vec![]
+      },
+      divergence:    "대기질 개선을 먼저 볼지, 교통 흐름을 먼저 볼지 의견이 달라요.".into(),
+      page:          1,
+      pages:         2,
+      none:          fixture == crate::debug::OpinionMapFixture::CommonNo,
+    })
+  } else {
+    None
+  };
+  if fixture == crate::debug::OpinionMapFixture::CorrectionDone {
+    data.cached = true;
+  }
+  let header = RwSignal::new(Some(data.header.clone()));
+  let map = RwSignal::new(MapState::Ready(data));
+  let selected_group = RwSignal::new(group.map(|item| item.id));
+  let pair_a = RwSignal::new(common.then(|| "대기질·건강".into()));
+  let pair_b = RwSignal::new(common.then(|| "도로 혼잡".into()));
+  let intersection_state = RwSignal::new(intersection);
+  let group_filter_action = group_filter;
+  let screen_action = screen;
+  let actions = MapActions {
+    on_bubble:     Callback::new(move |group: OpinionMapGroup| selected_group.set(Some(group.id))),
+    load_pair:     Callback::new(move |(_a, _b, page)| {
+      intersection_state.update(|current| {
+        if let Some(data) = current {
+          data.page = page;
+        }
+      });
+    }),
+    show_comments: Callback::new(move |name| {
+      group_filter_action.set(name);
+      screen_action.set(Screen::Comments);
+    }),
+    on_navigate:   Callback::new(move |target| {
+      if target != Screen::Comments {
+        group_filter.set(None);
+      }
+      screen.set(target);
+    }),
+    save_control:  Some(fixture_save_control(screen)),
+  };
+  render_page(
+    MapViewSignals {
+      map,
+      header,
+      retry: RwSignal::new(0),
+      selected_article: RwSignal::new(None),
+      token: RwSignal::new(None),
+      selected_group,
+      common: RwSignal::new(common),
+      pair_a,
+      pair_b,
+      intersection: intersection_state,
+      help_open: RwSignal::new(help),
+      correction_open: RwSignal::new(fixture == crate::debug::OpinionMapFixture::Correction),
+      correction_done: RwSignal::new(fixture == crate::debug::OpinionMapFixture::CorrectionDone),
+      correction_error: RwSignal::new(String::new()),
+      correction_pending: RwSignal::new(false),
+      requested_group: RwSignal::new(String::new()),
+    },
+    actions,
+  )
 }
 
 #[component]
 pub fn OpinionMap(
-    screen: RwSignal<Screen>, token: RwSignal<Option<String>>, selected: RwSignal<Option<crate::types::Article>>,
-    group_filter: RwSignal<Option<String>>, saved: RwSignal<super::home::SavedState>,
-    #[prop(optional)] login_return_to: Option<RwSignal<Option<Screen>>>,
+  screen: RwSignal<Screen>,
+  token: RwSignal<Option<String>>,
+  selected: RwSignal<Option<crate::types::Article>>,
+  group_filter: RwSignal<Option<String>>,
+  saved: RwSignal<super::home::SavedState>,
+  #[prop(optional)] login_return_to: Option<RwSignal<Option<Screen>>>,
 ) -> impl IntoView {
-    #[cfg(debug_assertions)]
-    if let Some(fixture) = crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::opinion_map_fixture) {
-        return fixture_view(fixture, screen, group_filter);
-    }
-    let map = RwSignal::new(MapState::Loading);
-    let header = RwSignal::new(None::<IssueHeader>);
-    let retry = RwSignal::new(0_u32);
-    let generation = RwSignal::new(0_u64);
-    let selected_group = RwSignal::new(None::<String>);
-    let common = RwSignal::new(false);
-    let pair_a = RwSignal::new(None::<String>);
-    let pair_b = RwSignal::new(None::<String>);
-    let intersection = RwSignal::new(None::<OpinionMapIntersection>);
-    let help_open = RwSignal::new(false);
-    let correction_open = RwSignal::new(false);
-    let correction_done = RwSignal::new(false);
-    let correction_error = RwSignal::new(String::new());
-    let correction_pending = RwSignal::new(false);
-    let requested_group = RwSignal::new(String::new());
-    let issue_id = RwSignal::new(None::<i64>);
-    let issue_id_error = RwSignal::new(String::new());
-    let lookup = RwSignal::new(crate::screens::issue_tabs::IssueLookupStatus::Loading);
-    let issue_generation = RwSignal::new(0_u64);
+  #[cfg(debug_assertions)]
+  if let Some(fixture) = crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::opinion_map_fixture) {
+    return fixture_view(fixture, screen, group_filter);
+  }
+  let map = RwSignal::new(MapState::Loading);
+  let header = RwSignal::new(None::<IssueHeader>);
+  let retry = RwSignal::new(0_u32);
+  let generation = RwSignal::new(0_u64);
+  let selected_group = RwSignal::new(None::<String>);
+  let common = RwSignal::new(false);
+  let pair_a = RwSignal::new(None::<String>);
+  let pair_b = RwSignal::new(None::<String>);
+  let intersection = RwSignal::new(None::<OpinionMapIntersection>);
+  let help_open = RwSignal::new(false);
+  let correction_open = RwSignal::new(false);
+  let correction_done = RwSignal::new(false);
+  let correction_error = RwSignal::new(String::new());
+  let correction_pending = RwSignal::new(false);
+  let requested_group = RwSignal::new(String::new());
+  let issue_id = RwSignal::new(None::<i64>);
+  let issue_id_error = RwSignal::new(String::new());
+  let lookup = RwSignal::new(crate::screens::issue_tabs::IssueLookupStatus::Loading);
+  let issue_generation = RwSignal::new(0_u64);
 
-    // One shared lookup path backs both the initial effect and the explicit
-    // retry surfaced by the save control; its own generation means retrying it
-    // never cancels the opinion-map request below.
-    let lookup_issue = Callback::new(move |()| {
-        issue_generation.update(|value| *value = value.wrapping_add(1));
-        let run = issue_generation.get_untracked();
-        let Some(article) = selected.get_untracked() else {
-            issue_id.set(None);
-            lookup.set(crate::screens::issue_tabs::IssueLookupStatus::Failed);
-            issue_id_error.set("이슈를 먼저 선택해 주세요.".into());
-            return;
-        };
-        let auth = token.get_untracked();
-        lookup.set(crate::screens::issue_tabs::IssueLookupStatus::Loading);
-        issue_id.set(None);
-        issue_id_error.set(String::new());
-        let header_article_id = article.id;
-        let ticket = crate::screens::issue_tabs::IssueLookupTicket::new(
-            run,
-            header_article_id,
-            crate::session::generation(),
-            auth.clone(),
-        );
-        spawn_local(async move {
-            match api::fetch_issues(auth.as_deref(), 0).await {
-                Ok(feed) => {
-                    if lookup.is_disposed() { return; }
-                    if !ticket.still_owns(
-                        issue_generation.get_untracked(),
-                        selected.get_untracked().map(|article| article.id),
-                        crate::session::generation(),
-                        token.get_untracked().as_deref(),
-                    ) { return; }
-                    let resolved_issue_id = super::home::issue_id_for_article(&feed.items, header_article_id);
-                    let issue = feed.items.into_iter().find(|issue| issue.articles.iter().any(|item| item.id == header_article_id));
-                    match (resolved_issue_id, issue) {
-                        (Some(issue_id_value), Some(issue)) => {
-                            issue_id.set(Some(issue_id_value));
-                            lookup.set(crate::screens::issue_tabs::IssueLookupStatus::Ready);
-                            header.set(Some(IssueHeader { title: issue.title, category: issue.category, updated_at: issue.updated_at, source_count: issue.articles.len() as u32 }));
-                        }
-                        _ => {
-                            issue_id.set(None);
-                            lookup.set(crate::screens::issue_tabs::IssueLookupStatus::Failed);
-                            issue_id_error.set("이 이슈 저장 정보를 불러오지 못했어요.".into());
-                        }
-                    }
-                },
-                Err(message) if !lookup.is_disposed() && ticket.still_owns(
-                    issue_generation.get_untracked(),
-                    selected.get_untracked().map(|article| article.id),
-                    crate::session::generation(),
-                    token.get_untracked().as_deref(),
-                ) => {
-                    issue_id.set(None);
-                    lookup.set(crate::screens::issue_tabs::IssueLookupStatus::Failed);
-                    issue_id_error.set(message);
-                },
-                Err(_) => {},
-            }
-        });
-    });
-
-    Effect::new(move |_| {
-        let _ = retry.get();
-        let article = selected.get();
-        let auth = token.get();
-        generation.update(|value| *value = value.wrapping_add(1));
-        let run = generation.get_untracked();
-        map.set(MapState::Loading);
-        header.set(None);
-        let Some(article) = article else { map.set(MapState::Failed); lookup_issue.run(()); return; };
-        lookup_issue.run(());
-        let map_header = header;
-        spawn_local(async move {
-            match api::fetch_opinion_map(article.id, auth.as_deref(), 0).await {
-                Ok(result) if generation.get_untracked() == run => { map_header.set(Some(result.header.clone())); map.set(MapState::Ready(result)); },
-                Err(_) if generation.get_untracked() == run => map.set(MapState::Failed),
-                _ => {},
-            }
-        });
-    });
-
-    let load_pair = Callback::new(move |(a, b, page): (String, String, u32)| {
-        let article = selected.get_untracked().map(|item| item.id);
-        let auth = token.get_untracked();
-        intersection.set(None);
-        if let Some(article_id) = article {
-            spawn_local(async move {
-                if let Ok(result) = api::fetch_opinion_intersection(article_id, &a, &b, page, auth.as_deref()).await { intersection.set(Some(result)); }
-            });
-        }
-    });
-    let on_bubble = Callback::new(move |group: OpinionMapGroup| {
-        if common.get_untracked() {
-            if pair_a.get_untracked().is_none() || pair_b.get_untracked().is_some() {
-                pair_a.set(Some(group.name)); pair_b.set(None); intersection.set(None);
-            } else if pair_a.get_untracked().as_deref() != Some(group.name.as_str()) {
-                let first = pair_a.get_untracked().unwrap_or_default();
-                pair_b.set(Some(group.name.clone())); load_pair.run((first, group.name, 1));
-            }
-        } else { selected_group.set(Some(group.id)); }
-    });
-    let show_comments = Callback::new(move |name| { group_filter.set(name); screen.set(Screen::Comments); });
-    let on_navigate = Callback::new(move |target| { if target != Screen::Comments { group_filter.set(None); } screen.set(target); });
-    let save_control = crate::screens::issue_tabs::IssueSaveControl {
-        saved, issue_id, token, screen,
-        on_login: Callback::new(move |()| {
-            if let Some(destination) = login_return_to { destination.set(Some(Screen::OpinionMap)); }
-            screen.set(Screen::Login);
-        }), error: issue_id_error,
-        debug_saved: None,
-        lookup,
-        on_retry_lookup: lookup_issue,
+  // One shared lookup path backs both the initial effect and the explicit
+  // retry surfaced by the save control; its own generation means retrying it
+  // never cancels the opinion-map request below.
+  let lookup_issue = Callback::new(move |()| {
+    issue_generation.update(|value| *value = value.wrapping_add(1));
+    let run = issue_generation.get_untracked();
+    let Some(article) = selected.get_untracked() else {
+      issue_id.set(None);
+      lookup.set(crate::screens::issue_tabs::IssueLookupStatus::Failed);
+      issue_id_error.set("이슈를 먼저 선택해 주세요.".into());
+      return;
     };
-    render_page(MapViewSignals { map, header, retry, selected_article:selected, token, selected_group, common, pair_a, pair_b, intersection,
-        help_open, correction_open, correction_done, correction_error, correction_pending, requested_group },
-        MapActions { on_bubble, load_pair, show_comments, on_navigate, save_control: Some(save_control) })
+    let auth = token.get_untracked();
+    lookup.set(crate::screens::issue_tabs::IssueLookupStatus::Loading);
+    issue_id.set(None);
+    issue_id_error.set(String::new());
+    let header_article_id = article.id;
+    let ticket = crate::screens::issue_tabs::IssueLookupTicket::new(
+      run,
+      header_article_id,
+      crate::session::generation(),
+      auth.clone(),
+    );
+    spawn_local(async move {
+      match api::fetch_issues(auth.as_deref(), 0).await {
+        Ok(feed) => {
+          if lookup.is_disposed() {
+            return;
+          }
+          if !ticket.still_owns(
+            issue_generation.get_untracked(),
+            selected.get_untracked().map(|article| article.id),
+            crate::session::generation(),
+            token.get_untracked().as_deref(),
+          ) {
+            return;
+          }
+          let resolved_issue_id = super::home::issue_id_for_article(&feed.items, header_article_id);
+          let issue = feed.items.into_iter().find(|issue| {
+            issue
+              .articles
+              .iter()
+              .any(|item| item.id == header_article_id)
+          });
+          match (resolved_issue_id, issue) {
+            (Some(issue_id_value), Some(issue)) => {
+              issue_id.set(Some(issue_id_value));
+              lookup.set(crate::screens::issue_tabs::IssueLookupStatus::Ready);
+              header.set(Some(IssueHeader {
+                title:        issue.title,
+                category:     issue.category,
+                updated_at:   issue.updated_at,
+                source_count: issue.articles.len() as u32,
+              }));
+            },
+            _ => {
+              issue_id.set(None);
+              lookup.set(crate::screens::issue_tabs::IssueLookupStatus::Failed);
+              issue_id_error.set("이 이슈 저장 정보를 불러오지 못했어요.".into());
+            },
+          }
+        },
+        Err(message)
+          if !lookup.is_disposed()
+            && ticket.still_owns(
+              issue_generation.get_untracked(),
+              selected.get_untracked().map(|article| article.id),
+              crate::session::generation(),
+              token.get_untracked().as_deref(),
+            ) =>
+        {
+          issue_id.set(None);
+          lookup.set(crate::screens::issue_tabs::IssueLookupStatus::Failed);
+          issue_id_error.set(message);
+        },
+        Err(_) => {},
+      }
+    });
+  });
+
+  Effect::new(move |_| {
+    let _ = retry.get();
+    let article = selected.get();
+    let auth = token.get();
+    generation.update(|value| *value = value.wrapping_add(1));
+    let run = generation.get_untracked();
+    map.set(MapState::Loading);
+    header.set(None);
+    let Some(article) = article else {
+      map.set(MapState::Failed);
+      lookup_issue.run(());
+      return;
+    };
+    lookup_issue.run(());
+    let map_header = header;
+    spawn_local(async move {
+      match api::fetch_opinion_map(article.id, auth.as_deref(), 0).await {
+        Ok(result) if generation.get_untracked() == run => {
+          map_header.set(Some(result.header.clone()));
+          map.set(MapState::Ready(result));
+        },
+        Err(_) if generation.get_untracked() == run => map.set(MapState::Failed),
+        _ => {},
+      }
+    });
+  });
+
+  let load_pair = Callback::new(move |(a, b, page): (String, String, u32)| {
+    let article = selected.get_untracked().map(|item| item.id);
+    let auth = token.get_untracked();
+    intersection.set(None);
+    if let Some(article_id) = article {
+      spawn_local(async move {
+        if let Ok(result) = api::fetch_opinion_intersection(article_id, &a, &b, page, auth.as_deref()).await {
+          intersection.set(Some(result));
+        }
+      });
+    }
+  });
+  let on_bubble = Callback::new(move |group: OpinionMapGroup| {
+    if common.get_untracked() {
+      if pair_a.get_untracked().is_none() || pair_b.get_untracked().is_some() {
+        pair_a.set(Some(group.name));
+        pair_b.set(None);
+        intersection.set(None);
+      } else if pair_a.get_untracked().as_deref() != Some(group.name.as_str()) {
+        let first = pair_a.get_untracked().unwrap_or_default();
+        pair_b.set(Some(group.name.clone()));
+        load_pair.run((first, group.name, 1));
+      }
+    } else {
+      selected_group.set(Some(group.id));
+    }
+  });
+  let show_comments = Callback::new(move |name| {
+    group_filter.set(name);
+    screen.set(Screen::Comments);
+  });
+  let on_navigate = Callback::new(move |target| {
+    if target != Screen::Comments {
+      group_filter.set(None);
+    }
+    screen.set(target);
+  });
+  let save_control = crate::screens::issue_tabs::IssueSaveControl {
+    saved,
+    issue_id,
+    token,
+    screen,
+    on_login: Callback::new(move |()| {
+      if let Some(destination) = login_return_to {
+        destination.set(Some(Screen::OpinionMap));
+      }
+      screen.set(Screen::Login);
+    }),
+    error: issue_id_error,
+    debug_saved: None,
+    lookup,
+    on_retry_lookup: lookup_issue,
+  };
+  render_page(
+    MapViewSignals {
+      map,
+      header,
+      retry,
+      selected_article: selected,
+      token,
+      selected_group,
+      common,
+      pair_a,
+      pair_b,
+      intersection,
+      help_open,
+      correction_open,
+      correction_done,
+      correction_error,
+      correction_pending,
+      requested_group,
+    },
+    MapActions {
+      on_bubble,
+      load_pair,
+      show_comments,
+      on_navigate,
+      save_control: Some(save_control),
+    },
+  )
 }
 
 #[cfg(debug_assertions)]
 fn fixture_save_control(screen: RwSignal<Screen>) -> crate::screens::issue_tabs::IssueSaveControl {
-    crate::screens::issue_tabs::IssueSaveControl {
-        saved: RwSignal::new(super::home::SavedState::default()),
-        issue_id: RwSignal::new(Some(90)),
-        token: RwSignal::new(None),
-        screen,
-        on_login: Callback::new(move |()| screen.set(Screen::Login)),
-        error: RwSignal::new(String::new()),
-        debug_saved: Some(RwSignal::new(false)),
-        lookup: RwSignal::new(crate::screens::issue_tabs::IssueLookupStatus::Ready),
-        on_retry_lookup: Callback::new(|()| {}),
-    }
+  crate::screens::issue_tabs::IssueSaveControl {
+    saved: RwSignal::new(super::home::SavedState::default()),
+    issue_id: RwSignal::new(Some(90)),
+    token: RwSignal::new(None),
+    screen,
+    on_login: Callback::new(move |()| screen.set(Screen::Login)),
+    error: RwSignal::new(String::new()),
+    debug_saved: Some(RwSignal::new(false)),
+    lookup: RwSignal::new(crate::screens::issue_tabs::IssueLookupStatus::Ready),
+    on_retry_lookup: Callback::new(|()| {}),
+  }
 }
 
 fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
-    let MapViewSignals { map, header, retry, selected_article, token, selected_group, common, pair_a, pair_b, intersection, help_open,
-        correction_open, correction_done, correction_error, correction_pending, requested_group } = state;
-    let MapActions { on_bubble, load_pair, show_comments, on_navigate, save_control } = actions;
-    let response = move || map.with(|state| match state { MapState::Ready(data) => Some(data.clone()), _ => None });
-    let groups = move || response().map(|data| data.groups).unwrap_or_default();
-    let update_intersection = move |group_a: String, group_b: String, page: u32| load_pair.run((group_a, group_b, page));
-    view! { <section class="opinion-map-page" aria-label="의견 지도">
+  let MapViewSignals {
+    map,
+    header,
+    retry,
+    selected_article,
+    token,
+    selected_group,
+    common,
+    pair_a,
+    pair_b,
+    intersection,
+    help_open,
+    correction_open,
+    correction_done,
+    correction_error,
+    correction_pending,
+    requested_group,
+  } = state;
+  let MapActions {
+    on_bubble,
+    load_pair,
+    show_comments,
+    on_navigate,
+    save_control,
+  } = actions;
+  let response = move || {
+    map.with(|state| match state {
+      MapState::Ready(data) => Some(data.clone()),
+      _ => None,
+    })
+  };
+  let groups = move || response().map(|data| data.groups).unwrap_or_default();
+  let update_intersection = move |group_a: String, group_b: String, page: u32| load_pair.run((group_a, group_b, page));
+  view! { <section class="opinion-map-page" aria-label="의견 지도">
         {move || if let Some(data) = response() {
             view! { <crate::components::issue_header::IssueHeaderView header=data.header/> }.into_any()
         } else if let Some(issue_header) = header.get() {

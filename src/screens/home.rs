@@ -17,13 +17,19 @@ pub fn saved_issue_ids(items: &[ActivitySavedIssue]) -> Vec<i64> {
 
 /// Resolve the owning issue without confusing an article ID for an issue ID.
 pub fn issue_id_for_article(issues: &[Issue], article_id: i64) -> Option<i64> {
-  issues.iter().find(|issue| issue.articles.iter().any(|article| article.id == article_id)).map(|issue| issue.id)
+  issues
+    .iter()
+    .find(|issue| {
+      issue
+        .articles
+        .iter()
+        .any(|article| article.id == article_id)
+    })
+    .map(|issue| issue.id)
 }
 
 /// Whether `issue_id` is currently in the saved set.
-pub fn is_issue_saved(ids: &[i64], issue_id: i64) -> bool {
-  ids.contains(&issue_id)
-}
+pub fn is_issue_saved(ids: &[i64], issue_id: i64) -> bool { ids.contains(&issue_id) }
 
 /// Apply one optimistic save/unsave to a saved-id set without duplicates.
 pub fn apply_saved_toggle(ids: &mut Vec<i64>, issue_id: i64, saved: bool) {
@@ -41,45 +47,43 @@ pub fn apply_saved_toggle(ids: &mut Vec<i64>, issue_id: i64, saved: bool) {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct SavedPending {
   issue_id: i64,
-  saved: bool,
-  prior: Option<bool>,
+  saved:    bool,
+  prior:    Option<bool>,
 }
 
 /// Saved-issue state shared by Home, Explore, Saved and Briefing.
 ///
-/// Ownership is split so no response ordering is assumed. A mutation owns exactly
-/// one issue: it records the optimistic intent while its request is in flight
-/// and, once the server answers, edits only that issue in `authoritative`, so two
-/// mutation responses can never overwrite each other whatever order they land in.
-/// A full load owns the whole set, but only if no mutation settled while it was
-/// in flight: a load that started earlier than a settle may predate that mutation,
-/// so its snapshot is dropped instead of regressing the set, while a load that
-/// starts after every settle is applied so a fresh reload still reflects changes
-/// made outside this client.
+/// Ownership is split so no response ordering is assumed. A mutation owns
+/// exactly one issue: it records the optimistic intent while its request is in
+/// flight and, once the server answers, edits only that issue in
+/// `authoritative`, so two mutation responses can never overwrite each other
+/// whatever order they land in. A full load owns the whole set, but only if no
+/// mutation settled while it was in flight: a load that started earlier than a
+/// settle may predate that mutation, so its snapshot is dropped instead of
+/// regressing the set, while a load that starts after every settle is applied
+/// so a fresh reload still reflects changes made outside this client.
 ///
 /// `begin_session` invalidates everything so a previous account's private saves
 /// can never show for the next one, including when that account's load fails.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SavedState {
-  authoritative: Vec<i64>,
-  pending: Vec<SavedPending>,
+  authoritative:    Vec<i64>,
+  pending:          Vec<SavedPending>,
   /// Bumped whenever a mutation settles. A load remembers it at start and is
   /// applied only if it is unchanged on arrival.
-  settle_epoch: u64,
+  settle_epoch:     u64,
   /// Load sequencing, so two fetches in one session resolve deterministically:
   /// the ticket of the most recently applied load wins.
-  next_load_seq: u64,
+  next_load_seq:    u64,
   applied_load_seq: u64,
 }
 
 /// What a full load must present to `apply_snapshot` when it arrives.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LoadTicket {
-  seq: u64,
+  seq:          u64,
   settle_epoch: u64,
 }
-
-
 
 impl SavedState {
   fn pending_for(&self, issue_id: i64) -> Option<&SavedPending> {
@@ -95,26 +99,25 @@ impl SavedState {
     ids
   }
 
-  pub fn is_saved(&self, issue_id: i64) -> bool {
-    is_issue_saved(&self.visible(), issue_id)
-  }
+  pub fn is_saved(&self, issue_id: i64) -> bool { is_issue_saved(&self.visible(), issue_id) }
 
   /// A request for this issue is already in flight; a second tap must not start
   /// another one (it would toggle twice and could land out of order).
-  pub fn is_pending(&self, issue_id: i64) -> bool {
-    self.pending_for(issue_id).is_some()
-  }
+  pub fn is_pending(&self, issue_id: i64) -> bool { self.pending_for(issue_id).is_some() }
 
   /// Start a full load in the current session and hand back its ticket.
   pub fn begin_load(&mut self) -> LoadTicket {
     self.next_load_seq = self.next_load_seq.wrapping_add(1);
-    LoadTicket { seq: self.next_load_seq, settle_epoch: self.settle_epoch }
+    LoadTicket {
+      seq:          self.next_load_seq,
+      settle_epoch: self.settle_epoch,
+    }
   }
 
-  /// Apply a full-load snapshot only if its ticket is still current: no mutation
-  /// settled since the load started, and no newer load already applied. Two
-  /// fetches in one session therefore cannot overwrite each other in reverse
-  /// order, and a load that predates a mutation is dropped.
+  /// Apply a full-load snapshot only if its ticket is still current: no
+  /// mutation settled since the load started, and no newer load already
+  /// applied. Two fetches in one session therefore cannot overwrite each other
+  /// in reverse order, and a load that predates a mutation is dropped.
   pub fn apply_snapshot(&mut self, ids: Vec<i64>, ticket: LoadTicket) {
     if ticket.settle_epoch != self.settle_epoch || ticket.seq <= self.applied_load_seq {
       return;
@@ -127,7 +130,11 @@ impl SavedState {
   pub fn begin(&mut self, issue_id: i64, saved: bool) {
     let prior = self.pending_for(issue_id).map(|entry| entry.saved);
     self.pending.retain(|entry| entry.issue_id != issue_id);
-    self.pending.push(SavedPending { issue_id, saved, prior });
+    self.pending.push(SavedPending {
+      issue_id,
+      saved,
+      prior,
+    });
   }
 
   /// Record the server's answer for one issue after a successful mutation. Only
@@ -139,12 +146,10 @@ impl SavedState {
   }
 
   /// A mutation failed: drop the intent, restoring the value this issue had.
-  pub fn abandon(&mut self, issue_id: i64) {
-    self.pending.retain(|entry| entry.issue_id != issue_id);
-  }
+  pub fn abandon(&mut self, issue_id: i64) { self.pending.retain(|entry| entry.issue_id != issue_id); }
 
-  /// Start a session: forget everything from the previous session, and hand back
-  /// the ticket for the load that will follow.
+  /// Start a session: forget everything from the previous session, and hand
+  /// back the ticket for the load that will follow.
   pub fn begin_session(&mut self) -> LoadTicket {
     self.authoritative.clear();
     self.pending.clear();
@@ -155,8 +160,8 @@ impl SavedState {
 
 /// Spawn one issue-unit save/unsave shared by Home, Explore and Briefing. The
 /// request owns exactly one per-issue override, and the response is accepted
-/// only for the same session — so overlapping requests cannot clobber each other
-/// and a session switch cannot apply a stale result.
+/// only for the same session — so overlapping requests cannot clobber each
+/// other and a session switch cannot apply a stale result.
 pub fn spawn_issue_save(
   saved: RwSignal<SavedState>,
   token: RwSignal<Option<String>>,
@@ -165,8 +170,13 @@ pub fn spawn_issue_save(
   save: bool,
   on_error: Callback<String>,
 ) {
-  let Some(credential) = token.get_untracked() else { screen.set(Screen::Login); return; };
-  if saved.with(|state| state.is_pending(issue_id)) { return; }
+  let Some(credential) = token.get_untracked() else {
+    screen.set(Screen::Login);
+    return;
+  };
+  if saved.with(|state| state.is_pending(issue_id)) {
+    return;
+  }
   let generation = crate::session::generation();
   saved.update(|state| state.begin(issue_id, save));
   leptos::task::spawn_local(async move {
@@ -433,7 +443,7 @@ fn HomeFilters(context: HomeContext) -> impl IntoView {
 #[cfg(test)]
 mod tests {
   use {
-    super::{apply_saved_toggle, is_issue_saved, issue_id_for_article, saved_issue_ids, SavedState},
+    super::{SavedState, apply_saved_toggle, is_issue_saved, issue_id_for_article, saved_issue_ids},
     crate::types::{ActivitySavedIssue, Article, Issue},
     leptos::prelude::GetUntracked,
   };
@@ -444,7 +454,8 @@ mod tests {
     let ticket = state.begin_load();
     state.apply_snapshot(vec![1, 2], ticket);
     assert_eq!(state.visible(), vec![1, 2]);
-    // New account: invalidate, then the load FAILS → nothing from account A shows.
+    // New account: invalidate, then the load FAILS → nothing from account A
+    // shows.
     let _ = state.begin_session();
     assert!(state.visible().is_empty());
     assert!(!state.is_saved(1));
@@ -463,7 +474,11 @@ mod tests {
     state.apply_snapshot(vec![9], newer);
     assert_eq!(state.visible(), vec![9]);
     state.apply_snapshot(vec![1], older);
-    assert_eq!(state.visible(), vec![9], "an older fetch must not overwrite a newer one");
+    assert_eq!(
+      state.visible(),
+      vec![9],
+      "an older fetch must not overwrite a newer one"
+    );
   }
 
   #[test]
@@ -525,7 +540,8 @@ mod tests {
     state.abandon(1); // request failed → still saved
     assert!(state.is_saved(1));
 
-    // A failure after an earlier success restores that success, not the snapshot.
+    // A failure after an earlier success restores that success, not the
+    // snapshot.
     state.begin(1, true);
     state.settle(1, true);
     state.begin(1, false);
@@ -533,9 +549,10 @@ mod tests {
     assert!(state.is_saved(1));
   }
 
-  /// Reproduces the "await touches a disposed signal" defect: after disposal the
-  /// signal panics on access (`reactive_graph` traits.rs:361), so a request that
-  /// outlives its screen must check `is_disposed` before reading its signals.
+  /// Reproduces the "await touches a disposed signal" defect: after disposal
+  /// the signal panics on access (`reactive_graph` traits.rs:361), so a request
+  /// that outlives its screen must check `is_disposed` before reading its
+  /// signals.
   #[test]
   #[should_panic(expected = "has already been disposed")]
   fn a_disposed_signal_panics_on_access() {
@@ -547,8 +564,8 @@ mod tests {
   }
 
   /// The other half of the hypothesis: a WRITE to a disposed signal is inert
-  /// rather than a panic, so an error callback that only writes after an await is
-  /// harmless (the message is simply dropped).
+  /// rather than a panic, so an error callback that only writes after an await
+  /// is harmless (the message is simply dropped).
   #[test]
   fn a_disposed_signal_accepts_a_write() {
     use leptos::prelude::{Dispose, Set};
@@ -614,7 +631,11 @@ mod tests {
 
   #[test]
   fn saved_ids_keep_only_issue_level_saves() {
-    let items = vec![saved_item(90, Some(90)), saved_item(91, None), saved_item(92, Some(92))];
+    let items = vec![
+      saved_item(90, Some(90)),
+      saved_item(91, None),
+      saved_item(92, Some(92)),
+    ];
     assert_eq!(saved_issue_ids(&items), vec![90, 92]);
   }
 

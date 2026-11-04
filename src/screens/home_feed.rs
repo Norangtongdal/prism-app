@@ -1,11 +1,7 @@
 //! Home feed state presentations from Figma frames 35:3640, 35:3879, 35:3933,
 //! and 35:4139.
 use {
-  super::{
-    home::HomeContext,
-    home_issue::HomeIssueCard,
-    states::SectionError,
-  },
+  super::{home::HomeContext, home_issue::HomeIssueCard, states::SectionError},
   crate::types::Issue,
   leptos::prelude::*,
 };
@@ -26,7 +22,11 @@ pub fn HomeFeedBody(context: HomeContext) -> impl IntoView {
   let toggle_save = move |issue: Issue, save: bool| {
     save_error.set(String::new());
     super::home::spawn_issue_save(
-      context.state.saved, context.token, context.screen, issue.id, save,
+      context.state.saved,
+      context.token,
+      context.screen,
+      issue.id,
+      save,
       Callback::new(move |message| save_error.set(message)),
     );
   };

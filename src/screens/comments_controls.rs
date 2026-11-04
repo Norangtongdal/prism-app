@@ -1,24 +1,33 @@
 //! Comments sort dropdown and tone-filter sheet controls.
-use crate::types::{CommentSort, Screen};
-use leptos::prelude::*;
+use {
+  crate::types::{CommentSort, Screen},
+  leptos::prelude::*,
+};
 
 pub(super) struct ControlsState {
-    pub sort: RwSignal<CommentSort>,
-    pub sort_menu_open: RwSignal<bool>,
-    pub tone_filter: RwSignal<bool>,
-    pub filter_sheet_open: RwSignal<bool>,
-    pub block_count: RwSignal<u32>,
-    pub screen: RwSignal<Screen>,
+  pub sort:              RwSignal<CommentSort>,
+  pub sort_menu_open:    RwSignal<bool>,
+  pub tone_filter:       RwSignal<bool>,
+  pub filter_sheet_open: RwSignal<bool>,
+  pub block_count:       RwSignal<u32>,
+  pub screen:            RwSignal<Screen>,
 }
 
 pub(super) fn render(state: ControlsState) -> AnyView {
-    let ControlsState { sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, screen } = state;
-    let options = [
-        (CommentSort::Newest, "최신순"),
-        (CommentSort::Reactions, "반응순"),
-        (CommentSort::Diverse, "다양한 의견 보기"),
-    ];
-    view! { <>
+  let ControlsState {
+    sort,
+    sort_menu_open,
+    tone_filter,
+    filter_sheet_open,
+    block_count,
+    screen,
+  } = state;
+  let options = [
+    (CommentSort::Newest, "최신순"),
+    (CommentSort::Reactions, "반응순"),
+    (CommentSort::Diverse, "다양한 의견 보기"),
+  ];
+  view! { <>
         <div class="comments-controls-row">
           <div class="comments-sort-bar">
             <button type="button" class="sort-chip" aria-haspopup="menu"
