@@ -6,6 +6,22 @@ updated: 2026-11-16
 
 # Progress
 
+## 2026-11-16 — 0.2.6(7) TestFlight 업로드 (develop)
+
+### Completed
+- `develop`을 `feat/mvp-rework`로 `--ff-only` 병합 후 push: origin `develop` `33e7c71` → `124554a`.
+- 버전 bump commit `df90e46` (`chore<version>: patch 0.2.6 (7)`), 0.2.5(6) → 0.2.6(7).
+- `python3 scripts/release_ios.py patch`: archive → 로컬 export·IPA 검증 → ASC 업로드 1회. 결과 `0.2.6 (7): 업로드 성공`. 실행 기록 `target/release-ios/20261116T152937338620Z-patch`.
+
+### Blockers
+- none at upload. ASC 처리 완료·Export Compliance·TestFlight 가용성은 아직 확인하지 않았다(업로드 성공 ≠ 처리 완료).
+
+### Notes
+- 업로드 전 `--dry-run` 계획과 실행 결과가 일치했다(0.2.5 → 0.2.6, build 6 → 7).
+
+### Next
+- App Store Connect에서 0.2.6(7) 처리 상태와 TestFlight 가용성을 확인한다.
+
 ## 2026-11-16 — D2 hidden 진입점이 실제로 숨겨지도록 `[hidden]` 전역 규칙 추가 (feat/mvp-rework)
 
 ### Completed
