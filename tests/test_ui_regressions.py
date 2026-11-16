@@ -186,5 +186,58 @@ class ZoomLockTest(unittest.TestCase):
             self.assertIn("accessibility zoom", text)
 
 
+class ArticleRewriteDisplayTest(unittest.TestCase):
+    """Pin the derived AI rewrite display contract (prism-api
+    DEC-261116-article-rewrite-pipeline-4a7e): the rewrite is a lazily loaded,
+    collapsed section inside the existing article summary card."""
+
+    def test_article_detail_type_flattens_the_list_contract(self):
+        types = read("src/types.rs")
+        self.assertIn("pub struct ArticleRewriteReport", types)
+        self.assertIn("pub struct ArticleRewrite {", types)
+        self.assertIn("pub struct ArticleDetail {", types)
+        self.assertIn("#[serde(flatten)]", types)
+        self.assertIn("pub rewrite: Option<ArticleRewrite>", types)
+        self.assertIn("pub fn visible_rewrite", types)
+
+    def test_api_fetches_the_article_detail(self):
+        api = read("src/api.rs")
+        self.assertIn("pub fn article_path(article_id: i64) -> String", api)
+        self.assertIn('format!("/v1/articles/{article_id}")', api)
+        self.assertIn("pub async fn fetch_article", api)
+        self.assertIn("crate::types::ArticleDetail", api)
+
+    def test_rewrite_section_is_collapsed_and_loaded_on_demand(self):
+        summaries = read("src/screens/summaries.rs")
+        self.assertIn("pub enum RewriteState", summaries)
+        for variant in ("Idle", "Loading", "Ready", "Empty", "Failed"):
+            with self.subTest(variant=variant):
+                self.assertIn(variant, summaries)
+        # One fetch path, triggered by the toggle rather than by rendering.
+        self.assertEqual(summaries.count("api::fetch_article"), 1)
+        self.assertIn("Show when=move || open.get()", summaries)
+        self.assertIn("aria-expanded", summaries)
+        self.assertIn("AI 재작성 기사 보기", summaries)
+        self.assertIn('aria-label="AI 재작성 기사"', summaries)
+        self.assertIn("AI 보고서 보기", summaries)
+        self.assertIn("AI 재작성 기사가 아직 없습니다.", summaries)
+        # The original article link survives next to the rewrite.
+        self.assertIn("원문 보기 ↗", summaries)
+        self.assertIn("<ArticleRewriteSection article_id=article_id/>", summaries)
+
+    def test_rewrite_styles_reuse_the_summary_tokens(self):
+        styles = read("styles.css")
+        for selector in (".ai-rewrite-toggle", ".ai-rewrite-panel", ".ai-report"):
+            with self.subTest(selector=selector):
+                self.assertIn(selector, styles)
+        self.assertIn("#4056d8", styles)
+        self.assertIn("min-height: 40px", styles)
+
+    def test_readme_documents_the_rewrite_display(self):
+        doc = read("README.md")
+        self.assertIn("AI 재작성 기사", doc)
+        self.assertIn("/v1/articles/:id", doc)
+
+
 if __name__ == "__main__":
     unittest.main()

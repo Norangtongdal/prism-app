@@ -43,6 +43,40 @@ pub struct Article {
   pub summary_model: Option<String>,
 }
 
+/// Structured report generated from the 10%-sentence-removed copy
+/// (prism-api DEC-261116-article-rewrite-pipeline-4a7e). Rendered inside a
+/// collapsed details element so it never displaces the rewritten article.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct ArticleRewriteReport {
+  pub summary:     String,
+  pub key_points:  Vec<String>,
+  pub context:     String,
+  #[serde(default)]
+  pub unconfirmed: Vec<String>,
+}
+
+/// Derived AI rewrite: the rewritten article plus the report that produced it.
+/// The API never includes the crawled source body here.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct ArticleRewrite {
+  pub report:             ArticleRewriteReport,
+  pub body:               Vec<String>,
+  pub model:              String,
+  pub created_at:         i64,
+  pub removed_sentences:  i64,
+  pub eligible_sentences: i64,
+}
+
+/// `/v1/articles/:id` response: the list contract plus the derived rewrite,
+/// which is `None` until the pipeline has produced one.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct ArticleDetail {
+  #[serde(flatten)]
+  pub article: Article,
+  #[serde(default)]
+  pub rewrite: Option<ArticleRewrite>,
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct Issue {
   pub id: i64,
@@ -331,6 +365,17 @@ pub fn visible_summary(summary: Option<&str>, ai_generated: bool) -> Option<&str
   }
 }
 
+/// Returns a rewrite only when it is renderable: at least two nonblank
+/// paragraphs and a nonblank report summary. Anything else falls back to the
+/// "아직 없습니다" state instead of rendering an empty section.
+pub fn visible_rewrite(rewrite: Option<&ArticleRewrite>) -> Option<&ArticleRewrite> {
+  rewrite.filter(|value| {
+    value.body.len() >= 2
+      && value.body.iter().all(|paragraph| !paragraph.trim().is_empty())
+      && !value.report.summary.trim().is_empty()
+  })
+}
+
 #[derive(Clone, Debug, Deserialize)]
 pub struct Items<T> {
   pub items: Vec<T>,
@@ -354,7 +399,9 @@ pub const CATEGORIES: [&str; 8] = [
 
 #[cfg(test)]
 mod tests {
-  use super::{CATEGORIES, Issue, visible_summary};
+  use super::{
+    ArticleDetail, CATEGORIES, Issue, visible_rewrite, visible_summary,
+  };
 
   #[test]
   fn categories_match_the_shared_eight_category_contract() {
@@ -407,5 +454,56 @@ mod tests {
     assert_eq!(briefing.unconfirmed, vec!["미확인".to_owned()]);
     assert_eq!(briefing.perspectives[0].source_ref, 3);
     assert_eq!(briefing.related[0].id, 3);
+  }
+
+  #[test]
+  fn article_detail_flattens_the_list_contract_and_parses_the_rewrite() {
+    let detail: ArticleDetail = serde_json::from_str(
+      r#"{"id":5,"title":"기사","url":"https://v.daum.net/v/5","provider":"Daum","category":"정치",
+          "published_at":"2026-11-16T09:00:00Z","summary":null,"ai_generated":false,"summary_model":null,
+          "rewrite":{"report":{"summary":"보고서 요약","key_points":["요점1","요점2"],"context":"배경","unconfirmed":["미확인"]},
+          "body":["첫 문단","둘째 문단"],"model":"test/model","created_at":7,"removed_sentences":1,"eligible_sentences":10}}"#,
+    )
+    .unwrap();
+    assert_eq!(detail.article.id, 5);
+    assert_eq!(detail.article.title, "기사");
+    let rewrite = detail.rewrite.expect("rewrite parsed");
+    assert_eq!(rewrite.body, vec!["첫 문단".to_owned(), "둘째 문단".to_owned()]);
+    assert_eq!(rewrite.report.key_points.len(), 2);
+    assert_eq!(rewrite.removed_sentences, 1);
+    assert_eq!(rewrite.eligible_sentences, 10);
+  }
+
+  #[test]
+  fn article_detail_defaults_a_missing_rewrite_to_none() {
+    let detail: ArticleDetail = serde_json::from_str(
+      r#"{"id":6,"title":"기사","url":"https://v.daum.net/v/6","provider":"Daum","category":"정치",
+          "published_at":"2026-11-16T09:00:00Z","summary":null,"ai_generated":false,"summary_model":null,"rewrite":null}"#,
+    )
+    .unwrap();
+    assert_eq!(detail.rewrite, None);
+  }
+
+  #[test]
+  fn rewrite_is_visible_only_with_two_nonblank_paragraphs_and_a_summary() {
+    let rewrite: super::ArticleRewrite = serde_json::from_str(
+      r#"{"report":{"summary":"요약","key_points":["a","b"],"context":"배경","unconfirmed":[]},
+          "body":["첫 문단","둘째 문단"],"model":"m","created_at":1,"removed_sentences":1,"eligible_sentences":10}"#,
+    )
+    .unwrap();
+    assert!(visible_rewrite(Some(&rewrite)).is_some());
+
+    let mut single = rewrite.clone();
+    single.body = vec!["한 문단".to_owned()];
+    assert!(visible_rewrite(Some(&single)).is_none());
+
+    let mut blank = rewrite.clone();
+    blank.body = vec!["첫 문단".to_owned(), "  ".to_owned()];
+    assert!(visible_rewrite(Some(&blank)).is_none());
+
+    let mut unsummarized = rewrite.clone();
+    unsummarized.report.summary = " ".to_owned();
+    assert!(visible_rewrite(Some(&unsummarized)).is_none());
+    assert!(visible_rewrite(None).is_none());
   }
 }

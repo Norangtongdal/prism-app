@@ -238,6 +238,19 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .ai-summary p { margin: 8px 0; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ai-label { display: inline-block; color: #4056d8; font-size: 12px; }
 .ai-summary a { display: inline-flex; min-height: 40px; align-items: center; color: #4056d8; font-size: 13px; font-weight: 600; }
+/* Derived AI rewrite (DEC-261116-article-rewrite-pipeline-4a7e): collapsed by
+   default inside the existing summary card; reuses the .ai-summary tokens. */
+.ai-rewrite { margin-top: 4px; }
+.ai-rewrite-toggle { display: inline-flex; min-height: 40px; align-items: center; padding: 0; border: 0; background: transparent; color: #4056d8; font-size: 13px; font-weight: 600; }
+.ai-rewrite-toggle[aria-expanded="true"] { text-decoration: underline; }
+.ai-rewrite-panel { margin-top: 6px; padding-top: 10px; border-top: 1px solid #dce2ff; }
+.ai-rewrite-panel p { margin: 8px 0; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ai-report { margin-top: 12px; }
+.ai-report summary { display: inline-flex; min-height: 40px; align-items: center; color: #4056d8; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ai-report ul { margin: 6px 0; padding-left: 18px; }
+.ai-report li { margin: 4px 0; line-height: 1.5; overflow-wrap: anywhere; }
+.ai-report-unconfirmed { margin-top: 10px; color: var(--prism-muted); }
+.ai-report-unconfirmed strong { color: #4056d8; font-size: 12px; }
 .summary-unavailable { margin: 6px 2px 12px; color: var(--prism-muted); font-size: 13px; }
 .issue-shortcut { border: 1px solid var(--prism-border); border-radius: 999px; }
 .load-more { width: 100%; margin: 14px 0 4px; color: white; }

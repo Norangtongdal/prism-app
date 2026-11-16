@@ -262,6 +262,16 @@ pub async fn search_articles(
 /// possible.
 pub fn issue_path(issue_id: i64) -> String { format!("/v1/issues/{issue_id}") }
 
+/// Article-detail path; ids come from API integers so no path injection is
+/// possible.
+pub fn article_path(article_id: i64) -> String { format!("/v1/articles/{article_id}") }
+
+/// Fetch a single article with its derived AI rewrite. The endpoint is public,
+/// so no token is sent; `rewrite` is `None` until the API has produced one.
+pub async fn fetch_article(article_id: i64) -> Result<crate::types::ArticleDetail, String> {
+  request("GET", &article_path(article_id), None, None::<&()>).await
+}
+
 /// Fetch a single issue (live or archived) by id, including its cached
 /// briefing.
 pub async fn fetch_issue(issue_id: i64, token: Option<&str>) -> Result<crate::types::Issue, String> {
