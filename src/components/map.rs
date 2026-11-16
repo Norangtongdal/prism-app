@@ -26,6 +26,9 @@ pub struct MapBubbleData {
   pub value:    Option<String>,
   pub diameter: u16,
   pub state:    MapBubbleState,
+  /// Absolute centre inside the bubble canvas (Figma 8010:946 ring layout).
+  /// `None` keeps the bubble in normal flow.
+  pub center:   Option<(f32, f32)>,
 }
 
 impl Default for MapBubbleData {
@@ -35,6 +38,7 @@ impl Default for MapBubbleData {
       value:    None,
       diameter: 120,
       state:    MapBubbleState::Default,
+      center:   None,
     }
   }
 }
@@ -44,7 +48,10 @@ impl Default for MapBubbleData {
 #[component]
 pub fn MapBubble(props: MapBubbleData, on_select: Callback<()>) -> impl IntoView {
   let diameter = props.diameter.max(72);
-  let style = format!("width:{diameter}px;height:{diameter}px");
+  let style = match props.center {
+    Some((x, y)) => format!("left:{x:.1}px;top:{y:.1}px;width:{diameter}px;height:{diameter}px"),
+    None => format!("width:{diameter}px;height:{diameter}px"),
+  };
   view! {
       <button type="button" class=props.state.class() style=style on:click=move |_| on_select.run(())>
           <span class="map-bubble-label">{props.label}</span>

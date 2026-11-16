@@ -9,10 +9,45 @@ static SESSION_KEYCHAIN_LOCK: Mutex<()> = Mutex::new(());
 const SESSION_SERVICE: &str = "com.norangtongdal.prism";
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 const SESSION_ACCOUNT: &str = "session-token";
+// Kept in the keychain so an app reinstall keeps the same anonymous account.
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+const DEVICE_ACCOUNT: &str = "device-id";
 
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 fn session_entry() -> Result<keyring::Entry, String> {
   keyring::Entry::new(SESSION_SERVICE, SESSION_ACCOUNT).map_err(|_| "기기 키체인을 사용할 수 없습니다.".to_string())
+}
+
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+fn device_entry() -> Result<keyring::Entry, String> {
+  keyring::Entry::new(SESSION_SERVICE, DEVICE_ACCOUNT).map_err(|_| "기기 키체인을 사용할 수 없습니다.".to_string())
+}
+
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[tauri::command]
+fn device_id_store(device_id: String) -> Result<(), String> {
+  if device_id.len() < 16 || device_id.len() > 64 || !device_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+    return Err("기기 식별자가 올바르지 않습니다.".into());
+  }
+  let _guard = SESSION_KEYCHAIN_LOCK
+    .lock()
+    .map_err(|_| "기기 키체인 상태를 확인할 수 없습니다.".to_string())?;
+  device_entry()?
+    .set_password(&device_id)
+    .map_err(|_| "기기 키체인에 기기 식별자를 저장하지 못했습니다.".to_string())
+}
+
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[tauri::command]
+fn device_id_load() -> Result<Option<String>, String> {
+  let _guard = SESSION_KEYCHAIN_LOCK
+    .lock()
+    .map_err(|_| "기기 키체인 상태를 확인할 수 없습니다.".to_string())?;
+  match device_entry()?.get_password() {
+    Ok(device_id) => Ok(Some(device_id)),
+    Err(keyring::Error::NoEntry) => Ok(None),
+    Err(_) => Err("기기 키체인에서 기기 식별자를 읽지 못했습니다.".into()),
+  }
 }
 
 #[cfg(any(target_os = "macos", target_os = "ios"))]
@@ -69,7 +104,9 @@ pub fn run() {
   let builder = builder.invoke_handler(tauri::generate_handler![
     session_token_store,
     session_token_load,
-    session_token_delete
+    session_token_delete,
+    device_id_store,
+    device_id_load
   ]);
   builder
     .run(tauri::generate_context!())

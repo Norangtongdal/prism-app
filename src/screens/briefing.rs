@@ -4,11 +4,11 @@
 use {
   super::{
     briefing_data::{Perspective, debug_content, from_article},
-    states::{ConfirmDialog, DialogTone, SkeletonList},
+    states::{ConfirmDialog, DialogTone},
     summaries::safe_source,
   },
   crate::{
-    api, core,
+    api,
     types::{Article, Items, Screen},
   },
   leptos::{
@@ -17,7 +17,6 @@ use {
   },
 };
 
-const SOURCE_SKELETON_ROWS: usize = 2;
 
 // IA10 related articles for issues whose briefing has not been generated yet.
 async fn fill_perspectives(content: RwSignal<super::briefing_data::BriefingContent>, article_id: i64) {
@@ -68,6 +67,9 @@ pub fn Briefing(
   let save = RwSignal::new(false);
   let save_pending = RwSignal::new(false);
   let save_error = RwSignal::new(String::new());
+  // MVP C / Figma 8010:260: a representative photo that fails to load is an
+  // isolated section error — the rest of the briefing keeps rendering.
+  let hero_failed = RwSignal::new(false);
   let sources_sheet = RwSignal::new(false);
   let source_target = RwSignal::new(None::<i64>);
   let perspectives_expanded = RwSignal::new(false);
@@ -101,6 +103,12 @@ pub fn Briefing(
   }
   if initial_content.sources_sheet_open {
     sources_sheet.set(true);
+  }
+  #[cfg(debug_assertions)]
+  if crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::briefing_fixture)
+    == Some(crate::debug::BriefingFixture::PhotoError)
+  {
+    hero_failed.set(true);
   }
 
   // Load the current issue snapshot and retry on the related-content error
@@ -264,10 +272,9 @@ pub fn Briefing(
     });
   });
 
-  let gate = move |target: Screen| match core::require_account(token.get_untracked().is_some(), target) {
-    Screen::Login if target != Screen::Login => login_prompt.set(true),
-    next => screen.set(next),
-  };
+  // The MVP has no account gate: every destination is reachable without a
+  // login, so navigation passes straight through.
+  let gate = move |target: Screen| screen.set(target);
 
   let is_saved = move || {
     if is_debug {
@@ -293,7 +300,7 @@ pub fn Briefing(
       return;
     }
     if token.get_untracked().is_none() {
-      login_prompt.set(true);
+      save_error.set("지금은 저장할 수 없어요. 잠시 뒤 다시 시도해 주세요.".into());
       return;
     }
     let Some(issue_id) = content.get_untracked().issue_id else {
@@ -314,12 +321,15 @@ pub fn Briefing(
 
   view! { <section class="page briefing">
         // Top bar
-        // Figma TopBar/Detail (10:228): ← back and a bookmark save toggle.
+        // Figma TopBar/Detail (10:228) on IA08: `Show trailing: false` — the MVP
+        // briefing top bar carries only the back affordance.
         <header class="detail-topbar briefing-bar">
             <button type="button" class="detail-topbar-button" aria-label="목록으로" on:click=move |_| screen.set(Screen::Home)>
                 <img src="public/brand/icons/arrow-left.svg" alt=""/>
             </button>
-            <button type="button" class="detail-topbar-button save-toggle" aria-pressed=move || is_saved().to_string()
+            // HIDDEN (MVP C/D2): 이슈 저장 토글. 저장 상태·요청 배선
+            // (is_saved/save_busy/toggle_saved_issue)은 사후 삭제 패스까지 보존한다.
+            <button type="button" class="detail-topbar-button save-toggle" hidden=true aria-pressed=move || is_saved().to_string()
                 aria-label=move || if save_busy() { "처리 중" } else if is_saved() { "저장 취소" } else { "저장하기" }
                 disabled=save_busy
                 on:click=move |_| toggle_saved_issue()>
@@ -329,20 +339,31 @@ pub fn Briefing(
         {move || if save_error.get().is_empty() { view! { <span></span> }.into_any() } else { view! { <p class="form-error" role="alert">{save_error.get()}</p> }.into_any() }}
 
         // Tabs
-        <crate::screens::issue_tabs::IssueTabs active=Screen::Briefing on_navigate=Callback::new(gate) save=None/>
+        <Show when=move || !content.get().unavailable>
+            <crate::screens::issue_tabs::IssueTabs active=Screen::Briefing on_navigate=Callback::new(gate) save=None/>
+        </Show>
 
         <Show when=move || content.get().unavailable>
             <div class="briefing-unavailable" role="status">
-                <button class="back" on:click=move |_| screen.set(Screen::Home)>"← 목록"</button>
+                <img src="public/brand/character-pout.png" alt=""/>
                 <h1>"이 이슈를 볼 수 없어요"</h1>
                 <p>"삭제되었거나 더 이상 제공되지 않는 이슈예요"</p>
-                <button class="primary" on:click=move |_| screen.set(Screen::Home)>"목록으로 돌아가기"</button>
+                <button type="button" class="prism-button" on:click=move |_| screen.set(Screen::Home)>"목록으로 돌아가기"</button>
             </div>
         </Show>
 
         <Show when=move || content.get().loading && !content.get().unavailable>
             <div class="briefing-loading">
-                <SkeletonList rows=SOURCE_SKELETON_ROWS/>
+                <div class="briefing-skeleton" aria-hidden="true">
+                    <span class="bs-chip"></span>
+                    <span class="bs-title"></span>
+                    <span class="bs-meta"></span>
+                    <span class="bs-block"></span>
+                    <span class="bs-block bs-block-short"></span>
+                    <span class="bs-line"></span>
+                    <span class="bs-line"></span>
+                    <span class="bs-line bs-line-short"></span>
+                </div>
             </div>
         </Show>
 
@@ -355,13 +376,29 @@ pub fn Briefing(
                         header=crate::types::IssueHeader { category:c.category.clone(), title:c.title.clone(), source_count:c.source_count as u32, updated_at:c.updated_at_epoch }
                         on_sources=Callback::new(move |()| sources_sheet.set(true))/>
 
-                    // Hero photo
+                    // Hero photo — only when the issue actually has one (MVP C:
+                    // 대표 사진은 있을 때만). A failed load is an isolated section
+                    // error (Figma 8010:260) and never hides the summary or body.
                     {c.hero_image.clone().map(|src| {
                         let credit = c.hero_credit.clone();
                         view! {
                             <figure class="briefing-hero">
-                                <img src=src alt="" style="width:353px;height:200px;border-radius:16px;object-fit:cover;"/>
-                                {credit.map(|cr| view! { <figcaption>{cr}</figcaption> })}
+                                {move || if hero_failed.get() {
+                                    view! {
+                                        <div class="briefing-hero-error" role="status">
+                                            <p>"대표 사진을 불러오지 못했어요"</p>
+                                            <button type="button" class="hero-retry"
+                                                on:click=move |_| hero_failed.set(false)>"다시 시도"</button>
+                                        </div>
+                                    }.into_any()
+                                } else {
+                                    view! {
+                                        <img src=src.clone() alt=""
+                                            style="width:353px;height:200px;border-radius:16px;object-fit:cover;"
+                                            on:error=move |_| hero_failed.set(true)/>
+                                    }.into_any()
+                                }}
+                                {move || (!hero_failed.get()).then(|| credit.clone().map(|cr| view! { <figcaption>{cr}</figcaption> }))}
                             </figure>
                         }
                     })}
@@ -378,9 +415,7 @@ pub fn Briefing(
                     // Figma Bottom CTA (18:1815): fixed white bar with a top
                     // border; the page reserves its height so nothing hides.
                     <div class="briefing-cta-bar">
-                        <button class="primary cta" on:click=move |_| {
-                            if token.get_untracked().is_none() { login_prompt.set(true); } else { thought_buffer_open.set(true); }
-                        } >"내 생각 정리하기"</button>
+                        <button class="primary cta" on:click=move |_| thought_buffer_open.set(true) >"내 생각 정리하기"</button>
                     </div>
                 </> }
             }}

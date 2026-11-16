@@ -68,6 +68,12 @@ h1 { margin: 0; font-size: 32px; line-height: 1.3; font-weight: 700; letter-spac
 .description { margin: 10px 0 30px; color: var(--prism-muted); font-size: 15px; }
 
 .row { display: flex; gap: 10px; }
+/* MVP D2 hidden entry points rely on the `hidden` attribute. Author `display`
+   rules — including the global `button { display: inline-flex }` below — outrank
+   the UA `[hidden] { display: none }`, so this base rule must win with
+   `!important`. Every `hidden=` in src/ is a static `hidden=true` on an element
+   that must not render, so nothing visible depends on the UA default. */
+[hidden] { display: none !important; }
 input, button { min-height: 52px; border-radius: 16px; font: inherit; font-size: 16px; }
 input { min-width: 0; flex: 1; padding: 0 16px; border: 1px solid var(--prism-border); color: var(--prism-ink); background: #fff; outline: none; font-size: var(--prism-font-body-15); }
 input:focus { border-color: var(--prism-brand); box-shadow: 0 0 0 3px var(--prism-brand-subtle); }
@@ -139,12 +145,12 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .onboard-character.is-faded { opacity: .25; }
 .onboard-bubble, .onboard-bubble-dot { display: grid; place-items: center; border-radius: 50%; background: white; box-shadow: 0 0 5px rgba(0, 0, 0, 0.25); }
 .onboard-bubble img { width: 48%; height: 48%; }
-.onboard-chips { display: flex; gap: 8px; }
+.onboard-chips { display: flex; gap: 10px; }
 .select-chip { display: inline-flex; gap: 3px; padding: 6px 8px; border-radius: 999px; background: white; font-size: 12px; }
 .select-chip.is-decorative { pointer-events: none; opacity: .85; }
 .select-chip.is-selected, .select-chip.is-highlighted { background: var(--prism-brand-subtle); border: 1.5px solid var(--prism-brand); color: var(--prism-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); box-shadow: var(--prism-shadow-floating); }
 .select-chip.is-highlighted { background: var(--prism-brand-subtle); border: 1.5px solid var(--prism-brand); color: var(--prism-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); box-shadow: var(--prism-shadow-floating); }
-.select-chip img { width: 13px; }
+.select-chip img { width: 14px; height: 14px; }
 .onboard-note { display: grid; gap: 8px; padding: 12px 16px 16px; background: var(--prism-color-surface); border-radius: var(--prism-radius-lg); box-shadow: var(--prism-shadow-floating); }
 .onboard-note-head { display: flex; align-items: center; gap: 4px; font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
 .onboard-note-head img { width: 16px; }
@@ -329,22 +335,22 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .briefing-sheet { background: #fff; border-radius: 24px 24px 0 0; width: 100%; max-height: 720px; overflow: auto; padding: 8px 0 20px; box-shadow: var(--prism-shadow-sheet); }
 .briefing-sheet .sources-sheet-body { padding: 0 20px; }
 .briefing-sheet h2 { font-size: 16px; font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); margin: 0 0 12px; }
-.briefing-unavailable { text-align: center; padding: 40px 20px; }
+.briefing-unavailable { text-align: center; padding: 96px 20px 40px; }
 .briefing-unavailable h1 { font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); margin: 12px 0; }
 .briefing-loading { padding: 16px; }
 
 /* Figma issue-detail frames have their own header/CTA and home indicator; the
    BottomNav is only present on the four primary destinations. */
-main.container:has(.page.briefing, .comments-section, .opinion-map-page) {
+main.container:has(.page.briefing, .comments-section, .opinion-map-page, .document-screen) {
   width: min(100%, 393px);
   max-width: 393px;
   padding: max(54px, env(safe-area-inset-top)) 0 env(safe-area-inset-bottom);
 }
 /* User decision: detail screens replace the shared Prism/로그아웃 header with
    the Figma TopBar/Detail; logout stays reachable from 설정 › 계정 관리. */
-main.container:has(.page.briefing, .comments-section, .opinion-map-page) > .brand,
-body:has(.page.briefing, .comments-section, .opinion-map-page) .home-bottom-nav { display: none; }
-main.container:has(.page.briefing, .comments-section, .opinion-map-page) > .page.briefing { padding-top: 0; }
+main.container:has(.page.briefing, .comments-section, .opinion-map-page, .document-screen) > .brand,
+body:has(.page.briefing, .comments-section, .opinion-map-page, .document-screen) .home-bottom-nav { display: none; }
+main.container:has(.page.briefing, .comments-section, .opinion-map-page, .document-screen) > .page.briefing { padding-top: 0; }
 .comments-section > .issue-detail-head, .opinion-map-page > .issue-detail-head { order: 1; width: calc(100% + 40px); margin: 0 -20px; }
 .issue-detail-head .briefing-tabs { padding: 0 20px; }
 /* Briefing content keeps the Figma 20px gutters while the top bar, tabs and
@@ -377,3 +383,21 @@ main.container:has(.page.activity, .page.settings) > .brand { display: none; }
 .issue-save-error > span { min-width: 0; flex: 1; }
 .issue-save-retry { min-height: 44px; flex: none; padding: 0 8px; background: transparent; color: var(--prism-color-text-danger); font-size: var(--prism-font-caption-12); }
 .issue-save-retry:hover { transform: none; filter: none; }
+
+/* MVP G: static in-app policy documents (Figma 8010:1088). One shared frame —
+   title, pending-review notice, effective date, headed clauses. */
+.document-topbar { position: relative; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 8px 0; }
+.document-topbar .auth-back { position: absolute; left: 4px; top: 8px; }
+.document-topbar h1 { margin: 0; color: var(--prism-color-text-primary); font-size: var(--prism-font-body-16, 16px); font-weight: var(--prism-font-weight-medium); line-height: 1.3; }
+.document-pending { margin: 12px 20px 0; padding: 12px 14px; border-radius: var(--prism-radius-lg); background: var(--prism-color-surface-subtle); color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); line-height: 1.5; }
+.document-date { margin: 8px 20px 0; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-12); }
+.document-body { display: grid; gap: 18px; padding: 18px 20px calc(env(safe-area-inset-bottom) + 24px); }
+.document-body h2 { margin: 0 0 6px; color: var(--prism-color-text-primary); font-size: var(--prism-font-body-15); font-weight: var(--prism-font-weight-medium); }
+.document-body p { margin: 0 0 6px; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-14); line-height: 1.6; overflow-wrap: anywhere; }
+.settings-version { margin-left: auto; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-body-14); }
+
+/* MVP C / Figma 8010:260: 대표 사진 섹션 오류. 다른 섹션(핵심 요약·본문)은
+   계속 렌더링한다. */
+.briefing-hero-error { display: grid; min-height: 200px; align-content: center; justify-items: center; gap: 8px; padding: 24px 16px; border: 0; border-radius: var(--prism-radius-lg); background: #f6f6f8; }
+.briefing-hero-error p { margin: 0; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-14); text-align: center; }
+.hero-retry { min-height: 44px; padding: 8px 12px; border: 0; background: transparent; color: var(--prism-color-text-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); }

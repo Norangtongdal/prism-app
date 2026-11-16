@@ -28,7 +28,9 @@ pub(super) fn render(state: ControlsState) -> AnyView {
     (CommentSort::Diverse, "다양한 의견 보기"),
   ];
   view! { <>
-        <div class="comments-controls-row">
+        // HIDDEN (MVP E/D2): 정렬·톤 필터 진입점. MVP 댓글은 최신순 고정이라
+        // 트리거를 숨기고, 시트·필터 구현은 사후 삭제 패스까지 보존한다.
+        <div class="comments-controls-row" hidden=true>
           <div class="comments-sort-bar">
             <button type="button" class="sort-chip" aria-haspopup="menu"
                 aria-expanded=move || sort_menu_open.get()

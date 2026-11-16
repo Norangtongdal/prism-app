@@ -24,7 +24,8 @@ pub fn IssueHeaderView(header: IssueHeader, #[prop(optional)] on_sources: Option
           <p class="eyebrow">{header.category}</p>
           <h1>{header.title}</h1>
           {if let Some(callback) = on_sources {
-              view! { <button type="button" class="opinion-issue-meta" on:click=move |_| callback.run(())>{summary}</button> }.into_any()
+              view! { <button type="button" class="opinion-issue-meta" on:click=move |_| callback.run(())>{summary}
+                  <img src="public/brand/icons/chevron-right.svg" alt=""/></button> }.into_any()
           } else { view! { <p class="opinion-issue-meta">{summary}</p> }.into_any() }}
       </header>
   }

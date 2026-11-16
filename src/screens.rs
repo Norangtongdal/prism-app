@@ -23,6 +23,7 @@ pub(super) mod sheets;
 pub mod briefing;
 mod briefing_data;
 mod briefing_sections;
+pub mod document;
 pub mod explore;
 pub mod explore_logic;
 pub mod home;
@@ -37,6 +38,7 @@ mod interests_logic;
 pub mod issue_tabs;
 pub mod issues;
 pub mod logout;
+pub mod nickname;
 pub mod onboarding;
 pub mod opinion_map;
 pub mod opinion_map_detail;
@@ -58,12 +60,14 @@ use {crate::types::Screen, leptos::prelude::*};
 pub use {
   auth::Account,
   briefing::Briefing,
+  document::Document,
   explore::Explore,
   home::{Home, HomeContext, HomeState},
   home_issue::HomeIssueCard,
   interests::Interests,
   issues::Issues,
-  logout::{Logout, LogoutContext},
+  logout::LogoutContext,
+  nickname::Nickname,
   onboarding::{Onboarding, Splash},
   saved::Saved,
   settings::Settings,

@@ -106,15 +106,7 @@ pub(super) fn fixture_comment_list(fixture: &crate::debug::CommentsFixture) -> V
       own.replies = vec![reply];
       vec![own]
     },
-    crate::debug::CommentsFixture::DeleteDone => {
-      let mut deleted = sample_comments().remove(0);
-      deleted.author = "나연".into();
-      deleted.author_id = Some(999);
-      deleted.mine = true;
-      deleted.body.clear();
-      deleted.deleted = true;
-      vec![deleted]
-    },
+    crate::debug::CommentsFixture::DeleteDone => sample_comments(),
     crate::debug::CommentsFixture::ReportReasons | crate::debug::CommentsFixture::BlockConfirm => {
       vec![sample_comments().remove(0)]
     },
@@ -163,7 +155,16 @@ pub(super) fn fixture_comment_list(fixture: &crate::debug::CommentsFixture) -> V
       cluster:        None,
       replies:        vec![],
     }],
-    crate::debug::CommentsFixture::UrlPosted | crate::debug::CommentsFixture::ComposePosted => vec![Comment {
+    crate::debug::CommentsFixture::ComposePosted => {
+      let mut mine = fixture_comment_list(&crate::debug::CommentsFixture::UrlPosted).remove(0);
+      mine.id = 900;
+      mine.author = "나연".into();
+      mine.body = "주말에만 시행하면 괜찮을 것 같아요. 왜냐하면 버스 배차가 함께 늘어나기 때문이에요.".into();
+      let mut items = sample_comments();
+      items.insert(0, mine);
+      items
+    },
+    crate::debug::CommentsFixture::UrlPosted => vec![Comment {
       id:             1,
       article_id:     1,
       parent_id:      None,
@@ -211,6 +212,13 @@ fn third_reply() -> Comment {
     cluster:        None,
     replies:        vec![],
   }
+}
+
+#[cfg(debug_assertions)]
+/// The thread shown behind the composer in draft/posting/failed frames (Figma 8010:558, 698, 734).
+#[cfg(debug_assertions)]
+pub(super) fn composer_backdrop() -> Vec<Comment> {
+  sample_comments()
 }
 
 #[cfg(debug_assertions)]

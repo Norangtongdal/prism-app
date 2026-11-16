@@ -14,7 +14,6 @@ use {
 pub(super) struct ViewState {
   pub screen:              RwSignal<Screen>,
   pub token:               Option<RwSignal<Option<String>>>,
-  pub login_return_to:     Option<RwSignal<Option<Screen>>>,
   pub leave_to:            Option<RwSignal<Option<Screen>>>,
   pub selected:            Option<RwSignal<Option<crate::types::Article>>>,
   pub comments:            RwSignal<CommentsState>,
@@ -30,8 +29,12 @@ pub(super) struct ViewState {
   pub composer_text:       RwSignal<String>,
   pub composer_error:      RwSignal<String>,
   pub composer_retryable:  RwSignal<bool>,
+  /// One-line hint shown above the composer after an AI draft is applied
+  /// (Figma 8010:558). Empty hides it.
+  pub draft_notice:        RwSignal<String>,
   pub posting:             RwSignal<bool>,
   pub comment_posted:      RwSignal<bool>,
+  pub reauth_failed:       RwSignal<bool>,
   pub login_prompt:        RwSignal<bool>,
   pub active_sheet:        RwSignal<ActiveSheet>,
   pub reply_parent_id:     RwSignal<Option<i64>>,
@@ -78,7 +81,6 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
   let ViewState {
     screen,
     token,
-    login_return_to,
     leave_to,
     selected,
     comments,
@@ -94,8 +96,10 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
     composer_text,
     composer_error,
     composer_retryable,
+    draft_notice,
     posting,
     comment_posted,
+    reauth_failed,
     login_prompt,
     active_sheet,
     reply_parent_id,
@@ -161,10 +165,14 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                 text=composer_text
                 error=composer_error
                 posting=posting
+                notice=Some(draft_notice)
                 on_submit=Callback::new(move |()| on_submit_comment.run(()))
                 on_cancel=None
-                on_focus=Some(Callback::new(move |()| if token.and_then(|state| state.get_untracked()).is_none() { login_prompt.set(true); }))
+                on_focus=Some(Callback::new(move |()| super::comments_state::restore_session(token, reauth_failed)))
                 question=Some(suggestion_question)
+                question_visible=Some(leptos::prelude::Signal::derive(move || {
+                    comments.with(|state| matches!(state, CommentsState::Ready(items) if !items.is_empty()))
+                }))
                 suggestions=Some(phrase_suggestions)
                 on_suggestion=Some(Callback::new(move |phrase: String| crate::components::comments::insert_at_caret(composer_text, &format!("{phrase} "), "composer-textarea")))
                 on_more=Some(Callback::new(move |()| phrase_sheet_open.set(true)))
@@ -195,7 +203,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                                 reply_text.set(String::new());
                                 reply_error.set(String::new());
                             }))
-                            on_focus=Some(Callback::new(move |()| if token.and_then(|state| state.get_untracked()).is_none() { login_prompt.set(true); }))
+                            on_focus=Some(Callback::new(move |()| super::comments_state::restore_session(token, reauth_failed)))
                             retryable=Some(reply_retryable)
                             on_retry=Some(Callback::new(move |()| on_submit_reply.run(())))
                             question=Some(suggestion_question)
@@ -208,33 +216,24 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                     </div>
                 }
             })}
-            {move || if comment_posted.get() {
-                super::comments_view_sheets::posted_notice(comment_posted)
-            } else if delete_completed.get() {
-                view! {
-                    <div class="feedback-banner" role="status">
-                        <span>"댓글을 삭제했어요"</span>
-                        <button type="button" class="feedback-dismiss"
-                            on:click=move |_| delete_completed.set(false)>"×"</button>
-                    </div>
-                }.into_any()
-            } else if report_done.get() {
-                view! {
-                    <div class="feedback-banner" role="status">
-                        <span>"신고가 접수되었어요"</span>
-                        <button type="button" class="feedback-dismiss"
-                            on:click=move |_| report_done.set(false)>"×"</button>
-                    </div>
-                }.into_any()
-            } else if block_done.get() {
-                view! {
-                    <div class="feedback-banner" role="status">
-                        <span>"차단되었어요"</span>
-                        <button type="button" class="feedback-dismiss"
-                            on:click=move |_| block_done.set(false)>"×"</button>
-                    </div>
-                }.into_any()
-            } else { view! { <span></span> }.into_any() }}
+            // MVP G: one shared bottom toast for every transient confirmation.
+            {move || {
+                let (open, message) = if comment_posted.get() {
+                    (Some(comment_posted), "의견을 남겼어요")
+                } else if delete_completed.get() {
+                    (Some(delete_completed), "댓글을 삭제했어요")
+                } else if report_done.get() {
+                    (Some(report_done), "신고가 접수되었어요")
+                } else if block_done.get() {
+                    (Some(block_done), "차단되었어요")
+                } else {
+                    (None, "")
+                };
+                open.map(|open| view! {
+                    <crate::components::toast::Toast open=open message=message.to_owned()/>
+                })
+            }}
+            <crate::components::toast::Toast open=reauth_failed message="연결이 불안정해요. 잠시 후 다시 시도해 주세요".to_owned()/>
             {move || match comments.get() {
                 CommentsState::Loading => view! { <CommentsLoadingState/> }.into_any(),
                 CommentsState::Failed(_message) => view! { <CommentsErrorState on_retry=on_retry/> }.into_any(),
@@ -296,6 +295,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                             title="댓글을 삭제할까요?".into()
             message="삭제한 댓글은 되돌릴 수 없어요. 달린 답글이 있으면 '삭제된 댓글이에요'로 남아요.".into()
                             confirm_label="삭제".into()
+                            cancel_label="취소".into()
                             tone="danger"
                             on_confirm=Callback::new(move |()| on_confirm_delete.run(comment_id))
                             on_cancel=Callback::new(move |()| active_sheet.set(ActiveSheet::None))/>
@@ -307,6 +307,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                             title=format!("{name}님을 차단할까요?")
                             message="이 사용자의 댓글과 답글이 더 이상 보이지 않아요. 설정의 차단 목록에서 언제든 해제할 수 있어요.".into()
                             confirm_label="차단".into()
+                            cancel_label="취소".into()
                             tone="danger"
                             on_confirm=Callback::new(move |()| on_confirm_block.run(author_id))
                             on_cancel=Callback::new(move |()| active_sheet.set(ActiveSheet::None))/>
@@ -317,7 +318,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
             {super::comments_view_sheets::phrase_sheet(phrase_sheet_open, m07_phrases, composer_text, reply_text, reply_parent_id)}
             {super::comments_view_sheets::render(
                 super::comments_view_sheets::OverlayState {
-                    screen, login_prompt, login_return_to, leave_to, profile_data, profile_author_id, tone_suggestion, tone_bypass, composer_text, composer_error,
+                    login_prompt, leave_to, profile_data, profile_author_id, tone_suggestion, tone_bypass, composer_text, composer_error,
                 },
                 super::comments_view_sheets::OverlayActions { submit_comment: on_submit_comment, block_profile: on_block_profile, discard_leave },
             )}

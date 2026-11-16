@@ -4,7 +4,7 @@
 .home-scroll { width: 100%; height: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
 .home-statusbar-space { height: max(54px, env(safe-area-inset-top)); background: var(--prism-color-surface); }
 .home-topbar { display: flex; width: 100%; height: 48px; align-items: center; justify-content: space-between; padding: 0 8px 0 16px; background: var(--prism-color-surface); }
-.home-logo { display: block; width: 68px; height: 31px; object-fit: contain; }
+.home-logo { display: block; width: 102px; height: 31px; object-fit: contain; }
 .home-bell { display: grid; width: 44px; height: 44px; min-width: 44px; min-height: 44px; place-items: center; padding: 0; border-radius: 50%; background: transparent; }
 .home-bell img { width: 24px; height: 24px; filter: none; }
 .home-greeting { display: flex; width: 100%; align-items: center; justify-content: flex-start; gap: 20px; padding: 12px 20px 16px; background: var(--prism-color-surface); }
@@ -112,3 +112,7 @@
 /* Figma bottom-space (nav) 13:384 is 120px: the last card always scrolls
    clear of the floating BottomNav and the home indicator. */
 .home-scroll { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+
+/* MVP B: infinite feed sentinel. Zero-height marker observed by
+   IntersectionObserver; it must stay in flow so the last page can trigger it. */
+.home-load-more-sentinel { width: 100%; height: 1px; flex: none; }

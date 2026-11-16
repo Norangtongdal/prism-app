@@ -106,14 +106,152 @@ pub async fn delete(expected_token: Option<&str>) -> Result<(), String> {
   call("session_token_delete", &args.into()).await
 }
 
+// ── Anonymous device identity (MVP A1) ─────────────────────────────
+
+/// Stored display nickname. It is not a secret, so it lives in local storage
+/// where the greeting can read it synchronously.
+pub const NICKNAME_KEY: &str = "prism-nickname";
+const DEVICE_KEY: &str = "prism-device-id";
+
+fn local_storage() -> Option<web_sys::Storage> {
+  web_sys::window()?.local_storage().ok().flatten()
+}
+
+pub fn stored_nickname() -> Option<String> {
+  local_storage()?
+    .get_item(NICKNAME_KEY)
+    .ok()
+    .flatten()
+    .filter(|value| !value.trim().is_empty())
+}
+
+pub fn store_nickname(value: &str) -> bool {
+  local_storage()
+    .and_then(|storage| storage.set_item(NICKNAME_KEY, value).ok())
+    .is_some()
+}
+
+/// One-time consent marker (MVP D5). Consent has no server record; the device
+/// remembers that the required agreements were accepted.
+pub const CONSENT_KEY: &str = "prism-consented";
+
+pub fn consent_recorded() -> bool {
+  local_storage()
+    .and_then(|storage| storage.get_item(CONSENT_KEY).ok().flatten())
+    .as_deref()
+    == Some("yes")
+}
+
+pub fn store_consent() -> bool {
+  local_storage()
+    .and_then(|storage| storage.set_item(CONSENT_KEY, "yes").ok())
+    .is_some()
+}
+
+/// 32 random bytes as unpadded base64url (43 characters of `[A-Za-z0-9_-]`),
+/// which satisfies the API device-key pattern. `None` when the webview exposes
+/// no crypto source; the caller then falls back to its offline state.
+pub fn generate_device_id() -> Option<String> {
+  let crypto = web_sys::window()?.crypto().ok()?;
+  let mut bytes = [0_u8; 32];
+  crypto.get_random_values_with_u8_array(&mut bytes).ok()?;
+  Some(encode_base64url(&bytes))
+}
+
+/// Unpadded base64url over the given bytes. Kept separate from the crypto call
+/// so the alphabet and length contract can be unit-tested off-browser.
+fn encode_base64url(bytes: &[u8]) -> String {
+  const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  let mut id = String::with_capacity(bytes.len().div_ceil(3) * 4);
+  let mut buffer = 0_u32;
+  let mut bits = 0_u32;
+  for byte in bytes {
+    buffer = (buffer << 8) | u32::from(*byte);
+    bits += 8;
+    while bits >= 6 {
+      bits -= 6;
+      id.push(ALPHABET[((buffer >> bits) & 0x3f) as usize] as char);
+    }
+  }
+  if bits > 0 {
+    id.push(ALPHABET[((buffer << (6 - bits)) & 0x3f) as usize] as char);
+  }
+  id
+}
+
+/// Reads the device id from the native keychain when available, so an app
+/// reinstall keeps its anonymous account, then falls back to local storage.
+pub async fn load_device_id() -> Result<Option<String>, String> {
+  if native_shell_available() {
+    if let Some(id) = call::<Option<String>>("device_id_load", &Object::new().into()).await? {
+      return Ok(Some(id));
+    }
+  }
+  Ok(local_storage()
+    .and_then(|storage| storage.get_item(DEVICE_KEY).ok().flatten())
+    .filter(|value| !value.trim().is_empty()))
+}
+
+pub async fn store_device_id(id: &str) -> Result<(), String> {
+  if let Some(storage) = local_storage() {
+    let _ = storage.set_item(DEVICE_KEY, id);
+  }
+  if native_shell_available() {
+    let args = Object::new();
+    Reflect::set(&args, &"deviceId".into(), &JsValue::from_str(id))
+      .map_err(|_| "기기 키체인 요청을 만들지 못했습니다.".to_string())?;
+    call::<()>("device_id_store", &args.into()).await?;
+  }
+  Ok(())
+}
+
+/// Re-establishes this device's anonymous session (D2: no login screen). The
+/// same device id returns the same account, so only a fresh token is needed.
+pub async fn reestablish_anonymous(token: leptos::prelude::RwSignal<Option<String>>) -> Result<(), String> {
+  use leptos::prelude::Set;
+  let device = load_device_id()
+    .await?
+    .ok_or_else(|| "기기 정보를 찾을 수 없어요".to_owned())?;
+  let nickname = stored_nickname().ok_or_else(|| "닉네임 정보를 찾을 수 없어요".to_owned())?;
+  let fresh = crate::api::anonymous_login(&device, &nickname).await?;
+  store(&fresh).await?;
+  advance_generation();
+  token.set(Some(fresh));
+  Ok(())
+}
+
+/// Starts a background re-authentication. A failure raises `failed` so the
+/// screen shows a notice; it never opens a login prompt.
+pub fn reestablish_in_background(
+  token: leptos::prelude::RwSignal<Option<String>>,
+  failed: leptos::prelude::RwSignal<bool>,
+) {
+  use leptos::prelude::Set;
+  leptos::task::spawn_local(async move {
+    if let Err(message) = reestablish_anonymous(token).await {
+      leptos::logging::warn!("anonymous session re-establish failed: {message}");
+      failed.set(true);
+    }
+  });
+}
+
 #[cfg(test)]
 mod tests {
-  use super::{advance_generation, generation};
+  use super::{advance_generation, encode_base64url, generation};
 
   #[test]
   fn session_generation_advances_on_replacement() {
     let old = generation();
     let current = advance_generation();
     assert_ne!(old, current);
+  }
+
+  #[test]
+  fn device_id_encoding_is_unpadded_base64url_of_the_api_length() {
+    let id = encode_base64url(&[0_u8; 32]);
+    assert_eq!(id.len(), 43);
+    assert!(id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'));
+    assert_eq!(encode_base64url(&[]), "");
+    assert_eq!(encode_base64url(&[0xff, 0xff, 0xff]), "____");
   }
 }

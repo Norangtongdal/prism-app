@@ -5,26 +5,54 @@ use serde::{Deserialize, Serialize};
 pub enum Screen {
   Splash,
   Onboarding(u8),
-  Start,
+  Nickname,
   Home,
   Search,
   Briefing,
   OpinionMap,
   #[allow(dead_code)] // Reserved for deferred issue-detail navigation.
   Issues,
+  // MVP D2: the start/login/register/interests screens are kept for the
+  // post-deadline deletion pass but are no longer reachable from any path.
+  #[allow(dead_code)]
+  Start,
+  #[allow(dead_code)]
   Login,
+  #[allow(dead_code)]
   Register,
+  /// Onboarding consent screen (MVP D5).
   Terms,
+  #[allow(dead_code)]
   Interests,
   Saved,
   ActivityComments,
   Comments,
   Thoughts,
   Settings,
+  /// Static in-app policy document (MVP G).
+  Document(DocKind),
   #[allow(dead_code)] // Figma marks notification behavior as additional scope.
   Notifications,
   #[allow(dead_code)] // Figma attendance-reward policy is undecided.
   Rewards,
+}
+
+/// Static documents reachable from Settings → 약관·정책 (Figma 8010:1088).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DocKind {
+  Terms,
+  Privacy,
+  Licenses,
+}
+
+impl DocKind {
+  pub fn title(self) -> &'static str {
+    match self {
+      Self::Terms => "이용약관",
+      Self::Privacy => "개인정보 처리방침",
+      Self::Licenses => "오픈소스 라이선스",
+    }
+  }
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]

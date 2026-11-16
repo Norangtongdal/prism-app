@@ -13,8 +13,8 @@
 .comment-cluster { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; border-radius: var(--prism-radius-full); background: var(--prism-color-surface-subtle); color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-11); width: fit-content; }
 .comment-cluster::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: var(--prism-radius-full); background: var(--prism-color-brand); }
 .comment-mine { padding: 2px 9px; border-radius: var(--prism-radius-full); background: var(--prism-color-brand-subtle); color: var(--prism-color-brand); font-size: var(--prism-font-caption-11); }
-.comment-time { margin-left: auto; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-12); white-space: nowrap; }
-.comment-more { width: 44px; min-width: 44px; min-height: var(--prism-touch-min); padding: 0; background: transparent; color: var(--prism-color-text-secondary); }
+.comment-time { color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-12); white-space: nowrap; }
+.comment-more { margin-left: auto; width: 44px; min-width: 44px; min-height: var(--prism-touch-min); padding: 0; background: transparent; color: var(--prism-color-text-secondary); }
 .comment-body { margin: 0; color: var(--prism-color-text-primary); font-size: var(--prism-font-body-15); line-height: var(--prism-line-body-15-regular); white-space: pre-wrap; overflow-wrap: anywhere; }
 .comment-card.is-toned .comment-body { color: var(--prism-color-text-secondary); }
 .comment-footer { min-height: 30px; }
@@ -98,18 +98,20 @@
 .page.settings { padding: 8px 0 120px; }
 .page.settings { padding-top: 0; }
 .page.settings .settings-list { padding-top: 8px; }
-.page.settings .settings-item { min-height: 72px; }
+.page.settings .settings-item { min-height: 56px; padding: 16px 20px; }
 
 @media (prefers-reduced-motion: reduce) { .settings-switch-thumb { transition: none; } }
 /* Figma IA23 4067:13399 visual structure (DEC-021 items unchanged): 56px
    avatar profile row, 10px SectionGap, "맞춤 설정" label, plain rows. */
 .page.settings .settings-list li + li { border-top: 0; }
-.settings-profile { min-height: 96px; padding: 16px 16px 24px 20px; }
+.settings-profile { min-height: 96px; padding: 16px 16px 24px 20px; gap: 14px; }
+.settings-profile .settings-label { font-size: var(--prism-font-title-18); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-18); }
+.settings-profile .settings-description { font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
 .settings-avatar { width: 56px; height: 56px; flex: none; border-radius: 28px; background: var(--prism-color-border-default) url("public/brand/icons/user-round.svg") center / 28px no-repeat; }
 .settings-section-gap { height: 10px; background: var(--prism-color-bg-subtle); }
 .settings-section-label { padding: 24px 20px 4px; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }
-.page.settings .settings-item { min-height: 80px; }
-.page.settings .settings-item--plain { min-height: 60px; }
+.page.settings .settings-item { min-height: 56px; padding: 16px 20px; }
+.page.settings .settings-item--plain { min-height: 56px; }
 .settings-item:hover { transform: none; filter: none; }
 /* SectionGap 4059:513 spans the full 393px frame, past the 20px page gutter. */
 .page.settings .settings-section-gap { margin: 0 -20px; }

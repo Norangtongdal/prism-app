@@ -266,7 +266,7 @@ pub fn ActivityComments(
             <crate::records::ActivityScrollPane index=1 positions=positions>{list()}</crate::records::ActivityScrollPane>
             {move || if toast.get().is_empty() { view! { <span></span> }.into_any() } else { view! { <div class="toast" role="status">{toast.get()}<button type="button" on:click=move |_| toast.set(String::new())>"닫기"</button></div> }.into_any() }}
         </> }.into_any() }}
-        {move || delete_id.get().map(|_| view! { <ActionConfirm title="댓글을 삭제할까요?".into() message="삭제한 댓글은 되돌릴 수 없어요.".into() confirm_label="삭제".into() tone="danger"
+        {move || delete_id.get().map(|_| view! { <ActionConfirm title="댓글을 삭제할까요?".into() message="삭제한 댓글은 되돌릴 수 없어요.".into() confirm_label="삭제".into() cancel_label="취소".into() tone="danger"
             on_confirm=Callback::new(move |()| delete_comment()) on_cancel=Callback::new(move |()| delete_id.set(None))/> }.into_any())}
     </section> }.into_any()
 }

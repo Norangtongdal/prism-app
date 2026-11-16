@@ -71,7 +71,7 @@ pub(super) fn debug_content() -> Option<BriefingContent> {
     }
     let fixture = frame.briefing_fixture()?;
     Some(match fixture {
-      crate::debug::BriefingFixture::Collapsed => BriefingContent {
+      crate::debug::BriefingFixture::Collapsed | crate::debug::BriefingFixture::PhotoError => BriefingContent {
         issue_id:              Some(90),
         title:                 "주말 도심 차량 통행 제한 검토".into(),
         category:              "사회 · 환경".into(),

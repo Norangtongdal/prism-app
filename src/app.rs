@@ -43,7 +43,15 @@ pub fn App() -> impl IntoView {
   #[cfg(not(debug_assertions))]
   let screen = RwSignal::new(Screen::Splash);
   let token = RwSignal::new(None::<String>);
-  let comments_login_return = RwSignal::new(None::<Screen>);
+  // Debug fixtures skip the startup identity restore, so the home frame seeds
+  // the frame's sample nickname to render the Figma greeting.
+  #[cfg(debug_assertions)]
+  let seeded_nickname = debug_frame
+    .and_then(crate::debug::DebugFrame::home_fixture)
+    .map(|_| "나연".to_owned());
+  #[cfg(not(debug_assertions))]
+  let seeded_nickname = None;
+  let nickname = RwSignal::new(seeded_nickname);
   let comments_draft_dirty = RwSignal::new(false);
   let comments_leave_destination = RwSignal::new(None::<Screen>);
   let thought_draft = RwSignal::new(None::<String>);
@@ -87,20 +95,29 @@ pub fn App() -> impl IntoView {
     }
   };
 
-  Effect::new(move |_| {
-    if token.get().is_some() && !matches!(screen.get(), Screen::Login | Screen::Register) {
-      if let Some(destination) = comments_login_return.get() {
-        comments_login_return.set(None);
-        screen.set(destination);
-      }
-    }
-  });
-
   spawn_local(async move {
     #[cfg(debug_assertions)]
     if debug_frame.is_some() {
       return;
     }
+    let stored_nickname = session::stored_nickname();
+    let consented = session::consent_recorded();
+    let device_id = match session::load_device_id().await {
+      Ok(Some(id)) => Some(id),
+      Ok(None) => {
+        let generated = session::generate_device_id();
+        if let Some(id) = generated.as_deref() {
+          if let Err(message) = session::store_device_id(id).await {
+            leptos::logging::warn!("device id store failed: {message}");
+          }
+        }
+        generated
+      },
+      Err(message) => {
+        restore_error.set(message);
+        None
+      },
+    };
     let restored = match session::load().await {
       Ok(value) => value,
       Err(message) => {
@@ -109,11 +126,35 @@ pub fn App() -> impl IntoView {
       },
     };
     let restored = restored.filter(|value| !value.trim().is_empty() && value.len() <= 512);
+    // No login exists: a stored nickname with no usable token re-issues the
+    // anonymous session for the same device instead of asking the user to sign
+    // in. A failure only costs write access, so the read-only feed still loads.
+    let restored = match (restored, device_id.as_deref(), stored_nickname.as_deref()) {
+      (Some(token), _, _) => Some(token),
+      (None, Some(device), Some(nick)) => match api::anonymous_login(device, nick).await {
+        Ok(token) => {
+          if let Err(message) = session::store(&token).await {
+            leptos::logging::warn!("session store failed: {message}");
+          }
+          Some(token)
+        },
+        Err(message) => {
+          leptos::logging::warn!("anonymous session reissue failed: {message}");
+          None
+        },
+      },
+      _ => None,
+    };
     if restored.is_some() {
       session::advance_generation();
     }
     token.set(restored.clone());
-    let destination = core::session_restore_screen(onboarded, restored.as_deref());
+    nickname.set(stored_nickname);
+    let destination = core::session_restore_screen(
+      onboarded,
+      nickname.get_untracked().as_deref(),
+      consented,
+    );
     if let Some(window) = web_sys::window() {
       let callback = Closure::once(move || screen.set(destination));
       if window
@@ -139,14 +180,28 @@ pub fn App() -> impl IntoView {
     };
     session::advance_generation();
     token.set(None);
-    screen.set(Screen::Login);
     articles.set(Vec::new());
     home_state.clear();
     selected.set(None);
     selected_issue.set(None);
+    // The MVP has no login screen: re-issue the anonymous session for this
+    // device in the background and keep the read-only feed usable meanwhile.
     spawn_local(async move {
       if let Err(message) = session::delete(Some(&expired_token)).await {
         leptos::logging::error!("session expired but keychain cleanup failed: {message}");
+      }
+      let (Ok(Some(device)), Some(stored)) = (session::load_device_id().await, session::stored_nickname()) else {
+        return;
+      };
+      match api::anonymous_login(&device, &stored).await {
+        Ok(fresh) => {
+          if let Err(message) = session::store(&fresh).await {
+            leptos::logging::warn!("session store failed: {message}");
+          }
+          session::advance_generation();
+          token.set(Some(fresh));
+        },
+        Err(message) => leptos::logging::warn!("anonymous session reissue failed: {message}"),
       }
     });
   });
@@ -252,21 +307,20 @@ pub fn App() -> impl IntoView {
   view! {
       <main class=move || match screen.get() {
           Screen::Splash | Screen::Onboarding(_) => "container immersive",
-          Screen::Start | Screen::Login | Screen::Register | Screen::Terms | Screen::Interests => "container auth-container",
+          Screen::Nickname | Screen::Terms => "container auth-container",
           Screen::Home => "container home-shell",
           _ => "container",
       }>
-          <Show when=move || !matches!(screen.get(), Screen::Splash | Screen::Onboarding(_) | Screen::Start | Screen::Login | Screen::Register | Screen::Terms | Screen::Interests | Screen::Home)>
-              <header class="brand"><img src="public/brand/prism-lockup.png" class="brand-lockup" alt="Prism"/>
-                  <Logout screen=screen token=token context=logout_context/>
-              </header>
+          <Show when=move || !matches!(screen.get(), Screen::Splash | Screen::Onboarding(_) | Screen::Nickname | Screen::Terms | Screen::Home)>
+              <header class="brand"><img src="public/brand/prism-lockup.png" class="brand-lockup" alt="Prism"/></header>
           </Show>
           {move || match screen.get() {
               Screen::Splash => view! { <Splash/> }.into_any(),
               Screen::Onboarding(step) => view! { <Onboarding screen=screen step=step/> }.into_any(),
-              Screen::Start => view! { <Start screen=screen/> }.into_any(),
+              Screen::Nickname => view! { <Nickname screen=screen token=token/> }.into_any(),
+              Screen::Terms => view! { <Terms screen=screen/> }.into_any(),
               Screen::Home => view! {
-                  <Home context=HomeContext { screen, token, selected_article:selected, selected_issue, category, sort:home_sort,
+                  <Home context=HomeContext { screen, token, nickname, selected_article:selected, selected_issue, category, sort:home_sort,
                       interest_return_to, state:home_state }/>
               }.into_any(),
               Screen::Search => view! {
@@ -276,15 +330,16 @@ pub fn App() -> impl IntoView {
               }.into_any(),
               Screen::Issues => view! { <Issues screen=screen/> }.into_any(),
               Screen::Briefing => view! { <Briefing screen=screen token=token selected=selected selected_issue=selected_issue thought_buffer_open=m01_open saved=home_state.saved/> }.into_any(),
+              Screen::Start => view! { <Start screen=screen/> }.into_any(),
               Screen::Login | Screen::Register => view! {
                   <Account screen=screen token=token restore_error=restore_error email=account_email password=account_password/>
               }.into_any(),
-              Screen::Terms => view! { <Terms screen=screen/> }.into_any(),
               Screen::Interests => view! { <Interests screen=screen token=token return_to=interest_return_to/> }.into_any(),
-               Screen::Saved => view! { <Saved screen=screen token=token selected=selected positions=activity_scroll home_context=HomeContext { screen, token, selected_article:selected, selected_issue, category, sort:home_sort, interest_return_to, state:home_state }/> }.into_any(),
+              Screen::Document(kind) => view! { <Document screen=screen kind=kind/> }.into_any(),
+               Screen::Saved => view! { <Saved screen=screen token=token selected=selected positions=activity_scroll home_context=HomeContext { screen, token, nickname, selected_article:selected, selected_issue, category, sort:home_sort, interest_return_to, state:home_state }/> }.into_any(),
                Screen::ActivityComments => view! { <crate::screens::activity_comments::ActivityComments screen=screen token=token selected=selected selected_issue=selected_issue reply_target=activity_reply_target positions=activity_scroll/> }.into_any(),
-               Screen::Comments => view! { <crate::screens::comments::Comments screen=screen token=token selected=selected login_return_to=comments_login_return draft_dirty=comments_draft_dirty leave_to=comments_leave_destination thought_draft=thought_draft cluster_filter=opinion_group_filter thought_buffer_open=m01_open initial_reply_id=activity_reply_target pending_comment_draft=pending_comment_draft saved=home_state.saved/> }.into_any(),
-                Screen::OpinionMap => view! { <crate::screens::opinion_map::OpinionMap screen=screen token=token selected=selected group_filter=opinion_group_filter saved=home_state.saved login_return_to=comments_login_return/> }.into_any(),
+               Screen::Comments => view! { <crate::screens::comments::Comments screen=screen token=token selected=selected draft_dirty=comments_draft_dirty leave_to=comments_leave_destination thought_draft=thought_draft cluster_filter=opinion_group_filter thought_buffer_open=m01_open initial_reply_id=activity_reply_target pending_comment_draft=pending_comment_draft saved=home_state.saved/> }.into_any(),
+                Screen::OpinionMap => view! { <crate::screens::opinion_map::OpinionMap screen=screen token=token selected=selected group_filter=opinion_group_filter saved=home_state.saved/> }.into_any(),
                Screen::Thoughts => view! { <Records screen=screen token=token selected=selected selected_issue=selected_issue thoughts=true dirty=comments_draft_dirty leave_to=comments_leave_destination positions=activity_scroll/> }.into_any(),
                Screen::Settings => view! { <Settings state=settings_state interest_return_to=interest_return_to logout=logout_context/> }.into_any(),
               Screen::Notifications => view! { <Mock screen=screen title="알림"/> }.into_any(),
@@ -292,11 +347,10 @@ pub fn App() -> impl IntoView {
           }}
           <crate::screens::thought_buffer::ThoughtBuffer open=m01_open token=token selected=selected screen=screen
               comment_draft=pending_comment_draft saved_notice=m01_saved_notice/>
-          {move || if !matches!(screen.get(), Screen::Splash | Screen::Onboarding(_) | Screen::Start | Screen::Login | Screen::Register | Screen::Terms | Screen::Interests) {
+          {move || if !matches!(screen.get(), Screen::Splash | Screen::Onboarding(_) | Screen::Nickname | Screen::Terms) {
               view! {
                   <crate::components::bottom_nav::BottomNav
                       screen=screen
-                      token=token
                       on_navigate=Callback::new(move |target: Screen| {
                           if target == Screen::Home { query.set(String::new()); }
                           request_navigation(target);

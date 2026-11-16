@@ -15,8 +15,9 @@ use {
 pub const ONBOARDED_KEY: &str = "prism-onboarded";
 /// Number of onboarding pages (A-OB01..A-OB03).
 pub const STEP_COUNT: u8 = 3;
-/// Handoff note: X (skip) and OB03 "시작하기" both go to IA01 (start/login).
-pub const AFTER_ONBOARDING: Screen = Screen::Start;
+/// Handoff note: X (skip) and the last page's "시작하기" both continue to the
+/// MVP nickname screen; the login/start screen is no longer in the flow.
+pub const AFTER_ONBOARDING: Screen = Screen::Nickname;
 /// Minimum horizontal pointer travel treated as a page swipe.
 const SWIPE_THRESHOLD_PX: i32 = 48;
 const ICONS: &str = "public/brand/icons";
@@ -208,8 +209,8 @@ fn illustration(step: u8) -> AnyView {
         {bubble("globe", 102, 106, 68)}
         {bubble("leaf", 58, 156, 56)}
         <div class="onboard-chips is-decorative" style="left:46px;top:448px">
-            <span class="select-chip is-decorative is-highlighted">"환경"</span>
-            <span class="select-chip is-decorative is-highlighted">"정치"</span>
+            <span class="select-chip is-decorative is-highlighted"><img src=format!("{ICONS}/check.svg") alt=""/>"환경"</span>
+            <span class="select-chip is-decorative is-highlighted"><img src=format!("{ICONS}/check.svg") alt=""/>"정치"</span>
             <span class="select-chip is-decorative">"사회"</span>
             <span class="select-chip is-decorative">"경제"</span>
         </div>
@@ -248,7 +249,7 @@ mod tests {
     assert_eq!(advance(1), Some(2));
     assert_eq!(advance(2), Some(3));
     assert_eq!(advance(3), None);
-    assert_eq!(AFTER_ONBOARDING, Screen::Start);
+    assert_eq!(AFTER_ONBOARDING, Screen::Nickname);
   }
 
   #[test]

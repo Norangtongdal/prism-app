@@ -153,6 +153,7 @@ pub fn Explore(
   let home_context = HomeContext {
     screen,
     token,
+    nickname: RwSignal::new(None::<String>),
     selected_article: selected,
     selected_issue,
     category,

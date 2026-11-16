@@ -12,18 +12,21 @@ pub(super) fn overlay(frame: F) -> Option<AnyView> {
         F::ComposePhraseApplied => view! { <div class="feedback-banner">"문구를 입력했어요. 내용을 확인하고 보내 주세요"</div> }.into_any(),
         F::ComposePosting => view! { <div class="composer-posting" role="status">"게시 중…"</div> }.into_any(),
         F::ComposeFailed => view! { <div class="comments-error" role="alert"><p>"게시하지 못했어요. 작성한 내용은 그대로 있어요"</p><button>"다시 시도"</button></div> }.into_any(),
-        F::ComposePosted | F::UrlPosted | F::EditDone | F::DeleteDone | F::BlockDone => view! { <div class="feedback-banner" role="status">{match frame { F::EditDone => "댓글을 수정했어요", F::DeleteDone => "댓글을 삭제했어요", F::BlockDone => "도심출근러 님을 차단했어요", _ => "의견을 남겼어요" }}</div> }.into_any(),
+        F::ComposePosted | F::UrlPosted | F::EditDone | F::DeleteDone | F::BlockDone => {
+            let message = match frame { F::EditDone => "댓글을 수정했어요", F::DeleteDone => "댓글을 삭제했어요", F::BlockDone => "도심출근러 님을 차단했어요", _ => "의견을 남겼어요" };
+            view! { <crate::components::toast::Toast open=RwSignal::new(true) message=message.to_owned()/> }.into_any()
+        },
         F::ComposeM01Draft => view! { <div class="feedback-banner">"생각 정리로 초안을 만들었어요. 자유롭게 고쳐 주세요"</div> }.into_any(),
-        F::ComposeLeave => view! { <section class="confirm-dialog fixture-dialog"><h2>"댓글 작성을 그만둘까요?"</h2><p>"쓰던 내용은 저장되지 않아요."</p><button>"그만두기"</button><button>"계속 쓰기"</button></section> }.into_any(),
+        F::ComposeLeave => view! { <crate::components::comments::ActionConfirm title="댓글 작성을 그만둘까요?".into() message="쓰던 내용은 저장되지 않아요.".into() confirm_label="그만두기".into() cancel_label="계속 쓰기".into() tone="danger" on_confirm=Callback::new(|()| {}) on_cancel=Callback::new(|()| {})/> }.into_any(),
         F::M07Phrases => view! { <section class="comments-sheet fixture-sheet"><h2>"추천 문구"</h2><p>"누르면 입력창에 들어가요. 자유롭게 고쳐 쓸 수 있어요."</p><p>"생각 말하기　저는 이 부분이 중요하다고 생각해요."</p><p>"이유 설명하기　그렇게 생각한 이유는…"</p><p>"다른 의견 묻기　이 부분을 조금 더 설명해주실 수 있나요?"</p><p>"공통점 찾기　말씀하신 내용 중 이 부분에는 공감해요."</p><p>"다른 입장 표현하기　저는 이 점에서는 다르게 생각해요."</p><p>"판단 유보하기　아직 판단하기 어려워서 더 알아보고 싶어요."</p><div class="prism-sheet-safe-area" aria-hidden="true"></div></section> }.into_any(),
         F::ReplyEmpty | F::ReplyPhraseApplied => view! { <div class="reply-composer-wrapper"><span class="reply-mention">"@도심출근러 "</span><div class="suggest-bar">"주변 도로 혼잡 우려, 어떻게 생각하세요?"</div></div> }.into_any(),
         F::MenuOthers => view! { <div class="comment-menu"><button>"답글 달기"</button><button>"신고하기"</button><button>"이 사용자 차단"</button></div> }.into_any(),
         F::MenuMine => view! { <div class="comment-menu"><button>"수정하기"</button><button class="danger-text">"삭제하기"</button></div> }.into_any(),
         F::EditActive => view! { <div class="edit-inline-wrapper"><textarea>"주말에만 시행하면 괜찮을 것 같아요. 왜냐하면 버스 배차가 함께 늘어나기 때문이에요."</textarea><button aria-label="수정한 댓글 게시">"✓"</button></div> }.into_any(),
-        F::DeleteConfirm => view! { <section class="confirm-dialog fixture-dialog"><h2>"댓글을 삭제할까요?"</h2><p>"삭제한 댓글은 되돌릴 수 없어요. 달린 답글이 있으면 '삭제된 댓글이에요'로 남아요."</p><button>"삭제"</button><button>"취소"</button></section> }.into_any(),
+        F::DeleteConfirm => view! { <crate::components::comments::ActionConfirm title="댓글을 삭제할까요?".into() message="삭제한 댓글은 되돌릴 수 없어요. 달린 답글이 있으면 '삭제된 댓글이에요'로 남아요.".into() confirm_label="삭제".into() cancel_label="취소".into() tone="danger" on_confirm=Callback::new(|()| {}) on_cancel=Callback::new(|()| {})/> }.into_any(),
         F::ReportReasons => report_fixture(),
         F::ReportDone => view! { <div class="comments-reported-hidden"><p>"신고한 댓글이라 내 화면에서 숨겼어요."</p><button>"그래도 보기"</button></div> }.into_any(),
-        F::BlockConfirm => view! { <section class="confirm-dialog fixture-dialog"><h2>"도심출근러 님을 차단할까요?"</h2><p>"이 사용자의 댓글과 답글이 더 이상 보이지 않아요. 설정의 차단 목록에서 언제든 해제할 수 있어요."</p><button>"차단하기"</button><button>"취소"</button></section> }.into_any(),
+        F::BlockConfirm => view! { <div class="confirm-overlay"><section class="confirm-dialog fixture-dialog"><h2>"도심출근러 님을 차단할까요?"</h2><p>"이 사용자의 댓글과 답글이 더 이상 보이지 않아요. 설정의 차단 목록에서 언제든 해제할 수 있어요."</p><button>"차단하기"</button><button>"취소"</button></section></div> }.into_any(),
         _ => return None,
     };
   Some(view)

@@ -118,8 +118,10 @@ pub fn HomeIssueCard(
                   <span class="home-issue-category">{category}</span>
                   <div class="home-issue-meta-right">
                        <span class="home-issue-time">{meta}</span>
+                      // HIDDEN (MVP D2): 추천 이유 진입점. 추천 사유 시트는
+                      // home_sheet.rs에 보존하고 카드에서는 노출하지 않는다.
                       {show_reason.then(|| view! {
-                          <button type="button" class="home-reason-trigger" aria-label="추천 이유 보기"
+                          <button type="button" class="home-reason-trigger" hidden=true aria-label="추천 이유 보기"
                               on:click=recommendation_click>
                               <img src="public/brand/icons/info.svg" alt=""/>
                           </button>
@@ -136,7 +138,7 @@ pub fn HomeIssueCard(
                   })}
               </button>
               {interest.clone().map(|category| view! {
-                  <span class="visually-hidden">{format!("관심 분야 {category}와 일치하는 추천 이슈")}</span>
+                  <span class="visually-hidden" hidden=true>{format!("관심 분야 {category}와 일치하는 추천 이슈")}</span>
               })}
               <div class="home-issue-actions" aria-label="이슈 활동">
                   <button type="button" class="home-issue-action" aria-label=format!("댓글 {comment_count}개")
@@ -147,15 +149,17 @@ pub fn HomeIssueCard(
                       disabled=!navigable on:click=on_opinion_map>
                       <img src="public/brand/icons/waypoints.svg" alt=""/><span>"의견 지도"</span>
                   </button>
+                   // HIDDEN (MVP D2): 카드 저장 진입점. 저장 상태·요청 배선
+                   // (is_saved/pending/on_save/on_unsave)은 사후 삭제 패스까지 보존한다.
                    {if is_saved {
-                       view! { <button type="button" class="home-issue-action home-save-active" aria-label="Saved=Yes, 저장 해제"
+                       view! { <button type="button" class="home-issue-action home-save-active" hidden=true aria-label="Saved=Yes, 저장 해제"
                            disabled=move || pending.is_some_and(|signal| signal.get())
                            on:click=move |_| if let Some(callback) = on_unsave { callback.run(()); }>
                            <img src="public/brand/icons/bookmark.svg" alt=""/>
                            <span>{move || if pending.is_some_and(|signal| signal.get()) { "해제 중…" } else { "저장됨" }}</span>
                        </button> }.into_any()
                    } else if let Some(callback) = on_save {
-                       view! { <button type="button" class="home-issue-action home-save" aria-label="저장하기"
+                       view! { <button type="button" class="home-issue-action home-save" hidden=true aria-label="저장하기"
                            disabled=move || pending.is_some_and(|signal| signal.get())
                            on:click=move |_| callback.run(())>
                            <img src="public/brand/icons/bookmark.svg" alt=""/>
@@ -164,7 +168,7 @@ pub fn HomeIssueCard(
                    } else {
                        // Call sites without a save handler (Saved, Explore) keep the
                        // inert placeholder instead of an active-looking control.
-                       view! { <span class="home-issue-action home-save-placeholder" role="img" aria-label="저장 기능 결정 대기">
+                       view! { <span class="home-issue-action home-save-placeholder" hidden=true role="img" aria-label="저장 기능 결정 대기">
                            <img src="public/brand/icons/bookmark.svg" alt=""/>
                        </span> }.into_any()
                    }}

@@ -116,8 +116,15 @@ fn fixture_view(
             <crate::components::issue_header::IssueHeaderView header=data.header/>
             <crate::screens::issue_tabs::IssueTabs active=Screen::OpinionMap on_navigate=Callback::new(move |target| screen.set(target))
                 on_back=Callback::new(move |()| screen.set(Screen::Home)) save=Some(fixture_save_control(screen))/>
-            <div class="map-bubbles is-loading"><span class="map-placeholder-bubble"></span><span class="map-placeholder-bubble"></span><span class="map-placeholder-bubble"></span>
-                <p>"의견을 이유별로 묶는 중이에요"</p></div>
+            <div class="map-bubbles is-ring is-loading" aria-hidden="true">
+                {(0..5).map(|index| {
+                    let (x, y) = ring_center(index, 5);
+                    view! { <span class="map-placeholder-bubble" style=format!("left:{x:.1}px;top:{y:.1}px;width:96px;height:96px")></span> }
+                }).collect_view()}
+                <span class="map-placeholder-bubble is-issue"
+                    style=format!("left:{:.1}px;top:{:.1}px;width:120px;height:120px", CANVAS_W / 2.0, CANVAS_H / 2.0)></span>
+            </div>
+            <p class="map-loading-text" role="status">"의견을 이유별로 묶는 중이에요"</p>
         </section> }.into_any();
   }
   let mut data = response(fixture);
@@ -207,6 +214,31 @@ fn fixture_view(
     },
     actions,
   )
+}
+
+
+// ── Bubble canvas ring layout (Figma 8010:946) ─────────────────────
+// The issue bubble sits at the canvas centre and each bundle is placed on a
+// circle around it. Diameters come from the share; the ring radius is fixed so
+// 3–6 bundles never overlap or clip inside the 353×380 content box.
+pub(super) const CANVAS_W: f32 = 353.0;
+pub(super) const CANVAS_H: f32 = 380.0;
+pub(super) const RING_RADIUS: f32 = 118.0;
+
+/// Centre of ring slot `index` of `count`, starting at the top and going
+/// clockwise. `count` is clamped to at least 1.
+pub(super) fn ring_center(index: usize, count: usize) -> (f32, f32) {
+  let count = count.max(1) as f32;
+  let angle = -std::f32::consts::FRAC_PI_2 + index as f32 * (std::f32::consts::TAU / count);
+  (
+    CANVAS_W / 2.0 + RING_RADIUS * angle.cos(),
+    CANVAS_H / 2.0 + RING_RADIUS * angle.sin(),
+  )
+}
+
+/// Share-proportional bubble diameter, capped so a 6-bundle ring still fits.
+pub(super) fn bubble_diameter(percent: u32) -> u16 {
+  (72 + percent * 2).min(114) as u16
 }
 
 #[component]
@@ -491,9 +523,26 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
         <crate::screens::issue_tabs::IssueTabs active=Screen::OpinionMap on_navigate=on_navigate
             on_back=Callback::new(move |()| on_navigate.run(Screen::Home)) save=save_control/>
         {move || match map.get() {
-            MapState::Loading => view! { <div class="map-bubbles is-loading" role="status">
-                <span class="map-placeholder-bubble"></span><span class="map-placeholder-bubble"></span><span class="map-placeholder-bubble"></span>
-                <p>"의견을 이유별로 묶는 중이에요"</p></div> }.into_any(),
+            MapState::Loading => view! { <>
+                // Figma 8010:1028: 로딩 상태도 같은 원형 배치의 회색 버블로 보여 준다.
+                <div class="map-bubbles is-ring is-loading" aria-hidden="true">
+                    {(0..5).map(|index| {
+                        let (x, y) = ring_center(index, 5);
+                        view! { <span class="map-placeholder-bubble" style=format!("left:{x:.1}px;top:{y:.1}px;width:96px;height:96px")></span> }
+                    }).collect_view()}
+                    <span class="map-placeholder-bubble is-issue"
+                        style=format!("left:{:.1}px;top:{:.1}px;width:120px;height:120px", CANVAS_W / 2.0, CANVAS_H / 2.0)></span>
+                </div>
+                <p class="map-loading-text" role="status">"의견을 이유별로 묶는 중이에요"</p>
+                <p class="map-caption">"버블 크기는 댓글 비중이에요. 눌러서 왜 그렇게 생각하는지 살펴보세요."</p>
+                // MVP F: the disclaimer and update time stay visible while the
+                // map is being built (Figma 8010:1028). The comment count is not
+                // known yet, so it is omitted rather than guessed.
+                <p class="map-footer">{header.get().map(|h| format!(
+                    "이 이슈 댓글 기준 · 전체 여론이 아니에요 · {} 업데이트",
+                    crate::components::issue_header::issue_update_label(h.updated_at)
+                )).unwrap_or_else(|| "전체 여론이 아니에요".to_owned())}</p>
+            </> }.into_any(),
             MapState::Failed => view! { <section class="map-unavailable" role="status"><p>"의견 지도를 불러오지 못했어요"</p>
                 <button type="button" on:click=move |_| retry.update(|n| *n = n.wrapping_add(1))>"다시 시도"</button></section> }.into_any(),
             MapState::Ready(data) if data.state == "insufficient" => view! { <>
@@ -505,32 +554,42 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                 </section>
                 <h2 class="map-section-title">"지금까지 남겨진 의견"</h2>
                 <div class="map-shortage-comments">{data.comments.into_iter().map(|comment| view! { <article class="map-comment-card">{comment.body}</article> }).collect_view()}</div>
-                <button type="button" class="map-primary" on:click=move |_| show_comments.run(None)>"댓글 탭에서 의견 남기기"</button>
+                // D12: 저댓글 상태는 화면을 유지하고 문구만 8010:5684에 맞춘다.
+                <button type="button" class="map-primary" on:click=move |_| show_comments.run(None)>"내 의견으로 지도 앞당기기"</button>
             </> }.into_any(),
             MapState::Ready(data) if data.state == "unavailable" => view! { <section class="map-unavailable" role="status"><p>"의견을 이유별로 묶지 못했어요"</p><p>"분류 결과를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요."</p>
                 <button type="button" on:click=move |_| retry.update(|n| *n = n.wrapping_add(1))>"다시 시도"</button></section> }.into_any(),
             MapState::Ready(data) => {
                 let count = data.public_comment_count;
                 let updated = data.header.updated_at;
+                // MVP F: the centre bubble is the issue itself.
+                let issue_title = data.header.title.clone();
                 let data_groups = data.groups.clone();
                 view! { <>
                     <div class="map-title-row"><h2>{format!("이 이슈 댓글 {}개를 이유별로 묶었어요", count)}</h2>
                         <button type="button" class="map-help-button" aria-label="지도 읽는 법" on:click=move |_| help_open.set(true)>"ⓘ"</button></div>
-                    <div class="map-common-toggle-row"><span>"공통 교차점 보기"</span>
+                    // HIDDEN (MVP F/D2): M14 공통 교차점 보기. 1순위 범위 밖이라
+                    // 진입점만 숨기고 비교 시트·API 배선은 보존한다.
+                    <div class="map-common-toggle-row" hidden=true><span>"공통 교차점 보기"</span>
                         <button type="button" role="switch" aria-checked=move || common.get().to_string() class="map-switch"
                             on:click=move |_| { common.update(|value| *value = !*value); pair_a.set(None); pair_b.set(None); intersection.set(None); }>
                             {move || if common.get() { "켜짐" } else { "꺼짐" }}</button></div>
-                    <div class="map-bubbles" aria-label="댓글 의견 묶음">
-                        {data_groups.into_iter().map(|group| {
-                            let selected = selected_group.get() == Some(group.id.clone());
-                            let pair_selected = pair_a.get().as_deref() == Some(group.name.as_str()) || pair_b.get().as_deref() == Some(group.name.as_str());
-                            let state = if pair_selected || selected { MapBubbleState::Selected } else if common.get() && (pair_a.get().is_some() || pair_b.get().is_some()) { MapBubbleState::Dim } else { MapBubbleState::Default };
-                            let diameter = (72 + group.percent * 2).min(172) as u16;
-                            let clicked = group.clone();
-                            view! { <MapBubble props=MapBubbleData { label:group.name.clone(), value:Some(format!("{}%", group.percent)), diameter, state }
-                                on_select=Callback::new(move |()| on_bubble.run(clicked.clone()))/> }
-                        }).collect_view()}
-                        <MapBubble props=MapBubbleData { label:"주말 통행\n제한".into(), value:None, diameter:96, state:MapBubbleState::Issue } on_select=Callback::new(|()| {})/>
+                    <div class="map-bubbles is-ring" aria-label="댓글 의견 묶음">
+                        {{
+                            let total = data_groups.len();
+                            data_groups.into_iter().enumerate().map(|(index, group)| {
+                                let selected = selected_group.get() == Some(group.id.clone());
+                                let pair_selected = pair_a.get().as_deref() == Some(group.name.as_str()) || pair_b.get().as_deref() == Some(group.name.as_str());
+                                let state = if pair_selected || selected { MapBubbleState::Selected } else if common.get() && (pair_a.get().is_some() || pair_b.get().is_some()) { MapBubbleState::Dim } else { MapBubbleState::Default };
+                                let diameter = bubble_diameter(group.percent);
+                                let center = Some(ring_center(index, total));
+                                let clicked = group.clone();
+                                view! { <MapBubble props=MapBubbleData { label:group.name.clone(), value:Some(format!("{}%", group.percent)), diameter, state, center }
+                                    on_select=Callback::new(move |()| on_bubble.run(clicked.clone()))/> }
+                            }).collect_view()
+                        }}
+                        <MapBubble props=MapBubbleData { label:issue_title.clone(), value:None, diameter:120, state:MapBubbleState::Issue,
+                            center:Some((CANVAS_W / 2.0, CANVAS_H / 2.0)) } on_select=Callback::new(|()| {})/>
                     </div>
                     <p class="map-caption">"버블 크기는 댓글 비중이에요. 눌러서 왜 그렇게 생각하는지 살펴보세요."</p>
                     {move || if common.get() && pair_a.get().is_some() && pair_b.get().is_some() {
@@ -567,6 +626,49 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                 .unwrap_or_else(|| view! { <span></span> }.into_any())
         } else { view! { <span></span> }.into_any() }}
         {move || if help_open.get() { response().map(|data| view! { <crate::screens::opinion_map_detail::HowToReadSheet response=data on_close=Callback::new(move |()| help_open.set(false))/> }.into_any()).unwrap_or_else(|| view! { <span></span> }.into_any()) } else { view! { <span></span> }.into_any() }}
-        {move || if correction_done.get() { view! { <div class="map-correction-toast" role="status">"분류 수정 요청을 보냈어요"<button type="button" aria-label="닫기" on:click=move |_| correction_done.set(false)>"×"</button></div> }.into_any() } else { view! { <span></span> }.into_any() }}
+        <crate::components::toast::Toast open=correction_done message="분류 수정 요청을 보냈어요".to_owned()/>
     </section> }.into_any()
+}
+
+#[cfg(test)]
+mod ring_tests {
+  use super::{bubble_diameter, ring_center, CANVAS_H, CANVAS_W, RING_RADIUS};
+
+  #[test]
+  fn first_slot_sits_at_the_top_centre() {
+    let (x, y) = ring_center(0, 5);
+    assert!((x - CANVAS_W / 2.0).abs() < 0.01, "x={x}");
+    assert!(y < CANVAS_H / 2.0);
+  }
+
+  #[test]
+  fn every_slot_stays_inside_the_canvas_with_the_largest_bubble() {
+    // Worst case: six bundles at the 118px cap.
+    let radius = f32::from(bubble_diameter(100)) / 2.0;
+    assert!(radius <= 57.0);
+    for count in 3..=6 {
+      for index in 0..count {
+        let (x, y) = ring_center(index, count);
+        assert!(x - radius >= 0.0, "left clip at {count}/{index}: {x}");
+        assert!(x + radius <= CANVAS_W, "right clip at {count}/{index}: {x}");
+        assert!(y - radius >= 0.0, "top clip at {count}/{index}: {y}");
+        assert!(y + radius <= CANVAS_H, "bottom clip at {count}/{index}: {y}");
+      }
+    }
+  }
+
+  #[test]
+  fn adjacent_slots_do_not_overlap_at_six_bundles() {
+    let count = 6;
+    let radius = f32::from(bubble_diameter(100)) / 2.0;
+    let chord = 2.0 * RING_RADIUS * (std::f32::consts::PI / count as f32).sin();
+    assert!(chord >= radius * 2.0, "chord {chord} < diameter {}", radius * 2.0);
+  }
+
+  #[test]
+  fn diameter_is_share_proportional_and_capped() {
+    assert_eq!(bubble_diameter(0), 72);
+    assert_eq!(bubble_diameter(10), 92);
+    assert_eq!(bubble_diameter(50), 114);
+  }
 }

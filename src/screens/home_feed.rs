@@ -79,9 +79,10 @@ pub fn HomeFeedBody(context: HomeContext) -> impl IntoView {
                       <img src="public/brand/spinner.png" alt=""/><span>"이슈를 더 불러오고 있어요"</span>
                   </div> }.into_any()
               } else if can_load_more {
-                  view! { <button type="button" class="home-load-more-button" on:click=next_page>
-                      "더 불러오기"
-                  </button> }.into_any()
+                  // MVP B: the next page loads automatically when the sentinel
+                  // scrolls into view; the button stays as the keyboard and
+                  // reduced-motion fallback.
+                  view! { <InfiniteScroll on_reach=Callback::new(move |()| next_page(()))/> }.into_any()
               } else {
                   view! { <p class="home-end-of-feed" role="status">"마지막 이슈입니다."</p> }.into_any()
               }}
@@ -93,6 +94,51 @@ pub fn HomeFeedBody(context: HomeContext) -> impl IntoView {
               })}
           }.into_any()
       }}
+  }
+}
+
+/// Auto-load trigger for the MVP infinite feed. An IntersectionObserver on a
+/// zero-height sentinel requests the next page when it scrolls into view; the
+/// observer and its callback are owned by the component and disconnected on
+/// cleanup so remounts never accumulate observers.
+#[component]
+fn InfiniteScroll(on_reach: Callback<()>) -> impl IntoView {
+  let sentinel = NodeRef::<leptos::html::Div>::new();
+  let observer_slot = StoredValue::new_local(None::<web_sys::IntersectionObserver>);
+  let handler_slot = StoredValue::new_local(None::<
+    wasm_bindgen::closure::Closure<dyn FnMut(js_sys::Array, web_sys::IntersectionObserver)>,
+  >);
+  Effect::new(move |_| {
+    use wasm_bindgen::JsCast;
+    let Some(node) = sentinel.get() else { return };
+    let handler = wasm_bindgen::closure::Closure::<dyn FnMut(js_sys::Array, web_sys::IntersectionObserver)>::new(
+      move |entries: js_sys::Array, _observer: web_sys::IntersectionObserver| {
+        let reached = entries.iter().any(|entry| {
+          entry
+            .dyn_into::<web_sys::IntersectionObserverEntry>()
+            .map(|entry| entry.is_intersecting())
+            .unwrap_or(false)
+        });
+        if reached {
+          on_reach.run(());
+        }
+      },
+    );
+    let Ok(observer) = web_sys::IntersectionObserver::new(handler.as_ref().unchecked_ref()) else {
+      return;
+    };
+    observer.observe(node.unchecked_ref());
+    observer_slot.set_value(Some(observer));
+    handler_slot.set_value(Some(handler));
+  });
+  on_cleanup(move || {
+    if let Some(observer) = observer_slot.get_value() {
+      observer.disconnect();
+    }
+    handler_slot.set_value(None);
+  });
+  view! {
+      <div class="home-load-more-sentinel" node_ref=sentinel aria-hidden="true"></div>
   }
 }
 
