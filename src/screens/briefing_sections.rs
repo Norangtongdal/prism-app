@@ -19,6 +19,11 @@ use {
   leptos::prelude::*,
 };
 
+/// MVP(D2) / Figma 8010:305 메모: 브리핑에서 "아직 확인되지 않은 내용", "관점 비교",
+/// "관련 기사·영상"은 빼기로 했다(관점은 의견 지도에서 보여 준다). 마크업과 데이터
+/// 배선은 사후 삭제 패스까지 보존하고 렌더만 끈다.
+const SHOW_SECONDARY_SECTIONS: bool = false;
+
 #[component]
 pub fn BriefingSections(
   content: BriefingContent,
@@ -46,13 +51,14 @@ pub fn BriefingSections(
       {(!body.is_empty()).then(|| {
           let body = body.clone();
           view! {
+              // Figma 8010:214: 본문은 별도 제목 없이 요약 카드 아래에 이어진다.
               <section class="briefing-body" aria-label="뉴스 본문">
-                  <h2>"뉴스 본문"</h2>
                   {body.into_iter().map(|paragraph| view! { <p>{paragraph}</p> }).collect_view()}
               </section>
           }
       })}
 
+      {SHOW_SECONDARY_SECTIONS.then(|| view! { <>
       // 아직 확인되지 않은 내용
       {(!unconfirmed.is_empty()).then(|| {
           let items = unconfirmed.clone();
@@ -97,6 +103,7 @@ pub fn BriefingSections(
           </section> }.into_any()
       } else if related.is_empty() { view! { <span></span> }.into_any() }
       else { render_related(related) }}
+      </> })}
   </> }
 }
 

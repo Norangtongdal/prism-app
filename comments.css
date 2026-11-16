@@ -1,5 +1,5 @@
 /* Figma Comments section 4091:13932 — layout and interaction states. */
-.comments-section { display: flex; flex-direction: column; gap: var(--prism-space-16); padding: 0 var(--prism-space-20) 160px; }
+.comments-section { display: flex; flex-direction: column; gap: var(--prism-space-16); padding: 0 var(--prism-space-20); min-height: calc(100dvh - max(54px, env(safe-area-inset-top))); }
 .comments-issue-header { padding: var(--prism-space-16) 0; border-bottom: 1px solid var(--prism-color-border-subtle); }
 .comments-issue-header h1 { margin: var(--prism-space-8) 0 0; font-size: var(--prism-font-title-18); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-18); }
 .comments-controls-row { display: flex; min-height: 52px; align-items: center; justify-content: space-between; gap: var(--prism-space-8); padding: 4px 0; }
@@ -9,8 +9,10 @@
 .comments-list { display: flex; flex-direction: column; }
 .comments-section > .comments-issue-header, .comments-section > .opinion-issue-header { order: 2; }
 .comments-section > .comments-controls-row, .comments-section > .comments-sort-bar { order: 3; }
-.comments-section > .comments-list { order: 4; }
+.comments-section > .comments-list, .comments-section > .comments-empty, .comments-section > .comments-loading, .comments-section > .comments-error { order: 4; }
 .comments-section > .comment-composer { order: 5; }
+/* Long lists reserve space before the sticky composer so the last comment is never covered. */
+.comments-section > .comments-list { padding-bottom: 160px; }
 .comment-thread { padding: var(--prism-space-16) 0; border-bottom: 1px solid var(--prism-color-border-subtle); }
 .comment-profile-link { display: inline-flex; align-items: center; gap: var(--prism-space-8); border: 0; padding: 0; color: inherit; background: none; }
 .comment-menu-overlay, .confirm-overlay, .report-sheet-overlay, .comments-sheet-overlay { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: transparent; }
@@ -29,7 +31,7 @@
 .comments-sheet button, .bottom-sheet button { min-height: 44px; }
 .profile-stats { display: flex; justify-content: space-between; gap: 8px; margin-top: 24px; }
 .profile-stats p { display: flex; flex-direction: column; color: var(--prism-color-text-secondary); }
-.comment-composer { position: sticky; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 10; display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--prism-color-border-subtle); background: var(--prism-color-surface); }
+.comment-composer { position: sticky; bottom: max(34px, env(safe-area-inset-bottom)); margin-top: auto; z-index: 10; display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--prism-color-border-subtle); background: var(--prism-color-surface); }
 .comment-composer textarea { width: 100%; min-height: 40px; max-height: 120px; border: 0; border-radius: 999px; padding: 10px 14px; font: inherit; background: var(--prism-color-surface-subtle); }
 .comment-composer textarea:focus { outline: 2px solid var(--prism-color-brand); }
 .edit-inline-wrapper textarea { width: 100%; min-height: 40px; max-height: 120px; resize: vertical; border: 1px solid var(--prism-color-border-subtle); border-radius: 24px; padding: 10px 14px; font: inherit; }
@@ -54,7 +56,9 @@
 .more-replies { display: inline-flex; min-height: var(--prism-touch-min); align-items: center; gap: 4px; border: 0; padding: 4px 20px 16px 52px; background: transparent; color: var(--prism-color-brand); font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); }
 .more-replies img { width: 14px; height: 14px; filter: none; }
 .comments-empty, .comments-error, .comments-loading { padding: 36px 0; text-align: center; }
-.comments-error { color: var(--prism-color-text-danger, #e5484d); }
+.comments-error { color: var(--prism-color-text-tertiary); }
+.comments-error > p:first-child { color: var(--prism-color-text-primary); }
+.comments-error .prism-button { width: auto; min-width: 120px; min-height: 44px; padding: 0 24px; border: 1px solid var(--prism-color-border-default); border-radius: 999px; background: var(--prism-color-surface); color: var(--prism-color-text-primary); box-shadow: none; }
 .feedback-banner { position: sticky; bottom: 150px; padding: 12px 16px; border-radius: var(--prism-radius-lg); background: var(--prism-color-surface-subtle); }
 .tone-suggestion h3 { margin-bottom: 4px; font-size: var(--prism-font-caption-12); color: var(--prism-color-text-secondary); }
 .tone-suggestion > button { width: 100%; margin-top: 8px; border: 0; border-radius: var(--prism-radius-full); background: var(--prism-color-brand-subtle); color: var(--prism-color-brand); }
@@ -76,3 +80,49 @@
 .comment-card.is-editing .comment-time { color: var(--prism-color-brand); }
 @keyframes prism-comments-spin { to { transform: rotate(360deg); } }
 .composer-toast { position: fixed; left: 20px; right: 20px; bottom: calc(110px + env(safe-area-inset-bottom)); z-index: 20; padding: 12px 16px; border-radius: var(--prism-radius-lg); background: var(--prism-color-surface); box-shadow: var(--prism-shadow-sheet); color: var(--prism-color-text-primary); }
+
+/* MVP D / Figma 8010:558: 생각 정리 초안 안내. */
+.composer-draft-notice { margin: 0 0 6px; padding: 8px 12px; border-radius: var(--prism-radius-lg); background: var(--prism-color-brand-subtle); color: var(--prism-color-text-brand); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
+
+/* MVP fidelity (Figma 8010:653/677/807/842/874/905/299): production states. */
+.comments-loading { padding: 16px 0 0; }
+.comment-skeleton { display: grid; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--prism-color-border-default); }
+.comment-skeleton-head { display: flex; align-items: center; gap: 8px; }
+.comment-skeleton-head i { display: block; width: 32px; height: 32px; border-radius: 50%; background: var(--prism-color-surface-subtle); }
+.comment-skeleton-head b { display: block; width: 64px; height: 14px; border-radius: 6px; background: var(--prism-color-surface-subtle); }
+.comment-skeleton-head em { display: block; width: 40px; height: 12px; border-radius: 6px; background: var(--prism-color-surface-subtle); }
+.comment-skeleton > span { display: block; height: 14px; border-radius: 6px; background: var(--prism-color-surface-subtle); }
+.comment-skeleton > span:nth-of-type(1) { width: 100%; }
+.comment-skeleton > span:nth-of-type(2) { width: 100%; }
+.comment-skeleton > span:nth-of-type(3) { width: 57%; }
+
+.confirm-overlay { background: rgba(17, 17, 17, 0.4); }
+.comments-error img { display: block; width: 120px; height: auto; margin: 0 auto 16px; }
+.confirm-dialog { display: grid; justify-items: center; gap: 12px; width: min(313px, calc(100% - 40px)); box-sizing: border-box; padding: 24px 20px 20px; border-radius: 24px; background: var(--prism-color-surface); text-align: center; }
+.confirm-dialog h2 { margin: 0; color: var(--prism-color-text-primary); font-size: var(--prism-font-title-18); font-weight: var(--prism-font-weight-bold); }
+.confirm-dialog p { margin: 0; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-14); line-height: 1.5; }
+.confirm-actions { display: grid; gap: 8px; width: 100%; margin-top: 8px; }
+.confirm-actions .prism-button, .confirm-actions .prism-button--danger, .confirm-actions .prism-button--primary { width: 100%; }
+.confirm-actions > .prism-button { border: 0; background: transparent; color: var(--prism-color-text-brand); box-shadow: none; }
+
+.comment-deleted-hint { display: flex; align-items: center; gap: 8px; margin: 0; padding: 14px 16px; border-radius: var(--prism-radius-lg); background: var(--prism-color-surface-subtle); color: var(--prism-color-text-tertiary); font-size: var(--prism-font-body-14); }
+
+.feedback-banner.toast { position: fixed; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 108px); z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 0; padding: 14px 16px; border-radius: 12px; background: var(--prism-color-text-primary); color: var(--prism-color-surface); font-size: var(--prism-font-body-14); }
+.feedback-banner.toast .feedback-dismiss { flex: none; width: 24px; height: 24px; min-height: 0; padding: 0; border: 0; background: transparent; color: inherit; font-size: 18px; line-height: 1; }
+
+.briefing-unavailable img { display: block; width: 120px; height: auto; margin: 0 auto 16px; }
+.briefing-unavailable p { max-width: 220px; margin: 0 auto 24px; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-body-14); line-height: 1.5; }
+.briefing-unavailable .prism-button { width: auto; min-width: 180px; min-height: 44px; padding: 0 24px; border: 1px solid var(--prism-color-border-default); border-radius: 999px; background: var(--prism-color-surface); color: var(--prism-color-text-primary); box-shadow: none; }
+.comment-deleted-hint img { width: 18px; height: 18px; flex: none; }
+
+/* Figma 8010:254 briefing skeleton: chip/title/meta, two cards, then text lines. */
+.briefing-skeleton { display: grid; gap: 12px; padding: 16px 20px; }
+.briefing-skeleton > span { display: block; border-radius: 12px; background: var(--prism-color-surface-subtle); }
+.bs-chip { width: 72px; height: 22px; border-radius: 999px !important; }
+.bs-title { width: 260px; height: 22px; border-radius: 6px !important; }
+.bs-meta { width: 180px; height: 12px; border-radius: 6px !important; }
+.bs-block { height: 200px; margin-top: 8px; }
+.bs-block-short { height: 96px; margin-top: 0; }
+.bs-line { height: 14px; border-radius: 6px !important; }
+.bs-line-short { width: 60%; }
+.confirm-character { width: 72px; height: auto; }

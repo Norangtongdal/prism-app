@@ -82,6 +82,61 @@ pub async fn request<T: DeserializeOwned>(
     .map_err(|_| "서버 응답을 읽을 수 없습니다.".into())
 }
 
+// ── Anonymous device identity (MVP A1) ─────────────────────────────
+
+#[derive(serde::Serialize)]
+struct AnonymousPayload<'a> {
+  device_id: &'a str,
+  nickname:  &'a str,
+}
+
+#[derive(serde::Deserialize)]
+struct TokenBody {
+  token: String,
+}
+
+/// Issues (or re-issues) the anonymous session token for this device. Re-calling
+/// with the same device id returns the same account and a fresh token, so the
+/// app never needs a login screen.
+pub async fn anonymous_login(device_id: &str, nickname: &str) -> Result<String, String> {
+  let body = request::<TokenBody>(
+    "POST",
+    "/v1/auth/anonymous",
+    None,
+    Some(&AnonymousPayload {
+      device_id,
+      nickname,
+    }),
+  )
+  .await?;
+  Ok(body.token)
+}
+
+#[derive(serde::Serialize)]
+struct CommentDraftPayload<'a> {
+  issue_id: i64,
+  body:     &'a str,
+}
+
+#[derive(serde::Deserialize)]
+struct CommentDraftBody {
+  draft: Option<String>,
+}
+
+/// AI comment draft from the private thought buffer (MVP D9). A null draft is a
+/// normal outcome; the caller keeps the user's own text and the composer stays
+/// usable.
+pub async fn comment_draft(issue_id: i64, body: &str, token: &str) -> Result<Option<String>, String> {
+  let response = request::<CommentDraftBody>(
+    "POST",
+    "/v1/ai/comment-draft",
+    Some(token),
+    Some(&CommentDraftPayload { issue_id, body }),
+  )
+  .await?;
+  Ok(response.draft.filter(|draft| !draft.trim().is_empty()))
+}
+
 // ── Comment operations ─────────────────────────────────────────────
 
 /// Fetch comments for an article, with optional sort and pagination.

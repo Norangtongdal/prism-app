@@ -1,9 +1,10 @@
 //! Login, profile, and tone suggestion overlays for the Comments screen.
-use {crate::types::Screen, leptos::prelude::*};
+use {
+  crate::{components::comments::ActionConfirm, types::Screen},
+  leptos::prelude::*,
+};
 
 pub(super) struct OverlayState {
-  pub screen:            RwSignal<Screen>,
-  pub login_return_to:   Option<RwSignal<Option<Screen>>>,
   pub leave_to:          Option<RwSignal<Option<Screen>>>,
   pub login_prompt:      RwSignal<bool>,
   pub profile_data:      RwSignal<Option<serde_json::Value>>,
@@ -21,9 +22,7 @@ pub(super) struct OverlayActions {
 
 pub(super) fn render(state: OverlayState, actions: OverlayActions) -> AnyView {
   let OverlayState {
-    screen,
     login_prompt,
-    login_return_to,
     leave_to,
     profile_data,
     profile_author_id,
@@ -82,16 +81,19 @@ pub(super) fn render(state: OverlayState, actions: OverlayActions) -> AnyView {
                 </super::sheets::SheetShell>
             }.into_any()).unwrap_or_else(|| view! { <span></span> }.into_any())}
 
-            // ── Login prompt ───────────────────────────────────────
+            // ── Leave confirm ──────────────────────────────────────
+            // MVP G: one shared confirm dialog backs both 작성 중 나가기 and
+            // 삭제 확인. An empty draft never reaches here (the shell's guard
+            // only fires while the draft is dirty), so leaving is immediate.
             {move || leave_to.and_then(|target| target.get().map(|_| view! {
-                <div class="comments-sheet-overlay" role="presentation">
-                    <section class="confirm-dialog" role="alertdialog" aria-label="댓글 작성을 그만둘까요?">
-                        <h2>"댓글 작성을 그만둘까요?"</h2>
-                        <p>"쓰던 내용은 저장되지 않아요."</p>
-                        <button type="button" on:click=move |_| discard_leave.run(())>"그만두기"</button>
-                        <button type="button" on:click=move |_| target.set(None)>"계속 쓰기"</button>
-                    </section>
-                </div>
+                <ActionConfirm
+                    title="댓글 작성을 그만둘까요?".into()
+                    message="쓰던 내용은 저장되지 않아요.".into()
+                    confirm_label="그만두기".into()
+                    cancel_label="계속 쓰기".into()
+                    tone="danger"
+                    on_confirm=Callback::new(move |()| discard_leave.run(()))
+                    on_cancel=Callback::new(move |()| target.set(None))/>
             }.into_any()))}
             {move || if login_prompt.get() {
                 view! {
@@ -103,7 +105,7 @@ pub(super) fn render(state: OverlayState, actions: OverlayActions) -> AnyView {
                                 <button type="button" class="prism-button"
                                     on:click=move |_| login_prompt.set(false)>"취소"</button>
                                 <button type="button" class="prism-button prism-button--primary"
-                                    on:click=move |_| { login_prompt.set(false); if let Some(target) = login_return_to { target.set(Some(Screen::Comments)); } screen.set(Screen::Login); }>
+                                    on:click=move |_| login_prompt.set(false)>
                                     "로그인하기"
                                 </button>
                             </div>
@@ -147,12 +149,5 @@ pub(super) fn reply_unavailable(on_back: Callback<()>) -> AnyView {
       <p>"삭제되었거나 신고·차단으로 숨겨진 댓글이에요"</p>
       <button type="button" on:click=move |_| on_back.run(())>"댓글 목록으로"</button>
   </section> }
-  .into_any()
-}
-
-pub(super) fn posted_notice(open: RwSignal<bool>) -> AnyView {
-  view! { <div class="feedback-banner" role="status"><span>"의견을 남겼어요"</span>
-      <button type="button" class="feedback-dismiss" on:click=move |_| open.set(false)>"×"</button>
-  </div> }
   .into_any()
 }

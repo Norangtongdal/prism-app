@@ -303,6 +303,7 @@ pub struct HomeContext {
   pub category:           RwSignal<String>,
   pub sort:               RwSignal<String>,
   pub interest_return_to: RwSignal<Screen>,
+  pub nickname:           RwSignal<Option<String>>,
   pub state:              HomeState,
 }
 
@@ -326,19 +327,21 @@ pub fn Home(context: HomeContext) -> impl IntoView {
               <div class="home-statusbar-space" aria-hidden="true"></div>
               <header class="home-topbar">
                   <img class="home-logo" src="public/brand/prism-lockup.png" alt="Prism"/>
-                  // TODO: Enable notification navigation after the behavior in Figma memo is approved.
-                  <button type="button" class="home-bell" aria-label="알림 동작 확인 필요" aria-disabled="true">
+                  // HIDDEN (MVP D2): 알림 벨. 알림 동작은 Figma 메모 확정 전까지
+                  // 범위 밖이므로 진입점만 숨기고 마크업은 보존한다.
+                  <button type="button" class="home-bell" hidden=true aria-label="알림 동작 확인 필요" aria-disabled="true">
                       <img src="public/brand/icons/bell.svg" alt=""/>
                   </button>
               </header>
               <Greeting context=context/>
-              {fixture_attendance_banner(context)}
-              <HomeFilters context=context/>
+              // HIDDEN (MVP D2): 출석 보상 배너와 필터/정렬 시트 진입점. 홈은
+              // 전체 분야·추천순 고정이며, 시트 구현은 home_sheet.rs에 보존한다.
               <super::home_feed::HomeFeedBody context=context/>
           </div>
-          <super::home_sheet::HomeSheet context=context/>
+          // HIDDEN (MVP D2): 새 이슈 알림 pill. 새 소식 개수는 계속 집계하지만
+          // MVP 홈에는 진입점을 두지 않는다.
           {move || if context.state.new_issue_count.get() > 0 {
-              view! { <button type="button" class="home-new-issues-pill" aria-label="새 이슈 목록 맨 위로"
+              view! { <button type="button" class="home-new-issues-pill" hidden=true aria-label="새 이슈 목록 맨 위로"
                   on:click=move |_| {
                       context.state.scroll_top.set(0);
                       context.state.pagination.set(Pagination::default());
@@ -354,46 +357,28 @@ pub fn Home(context: HomeContext) -> impl IntoView {
 
 #[component]
 fn Greeting(context: HomeContext) -> impl IntoView {
-  let signed_in = move || context.token.get().is_some() || fixture_member(context.state.fixture);
   view! {
       <div class="home-greeting">
           <img src="public/brand/character-wave.png" class="home-character" alt=""/>
           <div class="home-greeting-copy">
-              {move || if signed_in() {
-                  view! { <>
-                      // NOTE: The API exposes a public nickname now, but the
-                      // greeting deliberately shows no account identity here.
-                      <h1>"반가워요!"</h1>
+              {move || match context.nickname.get() {
+                  Some(name) if !name.trim().is_empty() => view! { <>
+                      <h1>{format!("{} 님 반가워요!", name.trim())}</h1>
                       <p>"오늘도 새로운 관점을 만나볼까요?"</p>
-                  </> }.into_any()
-              } else {
-                  view! { <>
+                  </> }.into_any(),
+                  _ => view! { <>
                       <h1>"반가워요!"</h1>
-                      <p>"로그인하면 관심 분야에 맞춘"<br/>"이슈를 먼저 볼 수 있어요"</p>
-                  </> }.into_any()
+                      <p>"오늘의 이슈를 여러 관점으로 살펴봐요"</p>
+                  </> }.into_any(),
               }}
           </div>
       </div>
   }
 }
 
-fn fixture_member(fixture: Option<HomeFixture>) -> bool {
-  matches!(
-    fixture,
-    Some(
-      HomeFixture::Member
-        | HomeFixture::Environment
-        | HomeFixture::InitialLoading
-        | HomeFixture::LoadMoreNewIssues
-        | HomeFixture::NetworkError
-        | HomeFixture::EmptyEducation
-        | HomeFixture::CategorySheet
-        | HomeFixture::SortSheet
-        | HomeFixture::RecommendationReason
-    )
-  )
-}
 
+/// HIDDEN (MVP D2): 출석 보상 배너. 홈 진입점만 숨기고 fixture는 보존한다.
+#[allow(dead_code)]
 fn fixture_attendance_banner(_context: HomeContext) -> AnyView {
   #[cfg(debug_assertions)]
   if _context.state.fixture.is_some() {
@@ -404,10 +389,13 @@ fn fixture_attendance_banner(_context: HomeContext) -> AnyView {
   view! { <span></span> }.into_any()
 }
 
+/// HIDDEN (MVP D2): 분야 필터·정렬 트리거. MVP 홈은 전체 분야·추천순 고정이라
+/// 렌더하지 않는다. 시트·메뉴 구현은 home_sheet.rs에 그대로 보존한다.
+#[allow(dead_code)]
 #[component]
-fn HomeFilters(context: HomeContext) -> impl IntoView {
+fn HomeFilters(_context: HomeContext) -> impl IntoView {
   let category_label = move || {
-    let selected = context.category.get();
+    let selected = _context.category.get();
     if selected.is_empty() {
       "전체 분야".to_owned()
     } else {
@@ -415,7 +403,7 @@ fn HomeFilters(context: HomeContext) -> impl IntoView {
     }
   };
   let sort_label = move || {
-    if context.sort.get() == "newest" {
+    if _context.sort.get() == "newest" {
       "최신순"
     } else {
       "추천순"
@@ -424,17 +412,17 @@ fn HomeFilters(context: HomeContext) -> impl IntoView {
   view! {
       <div class="home-filters" role="group" aria-label="피드 필터">
           <button type="button" class="filter-trigger primary"
-              aria-haspopup="dialog" aria-expanded=move || (context.state.overlay.get() == HomeOverlay::Category).to_string()
-              on:click=move |_| context.state.overlay.set(HomeOverlay::Category)>
+              aria-haspopup="dialog" aria-expanded=move || (_context.state.overlay.get() == HomeOverlay::Category).to_string()
+              on:click=move |_| _context.state.overlay.set(HomeOverlay::Category)>
               <span>{category_label}</span><img src="public/brand/icons/chevron-down.svg" alt=""/>
           </button>
           <div class="home-sort-anchor">
               <button type="button" class="filter-trigger secondary"
-                  aria-haspopup="menu" aria-expanded=move || (context.state.overlay.get() == HomeOverlay::Sort).to_string()
-                  on:click=move |_| super::home_sheet::toggle_sort(context.state)>
+                  aria-haspopup="menu" aria-expanded=move || (_context.state.overlay.get() == HomeOverlay::Sort).to_string()
+                  on:click=move |_| super::home_sheet::toggle_sort(_context.state)>
                   <span>{sort_label}</span><img src="public/brand/icons/chevron-down.svg" alt=""/>
               </button>
-              <super::home_sheet::SortMenu context=context/>
+              <super::home_sheet::SortMenu context=_context/>
           </div>
       </div>
   }

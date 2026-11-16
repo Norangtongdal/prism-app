@@ -7,6 +7,7 @@ pub mod feedback;
 pub mod issue_header;
 pub mod map;
 pub mod settings;
+pub mod toast;
 
 /// Button variants in the final Figma Controls component set (`8:54`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

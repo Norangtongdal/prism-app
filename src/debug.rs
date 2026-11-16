@@ -13,6 +13,7 @@ pub enum SearchFixture {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BriefingFixture {
   Collapsed,
+  PhotoError,
   Expanded,
   Loading,
   RelatedError,
@@ -105,6 +106,8 @@ pub enum ThoughtBufferFixture {
 pub enum DebugFrame {
   Splash,
   Onboarding(u8),
+  Nickname,
+  Document,
   Start,
   Login,
   LoginPassword,
@@ -133,6 +136,8 @@ impl DebugFrame {
       "ob01" => Some(Self::Onboarding(1)),
       "ob02" => Some(Self::Onboarding(2)),
       "ob03" => Some(Self::Onboarding(3)),
+      "nickname" => Some(Self::Nickname),
+      "document" => Some(Self::Document),
       "ia01" => Some(Self::Start),
       "ia02" => Some(Self::Login),
       "login-password" => Some(Self::LoginPassword),
@@ -161,6 +166,7 @@ impl DebugFrame {
       "search-results" => Some(Self::Search(SearchFixture::Results)),
       "search-no-results" => Some(Self::Search(SearchFixture::NoResults)),
       "briefing-collapsed" => Some(Self::Briefing(BriefingFixture::Collapsed)),
+      "briefing-photo-error" => Some(Self::Briefing(BriefingFixture::PhotoError)),
       "briefing-expanded" => Some(Self::Briefing(BriefingFixture::Expanded)),
       "briefing-loading" => Some(Self::Briefing(BriefingFixture::Loading)),
       "briefing-related-error" => Some(Self::Briefing(BriefingFixture::RelatedError)),
@@ -239,6 +245,8 @@ impl DebugFrame {
     match self {
       Self::Splash => Screen::Splash,
       Self::Onboarding(step) => Screen::Onboarding(step),
+      Self::Nickname => Screen::Nickname,
+      Self::Document => Screen::Document(crate::types::DocKind::Terms),
       Self::Start => Screen::Start,
       Self::Login | Self::LoginPassword | Self::LoginProcessing | Self::LoginFailure => Screen::Login,
       Self::RegisterPassword => Screen::Register,

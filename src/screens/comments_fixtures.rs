@@ -1,14 +1,13 @@
 //! Debug-only Comments frame fixtures; never used in release builds.
 use {
   crate::{
-    api,
     components::comments::{
       CommentCard, CommentCardData, CommentsEmptyState, CommentsErrorState, CommentsLoadingState, Composer, ReplyCard,
       ReplyCardData, format_time,
     },
-    types::{Article, Comment, CommentSort, Issue, Items, Screen},
+    types::{Comment, Screen},
   },
-  leptos::{prelude::*, task::spawn_local},
+  leptos::prelude::*,
 };
 
 // ── Debug fixture views ──────────────────────────────────────────
@@ -17,15 +16,46 @@ use {
 pub(super) fn fixture_view(
   fixture: crate::debug::CommentsFixture,
   screen: RwSignal<Screen>,
-  token: Option<RwSignal<Option<String>>>,
-  selected: Option<RwSignal<Option<Article>>>,
   login_return_to: Option<RwSignal<Option<Screen>>>,
 ) -> AnyView {
-  if fixture == crate::debug::CommentsFixture::Error {
-    return error_fixture(selected, token);
-  }
   if fixture == crate::debug::CommentsFixture::RepliesUnavailable {
     return unavailable_replies();
+  }
+  let draft = match fixture {
+    crate::debug::CommentsFixture::ComposePosting => Some(DraftFixture {
+      text: "제출하려는 의견 초안이에요",
+      error: "",
+      posting: true,
+      notice: None,
+    }),
+    crate::debug::CommentsFixture::ComposeFailed => Some(DraftFixture {
+      text: "주말에만 시행하면 괜찮을 것 같아요. 왜냐하면 버스 배차가 함께 늘어나기 때문이에요.",
+      error: "게시하지 못했어요. 작성한 내용은 그대로 있어요",
+      posting: false,
+      notice: None,
+    }),
+    crate::debug::CommentsFixture::ComposeM01Draft => Some(DraftFixture {
+      text: "저는 이동 편의가 중요하다고 생각해요. 대중교통이 먼저 늘어나면 찬성할 수 있을 것 같아요.",
+      error: "",
+      posting: false,
+      notice: Some("생각 정리로 초안을 만들었어요. 자유롭게 고쳐 주세요"),
+    }),
+    _ => None,
+  };
+  if let Some(draft) = draft {
+    return render_fixture_list(
+      fixture,
+      FixtureListState {
+        items: super::comments_fixture_data::composer_backdrop(),
+        screen,
+        empty_shown: false,
+        loading_shown: false,
+        error_shown: false,
+        login_return_to,
+        reply_page: false,
+        draft: Some(draft),
+      },
+    );
   }
   let fixtures = super::comments_fixture_data::fixture_comment_list(&fixture);
   let empty_shown = fixture == crate::debug::CommentsFixture::Empty;
@@ -57,9 +87,10 @@ pub(super) fn fixture_view(
         screen,
         empty_shown,
         loading_shown,
-        error_shown: false,
+        error_shown: fixture == crate::debug::CommentsFixture::Error,
         login_return_to,
         reply_page,
+        draft: None,
       },
     );
   }
@@ -105,6 +136,8 @@ pub(super) fn fixture_view(
         <header class="comments-issue-header"><p class="eyebrow">"사회 · 환경"</p><h1>"주말 도심 차량 통행 제한 검토"</h1></header>
         <Composer is_reply=is_reply reply_target=if is_reply { Some("도심출근러".into()) } else { None }
             text=text error=error posting=posting on_submit=Callback::new(move |()| {}) on_cancel=None
+            notice=matches!(fixture, crate::debug::CommentsFixture::ComposeM01Draft)
+                .then(|| RwSignal::new("생각 정리로 초안을 만들었어요. 자유롭게 고쳐 주세요".to_owned()))
             question=Some(question) suggestions=Some(phrases) on_more=Some(Callback::new(move |()| {}))
             on_suggestion=Some(Callback::new(move |phrase: String| {
                 // Local test double: exercise the real insertion path (no API
@@ -113,6 +146,16 @@ pub(super) fn fixture_view(
             }))/>
         {super::comments_fixture_states::overlay(fixture)}
     </section> }.into_any()
+}
+
+/// Composer state rendered above the real comment list (Figma 8010:558/698/734).
+#[cfg(debug_assertions)]
+#[derive(Clone, Copy)]
+struct DraftFixture {
+  text:    &'static str,
+  error:   &'static str,
+  posting: bool,
+  notice:  Option<&'static str>,
 }
 
 #[cfg(debug_assertions)]
@@ -124,6 +167,7 @@ struct FixtureListState {
   error_shown:     bool,
   login_return_to: Option<RwSignal<Option<Screen>>>,
   reply_page:      bool,
+  draft:           Option<DraftFixture>,
 }
 
 #[cfg(debug_assertions)]
@@ -136,6 +180,7 @@ fn render_fixture_list(fixture: crate::debug::CommentsFixture, state: FixtureLis
     error_shown,
     login_return_to,
     reply_page,
+    draft,
   } = state;
   let guest = fixture == crate::debug::CommentsFixture::Guest;
   let login_prompt = RwSignal::new(false);
@@ -153,10 +198,11 @@ fn render_fixture_list(fixture: crate::debug::CommentsFixture, state: FixtureLis
   let input = RwSignal::new(if reply_page {
     "@도심출근러 ".to_owned()
   } else {
-    String::new()
+    draft.map(|d| d.text.to_owned()).unwrap_or_default()
   });
-  let input_error = RwSignal::new(String::new());
-  let posting = RwSignal::new(false);
+  let input_error = RwSignal::new(draft.map(|d| d.error.to_owned()).unwrap_or_default());
+  let posting = RwSignal::new(draft.is_some_and(|d| d.posting));
+  let notice = draft.and_then(|d| d.notice).map(|text| RwSignal::new(text.to_owned()));
   let has_states = empty_shown || loading_shown || error_shown;
 
   view! {
@@ -165,12 +211,8 @@ fn render_fixture_list(fixture: crate::debug::CommentsFixture, state: FixtureLis
                 on_navigate=Callback::new(move |target| screen.set(target))
                 on_back=Callback::new(move |()| screen.set(Screen::Home)) save=Some(save_control)/>
             <header class="comments-issue-header"><p class="eyebrow">"사회 · 환경"</p><h1>"주말 도심 차량 통행 제한 검토"</h1></header>
-            {if reply_page { view! { <header class="comments-replies-header"><button type="button" aria-label="댓글 목록으로">"‹"</button><h2>"답글"</h2></header> }.into_any() } else {
-                view! { <div class="comments-controls-row" role="group" aria-label="댓글 정렬 및 필터">
-                    <div class="comments-sort-bar"><button type="button" class="sort-chip" aria-label="정렬: 최신순">"최신순 ⌄"</button></div>
-                    <div class="comments-filter-row"><span class="comments-filter-pill">"AI 톤 필터 켜짐"</span></div>
-                </div> }.into_any()
-            }}
+            // MVP E: 정렬·톤 필터 진입점은 뺐으므로 fixture도 동일하게 렌더하지 않는다.
+            {if reply_page { view! { <header class="comments-replies-header"><button type="button" aria-label="댓글 목록으로">"‹"</button><h2>"답글"</h2></header> }.into_any() } else { view! { <span></span> }.into_any() }}
 
             {if has_states {
                 if empty_shown {
@@ -247,6 +289,8 @@ fn render_fixture_list(fixture: crate::debug::CommentsFixture, state: FixtureLis
             {reply_page.then(|| view! { <Composer is_reply=true reply_target=Some("도심출근러".into())
                 text=input error=input_error posting=posting on_submit=Callback::new(move |()| {}) on_cancel=None
                 question=Some(RwSignal::new("주변 도로 혼잡 우려, 어떻게 생각하세요?".to_owned())) /> })}
+            {(has_states || draft.is_some()).then(|| view! { <Composer text=input error=input_error posting=posting notice=notice
+                on_submit=Callback::new(move |()| {}) on_cancel=None /> })}
             {guest.then(|| view! { <Composer text=input error=input_error posting=posting
                 on_submit=Callback::new(move |()| login_prompt.set(true)) on_cancel=None
                 on_focus=Some(Callback::new(move |()| login_prompt.set(true))) /> })}
@@ -260,7 +304,7 @@ fn render_fixture_list(fixture: crate::debug::CommentsFixture, state: FixtureLis
                     </section>
                 </div>
             }.into_any() } else { view! { <span></span> }.into_any() }}
-            {super::comments_fixture_states::overlay(fixture)}
+            {if draft.is_none() { super::comments_fixture_states::overlay(fixture) } else { None }}
         </section>
     }.into_any()
 }
@@ -275,46 +319,3 @@ fn unavailable_replies() -> AnyView {
   .into_any()
 }
 
-#[cfg(debug_assertions)]
-fn error_fixture(selected: Option<RwSignal<Option<Article>>>, token: Option<RwSignal<Option<String>>>) -> AnyView {
-  let result_count = RwSignal::new(None::<usize>);
-  let error = RwSignal::new(String::new());
-  let retry = move || {
-    let selected_article = selected
-      .and_then(|state| state.get_untracked())
-      .map(|article| article.id);
-    let token = token.and_then(|state| state.get_untracked());
-    spawn_local(async move {
-      let article_id = match selected_article {
-        Some(id) => Some(id),
-        None => api::request::<Items<Issue>>("GET", "/v1/issues", token.as_deref(), None::<&()>)
-          .await
-          .ok()
-          .and_then(|feed| {
-            feed
-              .items
-              .first()
-              .and_then(|issue| issue.articles.first().map(|article| article.id))
-          }),
-      };
-      let Some(article_id) = article_id else {
-        error.set("이슈를 찾을 수 없어 의견을 다시 불러오지 못했어요.".into());
-        return;
-      };
-      match api::fetch_comments(article_id, token.as_deref(), &CommentSort::Newest, true).await {
-        Ok(items) => {
-          error.set(String::new());
-          result_count.set(Some(items.items.len()));
-        },
-        Err(message) => error.set(message),
-      }
-    });
-  };
-  view! { <section class="comments-section" aria-label="댓글 오류 fixture">
-        <div class="comments-error-fixture">
-            <CommentsErrorState on_retry=Callback::new(move |()| retry())/>
-            <p>{move || error.get()}</p>
-            {move || result_count.get().map(|count| view! { <p role="status">{format!("댓글을 다시 불러왔어요 · {count}개")}</p> })}
-        </div>
-    </section> }.into_any()
-}

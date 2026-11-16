@@ -157,7 +157,7 @@ pub fn CommentCard(
   if props.deleted {
     return view! {
         <article class=class aria-label="삭제된 댓글">
-            <p class="comment-deleted-hint">"삭제된 댓글이에요"</p>
+            <p class="comment-deleted-hint"><img src="public/brand/icons/eye-off.svg" alt=""/>"삭제된 댓글이에요"</p>
         </article>
     }
     .into_any();
@@ -198,7 +198,9 @@ pub fn CommentCard(
             })}
             <footer class="comment-footer">
                 <ReactionChip count=props.reaction_count selected=props.reacted on_toggle=on_react/>
-                <button type="button" class="comment-reply" on:click=move |_| on_reply.run(())>{reply_label}</button>
+                // HIDDEN (MVP P2/D2): 답글 진입점. 답글은 2순위라 버튼·개수만
+                // 숨기고 작성/조회 배선은 보존한다.
+                <button type="button" class="comment-reply" hidden=true on:click=move |_| on_reply.run(())>{reply_label}</button>
             </footer>
         </article>
     }.into_any()
@@ -232,7 +234,7 @@ pub fn ReplyCard(
   if props.deleted {
     return view! {
         <article class="reply-card is-deleted" aria-label="삭제된 답글">
-            <p class="comment-deleted-hint">"삭제된 댓글이에요"</p>
+            <p class="comment-deleted-hint"><img src="public/brand/icons/eye-off.svg" alt=""/>"삭제된 댓글이에요"</p>
         </article>
     }
     .into_any();
@@ -248,7 +250,7 @@ pub fn ReplyCard(
             <p class="comment-body">{body_views(&props.body).into_iter().collect_view()}</p>
             <footer class="comment-footer">
                 <ReactionChip count=props.reaction_count selected=props.reacted on_toggle=on_react/>
-                <button type="button" class="comment-reply" on:click=move |_| on_reply.run(())>
+                <button type="button" class="comment-reply" hidden=true on:click=move |_| on_reply.run(())>
                     {if props.reply_count == 0 { "답글".to_owned() } else { format!("답글 {}", props.reply_count) }}
                 </button>
             </footer>
@@ -292,7 +294,7 @@ pub fn ActivityCard(
           </button>
           <footer class="comment-footer">
               <ReactionChip count=props.reaction_count selected=props.reacted on_toggle=on_react/>
-              <button type="button" class="comment-reply" on:click=move |_| on_reply.run(())>
+              <button type="button" class="comment-reply" hidden=true on:click=move |_| on_reply.run(())>
                   {if props.reply_count == 0 { "답글".to_owned() } else { format!("답글 {}", props.reply_count) }}
               </button>
           </footer>

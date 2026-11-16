@@ -18,32 +18,34 @@ impl RequestEpoch {
 /// Only the marker written by onboarding counts as a completed first run.
 pub fn onboarding_complete(value: Option<&str>) -> bool { value == Some("yes") }
 
-/// Splash destination from the persisted onboarding marker and active session.
-pub fn initial_screen(onboarded: bool, authenticated: bool) -> Screen {
-  if authenticated {
-    Screen::Home
-  } else if onboarded {
-    Screen::Start
-  } else {
+/// Splash destination for the MVP flow: first run → onboarding, onboarding seen
+/// but no nickname → nickname entry, nickname stored but consent not recorded →
+/// consent, then home. There is no login destination any more (MVP: 로그인 없음 ·
+/// 닉네임만 입력).
+pub fn splash_destination(onboarded: bool, has_nickname: bool, consented: bool) -> Screen {
+  if !onboarded {
     Screen::Onboarding(1)
-  }
-}
-
-/// Restores a nonblank secure-store token; absent or blank values route through
-/// onboarding/login.
-pub fn session_restore_screen(onboarded: bool, token: Option<&str>) -> Screen {
-  initial_screen(
-    onboarded,
-    token.is_some_and(|value| !value.trim().is_empty()),
-  )
-}
-
-pub fn require_account(authenticated: bool, requested: Screen) -> Screen {
-  if authenticated {
-    requested
+  } else if !has_nickname {
+    Screen::Nickname
+  } else if !consented {
+    Screen::Terms
   } else {
-    Screen::Login
+    Screen::Home
   }
+}
+
+/// Restores the splash destination from the stored onboarding marker, nickname
+/// and consent marker. A blank nickname is treated as absent.
+pub fn session_restore_screen(
+  onboarded: bool,
+  nickname: Option<&str>,
+  consented: bool,
+) -> Screen {
+  splash_destination(
+    onboarded,
+    nickname.is_some_and(|value| !value.trim().is_empty()),
+    consented,
+  )
 }
 
 /// Parses only a non-negative Unix-seconds guest cursor from device storage.
@@ -69,6 +71,34 @@ pub fn issue_was_updated_within(updated_at: i64, snapshot_at: i64, seconds: i64)
   age >= 0 && age <= seconds
 }
 
+/// MVP nickname contract shared with the API: 2–10 code points after trimming,
+/// with no control or invisible format characters. ZWJ/ZWNJ stay allowed because
+/// joined emoji and several scripts require them.
+pub fn valid_nickname(value: &str) -> Option<&str> {
+  let trimmed = value.trim();
+  if !(2..=10).contains(&trimmed.chars().count()) {
+    return None;
+  }
+  let disallowed = trimmed
+    .chars()
+    .any(|c| c.is_control() || (is_invisible_format(c) && c != '\u{200c}' && c != '\u{200d}'));
+  (!disallowed).then_some(trimmed)
+}
+
+/// Unicode format/invisible characters that can make one name render as another.
+/// Without a unicode-category dependency this covers the bidi controls,
+/// zero-width characters, BOM and soft hyphen the nickname contract rejects.
+fn is_invisible_format(c: char) -> bool {
+  matches!(c,
+    '\u{00ad}' | '\u{061c}' | '\u{180e}'
+    | '\u{200b}'..='\u{200f}'
+    | '\u{202a}'..='\u{202e}'
+    | '\u{2060}'..='\u{2064}'
+    | '\u{2066}'..='\u{206f}'
+    | '\u{feff}'
+  )
+}
+
 pub fn valid_email(email: &str) -> bool {
   let email = email.trim();
   let mut parts = email.split('@');
@@ -85,30 +115,56 @@ mod tests {
   use super::*;
 
   #[test]
-  fn splash_destination_covers_first_run_return_and_active_session() {
+  fn splash_destination_covers_first_run_nickname_consent_and_home() {
     assert!(!onboarding_complete(None));
     assert!(!onboarding_complete(Some("false")));
     assert!(onboarding_complete(Some("yes")));
-    assert_eq!(initial_screen(false, false), Screen::Onboarding(1));
-    assert_eq!(initial_screen(true, false), Screen::Start);
-    assert_eq!(initial_screen(false, true), Screen::Home);
-    assert_eq!(initial_screen(true, true), Screen::Home);
+    assert_eq!(splash_destination(false, false, false), Screen::Onboarding(1));
+    assert_eq!(splash_destination(false, true, true), Screen::Onboarding(1));
+    assert_eq!(splash_destination(true, false, false), Screen::Nickname);
+    assert_eq!(splash_destination(true, true, false), Screen::Terms);
+    assert_eq!(splash_destination(true, true, true), Screen::Home);
   }
 
   #[test]
-  fn secure_session_restore_ignores_absent_and_blank_tokens() {
-    assert_eq!(session_restore_screen(true, None), Screen::Start);
+  fn restore_treats_a_blank_nickname_as_absent() {
+    assert_eq!(session_restore_screen(true, None, false), Screen::Nickname);
+    assert_eq!(session_restore_screen(true, Some("  "), false), Screen::Nickname);
+    assert_eq!(session_restore_screen(true, Some("별빛"), false), Screen::Terms);
+    assert_eq!(session_restore_screen(true, Some("별빛"), true), Screen::Home);
     assert_eq!(
-      session_restore_screen(false, Some("  ")),
+      session_restore_screen(false, Some("별빛"), true),
       Screen::Onboarding(1)
     );
-    assert_eq!(session_restore_screen(true, Some("token")), Screen::Home);
+  }
+
+  #[test]
+  fn nickname_is_trimmed_and_bounded_to_two_through_ten_code_points() {
+    assert_eq!(valid_nickname("  별빛  "), Some("별빛"));
+    let ten = "가".repeat(10);
+    assert_eq!(valid_nickname(&ten), Some(ten.as_str()));
+    let eleven = "가".repeat(11);
+    assert_eq!(valid_nickname(&eleven), None);
+    assert_eq!(valid_nickname("가"), None);
+    assert_eq!(valid_nickname("   "), None);
+    assert_eq!(valid_nickname(""), None);
+    // Joined emoji and international names stay valid.
+    assert!(valid_nickname("가족👨‍👩‍👧").is_some());
+    assert!(valid_nickname("café").is_some());
+  }
+
+  #[test]
+  fn nickname_rejects_control_and_invisible_format_characters() {
+    assert_eq!(valid_nickname("줄\n바꿈"), None);
+    assert_eq!(valid_nickname("탭\t문자"), None);
+    assert_eq!(valid_nickname("zero\u{200B}width"), None);
+    assert_eq!(valid_nickname("bidi\u{202E}name"), None);
+    assert_eq!(valid_nickname("bom\u{FEFF}x"), None);
+    assert_eq!(valid_nickname("soft\u{00AD}hyphen"), None);
   }
 
   #[test]
   fn guest_gate_and_input_failure() {
-    assert_eq!(require_account(false, Screen::Saved), Screen::Login);
-    assert_eq!(require_account(true, Screen::Saved), Screen::Saved);
     assert!(!valid_credentials("invalid", "short"));
     assert!(valid_email("reader@example.com"));
     assert!(!valid_email("invalid"));

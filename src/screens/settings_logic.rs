@@ -15,15 +15,7 @@ pub enum SettingsView {
   Nickname,
   Notices,
   Account,
-}
-
-/// Every destination except the main list and the in-app notices list belongs
-/// to a signed-in account; notices are static content and stay public.
-pub fn requires_account(view: SettingsView) -> bool {
-  matches!(
-    view,
-    SettingsView::Blocks | SettingsView::Recommendation | SettingsView::Nickname | SettingsView::Account
-  )
+  Policy,
 }
 
 /// The Figma title shown for a Settings destination.
@@ -35,6 +27,7 @@ pub fn settings_title(view: SettingsView) -> &'static str {
     SettingsView::Nickname => "공개 닉네임",
     SettingsView::Notices => "공지사항",
     SettingsView::Account => "계정 관리",
+    SettingsView::Policy => "약관·정책",
   }
 }
 
@@ -62,6 +55,7 @@ pub fn blocks_body(load: Load<Vec<BlockedUser>>) -> BlocksBody {
 pub fn blocked_on_label(date: &str) -> String { format!("{date} 차단") }
 
 /// Figma IA23 차단 목록 row caption: "3명".
+#[allow(dead_code)] // Retained for the hidden 차단 목록 sub-view (D2).
 pub fn blocked_count_label(count: usize) -> String { format!("{count}명") }
 
 /// Drop a released block; the server response is the authority for the rest.
@@ -82,8 +76,12 @@ pub fn completion_in_session(owner_generation: u32, current_generation: u32) -> 
   owner_generation == current_generation
 }
 
-/// Maximum public-nickname length in Unicode code points (mirrors the API).
-pub const NICKNAME_MAX: usize = 20;
+/// Minimum public-nickname length in Unicode code points (MVP: 2–10, mirrors
+/// the API).
+pub const NICKNAME_MIN: usize = 2;
+/// Maximum public-nickname length in Unicode code points (MVP: 2–10, mirrors
+/// the API).
+pub const NICKNAME_MAX: usize = 10;
 
 /// Control and invisible-formatting code points the server also rejects. Bidi
 /// overrides and zero-width/invisible marks let one name render as another, so
@@ -106,15 +104,12 @@ fn is_disallowed_nickname_char(ch: char) -> bool {
 }
 
 /// The trimmed value a save may send, or `None` when it would be rejected by
-/// the server anyway: empty after trimming, over `NICKNAME_MAX` code points, or
-/// carrying a control or invisible-format character. The server re-validates
-/// regardless, so this is a convenience pre-check, not the trust boundary.
+/// the server anyway: outside 2–10 code points after trimming, or carrying a
+/// control or invisible-format character. The server re-validates regardless, so
+/// this is a convenience pre-check, not the trust boundary.
 pub fn nickname_candidate(input: &str) -> Option<String> {
   let trimmed = input.trim();
-  if trimmed.is_empty() {
-    return None;
-  }
-  if trimmed.chars().count() > NICKNAME_MAX {
+  if !(NICKNAME_MIN..=NICKNAME_MAX).contains(&trimmed.chars().count()) {
     return None;
   }
   if trimmed.chars().any(is_disallowed_nickname_char) {
@@ -134,9 +129,8 @@ pub fn next_request(epoch: RwSignal<u64>) -> u64 {
 mod tests {
   use {
     super::{
-      BlocksBody, NICKNAME_MAX, SettingsView, blocked_count_label, blocked_on_label, blocks_body,
-      completion_in_session, current_request, next_request, nickname_candidate, remove_blocked, requires_account,
-      settings_title,
+      BlocksBody, NICKNAME_MAX, NICKNAME_MIN, SettingsView, blocked_count_label, blocked_on_label, blocks_body,
+      completion_in_session, current_request, next_request, nickname_candidate, remove_blocked, settings_title,
     },
     crate::{records::Load, types::BlockedUser},
     leptos::prelude::{GetUntracked, RwSignal},
@@ -151,21 +145,6 @@ mod tests {
   }
 
   #[test]
-  fn account_only_view_is_only_the_main_list_and_notices_exempted() {
-    assert!(!requires_account(SettingsView::Main));
-    // Static notices stay public; every private destination needs an account.
-    assert!(!requires_account(SettingsView::Notices));
-    for view in [
-      SettingsView::Blocks,
-      SettingsView::Recommendation,
-      SettingsView::Nickname,
-      SettingsView::Account,
-    ] {
-      assert!(requires_account(view), "{view:?}");
-    }
-  }
-
-  #[test]
   fn every_destination_has_a_figma_title() {
     for (view, title) in [
       (SettingsView::Main, "설정"),
@@ -174,6 +153,7 @@ mod tests {
       (SettingsView::Nickname, "공개 닉네임"),
       (SettingsView::Notices, "공지사항"),
       (SettingsView::Account, "계정 관리"),
+      (SettingsView::Policy, "약관·정책"),
     ] {
       assert_eq!(settings_title(view), title);
     }
@@ -243,6 +223,9 @@ mod tests {
     assert!(nickname_candidate(&"가".repeat(NICKNAME_MAX + 1)).is_none());
     assert!(nickname_candidate("").is_none());
     assert!(nickname_candidate("   ").is_none());
+    // MVP bounds: one code point is below the minimum.
+    assert!(nickname_candidate(&"가".repeat(NICKNAME_MIN - 1)).is_none());
+    assert!(nickname_candidate(&"가".repeat(NICKNAME_MIN)).is_some());
   }
 
   #[test]

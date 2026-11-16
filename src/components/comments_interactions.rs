@@ -54,6 +54,9 @@ pub fn Composer(
   on_submit: Callback<()>,
   on_cancel: Option<Callback<()>>,
   #[prop(default = None)] question: Option<RwSignal<String>>,
+  /// Whether the empty-draft question bar is shown. Driven by the list state:
+  /// Figma hides it on the empty, loading and error comment frames (8010:632/653/677).
+  #[prop(default = None)] question_visible: Option<leptos::prelude::Signal<bool>>,
   #[prop(default = None)] suggestions: Option<RwSignal<Vec<String>>>,
   #[prop(default = None)] on_suggestion: Option<Callback<String>>,
   #[prop(default = None)] on_refresh: Option<Callback<()>>,
@@ -62,6 +65,9 @@ pub fn Composer(
   #[prop(default = None)] on_thought: Option<Callback<()>>,
   #[prop(default = None)] on_retry: Option<Callback<()>>,
   #[prop(default = None)] retryable: Option<RwSignal<bool>>,
+  /// Optional one-line hint above the field, used for the AI draft notice
+  /// ("생각 정리로 초안을 만들었어요. 자유롭게 고쳐 주세요", Figma 8010:558).
+  #[prop(default = None)] notice: Option<RwSignal<String>>,
 ) -> impl IntoView {
   let expected_mention = reply_target
     .as_ref()
@@ -103,22 +109,30 @@ pub fn Composer(
           on_submit.run(());
       }>
           {move || if text.get().trim().is_empty() {
-              let question_text = question.map(|q| q.get()).unwrap_or_else(|| "통행 제한, 누구에게 어떤 변화가 생길까요?".into());
-              view! { <div class="suggest-bar" role="group" aria-label="생각해 볼 질문">
-                  <span>{question_text}</span>
-                  {on_refresh.map(|callback| view! { <button type="button" aria-label="다른 질문" on:click=move |_| callback.run(())>"↻"</button> })}
-              </div> }.into_any()
+              let shown = question_visible.is_none_or(|visible| visible.get());
+              match question.filter(|_| shown) {
+                  Some(question) => view! { <div class="suggest-bar" role="group" aria-label="생각해 볼 질문">
+                      <span>{move || question.get()}</span>
+                      {on_refresh.map(|callback| view! { <button type="button" aria-label="다른 질문" on:click=move |_| callback.run(())>"↻"</button> })}
+                  </div> }.into_any(),
+                  None => ().into_any(),
+              }
           } else {
               let phrases = suggestions.map(|items| items.get()).unwrap_or_default();
-              view! { <div class="suggest-bar" role="group" aria-label="이어 쓸 표현">
-                  {phrases.into_iter().take(3).map(|phrase| {
-                      let callback = on_suggestion;
-                      let insert = phrase.clone();
-                      view! { <button type="button" class="suggest-item"
-                          on:click=move |_| if let Some(callback) = callback { callback.run(insert.clone()); }>{phrase}</button> }
-                  }).collect_view()}
-                  {on_more.map(|callback| view! { <button type="button" class="suggest-more" aria-label="추천 문구 더 보기" on:click=move |_| callback.run(())>"⌃"</button> })}
-              </div> }.into_any()
+              // No phrases means no phrase bar: an empty bar is a grey strip with no content.
+              if phrases.is_empty() {
+                  ().into_any()
+              } else {
+                  view! { <div class="suggest-bar" role="group" aria-label="이어 쓸 표현">
+                      {phrases.into_iter().take(3).map(|phrase| {
+                          let callback = on_suggestion;
+                          let insert = phrase.clone();
+                          view! { <button type="button" class="suggest-item"
+                              on:click=move |_| if let Some(callback) = callback { callback.run(insert.clone()); }>{phrase}</button> }
+                      }).collect_view()}
+                      {on_more.map(|callback| view! { <button type="button" class="suggest-more" aria-label="추천 문구 더 보기" on:click=move |_| callback.run(())>"⌃"</button> })}
+                  </div> }.into_any()
+              }
           }}
           {reply_target.map(|t| view! {
               <div class="composer-reply-target">
@@ -128,6 +142,14 @@ pub fn Composer(
                           on:click=move |_| cb.run(())>"취소"</button>
                   })}
               </div>
+          })}
+          {notice.map(|hint| view! {
+              {move || {
+                  let message = hint.get();
+                  (!message.is_empty()).then(|| view! {
+                      <p class="composer-draft-notice" role="status">{message}</p>
+                  })
+              }}
           })}
               <div class="composer-row">
                   <textarea id=if is_reply { "reply-composer-textarea" } else { "composer-textarea" } rows="1" maxlength=MAX_COMMENT_LENGTH
@@ -283,6 +305,7 @@ pub fn ActionConfirm(
   title: String,
   message: String,
   confirm_label: String,
+  cancel_label: String,
   tone: &'static str,
   on_confirm: Callback<()>,
   on_cancel: Callback<()>,
@@ -296,11 +319,12 @@ pub fn ActionConfirm(
   view! {
       <div class="confirm-overlay" on:click=move |_| on_cancel.run(())>
           <div class="confirm-dialog" role="alertdialog" aria-label=accessible_title>
+              <img class="confirm-character" src="public/brand/character-ox.png" alt=""/>
               <h2>{title}</h2>
               <p>{message}</p>
               <div class="confirm-actions">
-                  <button type="button" class="prism-button" on:click=move |_| on_cancel.run(())>"취소"</button>
                   <button type="button" class=btn_class on:click=move |_| on_confirm.run(())>{confirm_label}</button>
+                  <button type="button" class="prism-button" on:click=move |_| on_cancel.run(())>{cancel_label}</button>
               </div>
           </div>
       </div>

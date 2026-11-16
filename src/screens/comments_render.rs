@@ -83,7 +83,10 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
                 })
                 on_more=Callback::new({
                     let tid = c.id;
-                    move |()| active_sheet.set(ActiveSheet::Menu(tid))
+                    // MVP E: an own comment's ⋯ goes straight to the delete
+                    // confirmation — no menu sheet in between.
+                    let mine = c.mine;
+                    move |()| active_sheet.set(if mine { ActiveSheet::DeleteConfirm(tid) } else { ActiveSheet::Menu(tid) })
                 })
                 on_profile=Some(on_profile)
             />
@@ -132,7 +135,8 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
                                     })
                                     on_more=Callback::new({
                                         let rid = r.id;
-                                        move |()| active_sheet.set(ActiveSheet::Menu(rid))
+                                        let mine = r.mine;
+                                        move |()| active_sheet.set(if mine { ActiveSheet::DeleteConfirm(rid) } else { ActiveSheet::Menu(rid) })
                                     })
                                 />
                                 {(editing_id.get() == Some(r.id)).then(|| {
@@ -154,7 +158,8 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
             {(c.reply_count as usize > c.replies.len()).then(|| {
                 let comment_id = c.id;
                 view! {
-                    <button type="button" class="more-replies"
+                    // HIDDEN (MVP P2/D2): 답글 더 보기. 답글 조회 배선은 보존한다.
+                    <button type="button" class="more-replies" hidden=true
                         on:click=move |_| load_all_replies.run(comment_id)>
                         {format!("답글 {}개 더 보기", c.reply_count.saturating_sub(c.replies.len() as u32))}
                         <img src="public/brand/icons/chevron-right.svg" alt=""/>

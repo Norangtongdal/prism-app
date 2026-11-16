@@ -174,7 +174,10 @@ fn SaveButton(control: IssueSaveControl) -> impl IntoView {
     }
   };
   view! {
-      <button type="button" class="detail-topbar-button save-toggle"
+      // HIDDEN (MVP D2): 이슈 저장(책갈피). Figma 8010:21 빼기 목록과
+      // 8010:305 "저장 토글은 뺌"에 따라 모든 이슈 상세 탭에서 숨긴다.
+      // 저장 상태·요청 배선은 사후 삭제 패스까지 보존한다.
+      <button type="button" class="detail-topbar-button save-toggle" hidden=true
           aria-pressed=move || is_saved().to_string()
           aria-label=label
           disabled=disabled

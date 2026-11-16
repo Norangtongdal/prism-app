@@ -42,6 +42,7 @@ pub fn Comments(
     composer_text,
     composer_error,
     composer_retryable,
+    draft_notice,
     tone_suggestion,
     tone_bypass,
     suggestion_question,
@@ -104,8 +105,6 @@ pub fn Comments(
     return super::comments_fixtures::fixture_view(
       crate::debug::CommentsFixture::Default,
       screen,
-      token,
-      selected,
       login_return_to,
     );
   }
@@ -115,7 +114,7 @@ pub fn Comments(
   if let Some(fixture) = fixture.filter(|fixture| {
     *fixture != crate::debug::CommentsFixture::Guest || token.and_then(|state| state.get_untracked()).is_none()
   }) {
-    return super::comments_fixtures::fixture_view(fixture, screen, token, selected, login_return_to);
+    return super::comments_fixtures::fixture_view(fixture, screen, login_return_to);
   }
   let get_token = move || super::comments_state::current_token(token);
   let get_article_id = move || super::comments_state::selected_article_id(selected);
@@ -130,12 +129,13 @@ pub fn Comments(
     lookup,
     generation: lookup_generation,
   });
+  let reauth_failed = RwSignal::new(false);
   let save_control = super::issue_tabs::IssueSaveControl {
     saved: saved.unwrap_or_else(|| RwSignal::new(super::home::SavedState::default())),
     issue_id,
     token: token.unwrap_or_else(|| RwSignal::new(None)),
     screen,
-    on_login: Callback::new(move |()| login_prompt.set(true)),
+    on_login: Callback::new(move |()| super::comments_state::restore_session(token, reauth_failed)),
     error: issue_id_error,
     debug_saved: None,
     lookup,
@@ -158,6 +158,9 @@ pub fn Comments(
   Effect::new(move |_| {
     if let Some(draft) = pending_comment_draft.and_then(|state| state.get()) {
       composer_text.set(draft);
+      // Figma 8010:558: the applied draft is announced above the composer and
+      // the user is invited to edit it before posting.
+      draft_notice.set("생각 정리로 초안을 만들었어요. 자유롭게 고쳐 주세요".into());
       if let Some(state) = pending_comment_draft {
         state.set(None);
       }
@@ -346,7 +349,7 @@ pub fn Comments(
       return;
     };
     let Some(tok) = require_token() else {
-      login_prompt.set(true);
+      super::comments_state::restore_session(token, reauth_failed);
       return;
     };
     let run = generation.get_untracked();
@@ -448,7 +451,7 @@ pub fn Comments(
   };
   let begin_reply = move |comment_id: i64| {
     if get_token().is_none() {
-      login_prompt.set(true);
+      super::comments_state::restore_session(token, reauth_failed);
       return;
     }
     let target = comments.with(|state| match state {
@@ -551,7 +554,6 @@ pub fn Comments(
     super::comments_view::ViewState {
       screen,
       token,
-      login_return_to,
       leave_to,
       selected,
       comments,
@@ -567,8 +569,10 @@ pub fn Comments(
       composer_text,
       composer_error,
       composer_retryable,
+      draft_notice,
       posting,
       comment_posted,
+      reauth_failed,
       login_prompt,
       active_sheet,
       reply_parent_id,

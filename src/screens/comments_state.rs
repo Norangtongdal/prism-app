@@ -39,6 +39,8 @@ pub(super) struct CommentsUiState {
   pub(super) composer_text:       leptos::prelude::RwSignal<String>,
   pub(super) composer_error:      leptos::prelude::RwSignal<String>,
   pub(super) composer_retryable:  leptos::prelude::RwSignal<bool>,
+  /// Hint above the composer after an AI draft is applied (Figma 8010:558).
+  pub(super) draft_notice:        leptos::prelude::RwSignal<String>,
   pub(super) tone_suggestion:     leptos::prelude::RwSignal<Option<(String, String)>>,
   pub(super) tone_bypass:         leptos::prelude::RwSignal<bool>,
   pub(super) suggestion_question: leptos::prelude::RwSignal<String>,
@@ -85,6 +87,7 @@ impl CommentsUiState {
       composer_text:       RwSignal::new(String::new()),
       composer_error:      RwSignal::new(String::new()),
       composer_retryable:  RwSignal::new(false),
+      draft_notice:        RwSignal::new(String::new()),
       tone_suggestion:     RwSignal::new(None),
       tone_bypass:         RwSignal::new(false),
       suggestion_question: RwSignal::new("통행 제한, 누구에게 어떤 변화가 생길까요?".to_owned()),
@@ -154,15 +157,24 @@ pub(super) fn selected_article_id(
   selected.and_then(|state| state.get_untracked().map(|article| article.id))
 }
 
+/// A missing session is re-established in the background (D2) instead of
+/// prompting for a login. A present token is left untouched.
+pub(super) fn restore_session(
+  token: Option<leptos::prelude::RwSignal<Option<String>>>,
+  failed: leptos::prelude::RwSignal<bool>,
+) {
+  if let Some(token) = token.filter(|state| state.get_untracked().is_none()) {
+    crate::session::reestablish_in_background(token, failed);
+  }
+}
+
 pub(super) fn require_token(
   token: Option<leptos::prelude::RwSignal<Option<String>>>,
-  login_prompt: leptos::prelude::RwSignal<bool>,
+  _login_prompt: leptos::prelude::RwSignal<bool>,
 ) -> Option<String> {
-  let token = current_token(token);
-  if token.is_none() {
-    login_prompt.set(true);
-  }
-  token
+  // The MVP has no login screen, so there is no prompt to offer: a missing
+  // token simply refuses the write and the composer stays usable.
+  current_token(token)
 }
 
 /// Everything the owning-issue lookup needs. Kept separate from the comments
@@ -368,6 +380,7 @@ pub(super) struct NavigationContext {
   pub reply_parent_id:     leptos::prelude::RwSignal<Option<i64>>,
   pub reply_scroll_y:      leptos::prelude::RwSignal<f64>,
   pub editing_id:          leptos::prelude::RwSignal<Option<i64>>,
+  #[allow(dead_code)] // Retained 로그인 필요 plumbing; unreachable in the MVP (D2).
   pub login_prompt:        leptos::prelude::RwSignal<bool>,
   pub question:            leptos::prelude::RwSignal<String>,
 }
@@ -402,9 +415,8 @@ pub(super) fn navigation_callbacks(context: NavigationContext) -> NavigationCall
     });
   });
   let open_thought = Callback::new(move |()| {
-    if current_token(context.token).is_none() {
-      context.login_prompt.set(true);
-    } else if let Some(open) = context.thought_buffer_open {
+    // The thought buffer is a local record and never needs a session token.
+    if let Some(open) = context.thought_buffer_open {
       open.set(true);
     } else {
       if let Some(draft) = context.thought_draft {

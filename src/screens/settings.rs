@@ -9,7 +9,7 @@ use {
     logout::{Logout, LogoutContext},
     settings_actions::{connect, save_nickname, set_personalization, unblock},
     settings_logic::{
-      BlocksBody, NICKNAME_MAX, SettingsView, blocked_count_label, blocked_on_label, blocks_body, requires_account,
+      BlocksBody, NICKNAME_MAX, SettingsView, blocked_on_label, blocks_body,
       settings_title,
     },
     settings_state::SettingsState,
@@ -18,12 +18,15 @@ use {
     components::settings::{SettingsToggleData, SettingsToggleItem},
     records::{Load, thought_date},
     screens::states::{EmptyState, ErrorState, InlineAlert, SkeletonList},
-    types::Screen,
+    types::{DocKind, Screen},
   },
   leptos::prelude::*,
 };
 
 const SKELETON_ROWS: usize = 3;
+/// Shown in 설정 → 버전 정보. The compiled package version is the only value the
+/// MVP displays (no build number, no server version).
+const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// One in-app notice. The source is an in-app static list (no API), and the
 /// initial list is intentionally empty until there is content to publish.
@@ -171,80 +174,73 @@ pub fn Settings(state: SettingsState, interest_return_to: RwSignal<Screen>, logo
     .into_any()
   };
 
+  // MVP D6: 약관·정책 opens the three static documents. Each document renders
+  // its own title, pending-review notice, effective date and clauses.
+  let policy_view = move || {
+    view! {
+      <SubHeader title=settings_title(SettingsView::Policy) on_back=back/>
+      <ul class="settings-list">
+        {[
+          (DocKind::Terms, "서비스 이용약관"),
+          (DocKind::Privacy, "개인정보 처리방침"),
+          (DocKind::Licenses, "오픈소스 라이선스"),
+        ].into_iter().map(|(kind, label)| view! {
+          <li><button type="button" class="settings-item settings-item--plain"
+            on:click=move |_| state.screen.set(Screen::Document(kind))>
+            <span class="settings-copy"><span class="settings-label">{label}</span></span>
+            <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
+          </button></li>
+        }).collect_view()}
+      </ul>
+    }
+    .into_any()
+  };
+
   let settings_main = move || {
-    let count = state.blocks.with(|current| match current {
-      Load::Ready(items) => items.len(),
-      _ => 0,
-    });
     view! {
       <header class="settings-header"><h1>"설정"</h1></header>
       <ul class="settings-list">
-        // Figma IA23 4067:13460 profile row; it opens the existing public
-        // nickname editor (DEC-019/DEC-021), so no new account feature is added.
-        <li class="settings-profile-row"><button type="button" class="settings-item settings-profile" on:click=move |_| go(SettingsView::Nickname)>
+        // Figma 8010:1063 MVP 설정(간소화): 닉네임 · 약관·정책 · 문의하기 · 버전 정보.
+        // Figma 8010:1063: 프로필 행은 닉네임과 "닉네임으로 참여 중"만 보여 주고
+        // 수정 진입점이 없다(닉네임 수정은 P3). 수정 뷰 코드는 보존한다.
+        <li class="settings-profile-row"><div class="settings-item settings-profile">
           <span class="settings-avatar" aria-hidden="true"></span>
           <span class="settings-copy"><span class="settings-label">{move || match state.profile.get() {
               Load::Ready(name) if !name.is_empty() => name,
-              _ => "공개 닉네임".to_owned(),
+              _ => "닉네임".to_owned(),
             }}</span>
-            <span class="settings-description">"공개 닉네임 · 설정하기"</span></span>
-          <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
-        </button></li>
+            <span class="settings-description">"닉네임으로 참여 중"</span></span>
+        </div></li>
         <li class="settings-section-gap" aria-hidden="true"></li>
-        <li class="settings-section-label">"맞춤 설정"</li>
-        <li><button type="button" class="settings-item" on:click=move |_| { interest_return_to.set(Screen::Settings); state.screen.set(Screen::Interests); }>
-          <span class="settings-icon"><img src="public/brand/icons/layout-grid.svg" alt=""/></span>
-          <span class="settings-copy"><span class="settings-label">"관심 분야"</span></span>
+        <li><button type="button" class="settings-item" on:click=move |_| go(SettingsView::Policy)>
+          <span class="settings-copy"><span class="settings-label">"약관·정책"</span></span>
           <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
         </button></li>
-        <li><button type="button" class="settings-item" on:click=move |_| go(SettingsView::Recommendation)>
-          <span class="settings-icon"><img src="public/brand/icons/sliders-horizontal.svg" alt=""/></span>
-          <span class="settings-copy"><span class="settings-label">"추천 설정"</span>
-            <span class="settings-description">{move || match state.personalization.get() {
-              Load::Ready(true) => "개인화 켜짐".to_owned(),
-              Load::Ready(false) => "개인화 꺼짐".to_owned(),
-              _ => String::new(),
-            }}</span></span>
-          <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
+        // MVP D7: the support URL is not decided yet, so the row stays visibly
+        // disabled instead of opening a placeholder destination.
+        <li><button type="button" class="settings-item" disabled
+          aria-disabled="true" title="문의하기 준비 중">
+          <span class="settings-copy"><span class="settings-label">"문의하기 (카카오톡 채널)"</span>
+            <span class="settings-description">"준비 중이에요"</span></span>
         </button></li>
-        <li><button type="button" class="settings-item" on:click=move |_| go(SettingsView::Blocks)>
-          <span class="settings-icon"><img src="public/brand/icons/user-round-x.svg" alt=""/></span>
-          <span class="settings-copy"><span class="settings-label">"차단 목록"</span>
-            <span class="settings-description">{blocked_count_label(count)}</span></span>
-          <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
-        </button></li>
-        <li class="settings-section-gap" aria-hidden="true"></li>
-        <li><button type="button" class="settings-item settings-item--plain" on:click=move |_| go(SettingsView::Notices)>
-          <span class="settings-copy"><span class="settings-label">"공지사항"</span></span>
-          <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
-        </button></li>
-        <li><button type="button" class="settings-item settings-item--plain" on:click=move |_| go(SettingsView::Account)>
-          <span class="settings-copy"><span class="settings-label">"계정 관리"</span></span>
-          <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
-        </button></li>
+        // MVP D8: version information shows the current app version only.
+        <li><div class="settings-item settings-item--plain">
+          <span class="settings-copy"><span class="settings-label">"버전 정보"</span></span>
+          <span class="settings-version">{APP_VERSION}</span>
+        </div></li>
       </ul>
     }.into_any()
   };
 
   view! { <section class="page settings">
-    {move || {
-      let current = view.get();
-      // Account-only destinations prompt a token-less visitor instead of
-      // rendering stale or empty private state; notices stay public.
-      if requires_account(current) && state.token.get().is_none() {
-        return view! {
-          <SubHeader title=settings_title(current) on_back=back/>
-          <EmptyState title="로그인하고 확인하세요" message="이 설정은 로그인한 뒤에\n사용할 수 있어요" action_label="로그인하기" on_action=move |()| state.screen.set(Screen::Login)/>
-        }.into_any();
-      }
-      match current {
-        SettingsView::Main => settings_main(),
-        SettingsView::Blocks => block_list(),
-        SettingsView::Recommendation => recommendation_view(),
-        SettingsView::Nickname => nickname_view(),
-        SettingsView::Notices => notices_view(),
-        SettingsView::Account => account_view(),
-      }
+    {move || match view.get() {
+      SettingsView::Main => settings_main(),
+      SettingsView::Blocks => block_list(),
+      SettingsView::Recommendation => recommendation_view(),
+      SettingsView::Nickname => nickname_view(),
+      SettingsView::Notices => notices_view(),
+      SettingsView::Account => account_view(),
+      SettingsView::Policy => policy_view(),
     }}
     {move || if state.error.get().is_empty() { view! { <span></span> }.into_any() } else { view! { <InlineAlert message=state.error.get()/> }.into_any() }}
     {move || if state.toast.get().is_empty() { view! { <span></span> }.into_any() } else { view! { <div class="toast" role="status">{state.toast.get()}<button type="button" on:click=move |_| state.toast.set(String::new())>"닫기"</button></div> }.into_any() }}

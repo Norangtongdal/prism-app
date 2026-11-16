@@ -49,6 +49,9 @@ fn SortOption(context: HomeContext, value: &'static str, label: &'static str) ->
   }
 }
 
+/// HIDDEN (MVP D2): 분야 필터 시트, 정렬 메뉴, 추천 이유 시트. MVP 홈은 진입점을
+/// 렌더하지 않으며, 이 구현은 사후 삭제 패스까지 보존한다.
+#[allow(dead_code)]
 #[component]
 pub fn HomeSheet(context: HomeContext) -> impl IntoView {
   view! {

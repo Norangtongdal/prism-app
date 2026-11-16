@@ -46,7 +46,23 @@ impl SettingsState {
       toast: RwSignal::new(String::new()),
       personalization: RwSignal::new(Load::Loading),
       recommendation_slot: RwSignal::new(WriteSlot::default()),
-      profile: RwSignal::new(Load::Loading),
+      profile: RwSignal::new({
+        // Debug fixture: the Settings frame shows the sample nickname. Guarded to
+        // wasm because `frame_from_query` touches `web_sys::window`, which panics
+        // in native unit tests.
+        #[cfg(all(debug_assertions, target_arch = "wasm32"))]
+        {
+          if matches!(crate::debug::frame_from_query(), Some(crate::debug::DebugFrame::Settings)) {
+            Load::Ready("나연".to_owned())
+          } else {
+            Load::Loading
+          }
+        }
+        #[cfg(not(all(debug_assertions, target_arch = "wasm32")))]
+        {
+          Load::Loading
+        }
+      }),
       nickname_input: RwSignal::new(String::new()),
       nickname_slot: RwSignal::new(WriteSlot::default()),
       load_epoch: RwSignal::new(0),

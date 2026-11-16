@@ -12,7 +12,6 @@ enum BufferState {
   Failed(String),
   Ready {
     issue_id: i64,
-    title:    String,
     keywords: Vec<String>,
   },
 }
@@ -56,14 +55,16 @@ pub fn ThoughtBuffer(
 
   #[cfg(debug_assertions)]
   if let Some(fixture) = fixture {
-    let sample = crate::screens::opinion_map_fixtures::response(crate::debug::OpinionMapFixture::Default);
     state.set(BufferState::Ready {
       issue_id: 1,
-      title:    sample.header.title,
       keywords: vec!["이동 편의".into(), "대기질 개선".into(), "지역 상권".into()],
     });
     match fixture {
-      crate::debug::ThoughtBufferFixture::Step1 | crate::debug::ThoughtBufferFixture::FromComment => {},
+      crate::debug::ThoughtBufferFixture::Step1 | crate::debug::ThoughtBufferFixture::FromComment => {
+        if fixture == crate::debug::ThoughtBufferFixture::Step1 {
+          q1.set(Some(sample_answer("이동 편의")));
+        }
+      },
       crate::debug::ThoughtBufferFixture::Step2 => {
         step.set(2);
         q1.set(Some(sample_answer("이동 편의")));
@@ -120,7 +121,6 @@ pub fn ThoughtBuffer(
                 issue
                   .map(|issue| BufferState::Ready {
                     issue_id: issue.id,
-                    title:    issue.title,
                     keywords: issue
                       .briefing
                       .map(|data| {
@@ -175,64 +175,92 @@ pub fn ThoughtBuffer(
       }
     });
   };
+  // Builds the private buffer text and asks the API for a public comment
+  // draft (MVP D9). The draft is applied only when the API returns one: a
+  // failure or an empty result opens the composer with no draft at all, and no
+  // local fallback text is ever substituted.
   let write_comment_draft = move || {
+    let BufferState::Ready { issue_id, .. } = state.get_untracked() else {
+      return;
+    };
+    let Some(auth) = token.get_untracked() else {
+      error.set("지금은 초안을 만들 수 없어요. 잠시 뒤 다시 시도해 주세요.".into());
+      return;
+    };
     let mut parts = Vec::new();
     if let Some(answer) = q1.get_untracked() {
-      parts.push(format!("가장 중요하게 보는 점은 {}이에요.", answer.value));
+      parts.push(format!("가장 중요하게 보는 점: {}", answer.value));
     }
     if !q2.get_untracked().trim().is_empty() {
-      parts.push(q2.get_untracked().trim().to_owned());
+      parts.push(format!("이유: {}", q2.get_untracked().trim()));
     }
     if let Some(answer) = q3.get_untracked() {
-      parts.push(format!(
-        "다른 입장에서는 {}을 우려할 수 있어요.",
-        answer.value
-      ));
+      parts.push(format!("다른 입장에서 우려하는 점: {}", answer.value));
     }
-    comment_draft.set(Some(parts.join(" ")));
-    open.set(false);
-    screen.set(Screen::Comments);
+    let buffer = parts.join("\n");
+    pending.set(true);
+    error.set(String::new());
+    spawn_local(async move {
+      let draft = crate::api::comment_draft(issue_id, &buffer, &auth)
+        .await
+        .ok()
+        .flatten();
+      pending.set(false);
+      comment_draft.set(draft);
+      open.set(false);
+      screen.set(Screen::Comments);
+    });
   };
 
   view! {
       {move || if open.get() {
           view! { <div class="thought-buffer-overlay" role="presentation" on:click=move |_| open.set(false)>
               <section class="thought-buffer-sheet" role="dialog" aria-modal="true" aria-label="내 생각 정리" on:click=|event| event.stop_propagation()>
-                  <header class="thought-buffer-header"><h2>"내 생각 정리"</h2><button type="button" aria-label="닫기" on:click=move |_| open.set(false)>"×"</button></header>
+                  <div class="thought-buffer-handle" aria-hidden="true"></div>
+                  <header class="thought-buffer-header">
+                      <h2><img class="thought-buffer-mark" src="public/brand/icons/lightbulb.svg" alt=""/>"내 생각 정리"</h2>
+                      <button type="button" aria-label="닫기" on:click=move |_| open.set(false)>"×"</button>
+                  </header>
                   {move || match state.get() {
                       BufferState::Loading => view! { <p role="status">"이슈를 불러오는 중…"</p> }.into_any(),
                       BufferState::Missing => view! { <div role="alert"><p>"연결된 이슈를 찾을 수 없어요."</p><button type="button" on:click=move |_| open.set(false)>"닫기"</button></div> }.into_any(),
                       BufferState::Failed(message) => view! { <div role="alert"><p>{message}</p><button type="button" on:click=move |_| retry.update(|value| *value = value.wrapping_add(1))>"다시 시도"</button><button type="button" on:click=move |_| open.set(false)>"닫기"</button></div> }.into_any(),
-                      BufferState::Ready { title, keywords, .. } => {
+                      BufferState::Ready { keywords, .. } => {
                           let q1_values = keywords.clone();
                           view! { <>
-                              <p class="thought-buffer-context">{title}</p>
-                              <div class="thought-buffer-pager"><span>{format!("{}/3", step.get())}</span><div>
-                                  <span class:active=move || { step.get() >= 1 }></span>
-                                  <span class:active=move || { step.get() >= 2 }></span>
-                                  <span class:active=move || { step.get() >= 3 }></span>
-                              </div></div>
-                              <p class="thought-buffer-private">"답변은 나만 볼 수 있어요"</p>
+                              <div class="thought-buffer-pager">
+                                  <div>
+                                      <span class:active=move || { step.get() >= 1 }></span>
+                                      <span class:active=move || { step.get() >= 2 }></span>
+                                      <span class:active=move || { step.get() >= 3 }></span>
+                                  </div>
+                                  <span class="thought-buffer-count">{format!("{}/3", step.get())}</span>
+                              </div>
                               {move || match step.get() {
                                   1 => view! { <section class="thought-buffer-step"><h3>"이 이슈에서 가장 중요하게 보는 점은 무엇인가요?"</h3>
                                       <p>"정답은 없어요. 지금 떠오르는 것을 골라 주세요."</p>
-                                      <div class="thought-buffer-chips">{q1_values.iter().cloned().map(|value| {
-                                          let answer=value.clone(); let selected=value.clone(); view! { <button type="button" class=move || if q1.get().as_ref().is_some_and(|picked| picked.value==answer) { "thought-chip is-selected" } else { "thought-chip" }
-                                              on:click=move |_| { q1.set(Some(sample_answer(&selected))); q1_custom_mode.set(false); }>{value}</button> }
+                                      <div class="thought-buffer-chips">{q1_values.clone().into_iter().map(|value| {
+                                          let answer=value.clone(); let selected=value.clone(); let label=value.clone(); let check=value.clone(); view! { <button type="button" class=move || if q1.get().as_ref().is_some_and(|picked| picked.value==answer) { "thought-chip is-selected" } else { "thought-chip" }
+                                              on:click=move |_| { q1.set(Some(sample_answer(&selected))); q1_custom_mode.set(false); }>
+                                              {move || q1.get().as_ref().is_some_and(|picked| picked.value==check).then(|| view! { <img class="thought-chip-check" src="public/brand/icons/check.svg" alt=""/> })}
+                                              {label}</button> }
                                       }).collect_view()}
                                           <button type="button" class=move || if q1.get().as_ref().is_some_and(|picked| picked.value=="아직 모르겠어요") { "thought-chip is-selected" } else { "thought-chip" }
                                               on:click=move |_| { q1.set(Some(sample_answer("아직 모르겠어요"))); q1_custom_mode.set(false); } >"아직 모르겠어요"</button>
-                                          <button type="button" class=move || if q1_custom_mode.get() { "thought-chip is-selected" } else { "thought-chip" }
-                                              on:click=move |_| { q1_custom_mode.set(true); q1.set(None); } >"직접 입력"</button>
+                                          <button type="button" class=move || if q1_custom_mode.get() { "thought-chip is-selected is-custom" } else { "thought-chip is-custom" }
+                                              on:click=move |_| { q1_custom_mode.set(true); q1.set(None); } >
+                                              <img class="thought-chip-plus" src="public/brand/icons/plus.svg" alt=""/>"직접 입력"</button>
                                       </div>
                                       {move || if q1_custom_mode.get() { view! { <input type="text" maxlength="80" placeholder="중요하게 보는 점을 적어 주세요"
                                           prop:value=move || q1_custom.get() on:input=move |event| { let value=event_target_value(&event); q1.set(Some(ThoughtAnswer { kind:"custom".into(), value:value.clone() })); q1_custom.set(value); }/> }.into_any() } else { view! { <span></span> }.into_any() }}
+                                      <p class="thought-buffer-private"><img src="public/brand/icons/lock-keyhole.svg" alt=""/>"답변은 나만 볼 수 있어요"</p>
                                       <footer><button type="button" class="text-button" on:click=move |_| { q1.set(None); q1_custom_mode.set(false); step.set(2); } >"건너뛰기"</button>
                                           <button type="button" class="prism-button prism-button--primary" disabled=move || q1.get().is_none_or(|answer| answer.value.trim().is_empty()) on:click=move |_| step.set(2)>"다음"</button></footer>
                                   </section> }.into_any(),
                                   2 => view! { <section class="thought-buffer-step"><h3>"그렇게 생각하는 이유는 무엇인가요?"</h3><p>"짧게 적어도 괜찮아요."</p>
                                       <textarea maxlength="500" prop:value=move || q2.get() on:input=move |event| q2.set(event_target_value(&event))></textarea>
                                       <small>{move || format!("{} / 500", q2.get().chars().count())}</small>
+                                      <p class="thought-buffer-private"><img src="public/brand/icons/lock-keyhole.svg" alt=""/>"답변은 나만 볼 수 있어요"</p>
                                       <footer><button type="button" class="text-button" on:click=move |_| step.set(1)>"이전"</button><button type="button" class="prism-button prism-button--primary" on:click=move |_| step.set(3)>"다음"</button></footer>
                                   </section> }.into_any(),
                                   _ => view! { <section class="thought-buffer-step"><h3>"다른 입장에서는 어떤 점을 우려할까요?"</h3><p>"나와 다른 생각을 한 번 떠올려 봐요."</p>
@@ -245,8 +273,11 @@ pub fn ThoughtBuffer(
                                       </div>
                                       {move || if q3_custom_mode.get() { view! { <input type="text" maxlength="80" placeholder="다른 입장에서 우려하는 점을 적어 주세요"
                                           prop:value=move || q3_custom.get() on:input=move |event| { let value=event_target_value(&event); q3.set(Some(ThoughtAnswer { kind:"custom".into(), value:value.clone() })); q3_custom.set(value); }/> }.into_any() } else { view! { <span></span> }.into_any() }}
-                                      <footer><button type="button" class="prism-button prism-button--primary" disabled=move || q3.get().is_none_or(|answer| answer.value.trim().is_empty()) on:click=move |_| write_comment_draft()>"이 생각으로 댓글 초안 쓰기"</button>
-                                          <button type="button" class="text-button" disabled=move || pending.get() || q3.get().is_none_or(|answer| answer.value.trim().is_empty()) on:click=move |_| save_private()>{move || if pending.get() { "처리 중" } else { "비공개로 기록하기" }}</button></footer>
+                                      <p class="thought-buffer-private"><img src="public/brand/icons/lock-keyhole.svg" alt=""/>"답변은 나만 볼 수 있어요"</p>
+                                      <footer><button type="button" class="prism-button prism-button--primary" disabled=move || pending.get() || q3.get().is_none_or(|answer| answer.value.trim().is_empty()) on:click=move |_| write_comment_draft()>{move || if pending.get() { "초안 만드는 중…" } else { "이 생각으로 댓글 초안 쓰기" }}</button>
+                                          // HIDDEN (MVP P3/D2): 비공개 기록 저장. Figma 8010:597 메모에 따라
+                                          // 1순위에서는 초안 경로만 노출하고 저장 배선은 보존한다.
+                                          <button type="button" class="text-button" hidden=true disabled=move || pending.get() || q3.get().is_none_or(|answer| answer.value.trim().is_empty()) on:click=move |_| save_private()>{move || if pending.get() { "처리 중" } else { "비공개로 기록하기" }}</button></footer>
                                   </section> }.into_any(),
                               }}
                               <p class="form-error" role="alert">{move || error.get()}</p>
@@ -256,6 +287,6 @@ pub fn ThoughtBuffer(
               </section>
           </div> }.into_any()
       } else { view! { <span></span> }.into_any() }}
-      {move || if saved_notice.get() { view! { <div class="thought-saved-toast" role="status">"생각 기록에 저장했어요"<button type="button" aria-label="닫기" on:click=move |_| saved_notice.set(false)>"×"</button></div> }.into_any() } else { view! { <span></span> }.into_any() }}
+      <crate::components::toast::Toast open=saved_notice message="생각 기록에 저장했어요".to_owned()/>
   }
 }

@@ -20,7 +20,9 @@ pub fn ReactionChip(
     "생각이 생겼어요".to_string()
   };
   view! {
-      <button type="button" class="reaction-chip"
+      // HIDDEN (MVP E/D2): 반응(전구) 버튼. 반응 정책은 MVP 범위 밖이라
+      // 진입점만 숨기고 컴포넌트·요청 배선은 보존한다.
+      <button type="button" class="reaction-chip" hidden=true
           aria-label=accessible aria-pressed=selected on:click=move |_| on_toggle.run(())>
           <span class=if selected { "reaction-pill is-selected" } else { "reaction-pill" }>
               <img src=if selected { "public/brand/icons/lightbulb-filled.svg" } else { "public/brand/icons/lightbulb.svg" } alt=""/>
