@@ -21,14 +21,18 @@ class BottomNavTest(unittest.TestCase):
         self.assertNotIn("class=\"tab-bar\"", app)
         self.assertNotIn("HomeBottomNav", home)
 
-    def test_shared_nav_keeps_the_figma_composition(self):
+    def test_shared_nav_keeps_the_mvp_two_item_composition(self):
         nav = read("src/components/bottom_nav.rs")
-        for label in ("피드", "검색", "내 활동", "설정"):
+        # MVP: 하단 메뉴는 홈·설정 2개.
+        for label in ("홈", "설정"):
             with self.subTest(label=label):
                 self.assertIn(label, nav)
-        # Saved and Thoughts remain reachable via 내 활동 (require_account).
-        self.assertIn("require_account", nav)
-        self.assertIn("Screen::Saved", nav)
+        for removed in ("피드", "검색", "내 활동"):
+            with self.subTest(removed=removed):
+                self.assertNotIn(removed, nav)
+        # The account gate is gone: no MVP destination needs a login.
+        self.assertNotIn("require_account", nav)
+        self.assertIn("Screen::Settings", nav)
 
     def test_legacy_tab_bar_styles_are_gone(self):
         styles = read("styles.css")
@@ -36,14 +40,12 @@ class BottomNavTest(unittest.TestCase):
 
     def test_nav_hidden_on_pre_auth_screens_exactly(self):
         app = read("src/app.rs")
-        # The nav must be rendered for every in-app screen, and never for the
-        # pre-auth journey.  The exclusion list is a single literal match:
-        # Splash/Onboarding/Start/Login/Register/Terms/Interests — Home is
+        # The nav renders for every in-app screen and never for the pre-auth
+        # journey.  MVP journey: Splash/Onboarding/Nickname/Terms — Home is
         # in-app, so it must NOT be part of that list.
         self.assertIn(
             "!matches!(screen.get(), Screen::Splash | Screen::Onboarding(_) "
-            "| Screen::Start | Screen::Login | Screen::Register | Screen::Terms "
-            "| Screen::Interests)",
+            "| Screen::Nickname | Screen::Terms)",
             app,
         )
         # The nav guard must exist, so the negative assertion below is meaningful.
@@ -74,9 +76,12 @@ class IssueDetailSaveTest(unittest.TestCase):
         self.assertIn("saved=home_state.saved", app)
         self.assertIn("state.is_pending(id)", issue_tabs)
         self.assertIn("state.is_saved(id)", issue_tabs)
-        self.assertIn("login_return_to=comments_login_return", app)
+        # MVP D2: the 로그인 필요 popup wiring is removed from every reachable
+        # path, so the shell no longer routes a screen through a login return.
+        self.assertNotIn("comments_login_return", app)
         self.assertIn("destination.set(Some(Screen::OpinionMap))", opinion_map)
-        self.assertIn("target.set(Some(Screen::Comments))", read("src/screens/comments_view_sheets.rs"))
+        self.assertNotIn("Screen::Login", read("src/screens/comments_view_sheets.rs"))
+        self.assertNotIn("target.set(Some(Screen::Comments))", read("src/screens/comments_view_sheets.rs"))
         self.assertIn("let _ = selected.and_then(|state| state.get())", read("src/screens/comments.rs"))
         self.assertIn("let _ = token.and_then(|state| state.get())", read("src/screens/comments.rs"))
 
@@ -237,6 +242,105 @@ class ArticleRewriteDisplayTest(unittest.TestCase):
         doc = read("README.md")
         self.assertIn("AI 재작성 기사", doc)
         self.assertIn("/v1/articles/:id", doc)
+
+
+class MvpAnonymousIdentityTest(unittest.TestCase):
+    """Pin the MVP pivot contracts: 로그인 없음 · 닉네임만 입력, the one-time
+    consent marker, and the 닉네임 2–10자 rule mirrored in core and Settings."""
+
+    def test_splash_routes_onboarding_nickname_consent_then_home(self):
+        core = read("src/core.rs")
+        self.assertIn("pub fn splash_destination(onboarded: bool, has_nickname: bool, consented: bool)", core)
+        self.assertIn("Screen::Onboarding(1)", core)
+        self.assertIn("Screen::Nickname", core)
+        self.assertIn("Screen::Terms", core)
+        # No login destination remains in the startup routing.
+        self.assertNotIn("pub fn require_account", core)
+
+    def test_onboarding_hands_off_to_nickname_not_start(self):
+        onboarding = read("src/screens/onboarding.rs")
+        self.assertIn("pub const AFTER_ONBOARDING: Screen = Screen::Nickname;", onboarding)
+        self.assertIn("ONBOARDED_KEY: &str = \"prism-onboarded\"", onboarding)
+
+    def test_consent_screen_drops_marketing_and_adds_beta_comments(self):
+        data = read("src/screens/account_data.rs")
+        terms = read("src/screens/terms.rs")
+        self.assertNotIn("마케팅", data)
+        self.assertIn("베타 댓글 수집·활용", data)
+        # The consent marker is device-local and has no server record.
+        self.assertIn("session::store_consent()", terms)
+        self.assertIn("CONSENT_KEY: &str = \"prism-consented\"", read("src/session.rs"))
+
+    def test_nickname_is_two_through_ten_code_points_in_app_and_settings(self):
+        core = read("src/core.rs")
+        logic = read("src/screens/settings_logic.rs")
+        self.assertIn("pub fn valid_nickname", core)
+        self.assertIn("(2..=10).contains(&trimmed.chars().count())", core)
+        self.assertIn("pub const NICKNAME_MIN: usize = 2;", logic)
+        self.assertIn("pub const NICKNAME_MAX: usize = 10;", logic)
+
+    def test_device_identity_uses_the_keychain_and_the_anonymous_route(self):
+        session = read("src/session.rs")
+        api = read("src/api.rs")
+        native = read("src-tauri/src/lib.rs")
+        self.assertIn("pub async fn load_device_id()", session)
+        self.assertIn("pub async fn store_device_id(", session)
+        self.assertIn("\"device_id_load\"", session)
+        self.assertIn("fn device_id_store(device_id: String)", native)
+        self.assertIn("fn device_id_load()", native)
+        self.assertIn("\"/v1/auth/anonymous\"", api)
+        # The existing Bearer contract stays the only write authorization.
+        self.assertIn("Bearer {token}", api)
+
+    def test_ai_comment_draft_failure_keeps_the_composer_usable(self):
+        api = read("src/api.rs")
+        self.assertIn("\"/v1/ai/comment-draft\"", api)
+        # A null draft is a normal response, not an error the composer must handle.
+        self.assertIn("draft: Option<String>", api)
+        self.assertIn("response.draft.filter(|draft| !draft.trim().is_empty())", api)
+
+
+class MvpHiddenEntryPointTest(unittest.TestCase):
+    """D2 hides 빼기 entry points with the `hidden` attribute instead of deleting
+    them. Author `display` rules outrank the UA `[hidden]` default, so the base
+    stylesheet must force it — otherwise every hidden control stays visible."""
+
+    def test_base_stylesheet_forces_the_hidden_attribute(self):
+        styles = read("styles.css")
+        self.assertIn("[hidden] { display: none !important; }", styles)
+        # The global button rule is why the override is required: it sets
+        # `display: inline-flex` on every button, including hidden ones.
+        self.assertIn("button { display: inline-flex;", styles)
+
+    def test_stylesheet_loads_first_so_the_override_is_the_base(self):
+        html = read("index.html")
+        self.assertLess(html.index('href="styles.css"'), html.index('href="components.css"'))
+
+    def test_hidden_entry_points_keep_the_attribute(self):
+        pins = {
+            "src/screens/home.rs": ('class="home-bell" hidden=true', 'class="home-new-issues-pill" hidden=true'),
+            "src/screens/issue_tabs.rs": ('class="detail-topbar-button save-toggle" hidden=true',),
+            "src/screens/briefing.rs": ('class="detail-topbar-button save-toggle" hidden=true',),
+            "src/screens/comments_controls.rs": ('class="comments-controls-row" hidden=true',),
+            "src/screens/comments_render.rs": ('class="more-replies" hidden=true',),
+            "src/screens/opinion_map.rs": ('class="map-common-toggle-row" hidden=true',),
+            "src/screens/thought_buffer.rs": ('class="text-button" hidden=true',),
+            "src/components/feedback.rs": ('class="reaction-chip" hidden=true',),
+        }
+        for path, fragments in pins.items():
+            text = read(path)
+            for fragment in fragments:
+                with self.subTest(path=path, fragment=fragment):
+                    self.assertIn(fragment, text)
+
+    def test_no_dynamic_or_false_hidden_attribute_exists(self):
+        # A dynamic `hidden` (or `hidden="false"`) would rely on the attribute
+        # being removed; every current use is a static, intentional hide.
+        for path in (ROOT / "src").rglob("*.rs"):
+            text = path.read_text(encoding="utf-8")
+            for banned in ("hidden=move", "hidden=false", 'hidden="false"'):
+                with self.subTest(path=path.name, banned=banned):
+                    self.assertNotIn(banned, text)
 
 
 if __name__ == "__main__":

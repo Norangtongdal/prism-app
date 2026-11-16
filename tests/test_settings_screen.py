@@ -30,19 +30,24 @@ def settings_module():
 class SettingsScreenTest(unittest.TestCase):
     def test_settings_exposes_every_confirmed_destination(self):
         settings = read("src/screens/settings.rs")
-        for label in ("관심 분야", "추천 설정", "공개 닉네임", "차단 목록", "공지사항", "계정 관리"):
+        # MVP simplified Settings: 닉네임 / 약관·정책 / 문의하기 / 버전 정보.
+        for label in ("약관·정책", "문의하기", "버전 정보", "공개 닉네임"):
             with self.subTest(label=label):
                 self.assertIn(label, settings)
         module = settings_module()
         for variant in (
+            "SettingsView::Policy",
+            "SettingsView::Nickname",
+            # Retained-but-unreachable destinations (D2 post-deadline deletion).
             "SettingsView::Blocks",
             "SettingsView::Recommendation",
-            "SettingsView::Nickname",
             "SettingsView::Notices",
             "SettingsView::Account",
         ):
             with self.subTest(variant=variant):
                 self.assertIn(variant, module)
+        # The support row stays disabled until the URL is decided (D7).
+        self.assertIn("aria-disabled=\"true\"", settings)
 
     def test_recommendation_toggle_is_wired_to_the_api_contract(self):
         module = settings_module()
@@ -230,10 +235,10 @@ class SettingsScreenTest(unittest.TestCase):
         settings = read("src/screens/settings.rs")
         app = read("src/app.rs")
         self.assertIn("logout: LogoutContext", settings)
-        # One context object backs both the header control and the Settings entry,
-        # so both share the same server revoke flow and failure handling.
+        # The context still backs the retained 계정 관리 sub-view, so the server
+        # revoke flow and its failure handling stay identical; the MVP no longer
+        # renders that sub-view from the main list (D2).
         self.assertIn("let logout_context = LogoutContext {", app)
-        self.assertIn("context=logout_context", app)
         self.assertIn("logout=logout_context", app)
 
     def test_settings_module_files_stay_within_one_responsibility(self):
