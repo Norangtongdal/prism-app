@@ -194,6 +194,19 @@ The shared foundation is in `design-system.css`, `components.css`, and `src/comp
 
 The exported logo is raster-backed even when Figma offers an SVG wrapper. Use a designer-provided true vector master for a resolution-independent logo; do not trace the raster and claim it is the original vector. Social brand symbols and example photo media are not bundled: their usage rights and production sources require separate confirmation.
 
+## MVP identity and onboarding (1순위)
+
+MVP 전제는 "로그인 없음 · 닉네임만 입력"이다 (Figma `495qN4sBhMZJT9Uooy7LUf`의 `MVP 구현 기준` 페이지, DEC-261116-mvp-rework-anonymous-identity-4db0).
+
+- 흐름: 스플래시(1.2초) → 온보딩(최초 1회, X=건너뛰기) → 닉네임 → 동의 → 홈. 재실행 시 닉네임이 저장돼 있으면 곧바로 홈으로 간다.
+- `src/core.rs::splash_destination(onboarded, has_nickname, consented)`가 목적지를 정하고, `src/session.rs`가 `prism-nickname`·`prism-consented` 로컬 마커와 기기 id(키체인 `device-id`, 브라우저에서는 localStorage)를 관리한다.
+- 닉네임은 2~10 코드포인트(트림, 제어/포맷 문자 거부)이며 `core::valid_nickname`과 설정 화면 `nickname_candidate`가 같은 규칙을 쓴다. API도 같은 경계를 검증한다.
+- 앱은 닉네임 저장 시 `POST /v1/auth/anonymous`로 익명 세션 토큰을 발급받아 기존 키체인 세션에 보관한다. 같은 기기 id 재호출은 같은 계정을 돌려주므로 댓글·기록이 유지된다. 세션이 만료되면 로그인 화면 대신 같은 기기로 조용히 재발급한다.
+- 로그인·회원가입·둘러보기·관심 분야 화면과 로그인 필요 팝업은 도달 불가 상태로 코드만 남아 있다(마감 후 삭제 패스 대상). `core::require_account`는 삭제했다.
+- 동의 화면은 서비스 이용약관 / 개인정보 수집·이용 / 만 14세 / 베타 테스터 댓글 수집·활용 4개 필수 항목이며, 수락은 기기에 1회만 기록하고 서버 레코드는 만들지 않는다.
+- 설정은 닉네임 / 약관·정책 / 문의하기(URL 확정 전까지 비활성) / 버전 정보(앱 버전만)로 축소했고, 약관·개인정보·오픈소스 문서는 앱 내 정적 문서로 렌더링한다(운영·법무 검토 중 표기).
+- 하단 메뉴는 홈·설정 2개다. 홈 피드는 마지막 카드 뒤 sentinel이 보이면 다음 페이지를 자동으로 불러온다.
+
 ## Derived AI rewrite display
 
 `GET /v1/articles/:id` returns a `rewrite` object (structured report plus rewritten paragraphs) or `null`. `src/types.rs` decodes it as `ArticleDetail` — the flattened list-contract `Article` plus `Option<ArticleRewrite>` — and `src/screens/summaries.rs` renders it as a collapsed, lazily fetched section inside the existing article summary card. The toggle “AI 재작성 기사 보기” (`aria-expanded`) requests the article detail only on first open; the ready state shows the rewritten paragraphs under `aria-label="AI 재작성 기사"` with an “AI 보고서 보기” `details` block (summary, key points, context, unconfirmed), the empty state shows “AI 재작성 기사가 아직 없습니다.”, a failed fetch stays retryable, and the existing “원문 보기 ↗” source link is kept next to it. The original article title is used unchanged, and the crawled source body is never returned or displayed (prism-api DEC-261116-article-rewrite-pipeline-4a7e).

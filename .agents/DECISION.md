@@ -1,12 +1,38 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-11-03
-decision_count: 22
-decisions: [DEC-022, DEC-021, DEC-020, DEC-019, DEC-018, DEC-017, DEC-016, DEC-015, DEC-014, DEC-013, DEC-012, DEC-011, DEC-010, DEC-009, DEC-008, DEC-007, DEC-006, DEC-005, DEC-004, DEC-003, DEC-002, DEC-001]
+updated: 2026-11-16
 ---
 
 # Decisions
+## DEC-261116-mvp-rework-anonymous-identity-4db0 — MVP 피벗: 로그인 없는 기기 익명 계정과 우선순위 1 화면 재작업
+
+- **Date**: 2026-11-16
+- **Status**: Active
+
+### Context (배경)
+
+[Fact] Figma 새 파일 `495qN4sBhMZJT9Uooy7LUf`의 `MVP 구현 기준` 페이지(`8010:2`)가 MVP 범위를 축소·변형했고(1~4순위 티어), `Prism UI` 페이지(`3:311`)는 기존 파일과 동일해 재사용 가능한 프레임은 유효하다. 1순위 마감은 2026-11-23이다. [Fact] 사용자 결정은 다음과 같이 확정됐다: 앱 전제는 "로그인 없음 · 닉네임만 입력 · 댓글은 최신순만 · 하단 메뉴는 홈·설정 2개 · 흐름: 스플래시 → 온보딩 → 닉네임 → 동의 → 홈 → 이슈 상세", 1순위(A~G)만 이번 라운드, 빼기 항목은 진입점만 제거하고 코드는 사후 삭제 패스까지 보존, 로그인/회원가입 화면과 로그인 필요 팝업·`require_account` 게이트는 즉시 모든 도달 경로에서 제거, 동의 화면은 마케팅 수신 제거 + 베타 테스터 댓글 수집·활용 추가, 약관/개인정보/오픈소스는 앱 내 정적 문서(운영·법무 검토 중 표기), 문의하기는 URL 확정 전까지 비활성, 버전 정보는 앱 버전만, AI 댓글 초안은 이미 설정된 최저가 모델 사용·실패 시 초안 없이 작성기 유지.
+
+### Decision (결정사항)
+
+(1) **식별**: `POST /v1/auth/anonymous {device_id, nickname}`가 기존 `sessions` 테이블에 토큰을 발급한다. migration은 `users`에만 컬럼을 추가하고(`is_anonymous`, `device_key` 부분 UNIQUE 인덱스) `email`/`password_hash` NOT NULL 계약은 유지한다(합성 주소 `anon+<uuid>@local.invalid` + 로그인 불가 난수 해시). 같은 `device_id` 재호출은 같은 사용자 + 새 토큰을 반환한다. `owner()`/Bearer 계약을 그대로 재사용하므로 댓글·생각·본인 삭제·`mine` 로직은 변경하지 않는다. 닉네임은 앱과 API 모두 2~10 코드포인트(트림, 제어/포맷 문자 거부)로 통일하고 `PUT /v1/me/profile`도 같은 규칙을 쓴다. 앱은 `device_id`를 키체인(`device-id` 계정)에 저장하고 토큰은 기존 세션 키체인을 쓴다.
+(2) **라우팅**: `core::splash_destination(onboarded, has_nickname, consented)`가 첫 실행→온보딩, 온보딩 완료·닉네임 없음→닉네임, 닉네임 있음·동의 없음→동의, 전부 있음→홈으로 보낸다. `require_account`는 삭제했고, 세션 만료는 로그인 화면 대신 같은 기기로 익명 세션을 재발급한다. 비로그인 쓰기 시도는 로그인 팝업 대신 작성기 오류 문구로 처리한다.
+(3) **동의**: 온보딩 동의 화면의 4개 항목은 모두 필수이며(서비스 이용약관 / 개인정보 수집·이용 / 만 14세 / 베타 테스터 댓글 수집·활용), 수락 시 `prism-consented` 로컬 마커를 1회 기록한다. 서버 동의 레코드는 만들지 않는다.
+(4) **설정**: 메인 목록을 닉네임 / 약관·정책 / 문의하기(비활성) / 버전 정보로 축소한다. 하위 뷰(차단 목록·추천 설정·공지사항·계정 관리)는 코드와 상태 머신을 보존하되 메인 목록에서 진입점을 제거한다. `SettingsView::Policy`와 `Screen::Document(DocKind)`를 추가해 정적 문서 3종을 렌더링한다.
+(5) **AI 초안**: `POST /v1/ai/comment-draft {issue_id, body}`가 `OPENROUTER_MODEL`(이미 설정된 최저가 모델)을 `comment_draft` kind로 호출하고 `{draft: string|null}`을 돌려준다. 실패는 정상 응답(null)이며 캐시에 실패를 남기지 않는다. 게시는 항상 사용자 행동으로만 일어난다.
+
+### Consequences (영향)
+
+[Risk] 로컬 D1 migration `0020_anonymous_identity.sql`만 추가했고 원격 적용·Worker 배포는 별도 승인 사항이다. `users`의 합성 이메일은 실제 주소로 라우팅되지 않지만 `email` UNIQUE 제약을 공유하므로 충돌 확률은 UUID로 관리한다. `[Assumption]` 닉네임 2자 하한은 기존 계정의 1자 닉네임을 무효화하므로, 그런 계정은 다음 저장 시 거부된다. 로그인/회원가입/둘러보기/관심 분야 화면 코드는 남아 있으나 도달 불가이며 사후 삭제 패스 대상이다. 키체인에 `device-id` 계정을 추가해 재설치 후에도 같은 익명 계정을 유지한다.
+
+### Alternatives (대안)
+
+- 로그인 유지 + 익명 게스트 읽기: 사용자가 "로그인 없음 · 닉네임만 입력"을 확정해 기각.
+- `device_key`를 `users` 테이블 재생성으로 UNIQUE 컬럼 추가: SQLite 테이블 재작성이 위험해 부분 UNIQUE 인덱스로 대체.
+- 동의를 서버 레코드로 저장: 사용자가 기기 1회 마커를 선택해 기각.
+- AI 초안 실패를 오류로 승격: 사용자가 "실패 시 초안 없이 작성기 유지"를 선택해 기각.
+
 ## DEC-022 — 이슈 상세는 issue id 직접 조회와 오프셋 상한 10,000을 따른다
 
 - **Date**: 2026-11-03

@@ -1,10 +1,115 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-11-04
+updated: 2026-11-16
 ---
 
 # Progress
+
+## 2026-11-16 — D2 hidden 진입점이 실제로 숨겨지도록 `[hidden]` 전역 규칙 추가 (feat/mvp-rework)
+
+### Completed
+
+- 결함: `hidden=true`만으로는 숨겨지지 않았다. `styles.css`의 전역 `button { display: inline-flex; … }`와 클래스별 `display` 규칙(`.home-bell`, `.detail-topbar-button`, `.comments-controls-row`, `.more-replies`, `.reaction-chip`, `.home-issue-action`, `.home-reason-trigger`, `.home-new-issues-pill`, `.map-common-toggle-row` 등)이 UA `[hidden] { display: none }`을 덮어써 숨김 진입점이 계속 보였다.
+- 수정: `styles.css:76`에 `[hidden] { display: none !important; }`를 base 규칙으로 추가하고 이유를 주석으로 남겼다. `index.html:7`에서 `styles.css`가 가장 먼저 로드된다.
+- 감사: `src/`의 `hidden=` 사용은 전부 정적 `hidden=true`이며, `hidden=move`·`hidden=false`·`hidden="false"`는 0건 — 표시되어야 하는 요소가 `hidden`에 의존하지 않는다. (`aria-hidden`은 별개.)
+- 회귀 pin: `tests/test_ui_regressions.py`에 `MvpHiddenEntryPointTest` 4건 추가 — 전역 규칙 존재, `styles.css` 선로드, 8개 숨김 진입점의 `hidden=true` 유지, 동적/false `hidden` 부재.
+- 검증: `cargo test` 127 passed, wasm check clean, wasm clippy `-D warnings` clean, `trunk build` success(dist `styles-*.css`에 `[hidden] { display: none !important; }` 1건 확인), python 213 tests / 실패 25건(베이스라인 동일, 신규 0).
+
+### Blockers
+
+- None.
+
+### Notes
+
+- `!important`가 필요한 이유는 전역 `button` 규칙과 클래스 규칙이 UA 기본값보다 우선하기 때문이며, 로드 순서만으로는 해결되지 않는다.
+
+### Next
+
+- 실기기 수용 확인 시 숨김 진입점이 실제로 보이지 않는지 확인.
+
+## 2026-11-16 — MVP 1순위 Figma 정합 수정 7건 (feat/mvp-rework)
+
+### Completed
+
+- 이슈 저장(책갈피) 진입점을 전 탭에서 숨김: `IssueTabs`의 `SaveButton` 루트에 `hidden`(`src/screens/issue_tabs.rs:177`) → 댓글·의견 지도·데모 fixture가 모두 이 경로를 쓰므로 한 곳에서 해결(8010:21 빼기, 8010:305 "저장 토글은 뺌").
+- 닉네임 화면 문구를 8010:101과 일치: 제목 "Prism에서 쓸 / 닉네임을 정해 주세요", 설명 2줄, 헬퍼 "2~10자 · N/10" 실시간 카운터, CTA "시작하기"(`src/screens/nickname.rs:80-101`).
+- 홈 인사말을 "{닉네임} 님 반가워요!"로 정정(`src/screens/home.rs:366`, 8010:156).
+- 동의 항목 라벨을 8010:133과 일치: "[필수] 베타 댓글 수집·활용 동의"(`src/screens/account_data.rs:15`).
+- 설정 프로필 행을 8010:1063대로 비대화형으로 변경: 닉네임 + "닉네임으로 참여 중", chevron·이동 없음(`src/screens/settings.rs:204-213`). 닉네임 수정 뷰 코드는 보존(P3).
+- 생각 버퍼 "비공개로 기록하기" 버튼 숨김(P3, 8010:597 메모) — 저장 배선 보존(`src/screens/thought_buffer.rs:267`).
+- 답글 UI 숨김(P2): 댓글 카드의 답글 버튼 3종과 "답글 N개 더 보기" 컨트롤에 `hidden`(`src/components/comments.rs:203,253,297`, `src/screens/comments_render.rs:161`). 기존 답글 데이터 표시·조회 배선은 보존.
+- 테스트: 동의 라벨 pin만 갱신(`tests/test_ui_regressions.py:268`).
+- 검증: `cargo test` 127 passed, wasm check clean, wasm clippy `-D warnings` clean, `trunk build` success, python 209 tests / 실패 25건(베이스라인 동일, 신규 0), `git diff --check` clean.
+
+### Blockers
+
+- None.
+
+### Notes
+
+- 모두 D2 원칙대로 삭제 대신 `hidden` + `// HIDDEN (MVP ...)` 주석으로 처리했다.
+- 설정의 "문의하기 (카카오톡 채널)"·버전 "최신 버전" 표기는 이번 수정 항목에 없어 변경하지 않았다.
+
+### Next
+
+- 실기기 수용 확인, 사후 삭제 패스.
+
+## 2026-11-16 — MVP 피벗 우선순위 1 B~F 완료 (feat/mvp-rework)
+
+### Completed
+
+- **B 마무리**: 빼기 항목 진입점을 숨김 처리했다 — 알림 벨(`home.rs:331`), 새 이슈 pill(`home.rs:341`), 출석 배너(`fixture_attendance_banner` 호출 제거 + `#[allow(dead_code)]`), 분야 필터·정렬 시트(`HomeFilters`/`HomeSheet` 미렌더 + 보존), 카드 추천 이유·카드 저장(`home_issue.rs` `hidden=true`). 상태·요청 배선(`new_issue_count`, `overlay`, `saved`, `on_save`)은 그대로 보존.
+- **C 완료**: 브리핑 상단은 뒤로가기만 남기고 저장 토글을 `hidden` 처리(`briefing.rs:320`). 3탭(브리핑/댓글/의견 지도)은 기존 `IssueTabs`가 이미 계약대로 렌더. 순서는 헤더 → 대표 사진(있을 때만) → 핵심 요약 → 본문 → 고정 CTA로 정렬. 사진 로드 실패는 `hero_failed`로 격리해 "대표 사진을 불러오지 못했어요" + "다시 시도"만 표시하고 나머지 섹션은 유지(Figma 8010:260). 이용 불가 문구는 8010:299와 일치 확인.
+- **D 완료**: 3단계 문항·선택지·CTA가 MVP 프레임(8010:309/375/436)과 일치함을 확인하고, 로컬 문장 조합 대신 `api::comment_draft` 호출로 교체(`thought_buffer.rs:178`). 실패·빈 결과는 초안 없이 작성기로 이동하며 대체 문구를 만들지 않는다. 적용 시 작성기 위에 "생각 정리로 초안을 만들었어요. 자유롭게 고쳐 주세요" 안내(8010:558, `comments.rs:159`). `src/api.rs`의 TODO 제거.
+- **E 완료**: 정렬·톤 필터 트리거를 숨겨 최신순 고정(`comments_controls.rs`), 반응(전구) 버튼 숨김(`feedback.rs`), 내 댓글 ⋯는 메뉴 없이 삭제 확인으로 직행(`comments_render.rs`), 삭제 확인 문구는 8010:807과 일치, 삭제 자리 문구 "삭제된 댓글이에요" 확인. 게시 성공 시 최신순 재조회로 내 댓글이 최상단 + "의견을 남겼어요" 토스트. 작성기 40~120px(5줄) 확장·빈 값 전송 비활성은 기존 계약 유지.
+- **F 완료**: 의견 지도 푸터를 Ready·Loading 양쪽에 상시 표시(`opinion_map.rs`), 중앙 버블을 하드코딩 문구에서 실제 이슈 제목으로 교체, 버블 지름은 비중 기반(72 + 2×%) 유지, 묶음 상세 문구(댓글 N개·이슈 댓글의 M%·핵심 주장·주요 이유·묶음 댓글 보기)가 8010:977과 일치, M14 공통 교차점 토글은 숨김(비교 시트·API 보존). 저댓글 상태는 화면 유지(D12) — MVP 프레임에 대체 문구가 없어 현행 문구를 유지했다.
+- **G 공통 팝업/토스트**: 작성 중 나가기 확인을 삭제 확인과 같은 `ActionConfirm`으로 통일(`comments_view_sheets.rs:85`), 화면별로 흩어져 있던 토스트를 `src/components/toast.rs` 하나로 통합(댓글 게시/삭제/신고/차단, 생각 저장, 의견 지도 수정 요청).
+- 검증: `cargo test` 127 passed, `cargo check --target wasm32-unknown-unknown` clean, wasm clippy `-D warnings` clean, `trunk build` success, `python3 -m unittest discover -s tests` 209 tests / 실패 25건(develop HEAD 베이스라인과 동일, 신규 0).
+
+### Blockers
+
+- None.
+
+### Notes
+
+- 모든 빼기 항목은 삭제 대신 `hidden`/미렌더 + `// HIDDEN (MVP ...)` 주석으로 보존했다(사후 삭제 패스 대상).
+- 저댓글(insufficient) 상태는 D12에 따라 레이아웃을 유지했다. MVP 프레임이 문구 대체안을 지정하지 않아 기존 문구를 그대로 두었다.
+- 원격 D1 migration·배포·push·커밋은 하지 않았다.
+
+### Next
+
+- 실기기/시뮬레이터 수용 확인(온보딩 흐름, 키보드 동작, 무한 스크롤).
+- 사후 삭제 패스: 로그인/회원가입/둘러보기/관심 분야 화면, 저장·필터·정렬·반응·공통 교차점 UI.
+
+## 2026-11-16 — MVP 피벗 우선순위 1: 기기 익명 계정·온보딩 재구성·설정 간소화 (feat/mvp-rework)
+
+### Completed
+
+- 기준 전환: Figma `495qN4sBhMZJT9Uooy7LUf`의 `MVP 구현 기준` 페이지(`8010:2`) 1순위(A~G)를 기준으로 재작업 시작. 사용자 결정 D1~D12 확정(DEC-261116-mvp-rework-anonymous-identity-4db0).
+- 버전 범프 커밋: `964b878 chore<version>: patch`(0.2.4→0.2.5, iOS build 5→6, 6파일) 후 `feat/mvp-rework` 분기.
+- **A 완료**: 스플래시 1.2초 → `core::splash_destination(onboarded, has_nickname, consented)` 라우팅(첫 실행→온보딩 / 닉네임 없음→닉네임 / 동의 없음→동의 / 전부→홈). 신규 `src/screens/nickname.rs`(2~10자 실시간 검증, 기기 id 확보 → `POST /v1/auth/anonymous` → 토큰 키체인 저장 → 동의로 이동). 온보딩 `AFTER_ONBOARDING = Screen::Nickname`(로그인·둘러보기 화면 도달 불가). 동의 화면은 마케팅 제거 + 베타 테스터 댓글 수집·활용 추가(4개 모두 필수), 수락 시 `prism-consented` 마커 기록. `core::valid_nickname`(2~10 코드포인트, 제어·포맷 문자 거부, ZWJ/ZWNJ 허용) 추가.
+- **식별**: `src/session.rs`에 `device_id` 키체인 어댑터(`device_id_load`/`device_id_store`, `src-tauri/src/lib.rs`)와 `prism-nickname`/`prism-consented` 로컬 저장, base64url 기기 id 생성(32바이트 → 43자) 추가. 세션 만료 시 로그인 화면 대신 같은 기기로 익명 세션 재발급.
+- **로그인 제거(D2)**: `core::require_account` 삭제, 하단 내비게이션 홈·설정 2개로 축소(`token` prop 제거), 앱 헤더 로그아웃 제거, 브리핑·댓글의 로그인 게이트/프롬프트를 도달 불가로 만들고 비로그인 쓰기는 오류 문구로 대체. `Screen::Start/Login/Register/Interests`는 `#[allow(dead_code)]`로 보존(사후 삭제 패스).
+- **B 부분**: 홈 인사말이 저장된 닉네임을 사용(`HomeContext.nickname`), 더 불러오기 버튼을 `IntersectionObserver` 자동 로딩(`InfiniteScroll`, sentinel)으로 대체(관찰자/콜백은 `on_cleanup`에서 disconnect). 목록 위치 복원은 기존 동작 유지.
+- **G 완료**: 설정 메인을 닉네임 / 약관·정책 / 문의하기(비활성, D7) / 버전 정보(앱 버전만, D8)로 축소. `SettingsView::Policy` + `Screen::Document(DocKind)`로 서비스 이용약관·개인정보 처리방침·오픈소스 라이선스 정적 문서(시행일 + 조항 공통 틀, "운영·법무 검토 중" 명시) 추가. 하위 뷰(차단·추천·공지·계정)는 코드 보존, 진입점만 제거.
+- **D9 API 클라이언트**: `api::anonymous_login`, `api::comment_draft`(null 초안 = 정상) 추가.
+- 검증: `cargo test` 127 passed, `cargo check --target wasm32-unknown-unknown` clean, wasm clippy `-D warnings` clean, `trunk build` success, `python3 -m unittest discover -s tests` 209 tests(신규 6 포함) — 실패 25건은 develop HEAD(247d2c0)에서도 동일하게 실패하는 기존 결함으로 교차 확인.
+
+### Blockers
+
+- None (이번 라운드 범위 내).
+
+### Notes
+
+- **미완료(1순위 잔여)**: C(브리핑 3탭·저장 토글 제거·섹션 오류 처리), D(생각 버퍼 3단계 + AI 초안 연결), E(댓글 최신순 전용·작성기 5줄·게시/삭제/토스트/삭제 자리), F(의견 지도 푸터·묶음 상세·로딩), 그리고 B의 빼기 항목(새 이슈 pill·벨·출석 배너·필터/정렬 시트·추천 이유·저장) 진입점 제거.
+- `[Fact]` `tests/test_ios_build_number.py`·`test_app_version_bump.py`·`test_release_*` 계열 25건은 develop HEAD에서도 실패한다(빌드 번호 1을 전제). 이번 변경이 만든 실패는 0건.
+- 원격 D1 migration·Worker 배포·push·PR은 하지 않았다. 기능 작업은 `feat/mvp-rework`에 미커밋으로 남겼다.
+
+### Next
+
+- C → E 순서로 진행(공유 초안 계약 D를 E보다 먼저). 빼기 항목 진입점 제거 후 사후 삭제 패스.
+- 기존 빌드 번호 테스트를 현재 값에서 기대값을 계산하도록 수정(별도 정비).
 
 ## 2026-11-04 — 메인 피드 1페이지 고정 수정과 version patch (develop)
 
