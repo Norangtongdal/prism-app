@@ -1,10 +1,26 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-11-03
+updated: 2026-11-04
 ---
 
 # Progress
+
+## 2026-11-04 — 메인 피드 1페이지 고정 수정과 version patch (develop)
+
+### Completed
+
+- `33e7c71` fix<app>: 메인화면 이슈 목록이 1페이지에서 고정되는 문제 수정(`src-tauri/src/lib.rs` 리프레시 경로 + rustfmt 설정 추가).
+- `35315d2` chore<version>: version patch 0.2.2 → 0.2.3(tauri.conf.json, Cargo, iOS plist/project.yml).
+- 작업 트리: 0.2.5 bump 파일세트가 미커밋으로 진행 중(같은 5파일 세트).
+
+### Blockers
+
+- None
+
+### Next
+
+- 0.2.5 bump 커밋 후, API provider 근본 원인 수정과 함께 iOS/TestFlight 수용 이어서 진행.
 
 
 ## 2026-11-03 — develop fast-forward 통합 (feat/issue-archive → develop)
