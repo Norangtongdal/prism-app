@@ -1,10 +1,25 @@
 //! Plain-text rendering for API-provided AI summaries and safe source
-//! attribution.
+//! attribution. The derived AI rewrite is fetched lazily from
+//! `/v1/articles/:id` when the reader opens it, so a list of cards never
+//! issues one request per article.
 
 use {
-  crate::types::{Article, visible_summary},
-  leptos::prelude::*,
+  crate::{
+    api,
+    types::{Article, ArticleRewrite, visible_rewrite, visible_summary},
+  },
+  leptos::{prelude::*, task::spawn_local},
 };
+
+/// Lazy-load state for the collapsible rewrite section.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RewriteState {
+  Idle,
+  Loading,
+  Ready(ArticleRewrite),
+  Empty,
+  Failed,
+}
 
 pub(super) fn safe_source(url: &str) -> Option<String> {
   let rest = url.strip_prefix("https://")?;
@@ -39,6 +54,7 @@ pub(super) fn safe_source(url: &str) -> Option<String> {
 
 #[component]
 pub fn ArticleSummary(article: Article) -> impl IntoView {
+  let article_id = article.id;
   match visible_summary(article.summary.as_deref(), article.ai_generated) {
     Some(summary) => {
       let source = safe_source(&article.url);
@@ -46,6 +62,7 @@ pub fn ArticleSummary(article: Article) -> impl IntoView {
                 <strong class="ai-label">"AI 생성 요약"</strong>
                 <p>{summary.to_string()}</p>
                 {source.map(|url| view! { <a href=url target="_blank" rel="noopener noreferrer">{article.provider.clone()} " 원문 보기 ↗"</a> })}
+                <ArticleRewriteSection article_id=article_id/>
             </section> }.into_any()
     },
     None => {
@@ -53,8 +70,83 @@ pub fn ArticleSummary(article: Article) -> impl IntoView {
       view! { <div class="summary-unavailable">
                 <p>"AI 요약이 없어 기사 제목과 출처 정보를 표시합니다."</p>
                 {source.map(|url| view! { <a href=url target="_blank" rel="noopener noreferrer">{article.provider.clone()} " 원문 보기 ↗"</a> })}
+                <ArticleRewriteSection article_id=article_id/>
             </div> }.into_any()
     },
+  }
+}
+
+/// Collapsible derived-rewrite section. Collapsed by default and fetched on
+/// first open; the rewritten article keeps the original title and links back to
+/// the source article through the card's "원문 보기 ↗" anchor.
+#[component]
+pub fn ArticleRewriteSection(article_id: i64) -> impl IntoView {
+  let open = RwSignal::new(false);
+  let state = RwSignal::new(RewriteState::Idle);
+  let panel_id = format!("ai-rewrite-panel-{article_id}");
+  let controls = panel_id.clone();
+  let toggle = move |_| {
+    let expanded = !open.get_untracked();
+    open.set(expanded);
+    // Only the first open (and a retry after failure) hits the API; a
+    // collapse/reopen reuses the already loaded rewrite.
+    if !expanded
+      || !matches!(
+        state.get_untracked(),
+        RewriteState::Idle | RewriteState::Failed
+      )
+    {
+      return;
+    }
+    state.set(RewriteState::Loading);
+    spawn_local(async move {
+      match api::fetch_article(article_id).await {
+        Ok(detail) => {
+          let next = match visible_rewrite(detail.rewrite.as_ref()) {
+            Some(rewrite) => RewriteState::Ready(rewrite.clone()),
+            None => RewriteState::Empty,
+          };
+          state.set(next);
+        },
+        Err(_) => state.set(RewriteState::Failed),
+      }
+    });
+  };
+  view! {
+      <div class="ai-rewrite">
+          <button type="button" class="ai-rewrite-toggle"
+            aria-expanded=move || open.get().to_string() aria-controls=controls on:click=toggle>
+              "AI 재작성 기사 보기"
+          </button>
+          <Show when=move || open.get()>
+              <div class="ai-rewrite-panel" id=panel_id.clone()>
+                  {move || match state.get() {
+                      RewriteState::Idle => ().into_any(),
+                      RewriteState::Loading => view! { <p role="status">"AI 재작성 기사를 불러오는 중…"</p> }.into_any(),
+                      RewriteState::Failed => view! { <p role="status">"AI 재작성 기사를 불러오지 못했습니다."</p> }.into_any(),
+                      RewriteState::Empty => view! { <p>"AI 재작성 기사가 아직 없습니다."</p> }.into_any(),
+                      RewriteState::Ready(rewrite) => view! {
+                          <section aria-label="AI 재작성 기사">
+                              <strong class="ai-label">"AI 재작성 기사"</strong>
+                              {rewrite.body.iter().map(|paragraph| view! { <p>{paragraph.clone()}</p> }).collect_view()}
+                              <details class="ai-report">
+                                  <summary>"AI 보고서 보기"</summary>
+                                  <p>{rewrite.report.summary.clone()}</p>
+                                  <ul>{rewrite.report.key_points.iter().map(|point| view! { <li>{point.clone()}</li> }).collect_view()}</ul>
+                                  <p>{rewrite.report.context.clone()}</p>
+                                  {(!rewrite.report.unconfirmed.is_empty()).then(|| view! {
+                                      <div class="ai-report-unconfirmed">
+                                          <strong>"확인되지 않은 내용"</strong>
+                                          <ul>{rewrite.report.unconfirmed.iter().map(|item| view! { <li>{item.clone()}</li> }).collect_view()}</ul>
+                                      </div>
+                                  })}
+                              </details>
+                          </section>
+                      }.into_any(),
+                  }}
+              </div>
+          </Show>
+      </div>
   }
 }
 
