@@ -74,7 +74,8 @@ pub fn ThoughtBuffer(
         step.set(3);
         q1.set(Some(sample_answer("이동 편의")));
         q2.set("대체 이동 수단을 먼저 살펴봐야 해요.".into());
-        q3.set(Some(sample_answer("상권 위축")));
+        // Figma 8010:436 shows 아직 모르겠어요 selected for the 3/3 question.
+        q3.set(Some(sample_answer("아직 모르겠어요")));
         if fixture == crate::debug::ThoughtBufferFixture::Saved {
           open.set(false);
           saved_notice.set(true);
@@ -276,7 +277,7 @@ pub fn ThoughtBuffer(
                                       <p class="thought-buffer-private"><img src="public/brand/icons/lock-keyhole.svg" alt=""/>"답변은 나만 볼 수 있어요"</p>
                                       <footer><button type="button" class="prism-button prism-button--primary" disabled=move || pending.get() || q3.get().is_none_or(|answer| answer.value.trim().is_empty()) on:click=move |_| write_comment_draft()>{move || if pending.get() { "초안 만드는 중…" } else { "이 생각으로 댓글 초안 쓰기" }}</button>
                                           // MVP tier 3 (4-11): 기록만 저장하고 생각 버퍼를 닫아 현재 탭에 머문다(기록 보기 화면 없음).
-                                          <button type="button" class="text-button" disabled=move || pending.get() || q3.get().is_none_or(|answer| answer.value.trim().is_empty()) on:click=move |_| save_private()>{move || if pending.get() { "처리 중" } else { "비공개로 기록하기" }}</button></footer>
+                                          <button type="button" class="prism-button prism-button--secondary" disabled=move || pending.get() || q3.get().is_none_or(|answer| answer.value.trim().is_empty()) on:click=move |_| save_private()>{move || if pending.get() { "처리 중" } else { "비공개로 기록하기" }}</button></footer>
                                   </section> }.into_any(),
                               }}
                               <p class="form-error" role="alert">{move || error.get()}</p>

@@ -118,3 +118,7 @@
 /* MVP B: infinite feed sentinel. Zero-height marker observed by
    IntersectionObserver; it must stay in flow so the last page can trigger it. */
 .home-load-more-sentinel { width: 100%; height: 1px; flex: none; }
+
+/* MVP C / Figma 8010:436: the thought-buffer footer stacks full-width actions; the private save is an outlined secondary button. */
+.thought-buffer-sheet .thought-buffer-step footer { display: grid; gap: 8px; }
+.thought-buffer-sheet .thought-buffer-step footer .prism-button { width: 100%; white-space: normal; }

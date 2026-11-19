@@ -325,7 +325,7 @@ fn unavailable_replies() -> AnyView {
   view! { <section class="comments-section comments-unavailable" role="status">
       <header class="comments-replies-header"><button type="button" aria-label="댓글 목록으로">"‹"</button><h2>"답글"</h2></header>
       <crate::screens::states::EmptyState title="볼 수 없는 댓글이에요"
-          message="삭제되었거나 신고·차단으로 숨겨진 댓글이에요" action_label="댓글 목록으로"/>
+          message="삭제되었거나 신고·차단으로 숨겨진 댓글이에요" action_label="댓글 목록으로" on_action=Callback::new(|()| {})/>
   </section> }
   .into_any()
 }

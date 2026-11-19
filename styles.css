@@ -411,3 +411,12 @@ main.container:has(.page.activity, .page.settings) > .brand { display: none; }
 .briefing-hero-error { display: grid; min-height: 200px; align-content: center; justify-items: center; gap: 8px; padding: 24px 16px; border: 0; border-radius: var(--prism-radius-lg); background: #f6f6f8; }
 .briefing-hero-error p { margin: 0; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-14); text-align: center; }
 .hero-retry { min-height: 44px; padding: 8px 12px; border: 0; background: transparent; color: var(--prism-color-text-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); }
+
+/* MVP C / Figma 8010:260: a failed representative photo is a compact one-line row (copy · 다시 시도), not a placeholder block. */
+.briefing-hero-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 10px 16px; border: 0; border-radius: var(--prism-radius-lg); background: #f6f6f8; }
+.briefing-hero-error p { margin: 0; text-align: left; }
+.briefing-hero-error .hero-retry { min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--prism-color-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); }
+
+/* MVP 8-6 (Figma 8010:5717): the nickname editor is a dimmed bottom sheet over Settings. */
+.settings-sheet-overlay { position: fixed; inset: 0; background: var(--prism-color-bg-overlay); display: flex; align-items: flex-end; z-index: 50; }
+.settings-sheet { background: #fff; border-radius: 24px 24px 0 0; width: 100%; max-height: 80dvh; overflow: auto; padding: 8px 20px calc(env(safe-area-inset-bottom) + 24px); box-shadow: var(--prism-shadow-sheet); display: grid; gap: 16px; }

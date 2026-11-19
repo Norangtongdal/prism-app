@@ -553,6 +553,8 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                 <button type="button" on:click=move |_| retry.update(|n| *n = n.wrapping_add(1))>"다시 시도"</button></section> }.into_any(),
             MapState::Ready(data) if data.state == "insufficient" => view! { <>
                 <section class="map-shortage">
+                    // Figma 8010:5684: the 6-9 state shows the character above the progress copy.
+                    <img class="map-shortage-character" src="public/brand/character-pout.png" alt=""/>
                     <p class="map-shortage-count">{format!("이 이슈 댓글 {}개", data.public_comment_count)}</p>
                     <h2>"아직 의견이 모이는 중이에요"</h2><p>"댓글이 15개 모이면 이유별로 묶어서 보여드릴게요"</p>
                     <div class="map-progress-label"><span>"지도까지"</span><strong>{format!("{} / 15", data.public_comment_count)}</strong></div>
