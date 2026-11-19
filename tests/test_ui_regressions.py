@@ -375,11 +375,23 @@ class CommentComposerOrderTest(unittest.TestCase):
         ]
         sticky = [body for body in blocks if "position: sticky" in body]
         self.assertTrue(sticky, "the shared sticky rule for both composer wrappers is missing")
-        self.assertRegex(sticky[0], r"bottom:\s*max\(34px, env\(safe-area-inset-bottom\)\)")
+        self.assertRegex(sticky[0], r"bottom:\s*calc\(var\(--comments-keyboard-inset, 0px\) \+ max\(34px, env\(safe-area-inset-bottom\)\)\)")
         # The inner form must not also be sticky: a sticky child cannot leave its wrapper.
         inner = re.search(r"\.comment-composer \{([^}]*)\}", css)
         self.assertIsNotNone(inner)
         self.assertNotIn("position: sticky", inner.group(1))
+
+
+    def test_keyboard_inset_is_tracked_and_cleaned_up_on_the_comments_screen(self):
+        # DEC-261119-sticky-entry-9c3d: the input bar rises above the iOS keyboard via visualViewport.
+        module = read("src/screens/comments_keyboard.rs")
+        self.assertIn("visual_viewport()", module)
+        self.assertIn('add_event_listener_with_callback("resize"', module)
+        self.assertIn("remove_event_listener_with_callback", module)
+        self.assertIn("on_cleanup", module)
+        self.assertIn("--comments-keyboard-inset", module)
+        self.assertIn("track_keyboard_inset()", read("src/screens/comments.rs"))
+        self.assertIn("var(--comments-keyboard-inset, 0px)", read("comments.css"))
 
 
 
