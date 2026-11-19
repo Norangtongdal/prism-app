@@ -87,3 +87,6 @@
 
 /* MVP 6-9 (Figma 8010:5684): the shortage state leads with the character. */
 .map-shortage-character { display: block; width: 120px; height: auto; margin: 0 auto 16px; }
+
+/* 6-4 toggle row is shown only once a bubble is selected or 6-4 mode is on (Figma 8010:977, 8010:5443). */
+.map-common-toggle-row.is-hidden { display: none; }

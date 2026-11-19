@@ -16,6 +16,14 @@
 .comments-section > .comment-composer,
 .comments-section > .comments-main-composer,
 .comments-section > .reply-composer-wrapper { order: 5; }
+/* Sticky input bar (user requirement): the composer wrappers are the sticky elements, pinned above the
+   safe area while the list scrolls underneath. A sticky child cannot leave its own wrapper, so the
+   wrappers carry the position, not the inner form. `.comments-section > .comments-list` keeps bottom
+   padding so the last comment is never hidden behind the bar. */
+.comments-section > .comments-main-composer,
+.comments-section > .reply-composer-wrapper {
+  position: sticky; bottom: max(34px, env(safe-area-inset-bottom)); z-index: 10;
+}
 /* Long lists reserve space before the sticky composer so the last comment is never covered. */
 .comments-section > .comments-list { padding-bottom: 160px; }
 .comment-thread { padding: var(--prism-space-16) 0; border-bottom: 1px solid var(--prism-color-border-subtle); }
@@ -36,7 +44,7 @@
 .comments-sheet button, .bottom-sheet button { min-height: 44px; }
 .profile-stats { display: flex; justify-content: space-between; gap: 8px; margin-top: 24px; }
 .profile-stats p { display: flex; flex-direction: column; color: var(--prism-color-text-secondary); }
-.comment-composer { position: sticky; bottom: max(34px, env(safe-area-inset-bottom)); margin-top: auto; z-index: 10; display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--prism-color-border-subtle); background: var(--prism-color-surface); }
+.comment-composer { position: relative; z-index: 10; display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--prism-color-border-subtle); background: var(--prism-color-surface); }
 .comment-composer textarea { width: 100%; min-height: 40px; max-height: 120px; border: 0; border-radius: 999px; padding: 10px 14px; font: inherit; background: var(--prism-color-surface-subtle); }
 .comment-composer textarea:focus { outline: 2px solid var(--prism-color-brand); }
 .edit-inline-wrapper textarea { width: 100%; min-height: 40px; max-height: 120px; resize: vertical; border: 1px solid var(--prism-color-border-subtle); border-radius: 24px; padding: 10px 14px; font: inherit; }
