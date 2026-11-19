@@ -26,7 +26,11 @@ updated: 2026-11-16
 - [x] (2026-11-19) TestFlight 0.2.11(12) 배포 완료: 사용자 확인 "0.2.11(12) 배포되었음". 재확인하지 않는다 / DEC-261119-visual-pass-3-4c7a.
 - [x] (2026-11-19) 댓글 입력 바 하단 고정: 래퍼 sticky + bottom safe-area, 회귀 테스트 `CommentComposerOrderTest` 확장 / DEC-261119-sticky-entry-9c3d.
 - [x] (2026-11-19) 6-4 쌍 상태 제목·안내 문장 복원, 토글 진입 규칙(버블 선택 후) / DEC-261119-sticky-entry-9c3d.
-- [ ] (2026-11-19) 키보드 상승 시 입력 바 위치: 실기기 미검증. repo에 visualViewport 처리 없음 / DEC-261119-sticky-entry-9c3d.
+- [x] (2026-11-19) 키보드 상승: `visualViewport` 기반 `--comments-keyboard-inset` 구현 / DEC-261119-keyboard-chip-9e2a. 실기기 확인은 남음(아래).
+- [ ] (2026-11-19) 키보드 상승 실기기(WKWebView) 확인 / DEC-261119-keyboard-chip-9e2a.
+- [ ] (2026-11-19) 4-6 변경 내용 AI 문장(issues 컬럼 + 마이그레이션 + 예산 상한, 실패 시 줄 없음): 미구현 / DEC-261119-keyboard-chip-9e2a.
+- [ ] (2026-11-19) 기사 대표 이미지(og:image 수집, https 검증, 이슈 대표 이미지 규칙, CSP img-src 최소 확장, [Risk] 기록): 미구현 / DEC-261119-keyboard-chip-9e2a.
+- [ ] (2026-11-19) 5497 버블 기하, 182 로더 위치 재측정: 미구현.
 - [ ] (2026-11-19) 4-6 변경 내용 AI 문장(한 이슈당 한 번, 기존 summary 상한 안, 실패 시 줄 없음): 미구현 / 사용자 결정 "둘 다 Figma대로".
 - [ ] (2026-11-19) 5497 버블 기하, 온보딩 슬라이드 2 칩 크기: 미구현(micro-size).
 - [ ] (2026-11-19) 156 썸네일: API에 이미지 필드 없음. 플레이스홀더를 모든 카드에 두면 실제 없는 사진을 표시하게 되어 보류. 실제 이미지 소스 결정 필요(Gap).

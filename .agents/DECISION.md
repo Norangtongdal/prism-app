@@ -5,6 +5,30 @@ updated: 2026-11-16
 ---
 
 # Decisions
+## DEC-261119-keyboard-chip-9e2a — 입력 바는 키보드 위로 올라가고, 선택 칩은 Figma 14px 라벨을 쓴다
+
+- **Date**: 2026-11-19
+- **Status**: Active. Extends DEC-261119-sticky-entry-9c3d (sticky bottom). Does not yet supersede DEC-261119-visual-pass-factual-sources-5f3a, because the 변경 내용 generation was NOT implemented in this round (see Consequences).
+
+### Context (배경)
+
+[Fact] 사용자 요구: 댓글 입력 창은 키보드가 열리면 키보드 바로 위에 있어야 한다. [Fact] 저장소에는 키보드 높이 처리가 없었다(`src/screens/sheets.rs`는 포커스 트랩만). [Fact] Figma SelectChip(8010:49 등)은 모든 상태에서 `Prism/Body/14-Medium`, 미선택 1px·선택 1.5px 테두리를 쓴다.
+
+### Decision (결정사항)
+
+1. **키보드 상승**: `src/screens/comments_keyboard.rs`가 `visualViewport`의 `resize`·`scroll`로 가려진 높이(레이아웃 높이 − visual viewport 하단)를 `--comments-keyboard-inset`에 쓰고, 입력 래퍼의 sticky `bottom`에 더한다. 키보드가 닫히면 0이다. 컴포넌트 언마운트 시 리스너와 속성을 제거한다(패턴: `home_feed.rs` InfiniteScroll의 `StoredValue::new_local` + `on_cleanup`).
+2. **선택 칩**: `.select-chip`의 라벨을 14px medium, 미선택 테두리 1px로 맞췄다(`styles.css`). 칩 패딩은 노드 데이터에서 확인할 수 없어 그대로 둔다(Gap).
+3. **검증 범위**: 키보드 상승은 실기기 WKWebView에서만 확인된다. 이번 라운드에는 실기기 확인이 없다(Gap).
+
+### Consequences (영향)
+
+- 배포 전 확인 항목: 실기기에서 키보드가 열릴 때 입력 바가 키보드 바로 위에 붙는지.
+- 미구현(다음 라운드 대상): 4-6 변경 내용 AI 문장(사용자 "둘 다 Figma대로"), 기사 대표 이미지 수집(og:image, D1 migration, CSP `img-src` 최소 확장과 `[Risk]` 기록), 5497 버블 기하, 182 로더 위치 재측정.
+
+### Alternatives (대안)
+
+- 래퍼 대신 키보드 높이를 CSS 환경변수로만 처리: 저장소에 `env(keyboard-inset-height)` 같은 지원이 없어 기각.
+
 ## DEC-261119-sticky-entry-9c3d — 댓글 입력 바는 하단 고정, 6-4 토글은 버블 선택 후에만 보인다
 
 - **Date**: 2026-11-19

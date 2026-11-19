@@ -6,6 +6,20 @@ updated: 2026-11-16
 
 # Progress
 
+## 2026-11-19 — 키보드 상승과 선택 칩 라벨 (Round 9, 0.2.13 준비)
+
+### Completed
+- 0.2.12(13) 배포됨. Worker `672dba31-1994-4208-a586-16435e45ad8a`, 스모크 `{"latest":"0.2.12"}`.
+- 댓글 입력 바: `visualViewport`로 키보드 위에 붙도록 구현(`src/screens/comments_keyboard.rs`, `comments.css`). 회귀 테스트 `test_keyboard_inset_is_tracked_and_cleaned_up_on_the_comments_screen`.
+- 선택 칩: 라벨 14px medium, 미선택 1px 테두리(`styles.css`).
+- 검증: `cargo test` 135 pass, clippy 0 warnings, Python 24 실패(기준선 동일), prism-api vitest 175 pass.
+
+### Not completed (Round 9 scope)
+- 4-6 변경 내용 AI 문장(사용자 "둘 다 Figma대로"): 미구현. 마이그레이션·OpenRouter 생성·예산 연결이 필요해 이번 라운드에서 시작하지 않았다.
+- 기사 대표 이미지(og:image): 미구현. CSP `img-src` 확장과 `[Risk]` 기록이 함께 필요하다.
+- 5497 버블 기하, 182 로더 위치 재측정: 미구현.
+- 키보드 상승 실기기 확인: 미확인.
+
 ## 2026-11-19 — 댓글 입력 바 하단 고정과 6-4 정합 (Round 8 계속, 0.2.12 준비)
 
 ### Completed
