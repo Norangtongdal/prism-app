@@ -47,7 +47,7 @@
 .home-new-issues-pill { position: fixed; z-index: 8; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 72px); left: 50%; display: inline-flex; width: auto; min-height: 40px; align-items: center; gap: 4px; padding: 8px 16px 8px 12px; transform: translateX(-50%); border-radius: var(--prism-radius-full); background: var(--prism-color-brand); box-shadow: var(--prism-shadow-floating); color: var(--prism-color-text-on-brand); font-size: var(--prism-font-body-13); font-weight: var(--prism-font-weight-medium); white-space: nowrap; }
 .home-new-issues-pill:hover { transform: translateX(-50%); filter: none; }
 .home-new-issues-pill img { width: 16px; height: 16px; filter: brightness(0) invert(1); }
-.home-load-more { display: flex; min-height: 32px; align-items: center; justify-content: center; gap: 8px; padding: 16px 20px; color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); }
+.home-load-more { display: flex; min-height: 20px; align-items: center; justify-content: center; gap: 8px; padding: 16px 20px; color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); }
 .home-load-more img { width: 20px; height: 20px; animation: prism-spin 1s linear infinite; }
 .home-load-more-button { width: 100%; min-height: 44px; border-radius: 0; background: var(--prism-color-surface); color: var(--prism-color-text-brand); font-size: var(--prism-font-body-14); }
 .home-end-of-feed { margin: 16px 0; color: var(--prism-color-text-secondary); text-align: center; font-size: var(--prism-font-caption-12); }

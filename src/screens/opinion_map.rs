@@ -242,9 +242,57 @@ pub(super) fn ring_center(index: usize, count: usize) -> (f32, f32) {
   )
 }
 
-/// Share-proportional bubble diameter, capped so a 6-bundle ring still fits.
+// Figma 8010:5497 bubble sizes, measured from get_figma_data (diameter in px at a share, min 72).
+const DIAMETER_POINTS: [(u32, f32); 5] = [(8, 72.0), (13, 92.0), (21, 112.0), (25, 126.0), (33, 150.0)];
+
+/// Bubble diameter for a share, piecewise-linear through the measured Figma sizes and clamped at both ends.
 pub(super) fn bubble_diameter(percent: u32) -> u16 {
-  (72 + percent * 2).min(114) as u16
+  let first = DIAMETER_POINTS[0];
+  let last = DIAMETER_POINTS[DIAMETER_POINTS.len() - 1];
+  if percent <= first.0 {
+    return first.1 as u16;
+  }
+  if percent >= last.0 {
+    return last.1 as u16;
+  }
+  for pair in DIAMETER_POINTS.windows(2) {
+    let (lo_share, lo_size) = pair[0];
+    let (hi_share, hi_size) = pair[1];
+    if percent <= hi_share {
+      let t = (percent - lo_share) as f32 / (hi_share - lo_share) as f32;
+      return (lo_size + t * (hi_size - lo_size)).round() as u16;
+    }
+  }
+  last.1 as u16
+}
+
+/// Ring fallback (more than five groups): capped so six bundles still fit on the ring.
+pub(super) fn ring_diameter(percent: u32) -> u16 {
+  bubble_diameter(percent).min(114)
+}
+
+/// Figma 8010:5497 slot centres by share rank (rank 0 = largest), from the frame's bubble positions.
+pub(super) const SLOT_CENTERS: [(f32, f32); 5] = [(85.0, 90.0), (275.0, 95.0), (80.0, 270.0), (280.0, 265.0), (180.0, 330.0)];
+/// Centre of the issue bubble in the frame (8010:5523).
+pub(super) const ISSUE_CENTER: (f32, f32) = (178.0, 195.0);
+
+pub(super) fn slot_center(rank: usize) -> (f32, f32) {
+  SLOT_CENTERS[rank.min(SLOT_CENTERS.len() - 1)]
+}
+
+/// Share rank of each group (0 = largest share; ties go to the earlier group), so the largest bubble takes slot 0.
+pub(super) fn share_ranks(percents: &[u32]) -> Vec<usize> {
+  percents
+    .iter()
+    .enumerate()
+    .map(|(index, &share)| {
+      percents
+        .iter()
+        .enumerate()
+        .filter(|&(other, &other_share)| other_share > share || (other_share == share && other < index))
+        .count()
+    })
+    .collect()
 }
 
 #[component]
@@ -586,19 +634,22 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                     <div class="map-bubbles is-ring" aria-label="댓글 의견 묶음">
                         {{
                             let total = data_groups.len();
+                let ranks = share_ranks(&data_groups.iter().map(|group| group.percent).collect::<Vec<_>>());
                             data_groups.into_iter().enumerate().map(|(index, group)| {
                                 let selected = selected_group.get() == Some(group.id.clone());
                                 let pair_selected = pair_a.get().as_deref() == Some(group.name.as_str()) || pair_b.get().as_deref() == Some(group.name.as_str());
                                 let state = if pair_selected || selected { MapBubbleState::Selected } else if common.get() && (pair_a.get().is_some() || pair_b.get().is_some()) { MapBubbleState::Dim } else { MapBubbleState::Default };
-                                let diameter = bubble_diameter(group.percent);
-                                let center = Some(ring_center(index, total));
+                                // Up to five groups use the frame's slots; more fall back to the ring.
+                                let slotted = total <= SLOT_CENTERS.len();
+                                let diameter = if slotted { bubble_diameter(group.percent) } else { ring_diameter(group.percent) };
+                                let center = Some(if slotted { slot_center(ranks[index]) } else { ring_center(index, total) });
                                 let clicked = group.clone();
                                 view! { <MapBubble props=MapBubbleData { label:group.name.clone(), value:Some(format!("{}%", group.percent)), diameter, state, center }
                                     on_select=Callback::new(move |()| on_bubble.run(clicked.clone()))/> }
                             }).collect_view()
                         }}
                         <MapBubble props=MapBubbleData { label:issue_title.clone(), value:None, diameter:120, state:MapBubbleState::Issue,
-                            center:Some((CANVAS_W / 2.0, CANVAS_H / 2.0)) } on_select=Callback::new(|()| {})/>
+                            center:Some(ISSUE_CENTER) } on_select=Callback::new(|()| {})/>
                     </div>
                     <p class="map-caption">"버블 크기는 댓글 비중이에요. 눌러서 왜 그렇게 생각하는지 살펴보세요."</p>
                     {move || if common.get() && pair_a.get().is_some() && pair_b.get().is_some() {
@@ -648,7 +699,7 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
 
 #[cfg(test)]
 mod ring_tests {
-  use super::{bubble_diameter, ring_center, CANVAS_H, CANVAS_W, RING_RADIUS};
+  use super::{bubble_diameter, ring_center, ring_diameter, share_ranks, slot_center, CANVAS_H, CANVAS_W, RING_RADIUS};
 
   #[test]
   fn first_slot_sits_at_the_top_centre() {
@@ -660,7 +711,7 @@ mod ring_tests {
   #[test]
   fn every_slot_stays_inside_the_canvas_with_the_largest_bubble() {
     // Worst case: six bundles at the 118px cap.
-    let radius = f32::from(bubble_diameter(100)) / 2.0;
+    let radius = f32::from(ring_diameter(100)) / 2.0;
     assert!(radius <= 57.0);
     for count in 3..=6 {
       for index in 0..count {
@@ -676,15 +727,28 @@ mod ring_tests {
   #[test]
   fn adjacent_slots_do_not_overlap_at_six_bundles() {
     let count = 6;
-    let radius = f32::from(bubble_diameter(100)) / 2.0;
+    let radius = f32::from(ring_diameter(100)) / 2.0;
     let chord = 2.0 * RING_RADIUS * (std::f32::consts::PI / count as f32).sin();
     assert!(chord >= radius * 2.0, "chord {chord} < diameter {}", radius * 2.0);
   }
 
   #[test]
   fn diameter_is_share_proportional_and_capped() {
+    // Figma 8010:5497 measured sizes.
+    assert_eq!(bubble_diameter(8), 72);
     assert_eq!(bubble_diameter(0), 72);
-    assert_eq!(bubble_diameter(10), 92);
-    assert_eq!(bubble_diameter(50), 114);
+    assert_eq!(bubble_diameter(13), 92);
+    assert_eq!(bubble_diameter(21), 112);
+    assert_eq!(bubble_diameter(25), 126);
+    assert_eq!(bubble_diameter(33), 150);
+    assert_eq!(bubble_diameter(50), 150);
+    assert_eq!(ring_diameter(50), 114);
+  }
+
+  #[test]
+  fn largest_share_takes_the_frame_slot_zero_and_ties_keep_order() {
+    assert_eq!(share_ranks(&[8, 33, 21, 25, 13]), vec![4, 0, 2, 1, 3]);
+    assert_eq!(share_ranks(&[20, 20]), vec![0, 1]);
+    assert_eq!(slot_center(0), (85.0, 90.0));
   }
 }
