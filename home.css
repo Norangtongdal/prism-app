@@ -122,3 +122,6 @@
 /* MVP C / Figma 8010:436: the thought-buffer footer stacks full-width actions; the private save is an outlined secondary button. */
 .thought-buffer-sheet .thought-buffer-step footer { display: grid; gap: 8px; }
 .thought-buffer-sheet .thought-buffer-step footer .prism-button { width: 100%; white-space: normal; }
+
+/* Figma 8010:156: a 76px representative photo at the card right; text wraps beside it. */
+.home-issue-thumb { float: right; width: 76px; height: 76px; object-fit: cover; border-radius: 12px; margin: 0 0 8px 12px; }

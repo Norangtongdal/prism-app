@@ -114,6 +114,7 @@ fn issue(sample: SampleIssue) -> Issue {
   };
   Issue {
     updates: Vec::new(),
+    image_url: None,
     id: sample.id,
     title: sample.title.into(),
     category: sample.category.into(),
