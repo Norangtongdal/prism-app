@@ -212,6 +212,7 @@ mod tests {
     Issue {
       updates: Vec::new(),
       image_url: None,
+      change_note: None,
       id: 90,
       title: "이슈".into(),
       category: "사회".into(),

@@ -427,3 +427,8 @@ main.container:has(.page.activity, .page.settings) > .brand { display: none; }
 .briefing-source-list li > a { grid-column: 2; grid-row: 1 / span 3; align-self: center; display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
 .briefing-source-list li > a img { width: 18px; height: 18px; }
 .sources-sheet-issue { margin: 0 0 12px; color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); }
+
+/* Figma 8010:5292: 변경 내용 is one line beside the update rows (label, then the AI sentence). */
+.briefing-change-note { display: grid; gap: 4px; margin-top: 12px; }
+.briefing-change-note span { color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); }
+.briefing-change-note p { margin: 0; font-size: var(--prism-font-body-15); }

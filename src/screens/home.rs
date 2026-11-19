@@ -595,6 +595,7 @@ mod tests {
       issue: Issue {
         updates: Vec::new(),
         image_url: None,
+        change_note: None,
         id,
         title: "제목".into(),
         category: "사회".into(),

@@ -6,6 +6,20 @@ updated: 2026-11-16
 
 # Progress
 
+## 2026-11-19 — 4-6 변경 내용과 기사 대표 이미지 (Round 10 A·B 완료, 0.2.14 준비)
+
+### Completed
+- A) 기사 대표 이미지: API `safeImageUrl`(관측 호스트 img1·t1.daumcdn.net), migration 0021, `earliestImage` 규칙; 앱 홈 카드 76px 썸네일; CSP `img-src` 최소 확장(`src-tauri/tauri.conf.json`).
+- B) 4-6 변경 내용: migration 0022 `issue_change_notes`(사용자 요청 `issues` 열 대신 별도 테이블, 사유는 API DEC §Change note), `generatePendingChangeNotes`(정기 패스, `summary_budget` 원장 공유), `issue_change_note` AI 종류와 엄격 스키마, API `change_note`, 앱 4-6 시트 `변경 내용` 행.
+- 검증: prism-api typecheck clean, vitest 182 pass; prism-app cargo test 135, clippy 0, Python 24(기준선 동일).
+- DEC: 두 저장소 `DEC-261119-article-image-change-note-6a4e`가 DEC-261119-visual-pass-factual-sources-5f3a를 대체한다(사용자 "둘 다 Figma대로").
+- 문의하기: `SUPPORT_URL` 단일 설정 지점, URL 대기(비활성).
+
+### Open
+- D) 5497 버블 기하, 182 로더 위치: 이번 라운드 예산 부족으로 미측정(Gap).
+- 저장된 이슈 응답의 `image_url`·`change_note`는 `null`(빼기 목록, 제외 확정).
+- `SUMMARY_MONTHLY_CAP_MICROS`가 운영에서 설정되지 않으면 기존 요약과 같이 상한 없음(무제한). 변경 내용도 같은 원장을 따른다.
+
 ## 2026-11-19 — 기사 대표 이미지 (Round 10 A, 0.2.14 보류)
 
 ### Completed

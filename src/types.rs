@@ -129,6 +129,9 @@ pub struct Issue {
   /// Daum image hosts, or `None` (no thumbnail is shown). See the API DEC for the rule.
   #[serde(default)]
   pub image_url: Option<String>,
+  /// 4-6 변경 내용 (8010:5292): one AI sentence for the latest update; `None` when omitted.
+  #[serde(default)]
+  pub change_note: Option<String>,
 }
 
 /// One 업데이트 row: `source_count` sources were added during the hour at `at`.

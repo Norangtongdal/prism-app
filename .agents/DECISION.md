@@ -5,10 +5,10 @@ updated: 2026-11-16
 ---
 
 # Decisions
-## DEC-261119-article-image-change-note-6a4e — 홈 카드 대표 사진과 CSP 이미지 호스트
+## DEC-261119-article-image-change-note-6a4e — 홈 카드 대표 사진, CSP 이미지 호스트, 4-6 변경 내용
 
 - **Date**: 2026-11-19
-- **Status**: Active for the card photo. The 4-6 변경 내용 generation is NOT in this release; DEC-261119-visual-pass-factual-sources-5f3a remains in force until that ships.
+- **Status**: Active. Supersedes DEC-261119-visual-pass-factual-sources-5f3a (factual-only 변경 내용) per the user decision "둘 다 Figma대로". The change-note contract (API DEC-261119-article-image-change-note-6a4e §Change note) is the source of truth.
 
 ### Context (배경)
 
@@ -27,6 +27,12 @@ updated: 2026-11-16
 ### Alternatives (대안)
 
 - 사진 자리에 회색 플레이스홀더를 모든 카드에 표시: 실제 없는 사진처럼 보여 기각. CSP에 `https:` 전체 허용: 와일드카드라 기각.
+
+### 4-6 변경 내용 (Figma 8010:5292)
+
+- 업데이트 목록 아래에 `변경 내용` 한 줄을 둔다. 값은 API `change_note`(최신 업데이트에 대한 AI 문장 한 개)다. 값이 없으면 줄을 두지 않는다.
+- 샘플 문장은 프레임 그대로 `시민 의견 수렴 일정 내용을 추가했어요`(디버그 fixture)다.
+- 저장된 이슈와 생성 실패 시에는 줄이 없다(빼기 목록 제외 항목).
 
 ## DEC-261119-keyboard-chip-9e2a — 입력 바는 키보드 위로 올라가고, 선택 칩은 Figma 14px 라벨을 쓴다
 
