@@ -23,7 +23,10 @@ updated: 2026-11-16
 - [x] (2026-11-19) 8010:5717 닉네임 시트 상단 여백: 상단 패딩 20px(`styles.css` `.settings-sheet`), 프레임과 위치 일치 확인 / DEC-261119-fixture-gaps-5d2e.
 - [ ] (2026-11-19) 8010:182 홈 카드의 `AI 생성 요약` 표시 제거 여부 — 프레임에는 없고 카드 높이·로딩 위치에 영향. 사용자 결정 대기 / DEC-261119-fixture-gaps-5d2e.
 - [ ] (2026-11-19) 8010:698 composer 위치(키보드 대비)는 픽셀 수준으로 검증하지 않음 / DEC-261119-fixture-gaps-5d2e.
-- [ ] (2026-11-19) TestFlight 0.2.10(11)·0.2.11 처리 상태 확인: 자격 증명 대기(altool 인증 오류) / DEC-261119-visual-pass-3-4c7a.
+- [x] (2026-11-19) TestFlight 0.2.11(12) 배포 완료: 사용자 확인 "0.2.11(12) 배포되었음". 재확인하지 않는다 / DEC-261119-visual-pass-3-4c7a.
+- [ ] (2026-11-19) 댓글 composer 회귀 수정(래퍼 order)과 회귀 테스트는 완료. 시뮬레이터 수용 확인은 탭 주입 수단 부재로 BLOCKED. 0.2.12 업로드 보류 / DEC-261119-support-config-and-composer-order-7b1f.
+- [ ] (2026-11-19) 문의하기 URL은 나중에 제공 예정. `SUPPORT_URL`(`settings_logic.rs`)만 설정하면 된다 / DEC-261119-support-config-and-composer-order-7b1f.
+- [ ] (2026-11-19) 4-6 변경 내용 문장(사용자 "둘 다 Figma대로")과 Round 8 남은 Figma 정합 항목(5497 버블 기하, 698 composer 위치, 156 썸네일 데이터, 온보딩 칩 크기, 946 진입 규칙)은 이번 라운드에서 구현하지 않았다 / DEC-261119-support-config-and-composer-order-7b1f.
 - [ ] (2026-11-19) 5-16 강조 fixture 부재: `reply-empty` fixture가 목록을 렌더하지 않아 `#DCEBFF`를 캡처하지 못함. 라이브 경로는 구현됨 / DEC-261119-visual-pass-factual-sources-5f3a.
 - [ ] (2026-11-19) 6-4 결과 시트(두 버블 선택 후): fixture에 pair 선택 상태가 없어 결과 패널 시각 대조 미수행 / DEC-261119-visual-pass-factual-sources-5f3a.
 - [x] (2026-11-19) 4-6 출처 시트 업데이트 이력: `updates`(API 출처 수집 시각 기준)를 `업데이트` 섹션에 표시, 빈 상태 `아직 업데이트 기록이 없어요`. 차이: 프레임의 '변경 내용' 생성 문장과 출처별 시각은 미구현(Gap) / DEC-261119-mvp-tier2-4-7c2e, prism-api DEC-261119-issue-update-history-5e1a.

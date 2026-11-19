@@ -5,6 +5,30 @@ updated: 2026-11-16
 ---
 
 # Decisions
+## DEC-261119-support-config-and-composer-order-7b1f — 문의하기는 단일 설정 지점, composer는 래퍼 포함 order 고정
+
+- **Date**: 2026-11-19
+- **Status**: Active
+
+### Context (배경)
+
+[Fact] 문의하기 URL은 사용자 답변 "나중에"로 아직 없다. [Fact] 댓글 composer 회귀는 래퍼 요소가 `comments.css` order 규칙에서 빠져 발생했다(TestFlight 0.2.11 스크린샷).
+
+### Decision (결정사항)
+
+1. **문의하기**: `settings_logic.rs`의 `SUPPORT_URL`이 유일한 설정 지점이다. `None`이면 행은 비활성(`준비 중이에요`), 값이 있으면 외부 링크다. URL을 임의로 만들지 않는다.
+2. **composer 순서**: `comments_view.rs`가 렌더링하는 composer 래퍼(`.comments-main-composer`, `.reply-composer-wrapper`)는 `comments.css`의 `order: 5` 규칙에 포함해야 한다. 회귀 테스트가 이를 고정한다.
+3. **검증 기준**: 수용 확인은 실제 Tauri iOS 앱의 iOS 시뮬레이터 스크린샷으로 한다(사용자 지시). 브라우저 렌더는 수용 근거가 아니다.
+
+### Consequences (영향)
+
+- 문의하기 URL이 도착하면 `SUPPORT_URL`만 바꾸면 된다.
+- 시뮬레이터 수용 확인에는 탭 주입 수단이 필요하다. 현재 없음(BLOCKED).
+
+### Alternatives (대안)
+
+- 래퍼를 제거하고 composer를 직계 자식으로 두기: 숨김·reply 상태 관리가 더 얽혀 기각. URL을 소스에 하드코딩: 사용자가 URL을 제공하지 않아 기각.
+
 ## DEC-261119-fixture-gaps-5d2e — AI 생각 질문 바는 입력 바 아래, 출처 행은 아이콘 링크
 
 - **Date**: 2026-11-19

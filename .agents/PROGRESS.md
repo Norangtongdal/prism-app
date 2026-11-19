@@ -6,6 +6,21 @@ updated: 2026-11-16
 
 # Progress
 
+## 2026-11-19 — 댓글 composer 회귀 수정 (Round 8, 0.2.12 대기)
+
+### Completed
+- 0.2.11(12) 배포 완료: 사용자 확인 원문 "0.2.11(12) 배포되었음". TestFlight 상태는 이 기록으로 해결된 것으로 보고 재확인하지 않는다.
+- 회귀(TestFlight 0.2.11, `/Users/hacker/Desktop/x.jpg`): 댓글 탭에서 composer가 헤더 위 상단에 렌더링됐다. 원인은 `comments.css`의 `.comments-section > .comment-composer { order: 5 }` 규칙이 직접 자식에만 맞는 점이다. `comments_view.rs`가 composer를 `.comments-main-composer`(reply 모드에서 숨김)로, reply composer를 `.reply-composer-wrapper`로 감싸면서 두 래퍼가 order 0이 되어 맨 위에 그려졌다. Round 7 commit 07c3c50의 질문 바 이동은 입력 행 위치만 바꿨고 이 규칙 누락과 무관하다.
+- 수정: `comments.css`에서 두 래퍼에도 `order: 5`를 준다. 회귀 테스트 `CommentComposerOrderTest`(`tests/test_ui_regressions.py`)를 추가했다. 수정 전 CSS에 대해 실패함을 확인했다.
+- 문의하기: 단일 설정 지점 `SUPPORT_URL`(`src/screens/settings_logic.rs`). 사용자 결정 "나중에"에 따라 URL이 없으므로 행은 비활성으로 유지된다.
+- 4-6 샘플 "AI 생성 요약" 표시 제거(`src/screens/home_issue.rs`).
+
+### Blocked
+- 0.2.12 업로드는 보류. 시뮬레이터 수용 확인이 필요하다. iPhone 17e 시뮬레이터는 부팅됐지만(`xcrun simctl boot` → Booted), 댓글 탭은 실제 이슈에서 탭으로 진입해야 하고 탭 주입 도구(cliclick, idb, Quartz)가 없다. 디버그 fixture는 regress된 `comments_view.rs` 경로를 우회한다.
+
+### Next
+- 탭 주입 방법을 정하면 시뮬레이터에서 empty·list·typing·reply 스크린샷을 찍고, 확인 후 0.2.12를 올린다.
+
 ## 2026-11-19 — 0.2.11(12) TestFlight 업로드 (develop, fixture 보정과 질문 바 위치)
 
 ### Completed
