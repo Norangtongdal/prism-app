@@ -6,6 +6,17 @@ updated: 2026-11-16
 
 # Progress
 
+## 2026-11-19 — 0.2.9(10) TestFlight 업로드 (develop, 시각 대조 2차 포함)
+
+### Completed
+- 시각 대조 2차(PR #6, `a64a47f`): 5-16 강조·목록, 6-4 하단 시트, 5-7 unavailable EmptyState, 하단 메뉴 `피드`. DEC-261119-visual-pass-2-9e41.
+- `python3 scripts/release_ios.py patch --dry-run` 통과 → `patch` 종료 코드 0: `0.2.9 (10): 업로드 성공`. 실행 기록 `target/release-ios/20261119T120130064465Z-patch`.
+- 업로드 성공 ≠ ASC 처리 완료 ≠ TestFlight 가능. 처리 상태는 App Store Connect에서 별도 확인 필요.
+- API `LATEST_APP_VERSION`을 `0.2.9`로 올리고 재배포(prism-api PR).
+
+### Next
+- ASC 처리·TestFlight 확인. 시뮬레이터 확인(54px 오프셋 computed-style 점검).
+
 ## 2026-11-19 — 0.2.8(9) TestFlight 업로드 (develop, 시각 검증 보완 포함)
 
 ### Completed
