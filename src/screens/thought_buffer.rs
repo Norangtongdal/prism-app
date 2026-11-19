@@ -13,6 +13,7 @@ enum BufferState {
   Ready {
     issue_id: i64,
     keywords: Vec<String>,
+    concerns: Vec<String>,
   },
 }
 
@@ -58,6 +59,7 @@ pub fn ThoughtBuffer(
     state.set(BufferState::Ready {
       issue_id: 1,
       keywords: vec!["이동 편의".into(), "대기질 개선".into(), "지역 상권".into()],
+      concerns: vec!["상권 위축".into(), "주변 도로 혼잡".into()],
     });
     match fixture {
       crate::debug::ThoughtBufferFixture::Step1 | crate::debug::ThoughtBufferFixture::FromComment => {
@@ -120,18 +122,25 @@ pub fn ThoughtBuffer(
             if generation.get_untracked() == run {
               state.set(
                 issue
-                  .map(|issue| BufferState::Ready {
-                    issue_id: issue.id,
-                    keywords: issue
+                  .map(|issue| {
+                    let (keywords, concerns): (Vec<String>, Vec<String>) = issue
                       .briefing
                       .map(|data| {
-                        data
-                          .perspectives
-                          .into_iter()
-                          .map(|item| item.keyword)
-                          .collect()
+                        (
+                          data
+                            .perspectives
+                            .into_iter()
+                            .map(|item| item.keyword)
+                            .collect(),
+                          data.concerns,
+                        )
                       })
-                      .unwrap_or_default(),
+                      .unwrap_or_default();
+                    BufferState::Ready {
+                      issue_id: issue.id,
+                      keywords,
+                      concerns,
+                    }
                   })
                   .unwrap_or(BufferState::Missing),
               );
@@ -226,8 +235,9 @@ pub fn ThoughtBuffer(
                       BufferState::Loading => view! { <p role="status">"이슈를 불러오는 중…"</p> }.into_any(),
                       BufferState::Missing => view! { <div role="alert"><p>"연결된 이슈를 찾을 수 없어요."</p><button type="button" on:click=move |_| open.set(false)>"닫기"</button></div> }.into_any(),
                       BufferState::Failed(message) => view! { <div role="alert"><p>{message}</p><button type="button" on:click=move |_| retry.update(|value| *value = value.wrapping_add(1))>"다시 시도"</button><button type="button" on:click=move |_| open.set(false)>"닫기"</button></div> }.into_any(),
-                      BufferState::Ready { keywords, .. } => {
+                      BufferState::Ready { keywords, concerns, .. } => {
                           let q1_values = keywords.clone();
+                          let q3_values = concerns.clone();
                           view! { <>
                               <div class="thought-buffer-pager">
                                   <div>
@@ -265,10 +275,14 @@ pub fn ThoughtBuffer(
                                       <footer><button type="button" class="text-button" on:click=move |_| step.set(1)>"이전"</button><button type="button" class="prism-button prism-button--primary" on:click=move |_| step.set(3)>"다음"</button></footer>
                                   </section> }.into_any(),
                                   _ => view! { <section class="thought-buffer-step"><h3>"다른 입장에서는 어떤 점을 우려할까요?"</h3><p>"나와 다른 생각을 한 번 떠올려 봐요."</p>
-                                      <div class="thought-buffer-chips">{["상권 위축", "주변 도로 혼잡", "아직 모르겠어요"].into_iter().map(|value| {
-                                          let selected_value=value.to_owned(); view! { <button type="button" class=move || if q3.get().as_ref().is_some_and(|picked| picked.value==selected_value) { "thought-chip is-selected" } else { "thought-chip" }
-                                              on:click=move |_| { q3.set(Some(sample_answer(value))); q3_custom_mode.set(false); }>{value}</button> }
+                                      <div class="thought-buffer-chips">{q3_values.clone().into_iter().map(|value| {
+                                          let answer=value.clone(); let selected=value.clone(); let label=value.clone(); let check=value.clone(); view! { <button type="button" class=move || if q3.get().as_ref().is_some_and(|picked| picked.value==answer) { "thought-chip is-selected" } else { "thought-chip" }
+                                              on:click=move |_| { q3.set(Some(sample_answer(&selected))); q3_custom_mode.set(false); }>
+                                              {move || q3.get().as_ref().is_some_and(|picked| picked.value==check).then(|| view! { <img class="thought-chip-check" src="public/brand/icons/check.svg" alt=""/> })}
+                                              {label}</button> }
                                       }).collect_view()}
+                                          <button type="button" class=move || if q3.get().as_ref().is_some_and(|picked| picked.value=="아직 모르겠어요") { "thought-chip is-selected" } else { "thought-chip" }
+                                              on:click=move |_| { q3.set(Some(sample_answer("아직 모르겠어요"))); q3_custom_mode.set(false); } >"아직 모르겠어요"</button>
                                           <button type="button" class=move || if q3_custom_mode.get() { "thought-chip is-selected" } else { "thought-chip" }
                                               on:click=move |_| { q3_custom_mode.set(true); q3.set(None); } >"직접 입력"</button>
                                       </div>

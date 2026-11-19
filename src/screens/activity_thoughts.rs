@@ -40,6 +40,19 @@ fn leave_prompt_destination(editing: bool, pending: Option<Screen>) -> Option<Sc
   if editing { pending } else { None }
 }
 
+/// Q3 chips for the edit view: the issue's AI concerns, plus the record's saved
+/// choice when the concerns no longer list it, so the current answer stays visible
+/// and re-saves unchanged (prism-api accepts the stored choice on update).
+fn q3_chip_options(concerns: &[String], saved: Option<&ThoughtAnswer>) -> Vec<String> {
+  let mut options = concerns.to_vec();
+  if let Some(answer) = saved.filter(|answer| {
+    answer.kind == "choice" && answer.value != "아직 모르겠어요" && !options.contains(&answer.value)
+  }) {
+    options.push(answer.value.clone());
+  }
+  options
+}
+
 fn issue_target(article_id: Option<i64>, issue_id: Option<i64>) -> IssueTarget {
   match (article_id, issue_id) {
     (Some(article_id), _) => IssueTarget::Article(article_id),
@@ -465,6 +478,7 @@ fn thought_fixture(fixture: crate::debug::ActivityFixture) -> Option<ThoughtReco
     updated_at: 1_792_404_000,
     title:      "주말 도심 차량 통행 제한 검토".into(),
     q1_options: vec!["이동 편의".into(), "대기질 개선".into(), "지역 상권".into()],
+    q3_options: vec!["상권 위축".into(), "주변 도로 혼잡".into()],
     is_private: true,
   })
 }
@@ -507,8 +521,10 @@ fn edit_view(context: ThoughtEditContext, on_save: Callback<()>) -> AnyView {
             {move || if q1_custom_mode.get() { view! { <input maxlength="80" prop:value=move || q1_custom.get() on:input=move |event| { let value=event_target_value(&event); q1.set(Some(ThoughtAnswer {kind:"custom".into(),value:value.clone()})); q1_custom.set(value); }/> }.into_any() } else { view! { <span></span> }.into_any() }}
         </section>
         <section><h3>"그렇게 생각하는 이유는 무엇인가요?"</h3><textarea maxlength="500" prop:value=move || q2.get() on:input=move |event| q2.set(event_target_value(&event))></textarea><small>{move || format!("{} / 500", q2.get().chars().count())}</small></section>
-        <section><h3>"다른 입장에서는 어떤 점을 우려할까요?"</h3><div class="thought-buffer-chips">{["상권 위축", "주변 도로 혼잡", "아직 모르겠어요"].into_iter().map(|value| { let name=value.to_owned(); view! { <button type="button" class=move || if q3.get().as_ref().is_some_and(|answer| answer.value==name) { "thought-chip is-selected" } else { "thought-chip" }
-            on:click=move |_| { q3.set(Some(ThoughtAnswer {kind:"choice".into(),value:value.into()})); q3_custom_mode.set(false); }>{value}</button> } }).collect_view()}
+        <section><h3>"다른 입장에서는 어떤 점을 우려할까요?"</h3><div class="thought-buffer-chips">{q3_chip_options(&record.q3_options, record.q3.as_ref()).into_iter().map(|value| { let name=value.clone(); let selected=value.clone(); view! { <button type="button" class=move || if q3.get().as_ref().is_some_and(|answer| answer.value==name) { "thought-chip is-selected" } else { "thought-chip" }
+            on:click=move |_| { q3.set(Some(ThoughtAnswer {kind:"choice".into(),value:selected.clone()})); q3_custom_mode.set(false); }>{value}</button> } }).collect_view()}
+            <button type="button" class=move || if q3.get().as_ref().is_some_and(|answer| answer.value=="아직 모르겠어요") { "thought-chip is-selected" } else { "thought-chip" }
+                on:click=move |_| { q3.set(Some(ThoughtAnswer {kind:"choice".into(),value:"아직 모르겠어요".into()})); q3_custom_mode.set(false); } >"아직 모르겠어요"</button>
             <button type="button" on:click=move |_| { q3_custom_mode.set(true); q3.set(None); } >"직접 입력"</button></div>
             {move || if q3_custom_mode.get() { view! { <input maxlength="80" prop:value=move || q3_custom.get() on:input=move |event| { let value=event_target_value(&event); q3.set(Some(ThoughtAnswer {kind:"custom".into(),value:value.clone()})); q3_custom.set(value); }/> }.into_any() } else { view! { <span></span> }.into_any() }}
         </section>
@@ -520,9 +536,28 @@ fn edit_view(context: ThoughtEditContext, on_save: Callback<()>) -> AnyView {
 #[cfg(test)]
 mod tests {
   use {
-    super::{IssueTarget, issue_target, leave_prompt_destination, validate_thought_edit},
+    super::{IssueTarget, issue_target, leave_prompt_destination, q3_chip_options, validate_thought_edit},
     crate::types::{Screen, ThoughtAnswer},
   };
+
+  #[test]
+  fn q3_chip_options_keep_a_saved_choice_outside_the_concerns() {
+    let concerns = vec!["도로 혼잡".to_owned()];
+    let saved = ThoughtAnswer {
+      kind:  "choice".into(),
+      value: "상권 위축".into(),
+    };
+    assert_eq!(
+      q3_chip_options(&concerns, Some(&saved)),
+      vec!["도로 혼잡".to_owned(), "상권 위축".to_owned()]
+    );
+    let custom = ThoughtAnswer {
+      kind:  "custom".into(),
+      value: "직접 입력한 우려".into(),
+    };
+    assert_eq!(q3_chip_options(&concerns, Some(&custom)), concerns);
+    assert_eq!(q3_chip_options(&concerns, None), concerns);
+  }
 
   #[test]
   fn leave_prompt_closes_once_editing_ends() {
