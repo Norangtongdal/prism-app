@@ -19,7 +19,11 @@ updated: 2026-11-16
 - [x] (2026-11-19) 웹 프리뷰 54px 오프셋 원인 확정: Chrome headless 최소 창 폭 500px → `innerWidth 500`, `.home-shell` 53.5px 가운데 정렬, 393px 크롭이 왼쪽을 잘랐다. DevTools `setDeviceMetricsOverride(393)`에서 해소(`innerWidth` 393, `scrollWidth` 393). 제품 CSS 변경 없음 / DEC-261119-visual-pass-3-4c7a.
 - [x] (2026-11-19) 설정 `Screen::Login` 리다이렉트 두 곳 제거(중립 오류 문구), `save_nickname`을 `settings_nickname.rs`로 분리해 `settings_actions.rs` 269줄 / DEC-261119-visual-pass-3-4c7a.
 - [ ] (2026-11-19) TestFlight 0.2.9(10) 처리 상태 read-only 확인 불가: `xcrun altool --list-apps -t ios`가 자격 증명 없이 `Either JWT (--api-issuer and --api-key) or username and app password ... is required. (30)`로 실패. 릴리스 스크립트는 Xcode 로그인 계정으로 업로드하며 저장소에 API 키 경로가 없다. 자격 증명 제공 또는 ASC 웹 확인 필요 / DEC-261119-visual-pass-3-4c7a.
-- [ ] (2026-11-19) 래스터 대조 잔여 차이: 8010:5584 목록 미재현(composer-only fixture), 8010:698 목록+입력 상태 fixture 없음, 8010:874 나머지 목록 fixture 없음, 8010:5292 업데이트 행 fixture 없음, 8010:182 로딩 줄 위치 미확인, 8010:5717 닉네임 시트 상단 여백 차이 / DEC-261119-visual-pass-3-4c7a.
+- [x] (2026-11-19) fixture 잔여 보정: 8010:698(목록+입력), 8010:874(삭제된 루트+전체 목록), 8010:5584(목록+AI 질문 바), 8010:5292(업데이트 행·4번째 출처) 재현. 5584 질문 바를 입력 아래로 이동(`comments_interactions.rs`), 출처 행 외부 링크 아이콘·이슈 제목(`briefing.rs`, `styles.css`) / DEC-261119-fixture-gaps-5d2e.
+- [x] (2026-11-19) 8010:5717 닉네임 시트 상단 여백: 상단 패딩 20px(`styles.css` `.settings-sheet`), 프레임과 위치 일치 확인 / DEC-261119-fixture-gaps-5d2e.
+- [ ] (2026-11-19) 8010:182 홈 카드의 `AI 생성 요약` 표시 제거 여부 — 프레임에는 없고 카드 높이·로딩 위치에 영향. 사용자 결정 대기 / DEC-261119-fixture-gaps-5d2e.
+- [ ] (2026-11-19) 8010:698 composer 위치(키보드 대비)는 픽셀 수준으로 검증하지 않음 / DEC-261119-fixture-gaps-5d2e.
+- [ ] (2026-11-19) TestFlight 0.2.10(11)·0.2.11 처리 상태 확인: 자격 증명 대기(altool 인증 오류) / DEC-261119-visual-pass-3-4c7a.
 - [ ] (2026-11-19) 5-16 강조 fixture 부재: `reply-empty` fixture가 목록을 렌더하지 않아 `#DCEBFF`를 캡처하지 못함. 라이브 경로는 구현됨 / DEC-261119-visual-pass-factual-sources-5f3a.
 - [ ] (2026-11-19) 6-4 결과 시트(두 버블 선택 후): fixture에 pair 선택 상태가 없어 결과 패널 시각 대조 미수행 / DEC-261119-visual-pass-factual-sources-5f3a.
 - [x] (2026-11-19) 4-6 출처 시트 업데이트 이력: `updates`(API 출처 수집 시각 기준)를 `업데이트` 섹션에 표시, 빈 상태 `아직 업데이트 기록이 없어요`. 차이: 프레임의 '변경 내용' 생성 문장과 출처별 시각은 미구현(Gap) / DEC-261119-mvp-tier2-4-7c2e, prism-api DEC-261119-issue-update-history-5e1a.

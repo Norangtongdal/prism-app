@@ -6,6 +6,18 @@ updated: 2026-11-16
 
 # Progress
 
+## 2026-11-19 — 0.2.10(11) TestFlight 업로드와 설정 리다이렉트 제거 (develop)
+
+### Completed
+- 설정 연결·차단 해제·개인화의 `Screen::Login` 리다이렉트 제거, `save_nickname`을 `settings_nickname.rs`로 분리(PR #8 `fix/settings-login-redirects`, `fb1599a`). DEC-261119-visual-pass-3-4c7a.
+- `python3 scripts/release_ios.py patch --dry-run` 통과 → `patch` 종료 코드 0: `0.2.10 (11): 업로드 성공`. 실행 기록 `target/release-ios/20261119T123817301305Z-patch`(PR #9 `chore/version-0.2.10`, `5b18b15`).
+- API `LATEST_APP_VERSION` 0.2.10 재배포: Current Version ID `40b41245-2f91-4c6d-87c2-c5856e9ba262`. 스모크: `/v1/app/version` 200 `{"latest":"0.2.10"}`, `/health` 200, `/v1/issues` 200(150건, `updates` 포함).
+- 원격 D1: `No migrations to apply!`(배포 전 확인).
+- TestFlight 처리 상태: 자격 증명이 없어 read-only 확인 불가(`altool` 인증 오류). 다음 라운드에서 사용자 답변 대기.
+
+### Next
+- 0.2.11 릴리스 대상: fixture 보정과 AI 생각 질문 바 위치(입력 바 아래), 출처 시트 외부 링크 아이콘·이슈 제목.
+
 ## 2026-11-19 — 0.2.9(10) TestFlight 업로드 (develop, 시각 대조 2차 포함)
 
 ### Completed
