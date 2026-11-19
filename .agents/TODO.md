@@ -12,9 +12,9 @@ updated: 2026-11-16
 - [x] (2026-11-19) MVP 3순위: 4-11 비공개 기록 저장(토스트, 현재 탭 유지), 5-10 AI 생각 질문 바(기존 suggest bar 재사용), 6-5 지도 읽는 법(ⓘ 시트 기존), 6-9 지도 앞당기기(기존 insufficient 상태), 8-6 닉네임 수정 시트(2~10자) (8010:5538/5621/5715/5717/5791) / DEC-261119-mvp-tier2-4-7c2e.
 - [x] (2026-11-19) MVP 4순위: 5-4 AI 톤 필터 토글 재노출(정렬은 숨김 유지), 차단 관리 링크 제거, 숨긴 댓글 '허용 범위 내 보기'→순화 문장·'다시 숨기기'(8010:5796/5842/5875) / DEC-261119-mvp-tier2-4-7c2e.
 - [x] (2026-11-19) MVP G 8-14 버전 정보: `GET /v1/app/version`(LATEST_APP_VERSION vars) + 앱 비교 라벨, 실패 시 현재 버전만 / DEC-261119-mvp-tier2-4-7c2e (DEC-261116 버전 조항 대체).
-- [ ] (2026-11-19) 1순위 A–G 프레임별 재대조(8010:26~1088) — 이번 라운드 미수행. 특히 A 시작·B 홈·C 브리핑·D 생각 버퍼·E 댓글·F 의견 지도 drift 확인 필요 / DEC-261116-mvp-rework-anonymous-identity-4db0.
-- [ ] (2026-11-19) 6-4 공통 교차점 결과 시트의 실제 프레임 대조(5497)와 답글 전체 보기 별도 화면(5361/5377/5393, '볼 수 없는 댓글' 상태) — 이번에는 인라인 펼침으로 대체 / DEC-261119-mvp-tier2-4-7c2e.
-- [ ] (2026-11-19) 출처 시트의 업데이트 이력 섹션(8010:5359 메모) 구현 여부 확인 — 현재 시트는 출처 목록만 / DEC-261119-mvp-tier2-4-7c2e.
+- [x] (2026-11-19) 1순위 A–G 프레임별 재대조: 텍스트 추출(`get_figma_data`)로 8010:26·58·75·101·114·133·156·182·214·254·260·299·309·375·436·501·558·601·632·653·677·698·734·773·807·842·874·905·946·977·1028·1063·1088 및 메모 154·212·307·599·944·1061·1168 대조. 수정: 6-4 결과 시트의 프레임에 없는 제목·설명 제거(`opinion_map.rs`). 의도적 차이: 문의하기 비활성(Q1), 버전 라벨 `최신 버전이에요`/`업데이트가 있어요`(사용자 Q2 결정, 프레임은 `최신 버전`) / DEC-261116-mvp-rework-anonymous-identity-4db0, DEC-261119-mvp-tier2-4-7c2e.
+- [x] (2026-11-19) 5-7 답글 전체 보기: 기존 reply thread(`reply_parent_id`)에 진입점 연결(`답글 N개 더 보기` → `open_thread`), 삭제된 원댓글은 '삭제된 댓글이에요' + 답글 유지(8010:5377), 숨김·없음은 '볼 수 없는 댓글이에요'(8010:5393). 6-4 결과 시트 문구는 5497과 대조 완료 / DEC-261119-mvp-tier2-4-7c2e.
+- [x] (2026-11-19) 4-6 출처 시트 업데이트 이력: `updates`(API 출처 수집 시각 기준)를 `업데이트` 섹션에 표시, 빈 상태 `아직 업데이트 기록이 없어요`. 차이: 프레임의 '변경 내용' 생성 문장과 출처별 시각은 미구현(Gap) / DEC-261119-mvp-tier2-4-7c2e, prism-api DEC-261119-issue-update-history-5e1a.
 - [ ] (2026-11-19) 설정의 `Screen::Login` 리다이렉트 두 곳(`settings_actions.rs` 연결·차단 해제 경로) 사후 삭제 패스 대상 / DEC-261116-mvp-rework-anonymous-identity-4db0.
 - [ ] (2026-11-19) 릴리스마다 prism-api `wrangler.jsonc` `LATEST_APP_VERSION`을 앱 버전에 맞춰 올리고 Worker를 재배포해야 8-14 최신 여부가 정확하다 / DEC-261119-mvp-tier2-4-7c2e.
 
@@ -64,7 +64,7 @@ TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `A
 - [x] 2026-10-30 — 공지사항 구현 완료: 사용자 결정 "앱 내 정적 목록"+"초기 빈 목록" — API 없이 앱 내 정적 `NOTICES`(초기 `&[]`)와 빈 상태, 로그인 없이 열람 가능 / DEC-021.
 - [x] 2026-10-30 — Briefing 저장/해제를 공유 `HomeState.saved`에 전파 완료(`spawn_issue_save` 사용, 자체 `fetch_saved_issues` 제거).
 - [x] 2026-10-30 — 보안 갭(이전) 해소: 사용자 결정 "별도 공개 닉네임"/"중립 기본값 + 변경"/"중복 허용"으로 공개 닉네임을 이메일과 분리했다 — 댓글·답글·프로필·차단 목록이 `users.nickname`을 직렬화하고 이메일 local part 파생이 제거됐으며, control/format 문자는 서버에서 거부한다. 잔여: 원격 migration 필요(아래 항목) / prism-api DEC-011, 앱 DEC-019.
-- [ ] API `0015_public_profile.sql` 원격 적용 + Worker 배포 — 그 전까지 추천 설정·공개 닉네임·차단 목록은 로컬·테스트 API에서만 동작한다(운영에는 `/v1/me/profile`·`/v1/me/recommendation` 부재, `users.nickname` 없으면 차단 목록 조회 500). 승인·백업·preflight 후 진행 / prism-api TODO.
+- [x] (2026-11-19 정정) API `0015_public_profile.sql`은 원격 D1에 적용돼 있다(probe: `d1_migrations` 0001–0020, `users.nickname` 존재). 기존 "원격 미적용" 항목은 stale이었다. 추천 설정·공개 닉네임·차단 목록의 운영 동작은 이 probe로 확인 / prism-api TODO.
 - [ ] 설정 화면 재진입 경합·동시 차단 해제·로그아웃 세대 전환을 실브라우저/기기에서 수용 검증한다 — 현재 순수 상태 기계 단위 테스트·구조 pin으로만 고정(하네스 부재) / DEC-020.
 - [ ] Implement Opinion Map group generation/contract in Phase 6; diverse-comment sort currently falls back to latest order when no groups exist.
 - [ ] Review Comments README's frame table against simulator screenshots; no simulator/device visual acceptance was run.

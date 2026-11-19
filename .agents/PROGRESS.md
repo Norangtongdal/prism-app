@@ -21,6 +21,7 @@ updated: 2026-11-16
 
 ### Notes
 - DEC-261119-mvp-tier2-4-7c2e. 문의하기는 URL 확정 전까지 비활성.
+- 정정: API `0015_public_profile.sql`과 `0020_anonymous_identity.sql`은 원격 D1에 적용돼 있다(2026-11-19 probe). 이 PROGRESS의 2026-10/11 항목에 남은 "로컬·테스트 D1에만"/"원격 미적용" 문구는 당시 기록이며 현재 상태가 아니다.
 
 ### Next
 - 1순위 프레임 재대조, 별도 답글 전체 보기 화면 여부 결정.
