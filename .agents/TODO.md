@@ -1,10 +1,21 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-11-16
+updated: 2026-11-19
 ---
 
 # TODO
+
+## Round 12 (2026-11-19) — 실기기·정합 확인 대기 항목
+
+- [ ] 댓글 입력 바 키보드 추적(`visualViewport`) 실기기 확인: 키보드가 열리면 입력 바가 키보드 바로 위에 붙고, 닫히면 안전 영역 하단으로 돌아가는지. / DEC-261119-keyboard-chip-9e2a.
+- [ ] 홈 카드 대표 사진 실기기 확인: 이미지가 있는 카드에만 76px 썸네일이 보이고, 없는 카드에는 빈 자리가 없는지. / DEC-261119-article-image-change-note-6a4e.
+- [ ] 의견 지도 버블 가로 오프셋: 캔버스 353px, Figma 좌표 393px 기준. 실기기에서 버블 가로 위치를 확인하고 필요하면 캔버스 여백을 조정한다. / DEC-261119-figma-micro-geometry-5a8c.
+- [ ] 182 로딩 행 위치: 카드 높이를 아직 재측정하지 않았다. 실기기에서 로딩 행 위치를 확인한다. / DEC-261119-figma-micro-geometry-5a8c.
+- [ ] ASC/TestFlight 처리 상태 확인(0.2.12–0.2.15): 우리 쪽에서 확인하지 않았다. 사용자 확인은 0.2.11(12)만 있다.
+- [ ] 문의하기 URL 대기: `SUPPORT_URL`(`src/screens/settings_logic.rs`)은 `None`이고 행은 비활성이다. URL이 오면 이 상수만 바꾼다.
+- [ ] 파이썬 테스트 기존 실패 24건(develop 기준선) 해소: 이번 범위 밖. 신규 실패는 0을 유지한다.
+- [x] B 변경 내용과 기사 대표 이미지 실시간 검증 완료(2026-11-19 14:00 UTC 실행 후). API 쪽 기록은 prism-api TODO Round 12 참조.
 
 ## Current Session
 
