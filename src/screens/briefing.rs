@@ -55,6 +55,8 @@ pub fn Briefing(
   thought_buffer_open: RwSignal<bool>,
   /// The session-scoped saved-issue set shared with Home, Explore and Saved.
   saved: RwSignal<super::home::SavedState>,
+  /// Set by a home card's source count (MVP tier 2, 4-6): consumed on mount.
+  #[prop(optional)] sources_intent: Option<RwSignal<bool>>,
 ) -> impl IntoView {
   #[cfg(debug_assertions)]
   if crate::debug::frame_from_query()
@@ -71,6 +73,12 @@ pub fn Briefing(
   // isolated section error — the rest of the briefing keeps rendering.
   let hero_failed = RwSignal::new(false);
   let sources_sheet = RwSignal::new(false);
+  if let Some(intent) = sources_intent {
+    if intent.get_untracked() {
+      sources_sheet.set(true);
+      intent.set(false);
+    }
+  }
   let source_target = RwSignal::new(None::<i64>);
   let perspectives_expanded = RwSignal::new(false);
   let retry = RwSignal::new(0_u32);

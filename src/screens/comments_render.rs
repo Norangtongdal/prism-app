@@ -158,8 +158,8 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
             {(c.reply_count as usize > c.replies.len()).then(|| {
                 let comment_id = c.id;
                 view! {
-                    // HIDDEN (MVP P2/D2): 답글 더 보기. 답글 조회 배선은 보존한다.
-                    <button type="button" class="more-replies" hidden=true
+                    // MVP tier 2 (5-6/5-7): 3개 이상이면 '답글 N개 더 보기'로 전체 답글을 불러온다.
+                    <button type="button" class="more-replies"
                         on:click=move |_| load_all_replies.run(comment_id)>
                         {format!("답글 {}개 더 보기", c.reply_count.saturating_sub(c.replies.len() as u32))}
                         <img src="public/brand/icons/chevron-right.svg" alt=""/>

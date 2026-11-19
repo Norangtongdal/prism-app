@@ -148,7 +148,7 @@ pub fn ThoughtBuffer(
       return;
     };
     let Some(auth) = token.get_untracked() else {
-      error.set("로그인 후 나만 보는 생각 기록을 저장할 수 있어요.".into());
+      error.set("지금은 기록을 저장할 수 없어요. 잠시 뒤 다시 시도해 주세요.".into());
       return;
     };
     let payload = ThoughtPayload {
@@ -275,9 +275,8 @@ pub fn ThoughtBuffer(
                                           prop:value=move || q3_custom.get() on:input=move |event| { let value=event_target_value(&event); q3.set(Some(ThoughtAnswer { kind:"custom".into(), value:value.clone() })); q3_custom.set(value); }/> }.into_any() } else { view! { <span></span> }.into_any() }}
                                       <p class="thought-buffer-private"><img src="public/brand/icons/lock-keyhole.svg" alt=""/>"답변은 나만 볼 수 있어요"</p>
                                       <footer><button type="button" class="prism-button prism-button--primary" disabled=move || pending.get() || q3.get().is_none_or(|answer| answer.value.trim().is_empty()) on:click=move |_| write_comment_draft()>{move || if pending.get() { "초안 만드는 중…" } else { "이 생각으로 댓글 초안 쓰기" }}</button>
-                                          // HIDDEN (MVP P3/D2): 비공개 기록 저장. Figma 8010:597 메모에 따라
-                                          // 1순위에서는 초안 경로만 노출하고 저장 배선은 보존한다.
-                                          <button type="button" class="text-button" hidden=true disabled=move || pending.get() || q3.get().is_none_or(|answer| answer.value.trim().is_empty()) on:click=move |_| save_private()>{move || if pending.get() { "처리 중" } else { "비공개로 기록하기" }}</button></footer>
+                                          // MVP tier 3 (4-11): 기록만 저장하고 생각 버퍼를 닫아 현재 탭에 머문다(기록 보기 화면 없음).
+                                          <button type="button" class="text-button" disabled=move || pending.get() || q3.get().is_none_or(|answer| answer.value.trim().is_empty()) on:click=move |_| save_private()>{move || if pending.get() { "처리 중" } else { "비공개로 기록하기" }}</button></footer>
                                   </section> }.into_any(),
                               }}
                               <p class="form-error" role="alert">{move || error.get()}</p>

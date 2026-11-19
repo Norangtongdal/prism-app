@@ -36,7 +36,7 @@ pub fn HomeIssueCard(
   // disabled instead of silently ignoring the tap.
   let navigable = navigation_target_article(&issue).is_some();
   let issue_for_open = issue.clone();
-  let on_open = move |_| {
+  let on_open = Callback::new(move |()| {
     // The carried id decides the detail fetch path: real issue cards go to
     // `/v1/issues/{id}`, synthetic article cards clear it so a stale id from
     // a previous issue can never be applied.
@@ -49,6 +49,11 @@ pub fn HomeIssueCard(
       context.selected_article.set(Some(article));
     }
     context.screen.set(Screen::Briefing);
+  });
+  // MVP tier 2 (4-6): the source count opens the briefing with the sources sheet.
+  let on_sources = move |_| {
+    context.state.sources_intent.set(true);
+    on_open.run(());
   };
   let issue_for_comments = issue.clone();
   let on_comments = move |_| {
@@ -92,9 +97,9 @@ pub fn HomeIssueCard(
   let updated = relative_update_time(issue.updated_at, reference_time);
   let source_count = issue.articles.len();
   let meta = if is_saved && is_new {
-    format!("새 소식 · {updated} · 출처 {source_count}")
+    format!("새 소식 · {updated}")
   } else {
-    format!("{updated} · 출처 {source_count}")
+    updated
   };
   let comment_count = issue.comment_count;
   let interest = matched_interest;
@@ -117,7 +122,7 @@ pub fn HomeIssueCard(
               <div class="home-issue-meta">
                   <span class="home-issue-category">{category}</span>
                   <div class="home-issue-meta-right">
-                       <span class="home-issue-time">{meta}</span>
+                       <span class="home-issue-time">{meta}" · "<button type="button" class="home-source-count" on:click=on_sources>{format!("출처 {source_count}")}</button></span>
                       // HIDDEN (MVP D2): 추천 이유 진입점. 추천 사유 시트는
                       // home_sheet.rs에 보존하고 카드에서는 노출하지 않는다.
                       {show_reason.then(|| view! {
@@ -128,7 +133,7 @@ pub fn HomeIssueCard(
                       })}
                   </div>
               </div>
-              <button type="button" class="home-issue-open" disabled=!navigable on:click=on_open>
+              <button type="button" class="home-issue-open" disabled=!navigable on:click=move |_| on_open.run(())>
                   <strong class="home-issue-title">{title}</strong>
                   {summary.map(|text| view! {
                       <div class="home-issue-summary">

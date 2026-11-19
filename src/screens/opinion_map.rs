@@ -568,9 +568,8 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                 view! { <>
                     <div class="map-title-row"><h2>{format!("이 이슈 댓글 {}개를 이유별로 묶었어요", count)}</h2>
                         <button type="button" class="map-help-button" aria-label="지도 읽는 법" on:click=move |_| help_open.set(true)>"ⓘ"</button></div>
-                    // HIDDEN (MVP F/D2): M14 공통 교차점 보기. 1순위 범위 밖이라
-                    // 진입점만 숨기고 비교 시트·API 배선은 보존한다.
-                    <div class="map-common-toggle-row" hidden=true><span>"공통 교차점 보기"</span>
+                    // MVP tier 2 (6-4): '공통 교차점 보기' → 버블 두 개 선택 → 비교 시트.
+                    <div class="map-common-toggle-row"><span>"공통 교차점 보기"</span>
                         <button type="button" role="switch" aria-checked=move || common.get().to_string() class="map-switch"
                             on:click=move |_| { common.update(|value| *value = !*value); pair_a.set(None); pair_b.set(None); intersection.set(None); }>
                             {move || if common.get() { "켜짐" } else { "꺼짐" }}</button></div>
