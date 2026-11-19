@@ -53,6 +53,7 @@ pub(super) fn fixture_view(
         error_shown: false,
         login_return_to,
         reply_page: false,
+        reply_list: false,
         draft: Some(draft),
       },
     );
@@ -90,6 +91,7 @@ pub(super) fn fixture_view(
         error_shown: fixture == crate::debug::CommentsFixture::Error,
         login_return_to,
         reply_page,
+        reply_list: fixture == crate::debug::CommentsFixture::ReplyModeList,
         draft: None,
       },
     );
@@ -167,6 +169,8 @@ struct FixtureListState {
   error_shown:     bool,
   login_return_to: Option<RwSignal<Option<Screen>>>,
   reply_page:      bool,
+  /// 5-16 reply mode with the list visible: the target root is highlighted.
+  reply_list:      bool,
   draft:           Option<DraftFixture>,
 }
 
@@ -180,6 +184,7 @@ fn render_fixture_list(fixture: crate::debug::CommentsFixture, state: FixtureLis
     error_shown,
     login_return_to,
     reply_page,
+    reply_list,
     draft,
   } = state;
   let guest = fixture == crate::debug::CommentsFixture::Guest;
@@ -199,6 +204,8 @@ fn render_fixture_list(fixture: crate::debug::CommentsFixture, state: FixtureLis
   // @nickname prefill belongs to the 5-16 reply-mode frame (8010:5404).
   let input = RwSignal::new(if reply_page {
     String::new()
+  } else if reply_list {
+    "@도심출근러 ".to_owned()
   } else {
     draft.map(|d| d.text.to_owned()).unwrap_or_default()
   });
@@ -234,7 +241,7 @@ fn render_fixture_list(fixture: crate::debug::CommentsFixture, state: FixtureLis
                     <div class="comments-list">
                         {items.into_iter().map(|comment| {
                             view! {
-                                <div class="comment-thread">
+                                <div class=if reply_list && comment.id == 1 { "comment-thread is-reply-target" } else { "comment-thread" }>
                                     <CommentCard
                                         props=CommentCardData {
                                             id: comment.id,
@@ -290,7 +297,7 @@ fn render_fixture_list(fixture: crate::debug::CommentsFixture, state: FixtureLis
                     </div>
                 }.into_any()
             }}
-            {reply_page.then(|| view! { <Composer is_reply=true reply_target=Some("도심출근러".into())
+            {(reply_page || reply_list).then(|| view! { <Composer is_reply=true reply_target=Some("도심출근러".into())
                 text=input error=input_error posting=posting on_submit=Callback::new(move |()| {}) on_cancel=None
                 question=Some(RwSignal::new("주변 도로 혼잡 우려, 어떻게 생각하세요?".to_owned())) /> })}
             {(has_states || draft.is_some()).then(|| view! { <Composer text=input error=input_error posting=posting notice=notice
@@ -317,9 +324,8 @@ fn render_fixture_list(fixture: crate::debug::CommentsFixture, state: FixtureLis
 fn unavailable_replies() -> AnyView {
   view! { <section class="comments-section comments-unavailable" role="status">
       <header class="comments-replies-header"><button type="button" aria-label="댓글 목록으로">"‹"</button><h2>"답글"</h2></header>
-      <h1>"볼 수 없는 댓글이에요"</h1>
-      <p>"삭제되었거나 신고·차단으로 숨겨진 댓글이에요"</p>
-      <button type="button">"댓글 목록으로"</button>
+      <crate::screens::states::EmptyState title="볼 수 없는 댓글이에요"
+          message="삭제되었거나 신고·차단으로 숨겨진 댓글이에요" action_label="댓글 목록으로"/>
   </section> }
   .into_any()
 }

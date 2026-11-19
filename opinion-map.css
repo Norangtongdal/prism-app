@@ -78,3 +78,9 @@
 .map-correction-toast,.map-feedback { position:fixed; z-index:55; left:20px; right:20px; bottom:calc(110px + env(safe-area-inset-bottom)); padding:14px 16px; border-radius:var(--prism-radius-lg); background:var(--prism-color-surface); box-shadow:var(--prism-shadow-sheet); }
 .map-correction-toast { display:flex; justify-content:space-between; }
 .map-correction-toast button { border:0; background:transparent; }
+
+/* MVP 6-4 (Figma 8010:5497): the common-intersection result is a bottom sheet over the map. */
+.map-intersection-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; max-height: 48dvh; overflow-y: auto; margin: 0; padding: 8px 20px calc(env(safe-area-inset-bottom) + 24px); border-radius: 20px 20px 0 0; background: var(--prism-color-surface); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.12); }
+.map-intersection-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.map-intersection-close { width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: inherit; font-size: 18px; }
+.map-intersection-sheet .map-intersection-title { margin: 0; color: var(--prism-color-text-primary); font-weight: var(--prism-font-weight-bold); }

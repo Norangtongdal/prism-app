@@ -144,10 +144,11 @@ pub(super) fn phrase_sheet(
 }
 
 pub(super) fn reply_unavailable(on_back: Callback<()>) -> AnyView {
+  // Figma 8010:5393: centred empty-state character, title, message and an outlined action.
   view! { <section class="comments-unavailable" role="status">
-      <h2>"볼 수 없는 댓글이에요"</h2>
-      <p>"삭제되었거나 신고·차단으로 숨겨진 댓글이에요"</p>
-      <button type="button" on:click=move |_| on_back.run(())>"댓글 목록으로"</button>
+      <crate::screens::states::EmptyState title="볼 수 없는 댓글이에요"
+          message="삭제되었거나 신고·차단으로 숨겨진 댓글이에요"
+          action_label="댓글 목록으로" on_action=on_back/>
   </section> }
   .into_any()
 }

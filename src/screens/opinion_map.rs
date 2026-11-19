@@ -167,8 +167,14 @@ fn fixture_view(
   let header = RwSignal::new(Some(data.header.clone()));
   let map = RwSignal::new(MapState::Ready(data));
   let selected_group = RwSignal::new(group.map(|item| item.id));
-  let pair_a = RwSignal::new(common.then(|| "대기질·건강".into()));
-  let pair_b = RwSignal::new(common.then(|| "도로 혼잡".into()));
+  // Figma 8010:5497 shows the 상권 영향 × 기타 pair with the empty-intersection copy.
+  let (fixture_pair_a, fixture_pair_b) = if fixture == crate::debug::OpinionMapFixture::CommonNo {
+    ("상권 영향", "기타")
+  } else {
+    ("대기질·건강", "도로 혼잡")
+  };
+  let pair_a = RwSignal::new(common.then(|| fixture_pair_a.into()));
+  let pair_b = RwSignal::new(common.then(|| fixture_pair_b.into()));
   let intersection_state = RwSignal::new(intersection);
   let group_filter_action = group_filter;
   let screen_action = screen;
@@ -592,8 +598,14 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                     </div>
                     <p class="map-caption">"버블 크기는 댓글 비중이에요. 눌러서 왜 그렇게 생각하는지 살펴보세요."</p>
                     {move || if common.get() && pair_a.get().is_some() && pair_b.get().is_some() {
-                        view! { <section class="map-intersection-sheet">
-                            <p class="map-intersection-title">{format!("{} × {}", pair_a.get().unwrap_or_default(), pair_b.get().unwrap_or_default())}</p>
+                        // Figma 8010:5497: the 교차점 result is a bottom sheet over the map (handle, title, ✕).
+                        view! { <section class="map-intersection-sheet" role="dialog" aria-label="공통 교차점">
+                            <div class="prism-sheet-handle" aria-hidden="true"></div>
+                            <header class="map-intersection-head">
+                                <p class="map-intersection-title">{format!("{} × {}", pair_a.get().unwrap_or_default(), pair_b.get().unwrap_or_default())}</p>
+                                <button type="button" class="map-intersection-close" aria-label="공통 교차점 닫기"
+                                    on:click=move |_| { pair_a.set(None); pair_b.set(None); intersection.set(None); }>"✕"</button>
+                            </header>
                             {intersection.get().map(|item| view! { <>
                                 {if item.none { view! { <p class="map-none-title">"공통점을 아직 찾지 못했어요"</p><p>"이 두 묶음 사이에서는 겹치는 이유가 보이지 않아요. 다른 묶음을 눌러 보세요."</p> }.into_any() }
                                  else { view! { <><h3>"함께 중요하게 보는 점"</h3>{item.common_points.into_iter().map(|point| view! { <p>{point}</p> }).collect_view()}

@@ -24,7 +24,7 @@ pub fn BottomNav(screen: RwSignal<Screen>, on_navigate: Callback<Screen>) -> imp
               aria-current=move || if home_selected() { "page" } else { "false" }
               on:click=move |_| on_navigate.run(Screen::Home)
           >
-              <img src="public/brand/icons/house-filled.svg" alt=""/><span>"홈"</span>
+              <img src="public/brand/icons/house-filled.svg" alt=""/><span>"피드"</span>
           </button>
           <button
               type="button"

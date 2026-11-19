@@ -24,6 +24,8 @@ pub(super) fn fixture_comment_list(fixture: &crate::debug::CommentsFixture) -> V
       }
       items
     },
+    // Figma 8010:5404: the list stays visible in reply mode; the target root is highlighted.
+    crate::debug::CommentsFixture::ReplyModeList => sample_comments(),
     crate::debug::CommentsFixture::RepliesDefault => {
       let mut root = sample_comments().remove(0);
       root.replies.push(third_reply());
