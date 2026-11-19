@@ -93,38 +93,10 @@ impl CommentsUiState {
       draft_notice:        RwSignal::new(String::new()),
       tone_suggestion:     RwSignal::new(None),
       tone_bypass:         RwSignal::new(false),
-      suggestion_question: RwSignal::new("통행 제한, 누구에게 어떤 변화가 생길까요?".to_owned()),
-      phrase_suggestions:  RwSignal::new(vec![
-        "왜냐하면".to_owned(),
-        "다만".to_owned(),
-        "만약".to_owned(),
-      ]),
-      m07_phrases:         RwSignal::new(vec![
-        crate::types::SuggestionPhrase {
-          label: "생각 말하기".into(),
-          text:  "저는 이 부분이 중요하다고 생각해요.".into(),
-        },
-        crate::types::SuggestionPhrase {
-          label: "이유 설명하기".into(),
-          text:  "그렇게 생각한 이유는…".into(),
-        },
-        crate::types::SuggestionPhrase {
-          label: "다른 의견 묻기".into(),
-          text:  "이 부분을 조금 더 설명해주실 수 있나요?".into(),
-        },
-        crate::types::SuggestionPhrase {
-          label: "공통점 찾기".into(),
-          text:  "말씀하신 내용 중 이 부분에는 공감해요.".into(),
-        },
-        crate::types::SuggestionPhrase {
-          label: "다른 입장 표현하기".into(),
-          text:  "저는 이 점에서는 다르게 생각해요.".into(),
-        },
-        crate::types::SuggestionPhrase {
-          label: "판단 유보하기".into(),
-          text:  "아직 판단하기 어려워서 더 알아보고 싶어요.".into(),
-        },
-      ]),
+      // Empty until the issue's AI suggestions arrive; the composer hides empty parts.
+      suggestion_question: RwSignal::new(String::new()),
+      phrase_suggestions:  RwSignal::new(Vec::new()),
+      m07_phrases:         RwSignal::new(Vec::new()),
       phrase_sheet_open:   RwSignal::new(false),
       posting:             RwSignal::new(false),
       comment_posted:      RwSignal::new(false),
@@ -304,6 +276,48 @@ pub(super) struct LoadContext {
   pub(super) lookup:      leptos::prelude::Callback<()>,
 }
 
+/// The parts of one `/v1/ai/suggestions` payload that the composer shows.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct SuggestionParts {
+  pub question: String,
+  pub phrases:  Vec<String>,
+  pub m07:      Vec<crate::types::SuggestionPhrase>,
+}
+
+/// Reads one suggestions payload. A missing or malformed part becomes empty, so
+/// the composer hides it rather than showing any static copy in its place.
+pub(super) fn suggestion_parts(data: &serde_json::Value) -> SuggestionParts {
+  let question = data
+    .get("questions")
+    .and_then(|value| value.as_array())
+    .and_then(|items| items.first())
+    .and_then(|value| value.as_str())
+    .unwrap_or("")
+    .trim()
+    .to_owned();
+  let phrases = data
+    .get("phrases")
+    .and_then(|value| value.as_array())
+    .map(|items| {
+      items
+        .iter()
+        .filter_map(serde_json::Value::as_str)
+        .map(str::to_owned)
+        .collect::<Vec<String>>()
+    })
+    .unwrap_or_default();
+  let m07 = data
+    .get("m07")
+    .cloned()
+    .and_then(|value| serde_json::from_value::<Vec<crate::types::SuggestionPhrase>>(value).ok())
+    .unwrap_or_default();
+  SuggestionParts {
+    question,
+    phrases,
+    m07,
+  }
+}
+
 pub(super) fn load_comments(context: LoadContext) -> leptos::prelude::Callback<()> {
   use leptos::{prelude::Callback, task::spawn_local};
   Callback::new(move |()| {
@@ -341,28 +355,11 @@ pub(super) fn load_comments(context: LoadContext) -> leptos::prelude::Callback<(
           }
         }
         if let Ok(data) = crate::api::comment_suggestions(article_id, &token).await {
-          if let Some(question) = data
-            .get("questions")
-            .and_then(|value| value.as_array())
-            .and_then(|items| items.first())
-            .and_then(|value| value.as_str())
-          {
-            context.question.set(question.to_owned());
-          }
-          if let Some(phrases) = data.get("phrases").and_then(|value| value.as_array()) {
-            context.phrases.set(
-              phrases
-                .iter()
-                .filter_map(serde_json::Value::as_str)
-                .map(str::to_owned)
-                .collect(),
-            );
-          }
-          if let Some(phrases) = data.get("m07") {
-            if let Ok(parsed) = serde_json::from_value::<Vec<crate::types::SuggestionPhrase>>(phrases.clone()) {
-              context.m07_phrases.set(parsed);
-            }
-          }
+          // Each part is replaced wholesale, so a previous issue's copy never survives a reload.
+          let parts = suggestion_parts(&data);
+          context.question.set(parts.question);
+          context.phrases.set(parts.phrases);
+          context.m07_phrases.set(parts.m07);
         }
       });
     }
@@ -407,14 +404,7 @@ pub(super) fn navigation_callbacks(context: NavigationContext) -> NavigationCall
     };
     spawn_local(async move {
       if let Ok(data) = crate::api::comment_suggestions(article, &token).await {
-        if let Some(question) = data
-          .get("questions")
-          .and_then(|value| value.as_array())
-          .and_then(|items| items.first())
-          .and_then(|value| value.as_str())
-        {
-          context.question.set(question.to_owned());
-        }
+        context.question.set(suggestion_parts(&data).question);
       }
     });
   });
@@ -466,5 +456,46 @@ pub(super) fn navigation_callbacks(context: NavigationContext) -> NavigationCall
     open_thought,
     discard_leave,
     back_from_replies,
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use {super::{SuggestionParts, suggestion_parts}, crate::types::SuggestionPhrase, serde_json::json};
+
+  #[test]
+  fn suggestion_parts_read_what_the_api_returned() {
+    let parts = suggestion_parts(&json!({
+      "ok": true,
+      "questions": ["누가 가장 먼저 영향을 받을까요?"],
+      "phrases": ["왜냐하면"],
+      "m07": [{"label": "생각 말하기", "text": "저는 생각해요."}],
+      "fallback": false
+    }));
+    assert_eq!(
+      parts,
+      SuggestionParts {
+        question: "누가 가장 먼저 영향을 받을까요?".into(),
+        phrases:  vec!["왜냐하면".into()],
+        m07:      vec![SuggestionPhrase {
+          label: "생각 말하기".into(),
+          text:  "저는 생각해요.".into(),
+        }],
+      }
+    );
+  }
+
+  #[test]
+  fn missing_or_malformed_suggestions_stay_empty() {
+    let empty = SuggestionParts {
+      question: String::new(),
+      phrases:  Vec::new(),
+      m07:      Vec::new(),
+    };
+    assert_eq!(suggestion_parts(&json!({})), empty);
+    assert_eq!(
+      suggestion_parts(&json!({"questions": [], "phrases": "왜냐하면", "m07": [{"label": "x"}]})),
+      empty
+    );
   }
 }
