@@ -6,6 +6,17 @@ updated: 2026-11-16
 
 # Progress
 
+## 2026-11-19 — 0.2.7(8) TestFlight 업로드 (develop)
+
+### Completed
+- `python3 scripts/release_ios.py patch --dry-run` 통과(서명 `Apple Distribution (SVRJUE76G4)` 1개, 커밋 안 된 변경 0개, 0.2.6→0.2.7, build 7→8).
+- `python3 scripts/release_ios.py patch` 종료 코드 0: archive → 로컬 export·IPA 검증 → ASC 업로드 1회. 결과 `0.2.7 (8): 업로드 성공`. 실행 기록 `target/release-ios/20261119T112701516025Z-patch`.
+- 업로드 성공 ≠ ASC 처리 완료 ≠ TestFlight 가능. 처리·TestFlight 상태는 App Store Connect에서 확인해야 한다(이 기록에서는 미확인).
+- 버전 bump(`Cargo.toml`, `src-tauri/Cargo.toml`, `Info.plist`, `project.yml`, `tauri.conf.json`)를 `chore<version>` 커밋으로 남겼다. API `LATEST_APP_VERSION`은 `0.2.7`로 올렸다(prism-api 별도 PR).
+
+### Next
+- ASC 처리 완료와 TestFlight 상태 확인.
+
 ## 2026-11-19 — MVP 2~4순위 + 8-14 버전 최신 여부 (feat/mvp-tier2-4)
 
 ### Completed
