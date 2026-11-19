@@ -6,6 +6,13 @@ updated: 2026-11-16
 
 # Progress
 
+## 2026-11-19 — 0.2.14(15) 배포 기록과 운영 예산 결정
+
+### Completed
+- 0.2.14(15) TestFlight 업로드 성공(`target/release-ios/20261119T134316888071Z-patch`). ASC 처리 상태는 확인하지 않았다.
+- API 배포: `dc1cd7ba-f993-4377-9b5e-95a89f454cad`(이미지·변경 내용), `7acff453-7081-45d4-b02a-0cbb91464c5e`(LATEST 0.2.14). 원격 migration 0021·0022 적용, 백업은 prism-api PROGRESS 참조.
+- 운영 월 예산 상한은 미설정 유지(사용자 "ㄱㅊ 그대로놔둬"). 2026-11 누적 $118.59. API DEC-261119-no-monthly-cap-7d3b [Risk].
+
 ## 2026-11-19 — 4-6 변경 내용과 기사 대표 이미지 (Round 10 A·B 완료, 0.2.14 준비)
 
 ### Completed
