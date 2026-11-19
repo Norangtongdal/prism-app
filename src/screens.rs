@@ -5,6 +5,7 @@ pub mod activity_comments;
 pub mod activity_thoughts;
 mod auth;
 pub mod comments;
+mod comments_keyboard;
 #[cfg(debug_assertions)]
 pub(super) mod comments_fixture_data;
 #[cfg(debug_assertions)]

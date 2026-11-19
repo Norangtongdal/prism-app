@@ -27,6 +27,8 @@ pub fn Comments(
   #[prop(optional)] pending_comment_draft: Option<RwSignal<Option<String>>>,
   #[prop(optional)] saved: Option<RwSignal<super::home::SavedState>>,
 ) -> impl IntoView {
+  // Keeps the sticky input bar above the iOS keyboard (DEC-261119-sticky-entry-9c3d).
+  super::comments_keyboard::track_keyboard_inset();
   let CommentsUiState {
     comments,
     issue_header,

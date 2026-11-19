@@ -22,7 +22,7 @@
    padding so the last comment is never hidden behind the bar. */
 .comments-section > .comments-main-composer,
 .comments-section > .reply-composer-wrapper {
-  position: sticky; bottom: max(34px, env(safe-area-inset-bottom)); z-index: 10;
+  position: sticky; bottom: calc(var(--comments-keyboard-inset, 0px) + max(34px, env(safe-area-inset-bottom))); z-index: 10;
 }
 /* Long lists reserve space before the sticky composer so the last comment is never covered. */
 .comments-section > .comments-list { padding-bottom: 160px; }
