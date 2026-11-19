@@ -24,10 +24,11 @@ class BottomNavTest(unittest.TestCase):
     def test_shared_nav_keeps_the_mvp_two_item_composition(self):
         nav = read("src/components/bottom_nav.rs")
         # MVP: 하단 메뉴는 홈·설정 2개.
-        for label in ("홈", "설정"):
+        # Figma 8010:156 labels the first item 피드 (MVP bottom nav: 피드 · 설정).
+        for label in ("피드", "설정"):
             with self.subTest(label=label):
                 self.assertIn(label, nav)
-        for removed in ("피드", "검색", "내 활동"):
+        for removed in ("검색", "내 활동"):
             with self.subTest(removed=removed):
                 self.assertNotIn(removed, nav)
         # The account gate is gone: no MVP destination needs a login.

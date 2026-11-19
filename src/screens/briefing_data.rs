@@ -79,7 +79,7 @@ pub(super) fn debug_content() -> Option<BriefingContent> {
         updated_at:            "오늘 10:20".into(),
         source_count:          4,
         hero_image:            Some("public/brand/images/briefing-hero.png".into()),
-        hero_credit:           Some("출처 1".into()),
+        hero_credit:           Some("사진 · 샘플 이미지".into()),
         summary:               Some("지자체가 대기질 개선을 위해 주말 통행 제한을 검토 중이다.".into()),
         body:                  vec![
           "지자체는 주말 도심 차량 통행 제한을 검토하고 있다.".into(),
@@ -192,7 +192,7 @@ pub(super) fn debug_content_for(f: crate::debug::BriefingFixture) -> BriefingCon
     updated_at:            "오늘 10:20".into(),
     source_count:          4,
     hero_image:            Some("public/brand/images/briefing-hero.png".into()),
-    hero_credit:           Some("출처 1".into()),
+    hero_credit:           Some("사진 · 샘플 이미지".into()),
     summary:               Some("지자체가 대기질 개선을 위해 주말 통행 제한을 검토 중이다.".into()),
     body:                  vec![
       "지자체는 주말 도심 차량 통행 제한을 검토하고 있다.".into(),
