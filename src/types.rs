@@ -146,6 +146,9 @@ pub struct BriefingData {
   pub body:         Vec<String>,
   pub unconfirmed:  Vec<String>,
   pub perspectives: Vec<BriefingPerspective>,
+  /// Q3 choices for "다른 입장에서 우려할 점" from the prism-api issue briefing `concerns`; absent in older payloads.
+  #[serde(default)]
+  pub concerns:     Vec<String>,
   pub related:      Vec<Article>,
 }
 
@@ -217,6 +220,9 @@ pub struct ThoughtRecord {
   pub updated_at: i64,
   pub title:      String,
   pub q1_options: Vec<String>,
+  /// Briefing concerns offered for Q3; absent on payloads from before the concerns contract.
+  #[serde(default)]
+  pub q3_options: Vec<String>,
   pub is_private: bool,
 }
 
@@ -445,7 +451,7 @@ pub const CATEGORIES: [&str; 8] = [
 #[cfg(test)]
 mod tests {
   use super::{
-    ArticleDetail, CATEGORIES, Issue, visible_rewrite, visible_summary,
+    ArticleDetail, BriefingData, CATEGORIES, Issue, visible_rewrite, visible_summary,
   };
 
   #[test]
@@ -507,6 +513,16 @@ mod tests {
     assert_eq!(briefing.unconfirmed, vec!["미확인".to_owned()]);
     assert_eq!(briefing.perspectives[0].source_ref, 3);
     assert_eq!(briefing.related[0].id, 3);
+    assert!(briefing.concerns.is_empty());
+  }
+
+  #[test]
+  fn briefing_payload_parses_concerns_when_present() {
+    let briefing: BriefingData = serde_json::from_str(
+      r#"{"body":["본문"],"unconfirmed":[],"perspectives":[],"concerns":["상권 영향","도로 혼잡"],"related":[]}"#,
+    )
+    .unwrap();
+    assert_eq!(briefing.concerns, vec!["상권 영향".to_owned(), "도로 혼잡".to_owned()]);
   }
 
   #[test]
