@@ -75,6 +75,17 @@ pub fn Briefing(
   let sources_sheet = RwSignal::new(false);
   // MVP 4-6 업데이트 이력: loaded with the issue, shown in the sources sheet.
   let update_history = RwSignal::new(Vec::<crate::types::IssueUpdate>::new());
+  // Debug fixture (Figma 8010:5292): the sources sheet shows its 업데이트 rows.
+  #[cfg(debug_assertions)]
+  if crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::briefing_fixture)
+    == Some(crate::debug::BriefingFixture::SourcesSheet)
+  {
+    let now = (js_sys::Date::now() / 1000.0) as i64;
+    update_history.set(vec![
+      crate::types::IssueUpdate { at: now - 1_800, source_count: 1 },
+      crate::types::IssueUpdate { at: now - 21_600, source_count: 2 },
+    ]);
+  }
   if let Some(intent) = sources_intent {
     if intent.get_untracked() {
       sources_sheet.set(true);
@@ -445,6 +456,7 @@ pub fn Briefing(
                     on_close=Callback::new(move |()| { sources_sheet.set(false); source_target.set(None); })
                     title="출처 · 업데이트" overlay_class="briefing-sheet-overlay" section_class="briefing-sheet">
                     <div class="sources-sheet-body">
+                        <p class="sources-sheet-issue">{c.title.clone()}</p>
                         <p>{format!("출처 {}", c.source_count)}</p>
                         <p>{format!("최종 업데이트 {}", c.updated_at)}</p>
                         <ul class="briefing-source-list">{c.sources.into_iter().map(|source| {
@@ -453,7 +465,7 @@ pub fn Briefing(
                             view! { <li id=target_id>
                                 <strong>{source.provider}</strong><span>{source.title}</span>
                                 <time class="briefing-source-time">{crate::components::issue_header::source_time_label(&source.published_at)}</time>
-                                {href.map(|url| view! { <a href=url target="_blank" rel="noopener noreferrer">"기사 보기"</a> })}
+                                {href.map(|url| view! { <a href=url target="_blank" rel="noopener noreferrer" aria-label="기사 보기"><img src="public/brand/icons/external-link.svg" alt=""/></a> })}
                             </li> }
                         }).collect_view()}</ul>
                         <h3 class="briefing-update-title">"업데이트"</h3>

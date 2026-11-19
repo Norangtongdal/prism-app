@@ -419,4 +419,10 @@ main.container:has(.page.activity, .page.settings) > .brand { display: none; }
 
 /* MVP 8-6 (Figma 8010:5717): the nickname editor is a dimmed bottom sheet over Settings. */
 .settings-sheet-overlay { position: fixed; inset: 0; background: var(--prism-color-bg-overlay); display: flex; align-items: flex-end; z-index: 50; }
-.settings-sheet { background: #fff; border-radius: 24px 24px 0 0; width: 100%; max-height: 80dvh; overflow: auto; padding: 8px 20px calc(env(safe-area-inset-bottom) + 24px); box-shadow: var(--prism-shadow-sheet); display: grid; gap: 16px; }
+.settings-sheet { background: #fff; border-radius: 24px 24px 0 0; width: 100%; max-height: 80dvh; overflow: auto; padding: 20px 20px calc(env(safe-area-inset-bottom) + 24px); box-shadow: var(--prism-shadow-sheet); display: grid; gap: 16px; }
+
+/* MVP 4-6 (Figma 8010:5292): the external-link icon sits at the right of each source row, and the issue title sits under the sheet header. */
+.briefing-source-list li { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; }
+.briefing-source-list li > a { grid-column: 2; grid-row: 1 / span 3; align-self: center; display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
+.briefing-source-list li > a img { width: 18px; height: 18px; }
+.sources-sheet-issue { margin: 0 0 12px; color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); }

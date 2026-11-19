@@ -54,6 +54,7 @@ pub(super) fn fixture_view(
         login_return_to,
         reply_page: false,
         reply_list: false,
+        question_bar: false,
         draft: Some(draft),
       },
     );
@@ -76,11 +77,27 @@ pub(super) fn fixture_view(
       | crate::debug::CommentsFixture::ReplyEmpty
       | crate::debug::CommentsFixture::ReplyPhraseApplied
   );
-  if !composer_frame {
+  // Figma 8010:698 (typed draft) and 8010:5584 (empty + AI question bar) show the
+  // comment list under the composer, so they render through the list path.
+  let composer_over_list = matches!(
+    fixture,
+    crate::debug::CommentsFixture::ComposeEmpty | crate::debug::CommentsFixture::ComposeTyping
+  );
+  if !composer_frame || composer_over_list {
     let reply_page = matches!(
       fixture,
       crate::debug::CommentsFixture::RepliesDefault | crate::debug::CommentsFixture::RepliesOriginalDeleted
     );
+    let list_draft = match fixture {
+      crate::debug::CommentsFixture::ComposeTyping => Some(DraftFixture {
+        text: "주말에만 시행하면 괜찮을 것 같아요. 왜냐하면 버스 배차가 함께 늘어나기 때문이에요.",
+        error: "",
+        posting: false,
+        notice: None,
+      }),
+      crate::debug::CommentsFixture::ComposeEmpty => Some(DraftFixture { text: "", error: "", posting: false, notice: None }),
+      _ => None,
+    };
     return render_fixture_list(
       fixture,
       FixtureListState {
@@ -92,7 +109,8 @@ pub(super) fn fixture_view(
         login_return_to,
         reply_page,
         reply_list: fixture == crate::debug::CommentsFixture::ReplyModeList,
-        draft: None,
+        question_bar: fixture == crate::debug::CommentsFixture::ComposeEmpty,
+        draft: list_draft,
       },
     );
   }
@@ -171,6 +189,8 @@ struct FixtureListState {
   reply_page:      bool,
   /// 5-16 reply mode with the list visible: the target root is highlighted.
   reply_list:      bool,
+  /// The AI 생각 질문 bar above the composer (Figma 8010:5584).
+  question_bar:    bool,
   draft:           Option<DraftFixture>,
 }
 
@@ -185,6 +205,7 @@ fn render_fixture_list(fixture: crate::debug::CommentsFixture, state: FixtureLis
     login_return_to,
     reply_page,
     reply_list,
+    question_bar,
     draft,
   } = state;
   let guest = fixture == crate::debug::CommentsFixture::Guest;
@@ -301,6 +322,7 @@ fn render_fixture_list(fixture: crate::debug::CommentsFixture, state: FixtureLis
                 text=input error=input_error posting=posting on_submit=Callback::new(move |()| {}) on_cancel=None
                 question=Some(RwSignal::new("주변 도로 혼잡 우려, 어떻게 생각하세요?".to_owned())) /> })}
             {(has_states || draft.is_some()).then(|| view! { <Composer text=input error=input_error posting=posting notice=notice
+                question=question_bar.then(|| RwSignal::new("통행 제한, 누구에게 어떤 변화가 생길까요?".to_owned()))
                 on_submit=Callback::new(move |()| {}) on_cancel=None /> })}
             {guest.then(|| view! { <Composer text=input error=input_error posting=posting
                 on_submit=Callback::new(move |()| login_prompt.set(true)) on_cancel=None

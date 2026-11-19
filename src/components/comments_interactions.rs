@@ -109,14 +109,8 @@ pub fn Composer(
           on_submit.run(());
       }>
           {move || if text.get().trim().is_empty() {
-              let shown = question_visible.is_none_or(|visible| visible.get());
-              match question.filter(|_| shown) {
-                  Some(question) => view! { <div class="suggest-bar" role="group" aria-label="생각해 볼 질문">
-                      <span>{move || question.get()}</span>
-                      {on_refresh.map(|callback| view! { <button type="button" aria-label="다른 질문" on:click=move |_| callback.run(())>"↻"</button> })}
-                  </div> }.into_any(),
-                  None => ().into_any(),
-              }
+              // The AI 생각 질문 bar lives below the input row (see the block before the count).
+              ().into_any()
           } else {
               let phrases = suggestions.map(|items| items.get()).unwrap_or_default();
               // No phrases means no phrase bar: an empty bar is a grey strip with no content.
@@ -182,6 +176,19 @@ pub fn Composer(
                       </button> }.into_any()
                   }}
               </div>
+          // Figma memo 8010:5621: the AI 생각 질문 bar sits between the input bar and the keyboard.
+          {move || if text.get().trim().is_empty() {
+              let shown = question_visible.is_none_or(|visible| visible.get());
+              match question.filter(|_| shown) {
+                  Some(question) => view! { <div class="suggest-bar" role="group" aria-label="생각해 볼 질문">
+                      <span>{move || question.get()}</span>
+                      {on_refresh.map(|callback| view! { <button type="button" aria-label="다른 질문" on:click=move |_| callback.run(())>"↻"</button> })}
+                  </div> }.into_any(),
+                  None => ().into_any(),
+              }
+          } else {
+              ().into_any()
+          }}
           <small id="composer-count" class="counter">
               {move || format!("{} / {MAX_COMMENT_LENGTH}", text.get().trim().chars().count())}
           </small>
