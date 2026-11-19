@@ -7,7 +7,8 @@
 use {
   super::{
     logout::{Logout, LogoutContext},
-    settings_actions::{connect, save_nickname, set_personalization, unblock},
+    settings_actions::{connect, set_personalization, unblock},
+    settings_nickname::save_nickname,
     settings_logic::{
       BlocksBody, NICKNAME_MAX, NICKNAME_MIN, SettingsView, blocked_on_label, blocks_body,
       settings_title,

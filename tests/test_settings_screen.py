@@ -13,6 +13,8 @@ SETTINGS_MODULE = (
     "src/screens/settings.rs",
     "src/screens/settings_logic.rs",
     "src/screens/settings_actions.rs",
+    "src/screens/settings_nickname.rs",
+    "src/screens/settings_version.rs",
     "src/screens/settings_state.rs",
     "src/screens/settings_slots.rs",
 )

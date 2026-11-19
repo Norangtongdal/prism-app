@@ -6,17 +6,21 @@
 use {
   super::{
     settings_logic::{
-      NICKNAME_MAX, NICKNAME_MIN, completion_in_session, current_request, next_request, nickname_candidate, remove_blocked,
+      completion_in_session, current_request, next_request, remove_blocked,
     },
     settings_state::{SettingsState, block_load_admits},
   },
   crate::{
     api,
     records::Load,
-    types::{BlockedUser, Screen},
+    types::BlockedUser,
   },
   leptos::{prelude::*, task::spawn_local},
 };
+
+/// Shown when a write has no session credential. The MVP has no login screen, so
+/// the request fails in place instead of redirecting (DEC-261116).
+const UNAVAILABLE_COPY: &str = "지금은 저장할 수 없어요. 잠시 뒤 다시 시도해 주세요.";
 
 /// What a settled serialized write applies: the value the control must show, or
 /// `None` when a newer request or session superseded this one (the newer owner
@@ -156,7 +160,7 @@ pub fn connect(state: SettingsState) {
 /// while the failure warning is kept.
 pub fn unblock(state: SettingsState, user: BlockedUser) {
   let Some(credential) = state.token.get_untracked() else {
-    state.screen.set(Screen::Login);
+    state.error.set(UNAVAILABLE_COPY.into());
     return;
   };
   // The session generation is monotonic, so this owner id can never recur.
@@ -215,7 +219,7 @@ pub fn set_personalization(state: SettingsState, next: bool) {
     state
       .recommendation_slot
       .update(|slot| slot.release(ticket));
-    state.screen.set(Screen::Login);
+    state.error.set(UNAVAILABLE_COPY.into());
     return;
   };
   let previous = matches!(state.personalization.get_untracked(), Load::Ready(true));
@@ -241,49 +245,6 @@ pub fn set_personalization(state: SettingsState, next: bool) {
       if let Err(message) = result {
         state.error.set(message);
       }
-    }
-  });
-}
-
-/// Save the public nickname. The client trims and bounds the value first, and
-/// the server re-validates. Slot ownership matches the toggle, so a previous
-/// session's completion cannot release the new session's slot.
-pub fn save_nickname(state: SettingsState) {
-  let claimed = std::cell::Cell::new(None);
-  state.nickname_slot.update(|slot| claimed.set(slot.begin()));
-  let Some(ticket) = claimed.get() else {
-    return;
-  };
-  let Some(credential) = state.token.get_untracked() else {
-    state.nickname_slot.update(|slot| slot.release(ticket));
-    state.error.set("지금은 닉네임을 저장할 수 없어요. 잠시 뒤 다시 시도해 주세요.".into());
-    return;
-  };
-  let Some(candidate) = nickname_candidate(&state.nickname_input.get_untracked()) else {
-    state.nickname_slot.update(|slot| slot.release(ticket));
-    state.error.set(format!(
-      "닉네임은 앞뒤 공백을 빼고 {NICKNAME_MIN}~{NICKNAME_MAX}자로 입력해 주세요."
-    ));
-    return;
-  };
-  state.error.set(String::new());
-  spawn_local(async move {
-    let result = api::save_profile(&candidate, &credential).await;
-    let owns = state.token.get_untracked().as_deref() == Some(credential.as_str())
-      && state.nickname_slot.get_untracked().owns(ticket);
-    if owns {
-      state.nickname_slot.update(|slot| slot.release(ticket));
-    }
-    if !owns {
-      return;
-    }
-    match result {
-      Ok(data) => {
-        state.nickname_input.set(data.nickname.clone());
-        state.profile.set(Load::Ready(data.nickname));
-        state.toast.set("닉네임을 저장했어요".into());
-      },
-      Err(message) => state.error.set(message),
     }
   });
 }
