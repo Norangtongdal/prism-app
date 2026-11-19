@@ -123,7 +123,8 @@ pub(super) fn phrase_sheet(
   reply_text: RwSignal<String>,
   reply_parent: RwSignal<Option<i64>>,
 ) -> AnyView {
-  view! { <Show when=move || open.get()>
+  // No M07 items means no sheet content: the sheet never renders a bare heading.
+  view! { <Show when=move || open.get() && phrases.with(|items| !items.is_empty())>
         <super::sheets::SheetShell open=Signal::derive(move || open.get())
             on_close=Callback::new(move |()| open.set(false))
             title="추천 문구" overlay_class="comments-sheet-overlay" section_class="comments-sheet">

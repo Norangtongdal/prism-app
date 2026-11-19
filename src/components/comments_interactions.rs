@@ -179,7 +179,8 @@ pub fn Composer(
           // Figma memo 8010:5621: the AI 생각 질문 bar sits between the input bar and the keyboard.
           {move || if text.get().trim().is_empty() {
               let shown = question_visible.is_none_or(|visible| visible.get());
-              match question.filter(|_| shown) {
+              // An empty question means the AI suggestion has not arrived yet: show no bar.
+              match question.filter(|question| shown && !question.with(|value| value.trim().is_empty())) {
                   Some(question) => view! { <div class="suggest-bar" role="group" aria-label="생각해 볼 질문">
                       <span>{move || question.get()}</span>
                       {on_refresh.map(|callback| view! { <button type="button" aria-label="다른 질문" on:click=move |_| callback.run(())>"↻"</button> })}
