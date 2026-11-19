@@ -78,6 +78,10 @@ pub fn completion_in_session(owner_generation: u32, current_generation: u32) -> 
 
 /// Minimum public-nickname length in Unicode code points (MVP: 2–10, mirrors
 /// the API).
+/// 문의하기 external link (Figma 8010:1063). The single config point: set it to the
+/// 카카오톡 채널 or 폼즈 URL once the user provides it. `None` keeps the row disabled.
+pub const SUPPORT_URL: Option<&str> = None;
+
 pub const NICKNAME_MIN: usize = 2;
 /// Maximum public-nickname length in Unicode code points (MVP: 2–10, mirrors
 /// the API).

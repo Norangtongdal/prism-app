@@ -10,7 +10,12 @@
 .comments-section > .comments-issue-header, .comments-section > .opinion-issue-header { order: 2; }
 .comments-section > .comments-controls-row, .comments-section > .comments-sort-bar { order: 3; }
 .comments-section > .comments-list, .comments-section > .comments-empty, .comments-section > .comments-loading, .comments-section > .comments-error { order: 4; }
-.comments-section > .comment-composer { order: 5; }
+/* The composer is pinned below the list. It is wrapped in `.comments-main-composer` (hidden in reply mode)
+   and the reply composer sits in `.reply-composer-wrapper`; both wrappers must take the same order or
+   they fall back to order 0 and render above the header (regression seen on TestFlight 0.2.11). */
+.comments-section > .comment-composer,
+.comments-section > .comments-main-composer,
+.comments-section > .reply-composer-wrapper { order: 5; }
 /* Long lists reserve space before the sticky composer so the last comment is never covered. */
 .comments-section > .comments-list { padding-bottom: 160px; }
 .comment-thread { padding: var(--prism-space-16) 0; border-bottom: 1px solid var(--prism-color-border-subtle); }
