@@ -447,6 +447,7 @@ fn article_to_issue(article: &Article) -> Issue {
   Issue {
     updates: Vec::new(),
     image_url: None,
+    change_note: None,
     id: article.id,
     title: article.title.clone(),
     category: article.category.clone(),

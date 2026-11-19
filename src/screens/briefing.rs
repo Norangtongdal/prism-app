@@ -75,6 +75,8 @@ pub fn Briefing(
   let sources_sheet = RwSignal::new(false);
   // MVP 4-6 업데이트 이력: loaded with the issue, shown in the sources sheet.
   let update_history = RwSignal::new(Vec::<crate::types::IssueUpdate>::new());
+  // 4-6 변경 내용 (8010:5292): one line beside the update rows, from the API `change_note`.
+  let change_note = RwSignal::new(None::<String>);
   // Debug fixture (Figma 8010:5292): the sources sheet shows its 업데이트 rows.
   #[cfg(debug_assertions)]
   if crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::briefing_fixture)
@@ -85,6 +87,7 @@ pub fn Briefing(
       crate::types::IssueUpdate { at: now - 1_800, source_count: 1 },
       crate::types::IssueUpdate { at: now - 21_600, source_count: 2 },
     ]);
+    change_note.set(Some("시민 의견 수렴 일정 내용을 추가했어요".to_owned()));
   }
   if let Some(intent) = sources_intent {
     if intent.get_untracked() {
@@ -226,6 +229,7 @@ pub fn Briefing(
             };
             let had_briefing = issue.briefing.is_some();
             update_history.set(issue.updates.clone());
+            change_note.set(issue.change_note.clone());
             content.update(|value| {
               value.loading = false;
               value.unavailable = false;
@@ -469,6 +473,9 @@ pub fn Briefing(
                             </li> }
                         }).collect_view()}</ul>
                         <h3 class="briefing-update-title">"업데이트"</h3>
+                        {move || change_note.get().map(|note| view! {
+                            <div class="briefing-change-note"><span>"변경 내용"</span><p>{note}</p></div>
+                        })}
                         {move || {
                             let rows = update_history.get();
                             if rows.is_empty() {
