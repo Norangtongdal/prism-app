@@ -411,6 +411,20 @@ class ArticleImageCspTest(unittest.TestCase):
                 self.assertNotIn("*", directive)
 
 
+class Figma8010MicroGeometryTest(unittest.TestCase):
+    """Figma 8010:5497 bubble geometry and 8010:182 LoadMore row, pinned to the measured node data."""
+
+    def test_bubble_sizes_and_slots_match_the_measured_frame(self):
+        source = read("src/screens/opinion_map.rs")
+        self.assertIn("(8, 72.0), (13, 92.0), (21, 112.0), (25, 126.0), (33, 150.0)", source)
+        self.assertIn("(85.0, 90.0), (275.0, 95.0), (80.0, 270.0), (280.0, 265.0), (180.0, 330.0)", source)
+        self.assertIn("ISSUE_CENTER: (f32, f32) = (178.0, 195.0)", source)
+
+    def test_load_more_row_is_padding_plus_spinner_high(self):
+        css = read("home.css")
+        self.assertRegex(css, r"\.home-load-more \{[^}]*min-height: 20px")
+
+
 
 if __name__ == "__main__":
     unittest.main()
