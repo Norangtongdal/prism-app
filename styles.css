@@ -334,6 +334,16 @@ button:disabled { opacity: .5; cursor: not-allowed; }
    the body supplies its own side padding. */
 .briefing-sheet { background: #fff; border-radius: 24px 24px 0 0; width: 100%; max-height: 720px; overflow: auto; padding: 8px 0 20px; box-shadow: var(--prism-shadow-sheet); }
 .briefing-sheet .sources-sheet-body { padding: 0 20px; }
+/* MVP 4-6 (Figma 8010:5292): each source row is 매체 label, title, then its time; the update history lists plain rows. */
+.briefing-source-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 0; }
+.briefing-source-list li { display: grid; gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--prism-color-border-subtle); }
+.briefing-source-list li > strong { font-size: var(--prism-font-caption-12); color: var(--prism-color-brand); font-weight: var(--prism-font-weight-medium); }
+.briefing-source-list li > span { font-size: var(--prism-font-body-15); color: var(--prism-color-text-primary); }
+.briefing-source-list li > time, .briefing-source-list li > a { font-size: var(--prism-font-caption-12); color: var(--prism-color-text-secondary); }
+.briefing-update-title { margin: 20px 0 4px; font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); }
+.briefing-update-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.briefing-update-list li { display: flex; justify-content: space-between; gap: 12px; font-size: var(--prism-font-body-15); }
+.briefing-update-empty { margin: 0; font-size: var(--prism-font-body-15); color: var(--prism-color-text-secondary); }
 .briefing-sheet h2 { font-size: 16px; font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); margin: 0 0 12px; }
 .briefing-unavailable { text-align: center; padding: 96px 20px 40px; }
 .briefing-unavailable h1 { font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); margin: 12px 0; }

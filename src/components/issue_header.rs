@@ -15,6 +15,27 @@ pub fn issue_update_label(seconds: i64) -> String {
   }
 }
 
+/// Source publication time for the 4-6 sources sheet (Figma 8010:5292):
+/// `오늘 09:40`, `어제 21:30`, or `M월 D일 HH:MM`. Empty when unparseable.
+pub fn source_time_label(published_at: &str) -> String {
+  let millis = js_sys::Date::parse(published_at);
+  if millis.is_nan() {
+    return String::new();
+  }
+  let date = js_sys::Date::new(&JsValue::from_f64(millis));
+  let now = js_sys::Date::new_0();
+  let time = format!("{:02}:{:02}", date.get_hours(), date.get_minutes());
+  let day = |d: &js_sys::Date| (d.get_full_year(), d.get_month(), d.get_date());
+  let yesterday = js_sys::Date::new_with_year_month_day(now.get_full_year(), now.get_month() as i32, now.get_date() as i32 - 1);
+  if day(&date) == day(&now) {
+    format!("오늘 {time}")
+  } else if day(&date) == day(&yesterday) {
+    format!("어제 {time}")
+  } else {
+    format!("{}월 {}일 {time}", date.get_month() + 1, date.get_date())
+  }
+}
+
 #[component]
 pub fn IssueHeaderView(header: IssueHeader, #[prop(optional)] on_sources: Option<Callback<()>>) -> impl IntoView {
   let updated = issue_update_label(header.updated_at);

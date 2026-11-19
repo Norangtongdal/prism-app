@@ -53,6 +53,14 @@
 .suggest-bar { display: flex; align-items: center; gap: 8px; min-height: 40px; overflow-x: auto; border-radius: var(--prism-radius-md); padding: 0 12px; background: var(--prism-color-surface-subtle); color: var(--prism-color-brand); }
 .suggest-bar button { flex: 0 0 auto; min-height: 36px; border: 0; border-radius: var(--prism-radius-full); padding: 0 10px; background: transparent; color: var(--prism-color-brand); }
 .reply-composer-wrapper, .edit-inline-wrapper { margin: 12px 0; padding: 12px; border-radius: var(--prism-radius-lg); background: var(--prism-color-brand-subtle); }
+/* MVP tier 2 (5-7, Figma 8010:5361): reply thread header with an arrow icon back button and an 18px bold title. */
+.comments-replies-header { display: flex; align-items: center; gap: var(--prism-space-8); min-height: var(--prism-touch-min); }
+.comments-replies-header button { display: inline-flex; align-items: center; justify-content: center; width: var(--prism-touch-min); height: var(--prism-touch-min); padding: 0; border: 0; background: transparent; color: inherit; font-size: 0; }
+.comments-replies-header button::before { content: ""; width: 24px; height: 24px; background: url("public/brand/icons/arrow-left.svg") center / contain no-repeat; }
+.comments-replies-header h2 { margin: 0; font-size: var(--prism-font-title-18); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-18); }
+/* MVP tier 2 (5-16, Figma 8010:5404): the comment the reply composer targets is highlighted light blue. */
+.comment-thread.is-reply-target { background: #DCEBFF; border-radius: 12px; }
+.comments-main-composer.is-reply-active { display: none; }
 .more-replies { display: inline-flex; min-height: var(--prism-touch-min); align-items: center; gap: 4px; border: 0; padding: 4px 20px 16px 52px; background: transparent; color: var(--prism-color-brand); font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); }
 .more-replies img { width: 14px; height: 14px; filter: none; }
 .comments-empty, .comments-error, .comments-loading { padding: 36px 0; text-align: center; }

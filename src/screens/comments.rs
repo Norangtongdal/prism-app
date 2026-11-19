@@ -56,6 +56,7 @@ pub fn Comments(
     login_prompt,
     active_sheet,
     reply_parent_id,
+    thread_root,
     reply_scroll_y,
     reply_text,
     reply_error,
@@ -438,6 +439,7 @@ pub fn Comments(
   // MVP tier 2 (5-7): open the full thread for a root comment, then load every
   // reply so the thread view shows the complete oldest-first list.
   let open_thread = move |comment_id: i64| {
+    thread_root.set(Some(comment_id));
     reply_parent_id.set(Some(comment_id));
     load_all_replies(comment_id);
   };
@@ -582,6 +584,7 @@ pub fn Comments(
       login_prompt,
       active_sheet,
       reply_parent_id,
+      thread_root,
       reply_text,
       reply_error,
       reply_retryable,

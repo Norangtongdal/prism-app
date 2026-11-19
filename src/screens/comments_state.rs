@@ -54,6 +54,9 @@ pub(super) struct CommentsUiState {
   pub(super) login_prompt:        leptos::prelude::RwSignal<bool>,
   pub(super) active_sheet:        leptos::prelude::RwSignal<ActiveSheet>,
   pub(super) reply_parent_id:     leptos::prelude::RwSignal<Option<i64>>,
+  /// Set only by the 5-7 full-thread entry; the thread view is active while it
+  /// equals `reply_parent_id`, so inline 5-16 reply mode keeps the full list.
+  pub(super) thread_root:         leptos::prelude::RwSignal<Option<i64>>,
   pub(super) reply_scroll_y:      leptos::prelude::RwSignal<f64>,
   pub(super) reply_text:          leptos::prelude::RwSignal<String>,
   pub(super) reply_error:         leptos::prelude::RwSignal<String>,
@@ -130,6 +133,7 @@ impl CommentsUiState {
       login_prompt:        RwSignal::new(false),
       active_sheet:        RwSignal::new(ActiveSheet::None),
       reply_parent_id:     RwSignal::new(None),
+      thread_root:         RwSignal::new(None),
       reply_scroll_y:      RwSignal::new(0.0),
       reply_text:          RwSignal::new(String::new()),
       reply_error:         RwSignal::new(String::new()),

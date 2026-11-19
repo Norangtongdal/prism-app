@@ -452,6 +452,7 @@ pub fn Briefing(
                             let href = safe_source(&source.url);
                             view! { <li id=target_id>
                                 <strong>{source.provider}</strong><span>{source.title}</span>
+                                <time class="briefing-source-time">{crate::components::issue_header::source_time_label(&source.published_at)}</time>
                                 {href.map(|url| view! { <a href=url target="_blank" rel="noopener noreferrer">"기사 보기"</a> })}
                             </li> }
                         }).collect_view()}</ul>
