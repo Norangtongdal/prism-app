@@ -88,6 +88,7 @@ pub fn HomeIssueCard(
     .filter(|interest| context.state.interests.get().contains(interest));
   let show_reason = matched_interest.is_some();
   let title = issue.title.clone();
+  let image = issue.image_url.clone();
   let category = issue.category.clone();
   let reference_time = if is_saved {
     (js_sys::Date::now() / 1000.0) as i64
@@ -134,6 +135,8 @@ pub fn HomeIssueCard(
                   </div>
               </div>
               <button type="button" class="home-issue-open" disabled=!navigable on:click=move |_| on_open.run(())>
+                  // Figma 8010:156: the representative photo sits at the card's right; cards without one show none.
+                  {image.map(|src| view! { <img class="home-issue-thumb" src=src alt="" loading="lazy"/> })}
                   <strong class="home-issue-title">{title}</strong>
                   {summary.map(|text| view! {
                       <div class="home-issue-summary">
@@ -208,6 +211,7 @@ mod tests {
   fn issue(articles: Vec<Article>) -> Issue {
     Issue {
       updates: Vec::new(),
+      image_url: None,
       id: 90,
       title: "이슈".into(),
       category: "사회".into(),

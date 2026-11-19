@@ -125,6 +125,10 @@ pub struct Issue {
   /// Source-add history by crawl hour, newest first (MVP 4-6 업데이트 이력).
   #[serde(default)]
   pub updates: Vec<IssueUpdate>,
+  /// Representative photo (8010:156): the earliest-published article's image on the observed
+  /// Daum image hosts, or `None` (no thumbnail is shown). See the API DEC for the rule.
+  #[serde(default)]
+  pub image_url: Option<String>,
 }
 
 /// One 업데이트 row: `source_count` sources were added during the hour at `at`.

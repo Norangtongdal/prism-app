@@ -394,6 +394,23 @@ class CommentComposerOrderTest(unittest.TestCase):
         self.assertIn("var(--comments-keyboard-inset, 0px)", read("comments.css"))
 
 
+class ArticleImageCspTest(unittest.TestCase):
+    """DEC-261119-article-image-change-note-6a4e: only the observed Daum image hosts may load photos."""
+
+    def test_img_src_allows_only_the_observed_daum_image_hosts_in_prod_and_dev(self):
+        import json
+        conf = json.loads(read("src-tauri/tauri.conf.json"))
+        csp = conf["app"]["security"]
+        for key in ("csp", "devCsp"):
+            with self.subTest(policy=key):
+                directive = [d.strip() for d in csp[key].split(";") if d.strip().startswith("img-src")][0]
+                self.assertEqual(
+                    directive,
+                    "img-src 'self' data: https://img1.daumcdn.net https://t1.daumcdn.net",
+                )
+                self.assertNotIn("*", directive)
+
+
 
 if __name__ == "__main__":
     unittest.main()

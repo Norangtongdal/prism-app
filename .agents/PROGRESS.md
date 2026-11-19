@@ -6,6 +6,18 @@ updated: 2026-11-16
 
 # Progress
 
+## 2026-11-19 — 기사 대표 이미지 (Round 10 A, 0.2.14 보류)
+
+### Completed
+- 0.2.13(14) 업로드 완료, 배포 Worker `95015e04-949b-41ed-adcb-d72e120076af`, `LATEST_APP_VERSION` 0.2.13.
+- A) 기사 대표 이미지: API(`daum-html.ts`, `validation.ts` `safeImageUrl`, `daum-crawler.ts`, `issues.ts` `earliestImage`, migration `0021_article_image.sql`), 앱(`home_issue.rs`, `home.css`, `types.rs` `image_url`), CSP `img-src`(`src-tauri/tauri.conf.json`). 관측 호스트 근거: 실제 Daum 기사 og:image, DEC-261119-article-image-change-note-6a4e.
+- 검증: prism-api typecheck clean, vitest 178 pass(신규 3건 `article-image.test.ts`). prism-app `cargo test` 135, clippy 0, Python 24(기준선 동일), CSP 회귀 테스트 `ArticleImageCspTest` 통과.
+
+### Not completed — release held
+- B) 4-6 변경 내용 AI 문장: 미구현. 남은 단계: `issues` 컬럼(`change_note`, `change_note_model`, 대상 업데이트 표식) 마이그레이션, `summaries.ts`에 `generateIssueChangeNote`(예산 예약·정산은 `reserveSummaryBudget`/`settleSummaryBudget` 패턴), `openrouter.ts`의 새 `AIRequestKind`와 프롬프트·스키마, API 필드, 4-6 시트 `변경 내용` 행, 테스트, DEC 최종 작성.
+- D) 5497 버블 기하, 182 로더 위치: B 이후.
+- 0.2.14 릴리스는 A와 B가 모두 끝난 뒤에만 한다. 현재 `develop`은 0.2.13과 일치한다.
+
 ## 2026-11-19 — 키보드 상승과 선택 칩 라벨 (Round 9, 0.2.13 준비)
 
 ### Completed

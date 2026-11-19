@@ -5,6 +5,29 @@ updated: 2026-11-16
 ---
 
 # Decisions
+## DEC-261119-article-image-change-note-6a4e — 홈 카드 대표 사진과 CSP 이미지 호스트
+
+- **Date**: 2026-11-19
+- **Status**: Active for the card photo. The 4-6 변경 내용 generation is NOT in this release; DEC-261119-visual-pass-factual-sources-5f3a remains in force until that ships.
+
+### Context (배경)
+
+[Fact] Figma 8010:156 홈 카드는 우측에 대표 사진을 둔다. [Fact] 관측된 Daum 기사 `og:image` 호스트는 `img1.daumcdn.net`, `t1.daumcdn.net`이다(API DEC-261119-article-image-change-note-6a4e에 인용).
+
+### Decision (결정사항)
+
+1. 홈 카드는 이슈의 `image_url`이 있을 때만 76px 사진을 우측에 둔다. 없으면 썸네일을 두지 않는다. 사진 자리를 가짜 이미지로 채우지 않는다.
+2. `src-tauri/tauri.conf.json`의 `csp`와 `devCsp`에서 `img-src`는 `'self' data: https://img1.daumcdn.net https://t1.daumcdn.net`이다. 회귀 테스트 `ArticleImageCspTest`가 정확한 목록을 고정한다.
+3. [Risk] 언론사 사진 표시의 저작권 위험은 사용자가 수용했다. 자세한 내용은 API DEC 참조.
+
+### Consequences (영향)
+
+- 라이브 이미지는 API 배포 후 다음 크롤부터 채워진다. 배포 전 카드는 썸네일 없이 보인다.
+
+### Alternatives (대안)
+
+- 사진 자리에 회색 플레이스홀더를 모든 카드에 표시: 실제 없는 사진처럼 보여 기각. CSP에 `https:` 전체 허용: 와일드카드라 기각.
+
 ## DEC-261119-keyboard-chip-9e2a — 입력 바는 키보드 위로 올라가고, 선택 칩은 Figma 14px 라벨을 쓴다
 
 - **Date**: 2026-11-19

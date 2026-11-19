@@ -594,6 +594,7 @@ mod tests {
     ActivitySavedIssue {
       issue: Issue {
         updates: Vec::new(),
+        image_url: None,
         id,
         title: "제목".into(),
         category: "사회".into(),

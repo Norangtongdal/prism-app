@@ -310,6 +310,7 @@ fn saved_fixture(fixture: crate::debug::ActivityFixture) -> Option<Load<Vec<Acti
   };
   let issue = Issue {
     updates: Vec::new(),
+    image_url: None,
     id: 90,
     title: "주말 도심 차량 통행 제한 검토".into(),
     category: "사회 · 환경".into(),
@@ -343,6 +344,7 @@ mod tests {
     ActivitySavedIssue {
       issue:    Issue {
         updates: Vec::new(),
+        image_url: None,
         id,
         title: "제목".into(),
         category: "사회".into(),
