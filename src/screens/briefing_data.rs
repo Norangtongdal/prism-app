@@ -140,6 +140,36 @@ pub(super) fn debug_content() -> Option<BriefingContent> {
       crate::debug::BriefingFixture::SourcesSheet => {
         let mut c = debug_content_for(crate::debug::BriefingFixture::Collapsed);
         c.sources_sheet_open = true;
+        // Figma 8010:5292 sample sources (매체 · 제목 · 시간). Times are relative to
+        // now so the `오늘`/`어제` labels resolve the same way as live data.
+        let now_ms = js_sys::Date::now();
+        let samples = [
+          ("샘플 매체 A", "지자체, 주말 도심 통행 제한 방안 검토", 30.0),
+          ("샘플 매체 B", "주말 차량 통행 제한, 대기질 개선 효과는", 105.0),
+          ("샘플 매체 C", "도심 상인들 '주변 도로 혼잡 우려'", 1_800.0),
+        ];
+        c.sources = samples
+          .iter()
+          .enumerate()
+          .filter_map(|(index, (provider, title, minutes_ago))| {
+            let published = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(now_ms - minutes_ago * 60_000.0))
+              .to_iso_string()
+              .as_string()
+              .unwrap_or_default();
+            serde_json::from_value::<Article>(serde_json::json!({
+              "id": index + 1,
+              "url": "https://example.com/sample-source",
+              "title": title,
+              "provider": provider,
+              "category": "사회",
+              "published_at": published,
+              "summary": null,
+              "ai_generated": false,
+              "summary_model": null,
+            }))
+            .ok()
+          })
+          .collect();
         c
       },
     })

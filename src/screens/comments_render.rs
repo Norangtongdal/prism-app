@@ -23,6 +23,8 @@ pub(super) struct ThreadContext {
   pub(super) hidden_reported:  RwSignal<Vec<i64>>,
   pub(super) unhide_reported:  Callback<i64>,
   pub(super) open_thread:      Callback<i64>,
+  /// The comment the reply composer targets; its card gets the 5-16 highlight.
+  pub(super) reply_target:     RwSignal<Option<i64>>,
 }
 
 pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyView {
@@ -39,6 +41,7 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
     unhide_reported,
     begin_reply,
     open_thread,
+    reply_target,
   } = context;
   if hidden_reported.get().contains(&comment.id) {
     let id = comment.id;
@@ -51,8 +54,9 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
   // Main comment card
   let card = {
     let c = comment.clone();
+    let comment_id = c.id;
     view! {
-        <div class="comment-thread">
+        <div class=move || if reply_target.get() == Some(comment_id) { "comment-thread is-reply-target" } else { "comment-thread" }>
             <CommentCard
                 props=CommentCardData {
                     id: c.id,

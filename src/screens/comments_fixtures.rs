@@ -195,8 +195,10 @@ fn render_fixture_list(fixture: crate::debug::CommentsFixture, state: FixtureLis
     lookup: RwSignal::new(crate::screens::issue_tabs::IssueLookupStatus::Ready),
     on_retry_lookup: Callback::new(|()| {}),
   };
+  // Figma 8010:5361 shows the thread composer empty with its placeholder; the
+  // @nickname prefill belongs to the 5-16 reply-mode frame (8010:5404).
   let input = RwSignal::new(if reply_page {
-    "@도심출근러 ".to_owned()
+    String::new()
   } else {
     draft.map(|d| d.text.to_owned()).unwrap_or_default()
   });
@@ -207,10 +209,12 @@ fn render_fixture_list(fixture: crate::debug::CommentsFixture, state: FixtureLis
 
   view! {
         <section class="comments-section" aria-label="댓글 (데모)">
+            {(!reply_page).then(|| view! { <>
             <crate::screens::issue_tabs::IssueTabs active=Screen::Comments
                 on_navigate=Callback::new(move |target| screen.set(target))
                 on_back=Callback::new(move |()| screen.set(Screen::Home)) save=Some(save_control)/>
             <header class="comments-issue-header"><p class="eyebrow">"사회 · 환경"</p><h1>"주말 도심 차량 통행 제한 검토"</h1></header>
+            </> })}
             // MVP E: 정렬·톤 필터 진입점은 뺐으므로 fixture도 동일하게 렌더하지 않는다.
             {if reply_page { view! { <header class="comments-replies-header"><button type="button" aria-label="댓글 목록으로">"‹"</button><h2>"답글"</h2></header> }.into_any() } else { view! { <span></span> }.into_any() }}
 
@@ -312,6 +316,7 @@ fn render_fixture_list(fixture: crate::debug::CommentsFixture, state: FixtureLis
 #[cfg(debug_assertions)]
 fn unavailable_replies() -> AnyView {
   view! { <section class="comments-section comments-unavailable" role="status">
+      <header class="comments-replies-header"><button type="button" aria-label="댓글 목록으로">"‹"</button><h2>"답글"</h2></header>
       <h1>"볼 수 없는 댓글이에요"</h1>
       <p>"삭제되었거나 신고·차단으로 숨겨진 댓글이에요"</p>
       <button type="button">"댓글 목록으로"</button>

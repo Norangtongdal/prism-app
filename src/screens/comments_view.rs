@@ -38,6 +38,7 @@ pub(super) struct ViewState {
   pub login_prompt:        RwSignal<bool>,
   pub active_sheet:        RwSignal<ActiveSheet>,
   pub reply_parent_id:     RwSignal<Option<i64>>,
+  pub thread_root:         RwSignal<Option<i64>>,
   pub reply_text:          RwSignal<String>,
   pub reply_error:         RwSignal<String>,
   pub reply_retryable:     RwSignal<bool>,
@@ -104,6 +105,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
     login_prompt,
     active_sheet,
     reply_parent_id,
+    thread_root,
     reply_text,
     reply_error,
     reply_retryable,
@@ -123,6 +125,9 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
     m07_phrases,
     phrase_sheet_open,
   } = state;
+  // The 5-7 thread view is active only for the root opened by the thread entry;
+  // inline 5-16 reply mode (`reply_parent_id` alone) keeps the full list.
+  let in_thread = move || thread_root.get().is_some() && thread_root.get() == reply_parent_id.get();
   let ViewActions {
     submit_comment: on_submit_comment,
     submit_reply: on_submit_reply,
@@ -145,14 +150,18 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
   } = actions;
   view! {
         <section class="comments-section" aria-label="댓글">
-            {move || if let Some(header) = issue_header.get() {
+            // Figma 8010:5361: the reply thread shows only the 답글 header, the root
+            // comment, its replies and the reply composer — no issue header or tabs.
+            {move || if in_thread() {
+                view! { <span></span> }.into_any()
+            } else if let Some(header) = issue_header.get() {
                 view! { <crate::components::issue_header::IssueHeaderView header=header/> }.into_any()
             } else { selected.and_then(|state| state.get().map(|article| view! {
                 <header class="comments-issue-header"><p class="eyebrow">{article.category}</p><h1>{article.title}</h1></header>
             }.into_any())).unwrap_or_else(|| view! { <span></span> }.into_any()) }}
-            {move || if reply_parent_id.get().is_some() {
+            {move || if in_thread() {
                 view! { <header class="comments-replies-header">
-                    <button type="button" aria-label="댓글 목록으로" on:click=move |_| back_from_replies.run(())>"‹"</button>
+                    <button type="button" aria-label="댓글 목록으로" on:click=move |_| { thread_root.set(None); back_from_replies.run(()); }>"‹"</button>
                     <h2>"답글"</h2>
                 </header> }.into_any()
             } else {
@@ -162,6 +171,8 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
             {super::comments_controls::render(super::comments_controls::ControlsState {
                 sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, screen,
             })}
+            // Figma 8010:5404: while replying, only the reply composer shows.
+            <div class=move || if reply_parent_id.get().is_some() { "comments-main-composer is-reply-active" } else { "comments-main-composer" }>
             <Composer
                 text=composer_text
                 error=composer_error
@@ -182,6 +193,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                 on_retry=Some(Callback::new(move |()| if composer_retryable.get() { on_submit_comment.run(()); }))
                 retryable=Some(composer_retryable)
             />
+            </div>
                 </> }.into_any()
             }}
             {move || reply_parent_id.get().map(|parent_id| {
@@ -240,13 +252,13 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                 CommentsState::Failed(_message) => view! { <CommentsErrorState on_retry=on_retry/> }.into_any(),
                 // Figma 8010:5393: a hidden (reported/blocked) or missing root is
                 // unavailable. A deleted root (8010:5377) keeps its replies visible.
-                CommentsState::Ready(items) if reply_parent_id.get().is_some_and(|id| {
+                CommentsState::Ready(items) if reply_parent_id.get().filter(|_| in_thread()).is_some_and(|id| {
                     hidden_reported.get().contains(&id)
                         || super::comments_render::find_comment(&items, id).is_none()
                 }) => super::comments_view_sheets::reply_unavailable(back_from_replies),
                 CommentsState::Ready(items) if items.is_empty() => view! { <CommentsEmptyState/> }.into_any(),
                 CommentsState::Ready(items) => {
-                    let reply_root = reply_parent_id.get();
+                    let reply_root = reply_parent_id.get().filter(|_| in_thread());
                     let cluster = cluster_filter.and_then(|filter| filter.get());
                     let items = items.iter().filter(|item| {
                         reply_root.is_none_or(|id| item.id == id)
@@ -260,6 +272,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                                         active_sheet, editing_id, editing_text, editing_error, posting,
                                         submit_edit: on_submit_edit, toggle_react: on_toggle_react,
                                         on_profile, hidden_reported, unhide_reported, begin_reply, open_thread: on_open_thread,
+                                        reply_target: reply_parent_id,
                                     },
                                 )
                             }).collect_view()}
