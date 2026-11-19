@@ -10,7 +10,7 @@ use {
     settings_actions::{connect, set_personalization, unblock},
     settings_nickname::save_nickname,
     settings_logic::{
-      BlocksBody, NICKNAME_MAX, NICKNAME_MIN, SettingsView, blocked_on_label, blocks_body,
+      BlocksBody, NICKNAME_MAX, NICKNAME_MIN, SUPPORT_URL, SettingsView, blocked_on_label, blocks_body,
       settings_title,
     },
     settings_state::SettingsState,
@@ -236,13 +236,19 @@ pub fn Settings(state: SettingsState, interest_return_to: RwSignal<Screen>, logo
           <span class="settings-copy"><span class="settings-label">"약관·정책"</span></span>
           <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
         </button></li>
-        // MVP D7: the support URL is not decided yet, so the row stays visibly
-        // disabled instead of opening a placeholder destination.
-        <li><button type="button" class="settings-item" disabled
-          aria-disabled="true" title="문의하기 준비 중">
-          <span class="settings-copy"><span class="settings-label">"문의하기 (카카오톡 채널)"</span>
-            <span class="settings-description">"준비 중이에요"</span></span>
-        </button></li>
+        // 문의하기: the external link comes from the single `SUPPORT_URL` config point in
+        // settings_logic.rs. While it is unset the row stays disabled (user decision: "나중에").
+        {match SUPPORT_URL {
+          Some(url) => view! { <li><a class="settings-item" href=url target="_blank" rel="noopener noreferrer">
+            <span class="settings-copy"><span class="settings-label">"문의하기 (카카오톡 채널)"</span></span>
+            <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
+          </a></li> }.into_any(),
+          None => view! { <li><button type="button" class="settings-item" disabled
+            aria-disabled="true" title="문의하기 준비 중">
+            <span class="settings-copy"><span class="settings-label">"문의하기 (카카오톡 채널)"</span>
+              <span class="settings-description">"준비 중이에요"</span></span>
+          </button></li> }.into_any(),
+        }}
         // MVP G (8-14): 현재 버전 + 최신 여부(API `GET /v1/app/version`). 조회 실패 시 현재 버전만.
         <li><div class="settings-item settings-item--plain">
           <span class="settings-copy"><span class="settings-label">"버전 정보"</span>

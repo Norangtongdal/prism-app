@@ -137,7 +137,6 @@ pub fn HomeIssueCard(
                   <strong class="home-issue-title">{title}</strong>
                   {summary.map(|text| view! {
                       <div class="home-issue-summary">
-                          <span class="home-summary-attribution">"AI 생성 요약"</span>
                           <p>{text}</p>
                       </div>
                   })}

@@ -343,5 +343,26 @@ class MvpHiddenEntryPointTest(unittest.TestCase):
                     self.assertNotIn(banned, text)
 
 
+class CommentComposerOrderTest(unittest.TestCase):
+    """Regression (TestFlight 0.2.11): wrapped composers must take the pinned order, or they render above the header."""
+
+    def test_every_composer_wrapper_is_pinned_below_the_list(self):
+        css = read("comments.css")
+        view = read("src/screens/comments_view.rs")
+        wrappers = ["comments-main-composer", "reply-composer-wrapper"]
+        for name in wrappers:
+            with self.subTest(wrapper=name):
+                # The wrapper must be rendered by the live Comments view ...
+                self.assertIn(name, view)
+                # ... and must receive the same order as the composer itself.
+                self.assertRegex(css, r"\.comments-section > \.%s" % re.escape(name))
+        order_rule = re.search(r"\.comments-section > \.comment-composer,(.*?)\{ order: 5; \}", css, re.S)
+        self.assertIsNotNone(order_rule, "order: 5 rule for the composer is missing")
+        for name in wrappers:
+            with self.subTest(rule=name):
+                self.assertIn(name, order_rule.group(1))
+
+
+
 if __name__ == "__main__":
     unittest.main()
