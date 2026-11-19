@@ -6,6 +6,25 @@ updated: 2026-11-16
 
 # Progress
 
+## 2026-11-19 — MVP 2~4순위 + 8-14 버전 최신 여부 (feat/mvp-tier2-4)
+
+### Completed
+- 2순위: 답글 인라인·더 보기·답글 입력 모드(5-6/5-16), 6-4 공통 교차점 토글 재노출, 4-6 출처 시트 진입(홈 출처 수, 브리핑 헤더).
+- 3순위: 4-11 비공개 기록 저장(토스트, 현재 탭 유지), 5-10 질문 바 확인, 6-5 ⓘ 시트·6-9 앞당기기 확인, 8-6 닉네임 시트.
+- 4순위: 5-4 톤 필터 토글 재노출(정렬 숨김 유지, 차단 관리 링크 제거), '허용 범위 내 보기'→순화 문장.
+- G 8-14: `GET /v1/app/version` + 설정 버전 라벨(실패 시 현재 버전만).
+- 검증: `cargo test` 134/0, `cargo check --target wasm32-unknown-unknown` clean, `cargo clippy` no warnings; prism-api typecheck clean, vitest 172/0.
+
+### Blockers
+- 1순위 A–G 프레임별 재대조는 이번 라운드에 수행하지 못했다(TODO 참조).
+- 6-4 결과 시트·답글 전체 보기 별도 화면은 Figma 프레임과 대조하지 않았다.
+
+### Notes
+- DEC-261119-mvp-tier2-4-7c2e. 문의하기는 URL 확정 전까지 비활성.
+
+### Next
+- 1순위 프레임 재대조, 별도 답글 전체 보기 화면 여부 결정.
+
 ## 2026-11-16 — 0.2.6(7) TestFlight 업로드 (develop)
 
 ### Completed
