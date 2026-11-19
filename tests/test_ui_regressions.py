@@ -321,10 +321,9 @@ class MvpHiddenEntryPointTest(unittest.TestCase):
             "src/screens/home.rs": ('class="home-bell" hidden=true', 'class="home-new-issues-pill" hidden=true'),
             "src/screens/issue_tabs.rs": ('class="detail-topbar-button save-toggle" hidden=true',),
             "src/screens/briefing.rs": ('class="detail-topbar-button save-toggle" hidden=true',),
-            "src/screens/comments_controls.rs": ('class="comments-controls-row" hidden=true',),
-            "src/screens/comments_render.rs": ('class="more-replies" hidden=true',),
-            "src/screens/opinion_map.rs": ('class="map-common-toggle-row" hidden=true',),
-            "src/screens/thought_buffer.rs": ('class="text-button" hidden=true',),
+            # Sort stays hidden (빼기); tone filter, reply, thread, common
+            # intersection and private save were re-exposed by MVP tier 2-4.
+            "src/screens/comments_controls.rs": ('class="comments-sort-bar" hidden=true',),
             "src/components/feedback.rs": ('class="reaction-chip" hidden=true',),
         }
         for path, fragments in pins.items():

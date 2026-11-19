@@ -113,6 +113,7 @@ fn issue(sample: SampleIssue) -> Issue {
     "2026-10-27T08:00:00Z"
   };
   Issue {
+    updates: Vec::new(),
     id: sample.id,
     title: sample.title.into(),
     category: sample.category.into(),

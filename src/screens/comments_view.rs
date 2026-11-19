@@ -66,7 +66,8 @@ pub(super) struct ViewActions {
   pub confirm_delete:      Callback<i64>,
   pub confirm_block:       Callback<i64>,
   pub toggle_react:        Callback<i64>,
-  pub load_replies:        Callback<i64>,
+  /// Opens the 5-7 reply thread (root + all replies) for a comment id.
+  pub open_thread:         Callback<i64>,
   pub open_profile:        Callback<i64>,
   pub block_profile:       Callback<i64>,
   pub unhide_reported:     Callback<i64>,
@@ -131,7 +132,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
     confirm_delete: on_confirm_delete,
     confirm_block: on_confirm_block,
     toggle_react: on_toggle_react,
-    load_replies: on_load_replies,
+    open_thread: on_open_thread,
     open_profile: on_profile,
     block_profile: on_block_profile,
     unhide_reported,
@@ -237,9 +238,11 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
             {move || match comments.get() {
                 CommentsState::Loading => view! { <CommentsLoadingState/> }.into_any(),
                 CommentsState::Failed(_message) => view! { <CommentsErrorState on_retry=on_retry/> }.into_any(),
+                // Figma 8010:5393: a hidden (reported/blocked) or missing root is
+                // unavailable. A deleted root (8010:5377) keeps its replies visible.
                 CommentsState::Ready(items) if reply_parent_id.get().is_some_and(|id| {
                     hidden_reported.get().contains(&id)
-                        || super::comments_render::find_comment(&items, id).is_none_or(|comment| comment.deleted)
+                        || super::comments_render::find_comment(&items, id).is_none()
                 }) => super::comments_view_sheets::reply_unavailable(back_from_replies),
                 CommentsState::Ready(items) if items.is_empty() => view! { <CommentsEmptyState/> }.into_any(),
                 CommentsState::Ready(items) => {
@@ -255,8 +258,8 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                                 super::comments_render::render_comment(
                                     comment, super::comments_render::ThreadContext {
                                         active_sheet, editing_id, editing_text, editing_error, posting,
-                                        submit_edit: on_submit_edit, toggle_react: on_toggle_react, load_all_replies: on_load_replies,
-                                        on_profile, hidden_reported, unhide_reported, begin_reply,
+                                        submit_edit: on_submit_edit, toggle_react: on_toggle_react,
+                                        on_profile, hidden_reported, unhide_reported, begin_reply, open_thread: on_open_thread,
                                     },
                                 )
                             }).collect_view()}

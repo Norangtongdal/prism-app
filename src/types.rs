@@ -122,6 +122,16 @@ pub struct Issue {
   /// Cached AI briefing; present on `/v1/issues/:id`, optional on list items.
   #[serde(default)]
   pub briefing: Option<BriefingData>,
+  /// Source-add history by crawl hour, newest first (MVP 4-6 업데이트 이력).
+  #[serde(default)]
+  pub updates: Vec<IssueUpdate>,
+}
+
+/// One 업데이트 row: `source_count` sources were added during the hour at `at`.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+pub struct IssueUpdate {
+  pub at: i64,
+  pub source_count: u32,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
@@ -457,6 +467,14 @@ mod tests {
     assert_eq!(visible_summary(None, true), None);
     assert_eq!(visible_summary(Some("요약"), false), None);
     assert_eq!(visible_summary(Some("  "), true), None);
+  }
+
+  #[test]
+  fn issue_payload_parses_update_history_and_defaults_it_when_absent() {
+    let with_history: Issue = serde_json::from_str(r#"{"id":1,"title":"이슈","category":"정치","updated_at":1,"summary":null,"ai_generated":false,"summary_model":null,"articles":[],"updates":[{"at":7200,"source_count":2}]}"#).unwrap();
+    assert_eq!(with_history.updates, vec![crate::types::IssueUpdate { at: 7200, source_count: 2 }]);
+    let legacy: Issue = serde_json::from_str(r#"{"id":1,"title":"이슈","category":"정치","updated_at":1,"summary":null,"ai_generated":false,"summary_model":null,"articles":[]}"#).unwrap();
+    assert!(legacy.updates.is_empty());
   }
 
   #[test]

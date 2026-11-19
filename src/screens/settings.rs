@@ -10,9 +10,10 @@ use {
     settings_actions::{connect, save_nickname, set_personalization, unblock},
     settings_logic::{
       BlocksBody, NICKNAME_MAX, NICKNAME_MIN, SettingsView, blocked_on_label, blocks_body,
-      settings_title, version_label,
+      settings_title,
     },
     settings_state::SettingsState,
+    settings_version::version_label,
   },
   crate::{
     api,
@@ -199,13 +200,13 @@ pub fn Settings(state: SettingsState, interest_return_to: RwSignal<Screen>, logo
 
   // MVP G (8-14): the latest version is fetched once per visit; any failure
   // leaves it empty and the row shows the current app version only.
-  let latest_version = RwSignal::new(None::<String>);
+  let latest_version = state.latest_version;
   spawn_local(async move {
     if let Ok(Some(latest)) = api::fetch_latest_version().await {
       latest_version.set(Some(latest));
     }
   });
-  let nickname_sheet = RwSignal::new(false);
+  let nickname_sheet = state.nickname_sheet;
   let open_nickname_sheet = move || {
     // Prefill with the current public nickname so the sheet edits the saved value.
     if let Load::Ready(name) = state.profile.get_untracked() {

@@ -435,6 +435,12 @@ pub fn Comments(
       }
     });
   };
+  // MVP tier 2 (5-7): open the full thread for a root comment, then load every
+  // reply so the thread view shows the complete oldest-first list.
+  let open_thread = move |comment_id: i64| {
+    reply_parent_id.set(Some(comment_id));
+    load_all_replies(comment_id);
+  };
   let unhide_reported = move |comment_id: i64| hidden_reported.update(|ids| ids.retain(|id| *id != comment_id));
   let block_profile = move |author_id: i64| {
     let nickname = profile_data
@@ -606,7 +612,7 @@ pub fn Comments(
       confirm_delete: Callback::new(confirm_delete),
       confirm_block: Callback::new(confirm_block),
       toggle_react: Callback::new(toggle_react),
-      load_replies: Callback::new(load_all_replies),
+      open_thread: Callback::new(open_thread),
       open_profile: Callback::new(open_profile),
       refresh_suggestions,
       open_thought,

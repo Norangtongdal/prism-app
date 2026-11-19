@@ -593,6 +593,7 @@ mod tests {
   fn saved_item(id: i64, issue_id: Option<i64>) -> ActivitySavedIssue {
     ActivitySavedIssue {
       issue: Issue {
+        updates: Vec::new(),
         id,
         title: "제목".into(),
         category: "사회".into(),
