@@ -363,6 +363,25 @@ class CommentComposerOrderTest(unittest.TestCase):
                 self.assertIn(name, order_rule.group(1))
 
 
+    def test_composer_wrappers_are_sticky_at_the_bottom(self):
+        # User requirement: the 댓글 input bar stays pinned at the bottom above the safe area.
+        css = read("comments.css")
+        blocks = [
+            m.group(1)
+            for m in re.finditer(
+                r"\.comments-section > \.comments-main-composer,\s*\.comments-section > \.reply-composer-wrapper\s*\{([^}]*)\}",
+                css,
+            )
+        ]
+        sticky = [body for body in blocks if "position: sticky" in body]
+        self.assertTrue(sticky, "the shared sticky rule for both composer wrappers is missing")
+        self.assertRegex(sticky[0], r"bottom:\s*max\(34px, env\(safe-area-inset-bottom\)\)")
+        # The inner form must not also be sticky: a sticky child cannot leave its wrapper.
+        inner = re.search(r"\.comment-composer \{([^}]*)\}", css)
+        self.assertIsNotNone(inner)
+        self.assertNotIn("position: sticky", inner.group(1))
+
+
 
 if __name__ == "__main__":
     unittest.main()

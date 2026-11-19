@@ -577,7 +577,9 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                     <div class="map-title-row"><h2>{format!("이 이슈 댓글 {}개를 이유별로 묶었어요", count)}</h2>
                         <button type="button" class="map-help-button" aria-label="지도 읽는 법" on:click=move |_| help_open.set(true)>"ⓘ"</button></div>
                     // MVP tier 2 (6-4): '공통 교차점 보기' → 버블 두 개 선택 → 비교 시트.
-                    <div class="map-common-toggle-row"><span>"공통 교차점 보기"</span>
+                    // Figma 8010:977 and 8010:5443 show the toggle once a bubble is selected (group detail)
+                    // or the 6-4 mode is on; the default map 8010:946 has no toggle row.
+                    <div class=move || if selected_group.get().is_some() || common.get() { "map-common-toggle-row" } else { "map-common-toggle-row is-hidden" }><span>"공통 교차점 보기"</span>
                         <button type="button" role="switch" aria-checked=move || common.get().to_string() class="map-switch"
                             on:click=move |_| { common.update(|value| *value = !*value); pair_a.set(None); pair_b.set(None); intersection.set(None); }>
                             {move || if common.get() { "켜짐" } else { "꺼짐" }}</button></div>
@@ -608,6 +610,8 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                                 <button type="button" class="map-intersection-close" aria-label="공통 교차점 닫기"
                                     on:click=move |_| { pair_a.set(None); pair_b.set(None); intersection.set(None); }>"✕"</button>
                             </header>
+                            // Figma 8010:5443: the pair-state heading and helper line (absent in the empty state 8010:5497).
+                            {move || intersection.get().filter(|item| !item.none).map(|_| view! { <h2>"두 묶음을 비교했어요"</h2> })}
                             {intersection.get().map(|item| view! { <>
                                 {if item.none { view! { <p class="map-none-title">"공통점을 아직 찾지 못했어요"</p><p>"이 두 묶음 사이에서는 겹치는 이유가 보이지 않아요. 다른 묶음을 눌러 보세요."</p> }.into_any() }
                                  else { view! { <><h3>"함께 중요하게 보는 점"</h3>{item.common_points.into_iter().map(|point| view! { <p>{point}</p> }).collect_view()}
@@ -615,6 +619,7 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                                     <span>{format!("{}/{}", item.page, item.pages)}</span><button type="button" disabled=item.page >= item.pages on:click=move |_| update_intersection(item.group_a.clone(), item.group_b.clone(), item.page + 1)>"›"</button></div>
                                     <h3>"의견이 갈리는 지점"</h3><p>{item.divergence}</p></> }.into_any()}}
                             </> })}
+                            {move || intersection.get().filter(|item| !item.none).map(|_| view! { <p>"다른 버블을 누르면 비교할 묶음이 바뀌어요"</p> })}
                         </section> }.into_any()
                     } else { view! { <span></span> }.into_any() }}
                     <p class="map-footer">{format!("이 이슈 댓글 {}개 기준 · 전체 여론이 아니에요 · {} 업데이트", count, crate::components::issue_header::issue_update_label(updated))}</p>
