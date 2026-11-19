@@ -445,6 +445,7 @@ pub fn Explore(
 
 fn article_to_issue(article: &Article) -> Issue {
   Issue {
+    updates: Vec::new(),
     id: article.id,
     title: article.title.clone(),
     category: article.category.clone(),

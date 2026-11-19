@@ -73,6 +73,8 @@ pub fn Briefing(
   // isolated section error — the rest of the briefing keeps rendering.
   let hero_failed = RwSignal::new(false);
   let sources_sheet = RwSignal::new(false);
+  // MVP 4-6 업데이트 이력: loaded with the issue, shown in the sources sheet.
+  let update_history = RwSignal::new(Vec::<crate::types::IssueUpdate>::new());
   if let Some(intent) = sources_intent {
     if intent.get_untracked() {
       sources_sheet.set(true);
@@ -212,6 +214,7 @@ pub fn Briefing(
               article.as_ref().map(|item| item.id)
             };
             let had_briefing = issue.briefing.is_some();
+            update_history.set(issue.updates.clone());
             content.update(|value| {
               value.loading = false;
               value.unavailable = false;
@@ -442,7 +445,7 @@ pub fn Briefing(
                     on_close=Callback::new(move |()| { sources_sheet.set(false); source_target.set(None); })
                     title="출처 · 업데이트" overlay_class="briefing-sheet-overlay" section_class="briefing-sheet">
                     <div class="sources-sheet-body">
-                        <p>{format!("출처 {}개", c.source_count)}</p>
+                        <p>{format!("출처 {}", c.source_count)}</p>
                         <p>{format!("최종 업데이트 {}", c.updated_at)}</p>
                         <ul class="briefing-source-list">{c.sources.into_iter().map(|source| {
                             let target_id = format!("briefing-source-{}", source.id);
@@ -452,6 +455,18 @@ pub fn Briefing(
                                 {href.map(|url| view! { <a href=url target="_blank" rel="noopener noreferrer">"기사 보기"</a> })}
                             </li> }
                         }).collect_view()}</ul>
+                        <h3 class="briefing-update-title">"업데이트"</h3>
+                        {move || {
+                            let rows = update_history.get();
+                            if rows.is_empty() {
+                                view! { <p class="briefing-update-empty">"아직 업데이트 기록이 없어요"</p> }.into_any()
+                            } else {
+                                view! { <ul class="briefing-update-list">{rows.into_iter().map(|row| view! {
+                                    <li><span>{format!("출처 {}개 추가", row.source_count)}</span>
+                                        <time>{crate::components::issue_header::issue_update_label(row.at)}</time></li>
+                                }).collect_view()}</ul> }.into_any()
+                            }
+                        }}
                     </div>
                 </super::sheets::SheetShell>
             }.into_any()

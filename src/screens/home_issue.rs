@@ -208,6 +208,7 @@ mod tests {
 
   fn issue(articles: Vec<Article>) -> Issue {
     Issue {
+      updates: Vec::new(),
       id: 90,
       title: "이슈".into(),
       category: "사회".into(),

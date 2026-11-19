@@ -18,11 +18,11 @@ pub(super) struct ThreadContext {
   pub(super) posting:          RwSignal<bool>,
   pub(super) submit_edit:      Callback<i64>,
   pub(super) toggle_react:     Callback<i64>,
-  pub(super) load_all_replies: Callback<i64>,
   pub(super) on_profile:       Callback<i64>,
   pub(super) begin_reply:      Callback<i64>,
   pub(super) hidden_reported:  RwSignal<Vec<i64>>,
   pub(super) unhide_reported:  Callback<i64>,
+  pub(super) open_thread:      Callback<i64>,
 }
 
 pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyView {
@@ -34,11 +34,11 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
     posting,
     submit_edit,
     toggle_react,
-    load_all_replies,
     on_profile,
     hidden_reported,
     unhide_reported,
     begin_reply,
+    open_thread,
   } = context;
   if hidden_reported.get().contains(&comment.id) {
     let id = comment.id;
@@ -158,9 +158,9 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
             {(c.reply_count as usize > c.replies.len()).then(|| {
                 let comment_id = c.id;
                 view! {
-                    // MVP tier 2 (5-6/5-7): 3개 이상이면 '답글 N개 더 보기'로 전체 답글을 불러온다.
+                    // MVP tier 2 (5-7): '답글 N개 더 보기' opens the full thread view (root + every reply).
                     <button type="button" class="more-replies"
-                        on:click=move |_| load_all_replies.run(comment_id)>
+                        on:click=move |_| open_thread.run(comment_id)>
                         {format!("답글 {}개 더 보기", c.reply_count.saturating_sub(c.replies.len() as u32))}
                         <img src="public/brand/icons/chevron-right.svg" alt=""/>
                     </button>

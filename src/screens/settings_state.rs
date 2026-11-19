@@ -32,6 +32,11 @@ pub struct SettingsState {
   /// Bumped to re-fetch the three values. A release bumps it after settling so
   /// the list is re-read authoritatively instead of trusting the local edit.
   pub reload:              RwSignal<u32>,
+  /// Latest published app version from `GET /v1/app/version` (Settings 8-14).
+  /// `None` until loaded or when the fetch fails: the row shows the current version only.
+  pub latest_version:      RwSignal<Option<String>>,
+  /// Open state of the 8-6 nickname sheet shown over Settings.
+  pub nickname_sheet:      RwSignal<bool>,
 }
 
 impl SettingsState {
@@ -67,6 +72,8 @@ impl SettingsState {
       nickname_slot: RwSignal::new(WriteSlot::default()),
       load_epoch: RwSignal::new(0),
       reload: RwSignal::new(0),
+      latest_version: RwSignal::new(None),
+      nickname_sheet: RwSignal::new(false),
     }
   }
 
