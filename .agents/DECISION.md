@@ -5,6 +5,37 @@ updated: 2026-11-16
 ---
 
 # Decisions
+## DEC-261119-sticky-entry-9c3d — 댓글 입력 바는 하단 고정, 6-4 토글은 버블 선택 후에만 보인다
+
+- **Date**: 2026-11-19
+- **Status**: Active. Supersedes the order-based placement in DEC-261119-support-config-and-composer-order-7b1f (the `order: 5` mechanism). The regression test and the wrapper list stay.
+
+### Context (배경)
+
+[Fact] 사용자 요구: 댓글 입력 창(키보드 입력 창)은 Sticky로 하단에 고정되어야 한다. [Fact] 래퍼(`.comments-main-composer`, `.reply-composer-wrapper`) 안의 sticky 폼은 자기 래퍼 밖으로 나갈 수 없어서 고정되지 않았다. [Fact] 저장소에는 `visualViewport`/키보드 높이 처리가 없다(`src/screens/sheets.rs`의 포커스 트랩만 있음).
+
+### Decision (결정사항)
+
+1. **고정 위치**: 두 래퍼가 `position: sticky; bottom: max(34px, env(safe-area-inset-bottom))`를 가진다. 내부 `.comment-composer`는 `position: relative`다. 목록은 `padding-bottom: 160px`로 마지막 댓글을 가리지 않는다. 순서(`order: 5`)는 흐름상 위치만 정한다.
+2. **키보드**: iOS WKWebView의 기본 동작에 맡긴다. 시뮬레이터 확인은 사용자 결정으로 이번 라운드에서 면제되어 키보드 상승은 실기기 미검증이다(Gap).
+3. **6-4 토글 진입**: Figma 8010:946(기본 지도)에는 `공통 교차점 보기` 행이 없고, 8010:977(버블 선택 후 상세 시트)과 8010:5443·5497(6-4 모드)에는 있다. 그래서 행은 버블이 선택되었거나 6-4 모드가 켜졌을 때만 보인다(`opinion_map.rs`, `is-hidden`).
+4. **6-4 쌍 상태**: 8010:5443의 `두 묶음을 비교했어요` 제목과 `다른 버블을 누르면 비교할 묶음이 바뀌어요` 안내 문장을 복원했다. 공통점이 없는 빈 상태 8010:5497에는 넣지 않는다(Figma에 없음).
+
+### Memo 근거 (Figma 메모 원문)
+
+- 8010:5538: "· 6-4: 의견 지도에서 '공통 교차점 보기' 토글 → 버블 두 개 선택 → 함께 중요하게 보는 점 / 의견이 갈리는 지점 / · 여러 개면 1/N 넘기기, 없으면 '공통점을 아직 찾지 못했어요'"
+- 8010:5621: "5-10 AI 생각 질문: 입력 바와 키보드 사이 추천 바에 '생각해 볼 질문' 1개 + ↻ 다른 질문. 한쪽 입장을 유도하지 않는 열린 질문, 입력창에는 들어가지 않음"
+- 8010:5875: "5-4 AI 톤 필터: '공격적인 표현 숨기기' 토글. 숨긴 댓글은 '허용 범위 내 보기' → AI 순화 문장으로 펼침, '다시 숨기기'로 복귀. 차단 관리 연결은 없음"
+
+### Consequences (영향)
+
+- composer wrapper가 sticky이므로 목록 끝 여백(160px)과 함께 맞물린다.
+- 키보드 상승 동작은 WKWebView 실기기에서 확인해야 한다.
+
+### Alternatives (대안)
+
+- `visualViewport`로 키보드 높이를 계산해 bottom을 조정: 저장소에 기존 패턴이 없고 실기기 검증이 필요해 이번 라운드에서는 기각(후속 과제). 토글을 항상 표시: 8010:946과 어긋나 기각.
+
 ## DEC-261119-support-config-and-composer-order-7b1f — 문의하기는 단일 설정 지점, composer는 래퍼 포함 order 고정
 
 - **Date**: 2026-11-19

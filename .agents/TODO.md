@@ -24,7 +24,12 @@ updated: 2026-11-16
 - [ ] (2026-11-19) 8010:182 홈 카드의 `AI 생성 요약` 표시 제거 여부 — 프레임에는 없고 카드 높이·로딩 위치에 영향. 사용자 결정 대기 / DEC-261119-fixture-gaps-5d2e.
 - [ ] (2026-11-19) 8010:698 composer 위치(키보드 대비)는 픽셀 수준으로 검증하지 않음 / DEC-261119-fixture-gaps-5d2e.
 - [x] (2026-11-19) TestFlight 0.2.11(12) 배포 완료: 사용자 확인 "0.2.11(12) 배포되었음". 재확인하지 않는다 / DEC-261119-visual-pass-3-4c7a.
-- [ ] (2026-11-19) 댓글 composer 회귀 수정(래퍼 order)과 회귀 테스트는 완료. 시뮬레이터 수용 확인은 탭 주입 수단 부재로 BLOCKED. 0.2.12 업로드 보류 / DEC-261119-support-config-and-composer-order-7b1f.
+- [x] (2026-11-19) 댓글 입력 바 하단 고정: 래퍼 sticky + bottom safe-area, 회귀 테스트 `CommentComposerOrderTest` 확장 / DEC-261119-sticky-entry-9c3d.
+- [x] (2026-11-19) 6-4 쌍 상태 제목·안내 문장 복원, 토글 진입 규칙(버블 선택 후) / DEC-261119-sticky-entry-9c3d.
+- [ ] (2026-11-19) 키보드 상승 시 입력 바 위치: 실기기 미검증. repo에 visualViewport 처리 없음 / DEC-261119-sticky-entry-9c3d.
+- [ ] (2026-11-19) 4-6 변경 내용 AI 문장(한 이슈당 한 번, 기존 summary 상한 안, 실패 시 줄 없음): 미구현 / 사용자 결정 "둘 다 Figma대로".
+- [ ] (2026-11-19) 5497 버블 기하, 온보딩 슬라이드 2 칩 크기: 미구현(micro-size).
+- [ ] (2026-11-19) 156 썸네일: API에 이미지 필드 없음. 플레이스홀더를 모든 카드에 두면 실제 없는 사진을 표시하게 되어 보류. 실제 이미지 소스 결정 필요(Gap).
 - [ ] (2026-11-19) 문의하기 URL은 나중에 제공 예정. `SUPPORT_URL`(`settings_logic.rs`)만 설정하면 된다 / DEC-261119-support-config-and-composer-order-7b1f.
 - [ ] (2026-11-19) 4-6 변경 내용 문장(사용자 "둘 다 Figma대로")과 Round 8 남은 Figma 정합 항목(5497 버블 기하, 698 composer 위치, 156 썸네일 데이터, 온보딩 칩 크기, 946 진입 규칙)은 이번 라운드에서 구현하지 않았다 / DEC-261119-support-config-and-composer-order-7b1f.
 - [ ] (2026-11-19) 5-16 강조 fixture 부재: `reply-empty` fixture가 목록을 렌더하지 않아 `#DCEBFF`를 캡처하지 못함. 라이브 경로는 구현됨 / DEC-261119-visual-pass-factual-sources-5f3a.

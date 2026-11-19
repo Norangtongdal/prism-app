@@ -6,6 +6,21 @@ updated: 2026-11-16
 
 # Progress
 
+## 2026-11-19 — 댓글 입력 바 하단 고정과 6-4 정합 (Round 8 계속, 0.2.12 준비)
+
+### Completed
+- 사용자 Q1 답변 원문: "아 캡쳐없이 진행해도되는데, 댓글 입력 창 (키보드 입력 창) 이 Sticky로 하단에 고정하도록 해야함". 시뮬레이터 스크린샷 수용은 이번 라운드에서 면제되었다. 탭 주입 도구는 설치하지 않았다.
+- 댓글 입력 바: 래퍼 sticky + bottom safe-area로 고정(`comments.css`). 회귀 테스트 `CommentComposerOrderTest`를 sticky 검사로 확장했다(이전 CSS에서 실패 확인).
+- 6-4: 쌍 상태 제목·안내 문장 복원, 토글 진입 규칙 적용(`opinion_map.rs`, `opinion-map.css`).
+- 문의하기: `SUPPORT_URL` 단일 설정 지점, URL 없음 → 비활성 유지.
+- 홈 카드 `AI 생성 요약` 라벨 제거.
+
+### Not completed (this round)
+- 4-6 변경 내용 AI 문장: 미구현(사용자가 "둘 다 Figma대로"로 요청했으나 구현 전).
+- 온보딩 칩 크기, 5497 버블 기하: 미구현.
+- 156 썸네일: API 이미지 필드 없음(보류 사유 TODO 참조).
+- 키보드 상승 실기기 검증: 미검증.
+
 ## 2026-11-19 — 댓글 composer 회귀 수정 (Round 8, 0.2.12 대기)
 
 ### Completed
