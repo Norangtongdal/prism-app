@@ -84,3 +84,6 @@
 .map-intersection-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .map-intersection-close { width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: inherit; font-size: 18px; }
 .map-intersection-sheet .map-intersection-title { margin: 0; color: var(--prism-color-text-primary); font-weight: var(--prism-font-weight-bold); }
+
+/* MVP 6-9 (Figma 8010:5684): the shortage state leads with the character. */
+.map-shortage-character { display: block; width: 120px; height: auto; margin: 0 auto 16px; }

@@ -57,7 +57,7 @@ impl SettingsState {
         // in native unit tests.
         #[cfg(all(debug_assertions, target_arch = "wasm32"))]
         {
-          if matches!(crate::debug::frame_from_query(), Some(crate::debug::DebugFrame::Settings)) {
+          if matches!(crate::debug::frame_from_query(), Some(crate::debug::DebugFrame::Settings | crate::debug::DebugFrame::SettingsNicknameSheet)) {
             Load::Ready("나연".to_owned())
           } else {
             Load::Loading
@@ -68,12 +68,35 @@ impl SettingsState {
           Load::Loading
         }
       }),
-      nickname_input: RwSignal::new(String::new()),
+      nickname_input: RwSignal::new({
+        // Debug fixture: the 8-6 sheet shows the sample nickname as its current value.
+        #[cfg(all(debug_assertions, target_arch = "wasm32"))]
+        {
+          if matches!(crate::debug::frame_from_query(), Some(crate::debug::DebugFrame::SettingsNicknameSheet)) {
+            "나연".to_owned()
+          } else {
+            String::new()
+          }
+        }
+        #[cfg(not(all(debug_assertions, target_arch = "wasm32")))]
+        {
+          String::new()
+        }
+      }),
       nickname_slot: RwSignal::new(WriteSlot::default()),
       load_epoch: RwSignal::new(0),
       reload: RwSignal::new(0),
       latest_version: RwSignal::new(None),
-      nickname_sheet: RwSignal::new(false),
+      nickname_sheet: RwSignal::new({
+        #[cfg(all(debug_assertions, target_arch = "wasm32"))]
+        {
+          matches!(crate::debug::frame_from_query(), Some(crate::debug::DebugFrame::SettingsNicknameSheet))
+        }
+        #[cfg(not(all(debug_assertions, target_arch = "wasm32")))]
+        {
+          false
+        }
+      }),
     }
   }
 

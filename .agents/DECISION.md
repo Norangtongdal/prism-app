@@ -5,6 +5,34 @@ updated: 2026-11-16
 ---
 
 # Decisions
+## DEC-261119-visual-pass-3-4c7a — 54px 오프셋은 하네스 아티팩트, 설정 로그인 리다이렉트 제거, 프레임 대조 결과
+
+- **Date**: 2026-11-19
+- **Status**: Active
+
+### Context (배경)
+
+[Fact] 웹 프리뷰의 우측 ~54px 오프셋은 CSS 결함이 아니다. Chrome headless 창의 최소 폭이 500px이어서 `innerWidth`가 500이 되고, `.container.home-shell`(393px, `margin: 0 auto`)이 53.5px씩 가운데 정렬된다. `--window-size=393`으로 찍은 스크린샷은 왼쪽 53.5px을 잘라 내 오프셋처럼 보였다. DevTools `Emulation.setDeviceMetricsOverride(393×852, mobile)`로 `innerWidth=393`, `scrollWidth=393`을 확인했다(`getBoundingClientRect` 체인 탐색 결과 증거).
+
+### Decision (결정사항)
+
+1. **오프셋**: 제품 CSS 변경 없음. 프리뷰 캡처는 DevTools 393px 에뮬레이션으로 한다.
+2. **설정 로그인 리다이렉트 제거**: `unblock`·`set_personalization`의 `Screen::Login` 분기를 중립 오류 문구로 바꿨다(DEC-261116: 로그인 게이트는 도달 가능한 경로에서 제거). 로그인 코드의 사후 삭제는 여전히 deletion pass 대상.
+3. **`save_nickname` 분리**: `settings_actions.rs`를 300줄 아래로 내리려고 닉네임 저장을 `settings_nickname.rs`로 옮겼다(`settings_version.rs`와 같은 패턴). 설정 모듈 목록 테스트에 두 파일을 등록했다.
+4. **8-6 닉네임 시트**: 프레임처럼 어둡게 덮인 하단 시트로 표시한다(`styles.css` `.settings-sheet-overlay`). 디버그 fixture `settings-nickname`(8010:5717) 추가.
+5. **4-11·5-10·8-6·254 fixture**: 8010:5543 → `m01-saved`, 8010:5584 → `compose-empty`(질문 바 일치, 목록은 composer-only fixture라 미재현), 8010:254 → `briefing-loading`, 8010:5717 → `settings-nickname`.
+6. **frame별 수정**: 8010:260 실패 사진을 한 줄 행으로(`styles.css` `.briefing-hero-error`), 8010:436 3/3 하단을 전폭 기본 버튼 + 외곽 보조 버튼으로(`home.css` `.thought-buffer-sheet .thought-buffer-step footer`), 3/3 기본 선택을 `아직 모르겠어요`로(`thought_buffer.rs`), 8010:5393 빈 상태 버튼 표시(fixture `on_action`), 8010:5684 캐릭터 추가(`opinion_map.rs`, `opinion-map.css`).
+
+### Consequences (영향)
+
+- 래스터 대조는 393px 에뮬레이션 캡처 기준이다.
+- 4-6 업데이트 행의 생성 변경 문장 제외(DEC-261119-visual-pass-factual-sources-5f3a)는 그대로다.
+- 8010:946의 `공통 교차점 보기` 토글은 6-4 재노출(tier 2) 때문에 남긴다(946 프레임은 그보다 앞선 상태).
+
+### Alternatives (대안)
+
+- 프리뷰 창 폭 변경으로 오프셋 숨기기: 원인 증거 없이 가리는 방식이라 기각. 5-10 질문 바를 5584에서 숨기기: 메모(5621)가 입력 전 질문 바를 요구해 기각.
+
 ## DEC-261119-visual-pass-2-9e41 — Figma 래스터 대조 결과, 답글 강조 범위, 6-4 시트와 하단 메뉴 문구
 
 - **Date**: 2026-11-19
