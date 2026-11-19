@@ -9,18 +9,19 @@ use {
     logout::{Logout, LogoutContext},
     settings_actions::{connect, save_nickname, set_personalization, unblock},
     settings_logic::{
-      BlocksBody, NICKNAME_MAX, SettingsView, blocked_on_label, blocks_body,
-      settings_title,
+      BlocksBody, NICKNAME_MAX, NICKNAME_MIN, SettingsView, blocked_on_label, blocks_body,
+      settings_title, version_label,
     },
     settings_state::SettingsState,
   },
   crate::{
+    api,
     components::settings::{SettingsToggleData, SettingsToggleItem},
     records::{Load, thought_date},
     screens::states::{EmptyState, ErrorState, InlineAlert, SkeletonList},
     types::{DocKind, Screen},
   },
-  leptos::prelude::*,
+  leptos::{prelude::*, task::spawn_local},
 };
 
 const SKELETON_ROWS: usize = 3;
@@ -196,21 +197,38 @@ pub fn Settings(state: SettingsState, interest_return_to: RwSignal<Screen>, logo
     .into_any()
   };
 
+  // MVP G (8-14): the latest version is fetched once per visit; any failure
+  // leaves it empty and the row shows the current app version only.
+  let latest_version = RwSignal::new(None::<String>);
+  spawn_local(async move {
+    if let Ok(Some(latest)) = api::fetch_latest_version().await {
+      latest_version.set(Some(latest));
+    }
+  });
+  let nickname_sheet = RwSignal::new(false);
+  let open_nickname_sheet = move || {
+    // Prefill with the current public nickname so the sheet edits the saved value.
+    if let Load::Ready(name) = state.profile.get_untracked() {
+      state.nickname_input.set(name);
+    }
+    nickname_sheet.set(true);
+  };
+
   let settings_main = move || {
     view! {
       <header class="settings-header"><h1>"설정"</h1></header>
       <ul class="settings-list">
         // Figma 8010:1063 MVP 설정(간소화): 닉네임 · 약관·정책 · 문의하기 · 버전 정보.
-        // Figma 8010:1063: 프로필 행은 닉네임과 "닉네임으로 참여 중"만 보여 주고
-        // 수정 진입점이 없다(닉네임 수정은 P3). 수정 뷰 코드는 보존한다.
-        <li class="settings-profile-row"><div class="settings-item settings-profile">
+        // MVP tier 3 (8-6): 닉네임 행 → 설정 위 시트에서 2~10자 수정 후 저장.
+        <li class="settings-profile-row"><button type="button" class="settings-item settings-profile" on:click=move |_| open_nickname_sheet()>
           <span class="settings-avatar" aria-hidden="true"></span>
           <span class="settings-copy"><span class="settings-label">{move || match state.profile.get() {
               Load::Ready(name) if !name.is_empty() => name,
               _ => "닉네임".to_owned(),
             }}</span>
             <span class="settings-description">"닉네임으로 참여 중"</span></span>
-        </div></li>
+          <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
+        </button></li>
         <li class="settings-section-gap" aria-hidden="true"></li>
         <li><button type="button" class="settings-item" on:click=move |_| go(SettingsView::Policy)>
           <span class="settings-copy"><span class="settings-label">"약관·정책"</span></span>
@@ -223,9 +241,14 @@ pub fn Settings(state: SettingsState, interest_return_to: RwSignal<Screen>, logo
           <span class="settings-copy"><span class="settings-label">"문의하기 (카카오톡 채널)"</span>
             <span class="settings-description">"준비 중이에요"</span></span>
         </button></li>
-        // MVP D8: version information shows the current app version only.
+        // MVP G (8-14): 현재 버전 + 최신 여부(API `GET /v1/app/version`). 조회 실패 시 현재 버전만.
         <li><div class="settings-item settings-item--plain">
-          <span class="settings-copy"><span class="settings-label">"버전 정보"</span></span>
+          <span class="settings-copy"><span class="settings-label">"버전 정보"</span>
+            {move || {
+              let label = version_label(APP_VERSION, latest_version.get().as_deref());
+              (!label.is_empty()).then(|| view! { <span class="settings-description">{label}</span> })
+            }}
+          </span>
           <span class="settings-version">{APP_VERSION}</span>
         </div></li>
       </ul>
@@ -244,5 +267,21 @@ pub fn Settings(state: SettingsState, interest_return_to: RwSignal<Screen>, logo
     }}
     {move || if state.error.get().is_empty() { view! { <span></span> }.into_any() } else { view! { <InlineAlert message=state.error.get()/> }.into_any() }}
     {move || if state.toast.get().is_empty() { view! { <span></span> }.into_any() } else { view! { <div class="toast" role="status">{state.toast.get()}<button type="button" on:click=move |_| state.toast.set(String::new())>"닫기"</button></div> }.into_any() }}
+    <Show when=move || nickname_sheet.get()>
+      <super::sheets::SheetShell open=Signal::derive(move || nickname_sheet.get())
+        on_close=Callback::new(move |()| nickname_sheet.set(false))
+        title="닉네임 수정" overlay_class="settings-sheet-overlay" section_class="settings-sheet">
+        <label class="settings-field">
+          <span class="settings-label">"공개 닉네임"</span>
+          <input class="settings-nickname-input" type="text" maxlength=format!("{NICKNAME_MAX}")
+            autocomplete="nickname" aria-label="공개 닉네임"
+            prop:value=move || state.nickname_input.get()
+            on:input=move |event| state.nickname_input.set(event_target_value(&event))/>
+          <span class="settings-description">{format!("{NICKNAME_MIN}~{NICKNAME_MAX}자로 입력해 주세요. 계정 이메일은 자동으로 공개되지 않아요.")}</span>
+        </label>
+        <button type="button" class="prism-button prism-button--primary"
+          on:click=move |_| { save_nickname(state); nickname_sheet.set(false); }>"저장"</button>
+      </super::sheets::SheetShell>
+    </Show>
   </section> }
 }

@@ -198,9 +198,8 @@ pub fn CommentCard(
             })}
             <footer class="comment-footer">
                 <ReactionChip count=props.reaction_count selected=props.reacted on_toggle=on_react/>
-                // HIDDEN (MVP P2/D2): 답글 진입점. 답글은 2순위라 버튼·개수만
-                // 숨기고 작성/조회 배선은 보존한다.
-                <button type="button" class="comment-reply" hidden=true on:click=move |_| on_reply.run(())>{reply_label}</button>
+                // MVP tier 2 (5-16): 답글 진입점. 말풍선 '답글' → 입력 바 답글 모드.
+                <button type="button" class="comment-reply" on:click=move |_| on_reply.run(())>{reply_label}</button>
             </footer>
         </article>
     }.into_any()
@@ -250,7 +249,7 @@ pub fn ReplyCard(
             <p class="comment-body">{body_views(&props.body).into_iter().collect_view()}</p>
             <footer class="comment-footer">
                 <ReactionChip count=props.reaction_count selected=props.reacted on_toggle=on_react/>
-                <button type="button" class="comment-reply" hidden=true on:click=move |_| on_reply.run(())>
+                <button type="button" class="comment-reply" on:click=move |_| on_reply.run(())>
                     {if props.reply_count == 0 { "답글".to_owned() } else { format!("답글 {}", props.reply_count) }}
                 </button>
             </footer>

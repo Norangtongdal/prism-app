@@ -22,16 +22,19 @@ pub(super) fn render(state: ControlsState) -> AnyView {
     block_count,
     screen,
   } = state;
+  // The 차단 관리 link was removed by tier 4 (Figma 8010:5875: no block-management
+  // link here); the count and screen signals stay in the shared state for now.
+  let _ = (block_count, screen);
   let options = [
     (CommentSort::Newest, "최신순"),
     (CommentSort::Reactions, "반응순"),
     (CommentSort::Diverse, "다양한 의견 보기"),
   ];
   view! { <>
-        // HIDDEN (MVP E/D2): 정렬·톤 필터 진입점. MVP 댓글은 최신순 고정이라
-        // 트리거를 숨기고, 시트·필터 구현은 사후 삭제 패스까지 보존한다.
-        <div class="comments-controls-row" hidden=true>
-          <div class="comments-sort-bar">
+        // MVP E/D2: 정렬은 빼기 목록이라 트리거를 숨기고(최신순 고정), 정렬 구현은
+        // 사후 삭제 패스까지 보존한다. 톤 필터는 tier 4(5-4)로 다시 노출한다.
+        <div class="comments-controls-row">
+          <div class="comments-sort-bar" hidden=true>
             <button type="button" class="sort-chip" aria-haspopup="menu"
                 aria-expanded=move || sort_menu_open.get()
                 on:click=move |_| sort_menu_open.update(|open| *open = !*open)>
@@ -65,10 +68,6 @@ pub(super) fn render(state: ControlsState) -> AnyView {
                 {move || if tone_filter.get() { "☑ 공격적인 표현 숨기기" } else { "□ 공격적인 표현 숨기기" }}
             </button>
             <p>"욕설·혐오·인신공격이 담긴 댓글을 가려요. 가려진 댓글은 '허용 범위 내 보기'로 다듬어진 문장을 볼 수 있어요."</p>
-            <button type="button" class="blocked-users-row"
-                on:click=move |_| { filter_sheet_open.set(false); screen.set(Screen::Settings); }>
-                <span>"차단한 사용자 관리"</span><span>{format!("{}명", block_count.get())}</span>
-            </button>
         </super::sheets::SheetShell>
         </Show>
     </> }.into_any()

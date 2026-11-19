@@ -6,7 +6,7 @@
 use {
   super::{
     settings_logic::{
-      NICKNAME_MAX, completion_in_session, current_request, next_request, nickname_candidate, remove_blocked,
+      NICKNAME_MAX, NICKNAME_MIN, completion_in_session, current_request, next_request, nickname_candidate, remove_blocked,
     },
     settings_state::{SettingsState, block_load_admits},
   },
@@ -256,13 +256,13 @@ pub fn save_nickname(state: SettingsState) {
   };
   let Some(credential) = state.token.get_untracked() else {
     state.nickname_slot.update(|slot| slot.release(ticket));
-    state.screen.set(Screen::Login);
+    state.error.set("지금은 닉네임을 저장할 수 없어요. 잠시 뒤 다시 시도해 주세요.".into());
     return;
   };
   let Some(candidate) = nickname_candidate(&state.nickname_input.get_untracked()) else {
     state.nickname_slot.update(|slot| slot.release(ticket));
     state.error.set(format!(
-      "닉네임은 공백 없이 1~{NICKNAME_MAX}자로 입력해 주세요."
+      "닉네임은 앞뒤 공백을 빼고 {NICKNAME_MIN}~{NICKNAME_MAX}자로 입력해 주세요."
     ));
     return;
   };

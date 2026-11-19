@@ -242,6 +242,9 @@ pub struct HomeState {
   pub request_epoch:   RwSignal<crate::core::RequestEpoch>,
   pub overlay:         RwSignal<HomeOverlay>,
   pub reason_issue:    RwSignal<Option<Issue>>,
+  /// Set by a home card's source count (MVP tier 2, 4-6) so the next briefing
+  /// mount opens the sources sheet; the briefing clears it on mount.
+  pub sources_intent:  RwSignal<bool>,
   pub snapshot_at:     RwSignal<i64>,
   pub scroll_top:      RwSignal<i32>,
   pub fixture:         Option<HomeFixture>,
@@ -263,6 +266,7 @@ impl HomeState {
       request_epoch: RwSignal::new(crate::core::RequestEpoch::default()),
       overlay: RwSignal::new(HomeOverlay::None),
       reason_issue: RwSignal::new(None),
+      sources_intent: RwSignal::new(false),
       snapshot_at: RwSignal::new(0),
       scroll_top: RwSignal::new(0),
       fixture,

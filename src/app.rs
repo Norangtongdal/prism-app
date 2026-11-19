@@ -329,7 +329,7 @@ pub fn App() -> impl IntoView {
                         search_epoch=request_epoch token=token home_state=home_state/>
               }.into_any(),
               Screen::Issues => view! { <Issues screen=screen/> }.into_any(),
-              Screen::Briefing => view! { <Briefing screen=screen token=token selected=selected selected_issue=selected_issue thought_buffer_open=m01_open saved=home_state.saved/> }.into_any(),
+              Screen::Briefing => view! { <Briefing screen=screen token=token selected=selected selected_issue=selected_issue thought_buffer_open=m01_open saved=home_state.saved sources_intent=home_state.sources_intent/> }.into_any(),
               Screen::Start => view! { <Start screen=screen/> }.into_any(),
               Screen::Login | Screen::Register => view! {
                   <Account screen=screen token=token restore_error=restore_error email=account_email password=account_password/>

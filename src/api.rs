@@ -137,6 +137,18 @@ pub async fn comment_draft(issue_id: i64, body: &str, token: &str) -> Result<Opt
   Ok(response.draft.filter(|draft| !draft.trim().is_empty()))
 }
 
+#[derive(serde::Deserialize)]
+struct LatestVersionBody {
+  latest: Option<String>,
+}
+
+/// Latest published app version (MVP G, Figma 8-14). `Ok(None)` means the API
+/// has no value; any `Err` makes the caller show the current version only.
+pub async fn fetch_latest_version() -> Result<Option<String>, String> {
+  let response = request::<LatestVersionBody>("GET", "/v1/app/version", None, None::<&()>).await?;
+  Ok(response.latest.filter(|latest| !latest.trim().is_empty()))
+}
+
 // ── Comment operations ─────────────────────────────────────────────
 
 /// Fetch comments for an article, with optional sort and pagination.
