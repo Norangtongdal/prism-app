@@ -6,6 +6,14 @@ updated: 2026-11-16
 
 # Progress
 
+## 2026-11-19 — 0.2.11(12) TestFlight 업로드 (develop, fixture 보정과 질문 바 위치)
+
+### Completed
+- PR #10 `fix/fixture-gaps-round7`(`07c3c50`, `267e3c0`): 5-10 질문 바를 입력 아래로(메모 8010:5621), 출처 행 외부 링크 아이콘·이슈 제목(8010:5292), fixture 보정(698·874·5584·5292).
+- `python3 scripts/release_ios.py patch --dry-run` 통과 → `patch` 종료 코드 0: `0.2.11 (12): 업로드 성공`. 실행 기록 `target/release-ios/20261119T125550156507Z-patch`.
+- 업로드 성공 ≠ ASC 처리 완료 ≠ TestFlight 가능. 처리 상태는 자격 증명 대기 중(read-only 확인 불가).
+- API `LATEST_APP_VERSION`을 0.2.11로 올리고 재배포(prism-api PR).
+
 ## 2026-11-19 — 0.2.10(11) TestFlight 업로드와 설정 리다이렉트 제거 (develop)
 
 ### Completed
