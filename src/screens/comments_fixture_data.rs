@@ -16,6 +16,8 @@ pub(super) fn fixture_comment_list(fixture: &crate::debug::CommentsFixture) -> V
       items
     },
     crate::debug::CommentsFixture::Default => sample_comments(),
+    // Figma 8010:698 / 8010:5584: the list stays visible under the composer.
+    crate::debug::CommentsFixture::ComposeEmpty | crate::debug::CommentsFixture::ComposeTyping => sample_comments(),
     crate::debug::CommentsFixture::Guest => {
       let mut items = sample_comments();
       if let Some(own) = items.get_mut(3) {
@@ -117,26 +119,15 @@ pub(super) fn fixture_comment_list(fixture: &crate::debug::CommentsFixture) -> V
       visible.remove(0);
       visible
     },
-    crate::debug::CommentsFixture::DeletedPlaceholder => vec![Comment {
-      id:             1,
-      article_id:     1,
-      parent_id:      None,
-      author:         String::new(),
-      author_id:      None,
-      body:           String::new(),
-      created_at:     0,
-      edited_at:      None,
-      reaction_count: 0,
-      reply_count:    0,
-      reacted:        false,
-      mine:           false,
-      toned:          false,
-      deleted:        true,
-      tone_flagged:   false,
-      toned_body:     None,
-      cluster:        None,
-      replies:        vec![],
-    }],
+    // Figma 8010:874: the root shows the deleted placeholder while its replies and the rest of the list stay.
+    crate::debug::CommentsFixture::DeletedPlaceholder => {
+      let mut items = fixture_comment_list(&crate::debug::CommentsFixture::Default);
+      if let Some(root) = items.get_mut(0) {
+        root.body.clear();
+        root.deleted = true;
+      }
+      items
+    },
     crate::debug::CommentsFixture::Profile => vec![Comment {
       id:             1,
       article_id:     1,
