@@ -87,6 +87,27 @@ pub fn App() -> impl IntoView {
   let refresh = RwSignal::new(0_u32);
   let request_epoch = RwSignal::new(core::RequestEpoch::default());
   let last_search = RwSignal::new(None::<explore_logic::SearchKey>);
+  // Event entry link (`?issue=<id>`, e.g. a conference QR code): once the
+  // visitor reaches Home (after onboarding, nickname and consent when needed),
+  // open that issue's briefing once. The briefing fetches by issue id without
+  // a seed article, as thought records already do.
+  let entry_issue = RwSignal::new(
+    web_sys::window()
+      .and_then(|window| window.location().search().ok())
+      .and_then(|search| core::entry_issue_id(&search)),
+  );
+  Effect::new(move |_| {
+    if screen.get() != Screen::Home {
+      return;
+    }
+    let Some(issue_id) = entry_issue.get_untracked() else {
+      return;
+    };
+    entry_issue.set(None);
+    selected.set(None);
+    selected_issue.set(Some(issue_id));
+    screen.set(Screen::Briefing);
+  });
   let request_navigation = move |target: Screen| {
     if draft_guard_screen(screen.get_untracked()) && comments_draft_dirty.get_untracked() {
       comments_leave_destination.set(Some(target));
