@@ -48,6 +48,20 @@ pub fn session_restore_screen(
   )
 }
 
+/// Reads an event entry link's issue id from a URL query (`?issue=42`), so a
+/// QR code can open one issue's briefing right after nickname and consent.
+/// Only a positive decimal id is accepted; anything else is ignored and the app
+/// opens Home as usual.
+pub fn entry_issue_id(search: &str) -> Option<i64> {
+  search
+    .trim_start_matches('?')
+    .split('&')
+    .find_map(|pair| pair.strip_prefix("issue="))
+    .filter(|value| !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_digit()))
+    .and_then(|value| value.parse::<i64>().ok())
+    .filter(|id| *id > 0)
+}
+
 /// Parses only a non-negative Unix-seconds guest cursor from device storage.
 pub fn guest_home_cursor(value: Option<&str>) -> Result<Option<i64>, &'static str> {
   let Some(value) = value else { return Ok(None) };
@@ -197,6 +211,21 @@ mod tests {
     assert!(guest_home_cursor(Some("-1")).is_err());
     assert!(guest_home_cursor(Some("NaN")).is_err());
     assert!(guest_home_cursor(Some("9223372036854775808")).is_err());
+  }
+
+  #[test]
+  fn entry_issue_id_accepts_only_a_positive_decimal_issue_param() {
+    assert_eq!(entry_issue_id("?issue=42"), Some(42));
+    assert_eq!(entry_issue_id("?utm_source=qr&issue=7"), Some(7));
+    assert_eq!(entry_issue_id("issue=7"), Some(7));
+    assert_eq!(entry_issue_id(""), None);
+    assert_eq!(entry_issue_id("?issue="), None);
+    assert_eq!(entry_issue_id("?issue=0"), None);
+    assert_eq!(entry_issue_id("?issue=-3"), None);
+    assert_eq!(entry_issue_id("?issue=12abc"), None);
+    assert_eq!(entry_issue_id("?issue=9223372036854775808"), None);
+    assert_eq!(entry_issue_id("?prism-frame=home"), None);
+    assert_eq!(entry_issue_id("?myissue=5"), None);
   }
 
   #[test]
