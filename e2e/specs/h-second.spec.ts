@@ -1,0 +1,131 @@
+// QA 2순위 (H-01 … H-09). Source: Prism MVP QA 테스트 케이스 (Nov 10).
+import type { Page, Route } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import { API, FIXTURE, apiComment, apiToken, nickname, openIssueFromHome, signUp } from "./support";
+
+const card = (page: Page, title: string) => page.locator("article.home-issue-card", { hasText: title });
+const sourceSheet = (page: Page) => page.locator(".briefing-sheet").filter({ hasText: "출처 · 업데이트" });
+
+test.describe("H 2순위", () => {
+  test("H-01 출처 시트: 홈 출처 수 탭과 브리핑 출처 줄 탭이 같은 시트(매체·제목·시간, 업데이트 이력)", async ({ page }) => {
+    await signUp(page);
+    await card(page, FIXTURE.noSummaryIssue.title).locator(".home-source-count").click();
+    await expect(sourceSheet(page)).toBeVisible();
+    // The home 출처 tap lands on the briefing with the same sheet open; close it, then reopen from the briefing trigger.
+    await sourceSheet(page).getByRole("button", { name: /닫기/ }).first().click();
+    await expect(sourceSheet(page)).toHaveCount(0);
+    await page.locator("button.opinion-issue-meta").first().click();
+    await expect(sourceSheet(page)).toBeVisible();
+  });
+
+  test("H-02 출처 항목 탭 → 원문이 외부 브라우저(새 탭)로 열림", async ({ page }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.noSummaryIssue.title, "브리핑");
+    await page.locator("button.opinion-issue-meta").first().click();
+    await expect(sourceSheet(page)).toBeVisible({ timeout: 10_000 });
+    const link = sourceSheet(page).locator("a[target='_blank'][rel*='noopener']").first();
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", /^https?:\/\//);
+  });
+
+  test("H-03 답글 1개 / 2개 / 3개 이상 → 오래된 순 2개까지 표시, 3개 이상이면 '답글 N개 더 보기'", async ({ page, request }) => {
+    const parents = [1, 2, 3].map(count => ({ count, text: `H03 원댓글 ${count}-${Date.now() % 1000}` }));
+    for (const parent of parents) {
+      const author = await apiToken(request, nickname("원작"));
+      const created = await apiComment(request, author, FIXTURE.noSummaryIssue.articleId, parent.text);
+      const replyAuthor = await apiToken(request, nickname("답글"));
+      for (let index = 0; index < parent.count; index += 1) {
+        await apiComment(request, replyAuthor, FIXTURE.noSummaryIssue.articleId, `H03 답글 ${parent.count}-${index}`, (created as { id: number }).id);
+      }
+    }
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.noSummaryIssue.title, "댓글");
+    const three = page.locator("article", { hasText: parents[2].text });
+    await expect(three).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator(".more-replies", { hasText: "답글 1개 더 보기" }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("article", { hasText: parents[0].text }).getByText(/더 보기/)).toHaveCount(0);
+  });
+
+  test("H-04 '답글 N개 더 보기' → 답글 전체 오래된 순", async ({ page, request }) => {
+    const author = await apiToken(request, nickname("원작"));
+    const text = `H04 원댓글 ${Date.now() % 1000}`;
+    const created = await apiComment(request, author, FIXTURE.noSummaryIssue.articleId, text);
+    const replier = await apiToken(request, nickname("답글"));
+    for (let index = 1; index <= 3; index += 1) {
+      await apiComment(request, replier, FIXTURE.noSummaryIssue.articleId, `H04 답글 ${index}`, (created as { id: number }).id);
+    }
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.noSummaryIssue.title, "댓글");
+    await page.locator(".more-replies", { hasText: /답글 \d+개 더 보기/ }).first().click();
+    const order = await page.locator("article", { hasText: text }).locator(".comment-body").allInnerTexts();
+    // Inline replies and the full thread both render; compare the unique order.
+    expect(Array.from(new Set(order.filter(item => item.startsWith("H04 답글"))))).toEqual(["H04 답글 1", "H04 답글 2", "H04 답글 3"]);
+  });
+
+  test("H-05 원댓글 삭제됨 → '삭제된 댓글이에요' 자리 + 답글 유지 (공유 링크 경로는 앱에 없음)", async ({ page, request }) => {
+    const author = await apiToken(request, nickname("원작"));
+    const text = `H05 원댓글 ${Date.now() % 1000}`;
+    const created = await apiComment(request, author, FIXTURE.noSummaryIssue.articleId, text);
+    const replier = await apiToken(request, nickname("답글"));
+    await apiComment(request, replier, FIXTURE.noSummaryIssue.articleId, "H05 살아있는 답글", (created as { id: number }).id);
+    await request.delete(`${API}/v1/comments/${(created as { id: number }).id}`, { headers: { Authorization: `Bearer ${author}` } });
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.noSummaryIssue.title, "댓글");
+    await expect(page.getByText("삭제된 댓글이에요").first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("H05 살아있는 답글")).toBeVisible();
+  });
+
+  test("H-06 '답글' 탭 → 입력 바 답글 모드, @닉네임 자동 입력", async ({ page, request }) => {
+    const author = await apiToken(request, nickname("원작"));
+    const text = `H06 원댓글 ${Date.now() % 1000}`;
+    await apiComment(request, author, FIXTURE.noSummaryIssue.articleId, text);
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.noSummaryIssue.title, "댓글");
+    await page.locator("article", { hasText: text }).getByRole("button", { name: "답글" }).click();
+    await expect(page.locator("#reply-composer-textarea")).toHaveValue(/^@/);
+    await expect(page.locator(".composer-reply-target")).toBeVisible();
+  });
+
+  test("H-07 답글 게시 → 원댓글 아래 표시, 답글에 다시 답글 → 원댓글 아래(깊이 1단계)", async ({ page, request }) => {
+    const author = await apiToken(request, nickname("원작"));
+    const text = `H07 원댓글 ${Date.now() % 1000}`;
+    await apiComment(request, author, FIXTURE.noSummaryIssue.articleId, text);
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.noSummaryIssue.title, "댓글");
+    await page.locator("article", { hasText: text }).getByRole("button", { name: "답글" }).click();
+    const reply = `H07 답글 ${Date.now() % 1000}`;
+    await page.locator("#reply-composer-textarea").fill(reply.padEnd(reply.length, ""));
+    await page.getByRole("button", { name: "답글 등록" }).click();
+    await expect(page.locator("article", { hasText: text }).getByText(reply)).toBeVisible({ timeout: 15_000 });
+  });
+
+  test("H-08 교차점 토글 → 버블 2개 선택 → '함께 중요하게 보는 점' / '의견이 갈리는 지점'", async ({ page }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.mapIssue.title, "의견 지도");
+    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(0).click();
+    await page.getByRole("button", { name: /닫기/ }).first().click().catch(() => undefined);
+    await page.getByRole("switch").click();
+    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(0).click();
+    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(1).click();
+    await expect(page.getByRole("dialog", { name: "공통 교차점" })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText("함께 중요하게 보는 점")).toBeVisible();
+    await expect(page.getByText("의견이 갈리는 지점")).toBeVisible();
+  });
+
+  test("H-09 공통점 없는 두 묶음 → '공통점을 아직 찾지 못했어요'", async ({ page }) => {
+    await signUp(page);
+    await page.route(`${API}/v1/articles/*/opinion-map*`, async (route: Route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      body.intersections = [];
+      await route.fulfill({ response, json: body });
+    });
+    await openIssueFromHome(page, FIXTURE.mapIssue.title, "의견 지도");
+    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(0).click();
+    await page.getByRole("button", { name: /닫기/ }).first().click().catch(() => undefined);
+    await page.getByRole("switch").click();
+    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(0).click();
+    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(1).click();
+    await expect(page.getByText("공통점을 아직 찾지 못했어요")).toBeVisible({ timeout: 10_000 });
+  });
+});

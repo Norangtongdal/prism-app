@@ -1,0 +1,76 @@
+// QA 1순위 · G 설정·공통 (G-01 … G-09). Source: Prism MVP QA 테스트 케이스 (Nov 10).
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import { FIXTURE, openIssueFromHome, signUp } from "./support";
+
+const settingsNav = (page: Page) => page.locator(".home-nav-item", { hasText: "설정" });
+
+async function openSettings(page: Page) {
+  await settingsNav(page).click();
+  await expect(page.getByRole("heading", { name: "설정" })).toBeVisible();
+}
+
+test.describe("G 설정·공통", () => {
+  test("G-01 설정: 프로필·약관·문의하기·버전 정보 네 줄만", async ({ page }) => {
+    test.fail(true, "Five rows by decision (DEC-261124-settings-notices-row-b3e9: 공지사항 row added) plus kept rows (관심 분야·추천 설정·차단 목록 · DEC-261124-kept-excluded-features-c4f1), so the four-row expectation no longer holds.");
+    await signUp(page);
+    await openSettings(page);
+    await expect(page.locator(".settings-list > li")).toHaveCount(4);
+  });
+
+  test("G-02 '약관·정책' → 이용약관·개인정보 처리방침·오픈소스 라이선스, 같은 틀(시행일+조항)", async ({ page }) => {
+    await signUp(page);
+    await openSettings(page);
+    await page.getByRole("button", { name: "약관·정책" }).click();
+    for (const title of ["이용약관", "개인정보 처리방침", "오픈소스 라이선스"]) {
+      await expect(page.getByRole("button", { name: new RegExp(title) }).or(page.getByText(title, { exact: true })).first()).toBeVisible();
+    }
+    await page.getByRole("button", { name: "이용약관" }).first().click();
+    await expect(page.getByText("시행").first()).toBeVisible();
+  });
+
+  test("G-03 '문의하기' → 카카오톡 채널 또는 폼즈 외부 링크, 앱으로 돌아오면 설정 유지", async () => {
+    test.fixme(true, "Blocked on content: the support URL (SUPPORT_URL) is undecided (TODO); the row stays disabled until it is set.");
+  });
+
+  test("G-04 버전 정보: 현재 버전 번호 + 최신 여부 표시", async ({ page }) => {
+    await signUp(page);
+    await openSettings(page);
+    const row = page.getByText("버전 정보").locator("xpath=ancestor::*[self::button or self::li][1]");
+    await expect(row).toContainText(/\d+\.\d+\.\d+/);
+    await expect(row).toContainText(/최신 버전이에요|업데이트가 있어요/);
+  });
+
+  test("G-05 설정 프로필 줄 탭 → 아무 일도 없음(3순위 전 기준)", async ({ page }) => {
+    test.fail(true, "Spec 3순위 (8-6) implements 닉네임 수정 — the profile row now opens the nickname sheet (K-07). The 1순위-only expectation no longer applies.");
+    await signUp(page);
+    await openSettings(page);
+    await page.locator(".settings-profile").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
+  test("G-06 댓글 게시·삭제 토스트: 잠깐 표시 후 사라지고 입력 바를 가리지 않음", async ({ page }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "댓글");
+    await page.locator("#composer-textarea").fill(`G06 토스트 ${Date.now() % 1000}`);
+    await page.getByRole("button", { name: "댓글 등록" }).click();
+    const toast = page.getByText("의견을 남겼어요");
+    await expect(toast).toBeVisible();
+    await expect(toast).toBeHidden({ timeout: 6_000 });
+    await expect(page.locator("#composer-textarea")).toBeVisible();
+  });
+
+  test("G-07 앱 백그라운드 → 복귀: 보던 화면·탭·스크롤 유지", async () => {
+    test.fixme(true, "Native lifecycle (iOS background/foreground) cannot be reproduced in the browser; verify on a device.");
+  });
+
+  test("G-08 앱 완전 종료 후 재실행: 스플래시 → 홈, 닉네임 유지", async ({ page }) => {
+    const name = await signUp(page);
+    await page.reload();
+    await expect(page.getByRole("heading", { name: new RegExp(`${name} 님 반가워요`) })).toBeVisible({ timeout: 20_000 });
+  });
+
+  test("G-09 시스템 글자 크기 최대: 글자 잘림·겹침 없이 읽힘", async () => {
+    test.fixme(true, "Needs the OS Dynamic Type setting (iOS); browser zoom is not equivalent. Verify on a device.");
+  });
+});

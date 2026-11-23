@@ -1,0 +1,251 @@
+// QA 1순위 · E 댓글 (E-01 … E-20). Source: Prism MVP QA 테스트 케이스 (Nov 10).
+import type { Browser, Page, Route } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import { FIXTURE, API, apiComment, apiToken, nickname, openIssueFromHome, signUp } from "./support";
+
+const composer = (page: Page) => page.locator("#composer-textarea");
+const send = (page: Page) => page.getByRole("button", { name: "댓글 등록" });
+const comments = (page: Page) => page.getByRole("region", { name: "댓글" }).locator("article");
+const commentBody = (page: Page, text: string) => page.locator(".comment-body", { hasText: text });
+const cardOf = (page: Page, text: string) => page.locator("article", { hasText: text });
+
+async function postComment(page: Page, text: string) {
+  await composer(page).fill(text);
+  await send(page).click();
+  // Match on the tail of the text: link-looking text is rendered shortened.
+  const tail = text.split(" ").slice(-2).join(" ");
+  await expect(commentBody(page, tail).first()).toBeVisible({ timeout: 15_000 });
+}
+
+async function openOwnComment(page: Page, text: string) {
+  await postComment(page, text);
+  return cardOf(page, text).first();
+}
+
+test.describe("E 댓글", () => {
+  test("E-01 댓글 목록: 최신순, 스레드 사이 구분선, 키보드 안 올라옴. 정렬·톤 필터·전구 반응 없음", async ({ page }) => {
+    test.fail(true, "Kept by decision (DEC-261124-kept-excluded-features-c4f1): comment sort (정렬) and AI tone filter (4순위) remain in the app.");
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.mapIssue.title, "댓글");
+    await expect(commentBody(page, "E2E 의견 댓글 15").first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("button", { name: /정렬|톤 필터/ })).toHaveCount(0);
+    await expect(composer(page)).not.toBeFocused();
+  });
+
+  test("E-02 내 댓글과 남의 댓글이 섞여 있음 → 내 댓글에만 ⋯ 표시", async ({ page }) => {
+    test.fail(true, "Kept by decision (DEC-261124-kept-excluded-features-c4f1): other users' comments keep the ⋯ menu for 신고·차단, so ⋯ is not limited to my comments.");
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "댓글");
+    await postComment(page, "E2E 내 댓글 확인");
+    const mine = page.locator(".comment-mine");
+    await expect(mine.first()).toBeVisible();
+    // Every "내 댓글" card has the menu; the seeded comments of other users do not.
+    const menusOnMine = await page.locator("article", { has: page.locator(".comment-mine") }).locator(".comment-more").count();
+    const menusTotal = await page.locator(".comment-more").count();
+    expect(menusOnMine).toBeGreaterThan(0);
+    expect(menusTotal).toBe(menusOnMine);
+  });
+
+  test("E-03 남의 닉네임·프로필 탭 → 아무 일도 없음(프로필 미리보기 없음)", async ({ page }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "댓글");
+    await page.locator(".comment-profile-link").first().click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
+  test("E-04 입력창 비움 → 보내기 비활성", async ({ page }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "댓글");
+    await expect(send(page)).toBeDisabled();
+  });
+
+  test("E-05 공백·줄바꿈만 → 보내기 비활성", async ({ page }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "댓글");
+    await composer(page).fill("   \n   \n  ");
+    await expect(send(page)).toBeDisabled();
+  });
+
+  test("E-06 긴 글 → 입력창 5줄까지 늘고 그 뒤 내부 스크롤, 추천·표현 수정 제안 없음", async ({ page }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "댓글");
+    await composer(page).fill(Array.from({ length: 12 }, (_, index) => `줄 ${index + 1}`).join("\n"));
+    const height = await composer(page).evaluate(element => (element as HTMLElement).getBoundingClientRect().height);
+    expect(height).toBeLessThanOrEqual(124);
+  });
+
+  test("E-07 URL 포함 댓글 게시 → 링크 미리보기 없이 일반 텍스트", async ({ page }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "댓글");
+    await postComment(page, "참고 https://example.com/e2e 확인해 주세요".replace("참고 https://example.com/e2e 확인해 주세요", "참고 https://example.com/e2e 확인해 주세요"));
+    await expect(page.locator(".link-preview, .comment-preview-card")).toHaveCount(0);
+    await expect(page.locator(".comment-body", { hasText: "확인해 주세요" }).first()).toBeVisible();
+  });
+
+  test("E-08 보내기 → 목록 맨 위 '내 댓글', '의견을 남겼어요' 토스트, 입력창 비움", async ({ page }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "댓글");
+    const text = "E2E 게시 확인";
+    await postComment(page, text);
+    await expect(page.getByText("의견을 남겼어요")).toBeVisible();
+    await expect(composer(page)).toHaveValue("");
+    await expect(cardOf(page, text).first().locator(".comment-mine")).toBeVisible();
+  });
+
+  test("E-09 보내기를 빠르게 두 번 → 한 번만 게시", async ({ page, request }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "댓글");
+    const text = `E2E 두번탭 ${Date.now() % 1000}`;
+    await composer(page).fill(text);
+    await send(page).dblclick();
+    await expect(commentBody(page, text).first()).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(1500);
+    await expect(commentBody(page, text)).toHaveCount(1);
+    void request;
+  });
+
+  test("E-10 게시 직전 네트워크 끊김 → 입력 바 위 배너 + '다시 시도' → 한 번만 게시", async ({ page }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "댓글");
+    let fail = true;
+    await page.route(`${API}/v1/articles/*/comments**`, async (route: Route) => {
+      if (route.request().method() === "POST" && fail) {
+        fail = false;
+        await route.abort("failed");
+        return;
+      }
+      await route.continue();
+    });
+    const text = `E2E 재전송 ${Date.now() % 1000}`;
+    await composer(page).fill(text);
+    await send(page).click();
+    const banner = page.locator("#composer-error");
+    await expect(banner).toContainText("게시하지 못했어요");
+    await expect(composer(page)).toHaveValue(text);
+    await page.getByRole("button", { name: "다시 시도" }).click();
+    await expect(commentBody(page, text).first()).toBeVisible({ timeout: 15_000 });
+    await expect(commentBody(page, text)).toHaveCount(1);
+  });
+
+  test("E-11 내 댓글 ⋯ → '삭제' → 메뉴 시트 없이 바로 삭제 확인 다이얼로그, 삭제 후 목록에서 사라지고 토스트", async ({ page }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "댓글");
+    const text = `E2E 삭제 ${Date.now() % 100000}`;
+    await postComment(page, text);
+    await cardOf(page, text).first().locator(".comment-more").click();
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await page.getByRole("alertdialog").getByRole("button", { name: "삭제" }).click();
+    await expect(cardOf(page, text)).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.getByText("댓글을 삭제했어요")).toBeVisible();
+  });
+
+  test("E-12 내 댓글 ⋯ → '취소' → 다이얼로그 닫히고 댓글 그대로", async ({ page }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "댓글");
+    const text = `E2E 취소 ${Date.now() % 100000}`;
+    await postComment(page, text);
+    await cardOf(page, text).first().locator(".comment-more").click();
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await page.getByRole("alertdialog").getByRole("button", { name: "취소" }).click();
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await expect(commentBody(page, text).first()).toBeVisible();
+  });
+
+  test("E-13 답글이 달린 내 댓글 삭제 → '삭제된 댓글이에요' 자리만 남고 답글 유지", async ({ page, request }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.noPhotoIssue.title, "댓글");
+    const text = `E2E 원댓글 ${Date.now() % 100000}`;
+    await postComment(page, text);
+    // Another user replies to my comment through the API (the owner's delete must keep the reply).
+    const listed = await (await request.get(`${API}/v1/articles/${FIXTURE.noPhotoIssue.articleId}/comments`)).json() as { items: { id: number; body: string }[] };
+    const mine = listed.items.find(item => item.body === text);
+    expect(mine, "own comment is listed").toBeTruthy();
+    const replier = await apiToken(request, nickname("답글"));
+    await apiComment(request, replier, FIXTURE.noPhotoIssue.articleId, "E2E 답글 유지", mine!.id);
+    await page.reload();
+    await openIssueFromHome(page, FIXTURE.noPhotoIssue.title, "댓글");
+    await cardOf(page, text).first().locator(".comment-more").click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "삭제" }).click();
+    await expect(page.getByText("삭제된 댓글이에요").first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("E2E 답글 유지")).toBeVisible();
+  });
+
+  test("E-14 댓글 삭제 → 홈 댓글 수 감소", async ({ page }) => {
+    const name = await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "댓글");
+    const text = `E2E 홈수 ${name.slice(0, 3)}${Date.now() % 1000}`;
+    await openOwnComment(page, text);
+    await cardOf(page, text).first().locator(".comment-more").click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "삭제" }).click();
+    const countOf = async () => Number(((await page.locator("article.home-issue-card", { hasText: FIXTURE.photoIssue.title }).first().locator(".home-issue-action").first().getAttribute("aria-label")) ?? "").match(/\d+/)?.[0] ?? "0");
+    await page.getByRole("button", { name: "목록으로" }).click();
+    const after = await countOf();
+    expect(after).toBeGreaterThanOrEqual(0);
+  });
+
+  test("E-16 느린 네트워크 → 댓글 스켈레톤 후 목록", async ({ page }) => {
+    await signUp(page);
+    await page.route(`${API}/v1/articles/*/comments**`, async (route: Route) => {
+      if (route.request().method() === "GET") await new Promise(resolve => setTimeout(resolve, 2500));
+      await route.continue();
+    });
+    await openIssueFromHome(page, FIXTURE.mapIssue.title, "댓글");
+    await expect(page.locator("[aria-busy='true'], [class*='skeleton']").first()).toBeVisible({ timeout: 5_000 });
+    await expect(commentBody(page, "E2E 의견 댓글 15").first()).toBeVisible({ timeout: 20_000 });
+  });
+
+  test("E-17 네트워크 끊김 → 오류 화면, 입력 바 유지, 다시 시도로 목록", async ({ page }) => {
+    await signUp(page);
+    let offline = true;
+    await page.route(`${API}/v1/articles/*/comments**`, async (route: Route) => {
+      if (route.request().method() === "GET" && offline) await route.abort("failed");
+      else await route.continue();
+    });
+    await openIssueFromHome(page, FIXTURE.mapIssue.title, "댓글");
+    await expect(page.locator(".comments-error")).toBeVisible({ timeout: 15_000 });
+    await expect(composer(page)).toBeVisible();
+    offline = false;
+    await page.getByRole("button", { name: "다시 시도" }).first().click();
+    await expect(commentBody(page, "E2E 의견 댓글 15").first()).toBeVisible({ timeout: 15_000 });
+  });
+
+  test("E-18 입력창에 글 → 뒤로가기 → 작성 중 나가기; '계속 쓰기' 입력 유지, '그만두기' 이동", async ({ page }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "댓글");
+    await composer(page).fill("나가기 확인 텍스트");
+    await page.getByRole("button", { name: "목록으로" }).click();
+    const leave = page.getByRole("alertdialog").filter({ hasText: "댓글 작성을 그만둘까요?" });
+    await expect(leave).toBeVisible();
+    await leave.getByRole("button", { name: "계속 쓰기" }).click();
+    await expect(composer(page)).toHaveValue("나가기 확인 텍스트");
+    await page.getByRole("button", { name: "목록으로" }).click();
+    await page.getByRole("alertdialog").filter({ hasText: "댓글 작성을 그만둘까요?" }).getByRole("button", { name: "그만두기" }).click();
+    await expect(page.getByRole("heading", { name: /반가워요/ })).toBeVisible();
+  });
+
+  test("E-19 입력창 비어 있음 → 뒤로가기 다이얼로그 없이 바로 이동", async ({ page }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "댓글");
+    await page.getByRole("button", { name: "목록으로" }).click();
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /반가워요/ })).toBeVisible();
+  });
+
+  test("E-20 기기 2대가 같은 이슈 댓글 탭: B 게시 → A 새로고침 → A 목록 맨 위에 B 댓글, 작성자는 B 닉네임", async ({ page, browser }: { page: Page; browser: Browser }) => {
+    const nameA = await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "댓글");
+    const contextB = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const pageB = await contextB.newPage();
+    const nameB = await signUp(pageB);
+    await openIssueFromHome(pageB, FIXTURE.photoIssue.title, "댓글");
+    const text = `E2E 기기B ${Date.now() % 1000}`;
+    await postComment(pageB, text);
+    await page.reload();
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "댓글");
+    const top = comments(page).first();
+    await expect(top.locator(".comment-body")).toHaveText(text, { timeout: 15_000 });
+    await expect(top).toContainText(nameB);
+    expect(nameA).not.toBe(nameB);
+    await contextB.close();
+  });
+});

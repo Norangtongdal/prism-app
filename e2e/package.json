@@ -1,0 +1,13 @@
+{
+  "name": "prism-app-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Playwright E2E for the Prism MVP QA test cases (116 TCs). Runs the Trunk web build against the local prism-api E2E server.",
+  "scripts": {
+    "test": "playwright test",
+    "install:browsers": "playwright install chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}
