@@ -6,6 +6,25 @@ updated: 2026-11-19
 
 # Progress
 
+## 2026-11-24 — 팀 기능명세서·QA 정렬 (DEC-261124-*, 로컬 브랜치 feat/spec-alignment)
+
+### Completed
+- 닉네임 중복: `409 nickname_taken` → “이미 사용 중인 닉네임이에요”. 1-3은 거절된 이름을 막고, 8-6은 시트를 닫지 않고 입력칸 아래에 표시한다 (`src/api.rs`, `src/core.rs`, `src/screens/nickname.rs`, `src/screens/settings.rs`, `src/screens/settings_nickname.rs`).
+- 설정 공지사항 줄 추가(다섯 줄, DEC-261124-settings-notices-row-b3e9).
+- 2-11: 실패한 추가 로딩 뒤에는 센티널이 자동으로 다음 페이지를 요청하지 않는다 (`src/pagination.rs` `may_auto_load`, `src/screens/home_feed.rs`).
+- 9-4: 토스트 2.5초 후 자동 소멸 (`src/components/toast.rs`), 설정·활동 토스트에도 적용.
+- 5-14: 댓글 게시 실패 배너를 입력 바 위로, 다시 시도 유지 (`src/components/comments_interactions.rs`).
+- 4-10: 초안 안내 배너에 닫기.
+- 4-9: 1/3 건너뛰기 → 기록 없이 댓글 탭 (`src/screens/thought_buffer.rs` `skip_to_comments`).
+- 4-8·9-3: 답변이 있을 때 X·딤 탭 → 작성 중 나가기 확인 (`src/screens/thought_buffer.rs` `request_close`).
+- 6-3: 묶음 상세에 묶음 이름 표시, × 닫기와 분류 수정 요청 유지 (`src/screens/opinion_map_detail.rs`).
+- 4-1: 브리핑·댓글·의견 지도가 한 이슈 피드를 공유, 홈 방문 때 초기화 (`src/screens/issue_share.rs`, `src/app.rs`).
+
+### Open
+- 4-10 초안 실패 토스트, 6-9 입력 포커스, 댓글·지도 데이터 탭 재조회, 문의하기 URL, 콘텐츠 문구 (TODO 참조).
+- 검증: wasm `cargo check`/`cargo test`/`clippy` 통과. Python 24건은 기존과 동일(새 실패 없음). 새 파일 `tests/test_spec_alignment.py` 9건 통과.
+- 명세서 행별 매트릭스는 이 세션 보고에 있다. Playwright E2E는 다음 세션.
+
 ## 2026-11-23 — 설정 공지사항 API 전환 (DEC-261123-api-notices-5e1b, 로컬 브랜치 feat/api-notices)
 
 ### Completed

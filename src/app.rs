@@ -298,6 +298,15 @@ pub fn App() -> impl IntoView {
   // The Settings values and write slots are session-owned: a request in flight
   // while the screen unmounts still lands on these signals, and a re-visit
   // cannot start a duplicate write.
+  // Spec 4-1: the three issue tabs share one issue feed. It resets whenever Home
+  // is shown, so every visit from Home starts from a fresh feed.
+  let shared_issues = crate::screens::issue_share::SharedIssueFeed::new();
+  provide_context(shared_issues);
+  Effect::new(move |_| {
+    if screen.get() == Screen::Home {
+      shared_issues.clear();
+    }
+  });
   let settings_state = SettingsState::new(screen, token);
   Effect::new(move |_| {
     let _ = token.get();

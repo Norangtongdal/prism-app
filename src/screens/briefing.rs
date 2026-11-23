@@ -149,6 +149,8 @@ pub fn Briefing(
   // issue and a stale id from a previous issue is never applied.
   let detail_id = selected_issue.get_untracked();
 
+  // Spec 4-1: the briefing reads the issue feed shared by the three tabs.
+  let shared_feed = super::issue_share::SharedIssueFeed::from_context();
   let request_generation = RwSignal::new(0_u64);
   Effect::new(move |_| {
     let _ = retry.get();
@@ -194,7 +196,10 @@ pub fn Briefing(
         Some(issue_id) => api::fetch_issue(issue_id, None)
           .await
           .map(|issue| vec![issue]),
-        None => api::fetch_issues(None, 0).await.map(|feed| feed.items),
+        None => match article.as_ref().map(|item| item.id) {
+          Some(article_id) => super::issue_share::issues_for_article(shared_feed, article_id, None).await,
+          None => Ok(Vec::new()),
+        },
       };
       match fetched {
         Ok(issues) => {

@@ -153,6 +153,27 @@ pub fn ThoughtBuffer(
     });
   }
 
+  // Spec 4-9: 건너뛰기 at 1/3 records nothing and goes straight to the comment input.
+  let skip_to_comments = move || {
+    q1.set(None);
+    q1_custom_mode.set(false);
+    open.set(false);
+    screen.set(Screen::Comments);
+  };
+  // Spec 4-8 / 9-3: closing with an answer asks before discarding it; an empty
+  // sheet closes at once.
+  let leave_confirm = RwSignal::new(false);
+  let request_close = Callback::new(move |()| {
+    let answered = q1.get_untracked().is_some()
+      || !q2.get_untracked().trim().is_empty()
+      || q3.get_untracked().is_some();
+    if answered {
+      leave_confirm.set(true);
+    } else {
+      open.set(false);
+    }
+  });
+
   let save_private = move || {
     let BufferState::Ready { issue_id, .. } = state.get_untracked() else {
       return;
@@ -224,12 +245,12 @@ pub fn ThoughtBuffer(
 
   view! {
       {move || if open.get() {
-          view! { <div class="thought-buffer-overlay" role="presentation" on:click=move |_| open.set(false)>
+          view! { <div class="thought-buffer-overlay" role="presentation" on:click=move |_| request_close.run(())>
               <section class="thought-buffer-sheet" role="dialog" aria-modal="true" aria-label="내 생각 정리" on:click=|event| event.stop_propagation()>
                   <div class="thought-buffer-handle" aria-hidden="true"></div>
                   <header class="thought-buffer-header">
                       <h2><img class="thought-buffer-mark" src="public/brand/icons/lightbulb.svg" alt=""/>"내 생각 정리"</h2>
-                      <button type="button" aria-label="닫기" on:click=move |_| open.set(false)>"×"</button>
+                      <button type="button" aria-label="닫기" on:click=move |_| request_close.run(())>"×"</button>
                   </header>
                   {move || match state.get() {
                       BufferState::Loading => view! { <p role="status">"이슈를 불러오는 중…"</p> }.into_any(),
@@ -265,7 +286,7 @@ pub fn ThoughtBuffer(
                                       {move || if q1_custom_mode.get() { view! { <input type="text" maxlength="80" placeholder="중요하게 보는 점을 적어 주세요"
                                           prop:value=move || q1_custom.get() on:input=move |event| { let value=event_target_value(&event); q1.set(Some(ThoughtAnswer { kind:"custom".into(), value:value.clone() })); q1_custom.set(value); }/> }.into_any() } else { view! { <span></span> }.into_any() }}
                                       <p class="thought-buffer-private"><img src="public/brand/icons/lock-keyhole.svg" alt=""/>"답변은 나만 볼 수 있어요"</p>
-                                      <footer><button type="button" class="text-button" on:click=move |_| { q1.set(None); q1_custom_mode.set(false); step.set(2); } >"건너뛰기"</button>
+                                      <footer><button type="button" class="text-button" on:click=move |_| skip_to_comments() >"건너뛰기"</button>
                                           <button type="button" class="prism-button prism-button--primary" disabled=move || q1.get().is_none_or(|answer| answer.value.trim().is_empty()) on:click=move |_| step.set(2)>"다음"</button></footer>
                                   </section> }.into_any(),
                                   2 => view! { <section class="thought-buffer-step"><h3>"그렇게 생각하는 이유는 무엇인가요?"</h3><p>"짧게 적어도 괜찮아요."</p>
@@ -301,6 +322,11 @@ pub fn ThoughtBuffer(
               </section>
           </div> }.into_any()
       } else { view! { <span></span> }.into_any() }}
+      <super::states::ConfirmDialog open=Signal::derive(move || leave_confirm.get()) id="thought-leave"
+          title="작성 중인 내용이 있어요" message="이 화면을 나가면 작성 중인 내용이 사라져요."
+          confirm_label="그만두기" cancel_label="계속 쓰기"
+          on_confirm=Callback::new(move |()| { leave_confirm.set(false); open.set(false); })
+          on_cancel=Callback::new(move |()| leave_confirm.set(false))/>
       <crate::components::toast::Toast open=saved_notice message="생각 기록에 저장했어요".to_owned()/>
   }
 }

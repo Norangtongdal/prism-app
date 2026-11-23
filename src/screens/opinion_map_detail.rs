@@ -14,7 +14,9 @@ pub fn GroupDetailSheet(
           on:touchstart=move |_| expanded.set(true)>
           <button class="map-sheet-handle" type="button" aria-label="시트 전체 화면" on:click=move |_| expanded.update(|value| *value = !*value)>{move || if expanded.get() { "⌄" } else { "⌃" }}</button>
           <button class="map-sheet-close" type="button" aria-label="닫기" on:click=move |_| on_close.run(())>"×"</button>
-          <h2>{format!("댓글 {}개 · 이 이슈 댓글의 {}%", group.count, group.percent)}</h2>
+          // Spec 6-3: the sheet names the cluster; the × above closes it.
+          <h2 class="map-sheet-name">{group.name.clone()}</h2>
+          <p class="map-sheet-count">{format!("댓글 {}개 · 이 이슈 댓글의 {}%", group.count, group.percent)}</p>
           {group.mine.then(|| view! { <div class="map-own-comment"><strong>"내 댓글도 이 묶음에 들어 있어요"</strong>
               {group.my_comment.clone().map(|comment| view! { <p>{comment.body}</p> })}
               <button type="button" class="map-link-button" on:click=move |_| on_correct.run(())>"분류 수정 요청"</button>

@@ -21,6 +21,9 @@ pub fn Nickname(screen: RwSignal<Screen>, token: RwSignal<Option<String>>) -> im
   let pending = RwSignal::new(false);
   let error = RwSignal::new(String::new());
   let valid = move || core::valid_nickname(&value.get()).is_some();
+  // The name the server rejected as taken. Submitting stays blocked until the
+  // value changes (spec 1-3: the error sits under the input and progress is held).
+  let rejected = RwSignal::new(None::<String>);
   let submit = move |_| {
     if pending.get_untracked() {
       return;
@@ -66,6 +69,9 @@ pub fn Nickname(screen: RwSignal<Screen>, token: RwSignal<Option<String>>) -> im
           screen.set(Screen::Terms);
         },
         Err(message) => {
+          if message == api::NICKNAME_TAKEN_MESSAGE {
+            rejected.set(Some(nickname.clone()));
+          }
           error.set(message);
           pending.set(false);
         },
@@ -101,7 +107,7 @@ pub fn Nickname(screen: RwSignal<Screen>, token: RwSignal<Option<String>>) -> im
           </main>
           <footer class="nickname-actions">
               <button type="button" class="prism-button prism-button--primary"
-                  disabled=move || !valid() || pending.get()
+                  disabled=move || !valid() || pending.get() || core::nickname_rejected(&value.get(), rejected.get().as_deref())
                   on:click=submit>
                   {move || if pending.get() { "확인 중…" } else { "시작하기" }}
               </button>

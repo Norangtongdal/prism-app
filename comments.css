@@ -103,6 +103,7 @@
 .composer-toast { position: fixed; left: 20px; right: 20px; bottom: calc(110px + env(safe-area-inset-bottom)); z-index: 20; padding: 12px 16px; border-radius: var(--prism-radius-lg); background: var(--prism-color-surface); box-shadow: var(--prism-shadow-sheet); color: var(--prism-color-text-primary); }
 
 /* MVP D / Figma 8010:558: 생각 정리 초안 안내. */
+.composer-draft-dismiss { margin-left: 8px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 .composer-draft-notice { margin: 0 0 6px; padding: 8px 12px; border-radius: var(--prism-radius-lg); background: var(--prism-color-brand-subtle); color: var(--prism-color-text-brand); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
 
 /* MVP fidelity (Figma 8010:653/677/807/842/874/905/299): production states. */

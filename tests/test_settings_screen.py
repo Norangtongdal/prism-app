@@ -1,6 +1,6 @@
 """Pin the confirmed Settings destinations and their lifetime contracts: the
-recommendation personalization toggle, the public nickname editor, the in-app
-static notices list, the account/logout entry, and the session-owned write slots
+recommendation personalization toggle, the public nickname editor, the public
+notices list (GET /v1/notices, DEC-261123-api-notices-5e1b), the account/logout entry, and the session-owned write slots
 and logout request state. Stdlib only so it runs anywhere."""
 
 import re

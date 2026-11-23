@@ -9,8 +9,13 @@ struct ErrorBody {
   error: Option<String>,
 }
 
+/// Shown under the nickname input when the server rejects a duplicate
+/// (`409 {"error":"nickname_taken"}`, DEC-261124-nickname-unique-a7d2).
+pub const NICKNAME_TAKEN_MESSAGE: &str = "이미 사용 중인 닉네임이에요";
+
 pub fn error_message(status: u16, code: Option<&str>) -> &'static str {
   match code {
+    Some("nickname_taken") => NICKNAME_TAKEN_MESSAGE,
     Some("invalid_input") => "입력한 내용을 확인해 주세요.",
     Some("invalid_filter") => "검색어나 분야 필터를 확인해 주세요.",
     Some("invalid_credentials") => "이메일 또는 비밀번호를 다시 확인해 주세요.",
@@ -739,7 +744,7 @@ mod tests {
 
 #[cfg(test)]
 mod notice_and_suspension_tests {
-  use super::{RequestFailure, error_message, notices_or_empty};
+  use super::{NICKNAME_TAKEN_MESSAGE, RequestFailure, error_message, notices_or_empty};
   use crate::types::{Items, Notice};
 
   #[test]
@@ -750,6 +755,12 @@ mod notice_and_suspension_tests {
     );
     // Other 403s keep the generic request failure message.
     assert_eq!(error_message(403, None), "요청을 처리하지 못했습니다. 다시 시도해 주세요.");
+  }
+
+  #[test]
+  fn duplicate_nicknames_map_to_the_shared_taken_message() {
+    assert_eq!(error_message(409, Some("nickname_taken")), NICKNAME_TAKEN_MESSAGE);
+    assert_eq!(NICKNAME_TAKEN_MESSAGE, "이미 사용 중인 닉네임이에요");
   }
 
   #[test]

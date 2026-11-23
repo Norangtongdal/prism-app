@@ -78,13 +78,15 @@ pub fn HomeFeedBody(context: HomeContext) -> impl IntoView {
                   view! { <div class="home-load-more" role="status" aria-live="polite">
                       <img src="public/brand/spinner.png" alt=""/><span>"이슈를 더 불러오고 있어요"</span>
                   </div> }.into_any()
-              } else if can_load_more {
+              } else if crate::pagination::may_auto_load(can_load_more, !error.is_empty()) {
                   // MVP B: the next page loads automatically when the sentinel
-                  // scrolls into view; the button stays as the keyboard and
-                  // reduced-motion fallback.
+                  // scrolls into view. After a failed page the sentinel is not
+                  // mounted; the '다시 시도' control above retries that offset.
                   view! { <InfiniteScroll on_reach=Callback::new(move |()| next_page(()))/> }.into_any()
-              } else {
+              } else if !can_load_more {
                   view! { <p class="home-end-of-feed" role="status">"마지막 이슈입니다."</p> }.into_any()
+              } else {
+                  ().into_any()
               }}
               {(!context.state.cursor_error.get().is_empty()).then(|| view! {
                   <p class="home-cursor-warning" role="status">{context.state.cursor_error.get()}</p>

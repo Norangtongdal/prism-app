@@ -46,8 +46,10 @@ pub fn save_nickname(state: SettingsState) {
       Ok(data) => {
         state.nickname_input.set(data.nickname.clone());
         state.profile.set(Load::Ready(data.nickname));
+        state.nickname_sheet.set(false);
         state.toast.set("닉네임을 저장했어요".into());
       },
+      // The sheet stays open so the error shows under its input (spec 8-6).
       Err(message) => state.error.set(message),
     }
   });

@@ -140,11 +140,25 @@ pub fn Composer(
           {notice.map(|hint| view! {
               {move || {
                   let message = hint.get();
+                  // Spec 4-10: the draft banner has a close control.
                   (!message.is_empty()).then(|| view! {
-                      <p class="composer-draft-notice" role="status">{message}</p>
+                      <p class="composer-draft-notice" role="status">
+                          <span>{message}</span>
+                          <button type="button" class="composer-draft-dismiss" aria-label="안내 닫기"
+                              on:click=move |_| hint.set(String::new())>"닫기"</button>
+                      </p>
                   })
               }}
           })}
+              // Spec 5-14: a failed post shows its banner above the input bar, with
+              // a retry that resends the kept text.
+              <p id="composer-error" role=move || if error.get().starts_with("제안한 문장") { "status" } else { "alert" }
+                  class=move || if error.get().starts_with("제안한 문장") { "composer-toast" } else { "form-error" }>
+                  {move || error.get()}
+              </p>
+              {move || if !error.get().is_empty() && retryable.map(|state| state.get()).unwrap_or(false) {
+                  on_retry.map(|callback| view! { <button type="button" class="composer-retry" on:click=move |_| callback.run(())>"다시 시도"</button> })
+              } else { None }}
               <div class="composer-row">
                   <textarea id=if is_reply { "reply-composer-textarea" } else { "composer-textarea" } rows="1" maxlength=MAX_COMMENT_LENGTH
                   node_ref=field_ref
@@ -193,13 +207,6 @@ pub fn Composer(
           <small id="composer-count" class="counter">
               {move || format!("{} / {MAX_COMMENT_LENGTH}", text.get().trim().chars().count())}
           </small>
-          <p id="composer-error" role=move || if error.get().starts_with("제안한 문장") { "status" } else { "alert" }
-              class=move || if error.get().starts_with("제안한 문장") { "composer-toast" } else { "form-error" }>
-              {move || error.get()}
-          </p>
-          {move || if !error.get().is_empty() && retryable.map(|state| state.get()).unwrap_or(false) {
-              on_retry.map(|callback| view! { <button type="button" class="composer-retry" on:click=move |_| callback.run(())>"다시 시도"</button> })
-          } else { None }}
       </form>
   }
 }

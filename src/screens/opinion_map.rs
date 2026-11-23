@@ -331,6 +331,8 @@ pub fn OpinionMap(
   // One shared lookup path backs both the initial effect and the explicit
   // retry surfaced by the save control; its own generation means retrying it
   // never cancels the opinion-map request below.
+  // Spec 4-1: the issue lookup reads the feed shared by the three tabs.
+  let shared = super::issue_share::SharedIssueFeed::from_context();
   let lookup_issue = Callback::new(move |()| {
     issue_generation.update(|value| *value = value.wrapping_add(1));
     let run = issue_generation.get_untracked();
@@ -352,8 +354,8 @@ pub fn OpinionMap(
       auth.clone(),
     );
     spawn_local(async move {
-      match api::fetch_issues(auth.as_deref(), 0).await {
-        Ok(feed) => {
+      match super::issue_share::issues_for_article(shared, header_article_id, auth.as_deref()).await {
+        Ok(items) => {
           if lookup.is_disposed() {
             return;
           }
@@ -365,8 +367,8 @@ pub fn OpinionMap(
           ) {
             return;
           }
-          let resolved_issue_id = super::home::issue_id_for_article(&feed.items, header_article_id);
-          let issue = feed.items.into_iter().find(|issue| {
+          let resolved_issue_id = super::home::issue_id_for_article(&items, header_article_id);
+          let issue = items.into_iter().find(|issue| {
             issue
               .articles
               .iter()
