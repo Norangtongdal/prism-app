@@ -32,6 +32,8 @@ pub fn ThoughtBuffer(
   screen: RwSignal<Screen>,
   comment_draft: RwSignal<Option<String>>,
   saved_notice: RwSignal<bool>,
+  /// Raised when the AI draft fails; the shell shows the error toast (spec 4-10 · QA D-12).
+  draft_failed: RwSignal<bool>,
 ) -> impl IntoView {
   let state = RwSignal::new(BufferState::Loading);
   let step = RwSignal::new(1_u8);
@@ -237,6 +239,9 @@ pub fn ThoughtBuffer(
         .ok()
         .flatten();
       pending.set(false);
+      if draft.is_none() {
+        draft_failed.set(true);
+      }
       comment_draft.set(draft);
       open.set(false);
       screen.set(Screen::Comments);
@@ -322,11 +327,14 @@ pub fn ThoughtBuffer(
               </section>
           </div> }.into_any()
       } else { view! { <span></span> }.into_any() }}
+      // The sheet is z-index 60; the leave prompt needs its own layer above it (spec 4-8 · QA D-08).
+      <div class="thought-leave-layer">
       <super::states::ConfirmDialog open=Signal::derive(move || leave_confirm.get()) id="thought-leave"
           title="작성 중인 내용이 있어요" message="이 화면을 나가면 작성 중인 내용이 사라져요."
           confirm_label="그만두기" cancel_label="계속 쓰기"
           on_confirm=Callback::new(move |()| { leave_confirm.set(false); open.set(false); })
           on_cancel=Callback::new(move |()| leave_confirm.set(false))/>
+      </div>
       <crate::components::toast::Toast open=saved_notice message="생각 기록에 저장했어요".to_owned()/>
   }
 }
