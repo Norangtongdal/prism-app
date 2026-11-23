@@ -8,6 +8,9 @@ use {
   leptos::prelude::*,
 };
 
+/// Replies shown inline under a comment before the '더 보기' control (spec 5-6).
+const INLINE_REPLY_LIMIT: usize = 2;
+
 // ── Render a single comment with its replies ─────────────────────
 
 pub(super) struct ThreadContext {
@@ -107,8 +110,9 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
             })}
 
             // ── Replies ────────────────────────────────────────────
+            // Spec 5-6: the two oldest replies show inline; the rest open through '답글 N개 더 보기'.
             {(!c.replies.is_empty()).then(|| {
-                let replies = c.replies.clone();
+                let replies: Vec<_> = c.replies.iter().take(INLINE_REPLY_LIMIT).cloned().collect();
                 view! {
                     <div class="reply-list">
                         {replies.into_iter().map(|reply| {
@@ -159,13 +163,13 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
                     </div>
                 }
             })}
-            {(c.reply_count as usize > c.replies.len()).then(|| {
+            {(c.reply_count as usize > INLINE_REPLY_LIMIT).then(|| {
                 let comment_id = c.id;
                 view! {
                     // MVP tier 2 (5-7): '답글 N개 더 보기' opens the full thread view (root + every reply).
                     <button type="button" class="more-replies"
                         on:click=move |_| open_thread.run(comment_id)>
-                        {format!("답글 {}개 더 보기", c.reply_count.saturating_sub(c.replies.len() as u32))}
+                        {format!("답글 {}개 더 보기", c.reply_count.saturating_sub(INLINE_REPLY_LIMIT as u32))}
                         <img src="public/brand/icons/chevron-right.svg" alt=""/>
                     </button>
                 }

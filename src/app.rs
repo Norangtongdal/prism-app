@@ -308,6 +308,12 @@ pub fn App() -> impl IntoView {
     }
   });
   let terms_checked = crate::screens::terms::consent_state();
+  // Spec 2-1 · QA B-07: returning to Home refetches the feed so counts (comments, etc.) are current.
+  Effect::new(move |_| {
+    if screen.get() == Screen::Home {
+      home_state.refresh.update(|value| *value = value.wrapping_add(1));
+    }
+  });
   let settings_state = SettingsState::new(screen, token);
   Effect::new(move |_| {
     let _ = token.get();
