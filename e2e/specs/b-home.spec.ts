@@ -1,6 +1,6 @@
 // QA 1순위 · B 홈 피드 (B-01 … B-12). Source: Prism MVP QA 테스트 케이스 (Nov 10).
 import type { Page, Route } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, test, isolateContext } from "./fixtures";
 import { FIXTURE, apiComment, apiToken, nickname, openIssueFromHome, signUp, API } from "./support";
 
 const card = (page: Page, title: string) => page.locator("article.home-issue-card", { hasText: title });

@@ -1,19 +1,22 @@
 // QA 1순위 · C 브리핑 (C-01 … C-09). Source: Prism MVP QA 테스트 케이스 (Nov 10).
 import type { Route } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, test, isolateContext } from "./fixtures";
 import { FIXTURE, API, openIssueFromHome, signUp } from "./support";
+
+// A 1x1 transparent PNG used when the photo request is allowed through.
+const PNG_1X1 = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64");
 
 const tabs = (page: import("@playwright/test").Page) => page.getByRole("navigation", { name: "이슈 메뉴" });
 
 test.describe("C 브리핑", () => {
-  test("C-01 공통 틀: 뒤로가기만 있고 저장 아이콘 없음, 탭 3개(브리핑·댓글·의견 지도), 분야·제목·출처 줄", async ({ page }) => {
-    test.fail(true, "Kept by decision (DEC-261124-kept-excluded-features-c4f1): the issue save toggle is retained, so the detail top bar shows 저장 and the spec's 'no save icon' expectation does not hold.");
+  test("C-01 공통 틀: 뒤로가기와 저장, 탭 3개(브리핑·댓글·의견 지도), 분야·제목·출처 줄", async ({ page }) => {
+    // Adjusted per DEC-261124-kept-excluded-features-c4f1: the issue save toggle is kept.
+    // Original TC expected "뒤로가기만, 저장 아이콘 없음"; the adjusted expectation is the save toggle present.
     await signUp(page);
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
     await expect(page.getByRole("button", { name: "목록으로" })).toBeVisible();
     await expect(tabs(page).getByRole("button")).toHaveCount(3);
-    // Kept by decision: the issue save toggle stays (DEC-261124-kept-excluded-features-c4f1).
-    await expect(page.locator(".save-toggle")).toHaveCount(0);
+    await expect(page.locator(".save-toggle")).toHaveCount(1);
   });
 
   test("C-02 탭 3개를 오가도 같은 이슈 유지, 이슈 목록 재로딩 없음", async ({ page }) => {
@@ -79,12 +82,13 @@ test.describe("C 브리핑", () => {
   });
 
   test("C-08 사진 불러오기만 실패 → 사진 자리에만 오류, 다시 시도로 사진만 다시", async ({ page }) => {
-    test.fixme(true, "Fixture gap: the seeded article image host (example.org) is not an allowed Daum image host, so the briefing never renders a photo area to fail. Needs an allowed-host image in the seed (report to prism-api).");
+    // Fixture 91201 now carries a photo on the allowed host img1.daumcdn.net (prism-api 524295f).
+    // The image request is intercepted: failing first, then served, so the retry path is exercised.
     await signUp(page);
     let failImage = true;
-    await page.route("https://example.org/**", async (route: Route) => {
+    await page.route("https://img1.daumcdn.net/**", async (route: Route) => {
       if (failImage) await route.abort("failed");
-      else await route.fulfill({ status: 200, contentType: "image/png", body: Buffer.alloc(0) });
+      else await route.fulfill({ status: 200, contentType: "image/png", body: PNG_1X1 });
     });
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
     const photoError = page.getByText("대표 사진을 불러오지 못했어요");
@@ -93,6 +97,7 @@ test.describe("C 브리핑", () => {
     failImage = false;
     await page.getByRole("button", { name: "다시 시도" }).first().click();
     await expect(photoError).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.locator("img[src*='img1.daumcdn.net']").first()).toBeAttached();
   });
 
   test("C-09 삭제·비공개된 이슈 링크 → '이 이슈를 볼 수 없어요' → 목록으로 돌아가기 → 홈", async ({ page }) => {

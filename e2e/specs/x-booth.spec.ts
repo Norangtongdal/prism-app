@@ -1,6 +1,6 @@
 // 부스 흐름 통합 테스트 (X-01 … X-07). Source: Prism MVP QA 테스트 케이스 (Nov 10).
 import type { Browser, Page, Route } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, test, isolateContext } from "./fixtures";
 import { API, FIXTURE, apiComment, apiToken, nickname, openIssueFromHome, signUp } from "./support";
 
 const composer = (page: Page) => page.locator("#composer-textarea");
@@ -50,16 +50,21 @@ test.describe("X 부스 흐름", () => {
     await signUp(page);
     await openIssueFromHome(page, FIXTURE.noPhotoIssue.title, "댓글");
     const contextB = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await isolateContext(contextB, `${test.info().title}-second`);
     const pageB = await contextB.newPage();
     await signUp(pageB);
     await openIssueFromHome(pageB, FIXTURE.noPhotoIssue.title, "댓글");
     const stamp = Date.now() % 10000;
     const a = `동시A ${stamp}`;
     const b = `동시B ${stamp}`;
-    await Promise.all([
-      (async () => { await composer(page).fill(a); await page.getByRole("button", { name: "댓글 등록" }).click(); })(),
-      (async () => { await composer(pageB).fill(b); await pageB.getByRole("button", { name: "댓글 등록" }).click(); })(),
-    ]);
+    // Both devices type and send in the same window; each waits for its own send to enable and its own confirmation.
+    const post = async (target: Page, text: string) => {
+      await target.locator("#composer-textarea").fill(text);
+      await expect(target.getByRole("button", { name: "댓글 등록" })).toBeEnabled();
+      await target.getByRole("button", { name: "댓글 등록" }).click();
+      await expect(target.getByText("의견을 남겼어요")).toBeVisible({ timeout: 15_000 });
+    };
+    await Promise.all([post(page, a), post(pageB, b)]);
     await page.reload();
     await openIssueFromHome(page, FIXTURE.noPhotoIssue.title, "댓글");
     await expect(page.locator("article", { hasText: a })).toHaveCount(1, { timeout: 15_000 });

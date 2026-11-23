@@ -1,6 +1,6 @@
 // QA 1순위 · D 생각 버퍼 (D-01 … D-13). Source: Prism MVP QA 테스트 케이스 (Nov 10).
 import type { Page, Route } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, test, isolateContext } from "./fixtures";
 import { FIXTURE, apiToken, nickname, openIssueFromHome, signUp, API } from "./support";
 
 const buffer = (page: Page) => page.getByRole("dialog", { name: "내 생각 정리" });
@@ -129,7 +129,6 @@ test.describe("D 생각 버퍼", () => {
   });
 
   test("D-12 AI 초안 실패 → 빈 입력창 + 오류 토스트, 앱 멈춤 없음", async ({ page }) => {
-    test.fail(true, "4-10 failure toast is OPEN (TODO): a failed draft opens an empty composer without an error toast.");
     await signUp(page);
     await page.route("**/v1/ai/comment-draft", (route: Route) => route.fulfill({ status: 500, json: { error: "provider" } }));
     await openBufferFromBriefing(page);
@@ -137,8 +136,9 @@ test.describe("D 생각 버퍼", () => {
     await buffer(page).getByRole("button", { name: "다음" }).click();
     await buffer(page).getByRole("button", { name: "아직 모르겠어요" }).click();
     await buffer(page).getByRole("button", { name: "이 생각으로 댓글 초안 쓰기" }).click();
+    await expect(page.getByText("초안을 만들지 못했어요. 직접 입력해 주세요")).toBeVisible({ timeout: 10_000 });
     await expect(composer(page)).toHaveValue("");
-    await expect(page.getByRole("status").filter({ hasText: /초안|오류|실패/ })).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByRole("navigation", { name: "이슈 메뉴" }).getByRole("button", { name: "댓글" })).toHaveAttribute("aria-current", "page");
   });
 
   test("D-13 답변 완료 후 다른 기기 같은 이슈 → 내 답변이 어디에도 노출되지 않음", async ({ page, browser }) => {
@@ -151,6 +151,7 @@ test.describe("D 생각 버퍼", () => {
     await buffer(page).getByRole("button", { name: "아직 모르겠어요" }).click();
     await buffer(page).getByRole("button", { name: "비공개로 기록하기" }).click();
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await isolateContext(context, `${test.info().title}-second`);
     const other = await context.newPage();
     await signUp(other);
     await openIssueFromHome(other, FIXTURE.photoIssue.title, "댓글");

@@ -1,5 +1,5 @@
 // QA 1순위 · A 시작 (A-01 … A-17). Source: Prism MVP QA 테스트 케이스 (Nov 10).
-import { expect, test } from "./fixtures";
+import { expect, test, isolateContext } from "./fixtures";
 import { apiToken, nickname, signUp, API } from "./support";
 
 const onboardingPage = (page: import("@playwright/test").Page, step: number) =>

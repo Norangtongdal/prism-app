@@ -1,7 +1,7 @@
 // Zero-comment issue (91204) cases. They share one issue whose comment count they assert,
 // so they run serially in this file and no other spec posts to 91204.
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, test, isolateContext } from "./fixtures";
 import { FIXTURE, apiToken, nickname, openIssueFromHome, signUp, apiComment } from "./support";
 
 test.describe.configure({ mode: "serial" });
