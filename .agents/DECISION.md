@@ -5,6 +5,35 @@ updated: 2026-11-16
 ---
 
 # Decisions
+## DEC-261123-hide-sso-buttons-3c7e — 로그인 화면에서 SSO 버튼을 제거한다
+
+- **Date**: 2026-11-23
+- **Status**: Active. Supersedes the SSO “준비 중” notice-only part of DEC-011 (`Figma 소셜 버튼 탭 시 준비 중 안내` wording, DEC-011 section below).
+
+### Context (배경)
+
+[Fact] DEC-011은 Kakao·Google·Apple 버튼을 Figma대로 렌더링하고 탭하면 “준비 중”만 표시하도록 정했다. 실제 OAuth 연동 계약이 없다.
+[Fact] ClickUp 기획 항목 z8q7hbwtvb "[DEC] 이메일 비밀번호 흐름과 SSO 버튼 '준비 중' (prism-ui DEC-011)"에서 사용자는 “SSO 버튼 숨기기”를 선택했다(“'준비 중' 안내 대신 버튼을 없앱니다.”).
+
+### Decision (결정사항)
+
+1. `src/screens/auth.rs`에서 `SocialButtons` 컴포넌트와 그 호출, 그리고 “또는” 구분선을 제거한다. 이메일 로그인·비밀번호 단계·회원가입 전환(`AccountSwitch`)은 그대로 둔다.
+2. `src/screens/account_data.rs`의 `SSO_BUTTONS` 상수를 제거한다. 다른 사용처는 없다.
+3. 이 화면만 쓰던 `auth.css`의 `.auth-divider`, `.social-login`, `.social-button`, `.social-notice` 규칙과 `styles.css`의 미사용 `.sso-list`, `.sso-button` 규칙을 제거한다.
+4. 디자인 토큰 `--prism-color-social-kakao`(`design-system.css`)는 디자인 시스템 소유이므로 유지한다.
+5. 홈 카드 “AI 생성 요약”(`src/screens/summaries.rs`)과 검색/탐색 화면은 이번 결정 범위가 아니므로 변경하지 않는다.
+
+### Consequences (영향)
+
+- 로그인 화면은 이메일 입력 → 비밀번호 → 로그인/회원가입 전환으로 끝난다. “준비 중” 상태 메시지가 더 이상 노출되지 않는다.
+- SSO 연동이 필요해지면 새 결정과 OAuth 계약을 먼저 정한다. 이 결정은 그 계약을 막지 않는다.
+- 회귀 확인: 기존 Python UI 테스트는 소셜 클래스나 “또는” 문구를 검사하지 않는다.
+
+### Alternatives (대안)
+
+- “준비 중” 안내 유지: 사용자가 기각했다.
+- 버튼을 비활성(disabled)으로만 표시: 사용자가 기각했다. 빈 연동 자리가 남는다.
+
 ## DEC-261119-figma-micro-geometry-5a8c — 5497 버블 기하와 182 로더 행을 Figma 노드 데이터에 맞춘다
 
 - **Date**: 2026-11-19

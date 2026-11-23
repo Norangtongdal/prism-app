@@ -1,10 +1,5 @@
 //! Static labels for the account and research-only agreement views.
 
-pub const SSO_BUTTONS: [(&str, &str); 3] = [
-  ("kakao", "카카오로 계속하기"),
-  ("google", "Google로 계속하기"),
-  ("apple", "Apple로 계속하기"),
-];
 /// Onboarding consent items (MVP D5): marketing consent is dropped and the beta
 /// tester comment collection/use agreement is added. Every listed item is
 /// required because comments are the core of the beta.

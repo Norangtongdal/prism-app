@@ -204,8 +204,6 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .account-symbol { display: block; width: 88px; height: 88px; object-fit: contain; margin: 20px auto; }
 .field-error, .form-error { color: #b4232c; }
 .divider { text-align: center; margin: 24px 0; color: var(--prism-muted); }
-.sso-list { display: grid; gap: 8px; }
-.sso-button { width: 100%; background: #f2f2f3; color: var(--prism-ink); }
 .agreement-list { display: grid; gap: 8px; margin: 16px 0; }
 .interest-grid { flex-wrap: wrap; }
 .interest-chip.active { background: var(--prism-brand); color: white; }

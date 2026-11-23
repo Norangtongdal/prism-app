@@ -2,7 +2,6 @@
 use {
   super::{
     account::{self, AccountContext},
-    account_data::SSO_BUTTONS,
     interests::AuthTopBar,
   },
   crate::{core, types::Screen},
@@ -152,8 +151,6 @@ fn EmailLoginFrame(context: AccountContext, password_step: RwSignal<bool>) -> im
               </Show>
           </form>
           <AccountSwitch context=context password_step=password_step/>
-          <div class="auth-divider"><span></span><span>"또는"</span><span></span></div>
-          <SocialButtons submitting=context.submitting/>
           <RouteError context=context/>
       </main>
   }
@@ -233,26 +230,6 @@ fn AccountSwitch(context: AccountContext, password_step: RwSignal<bool>) -> impl
               "회원가입하기"
           </button>
       </p>
-  }
-}
-
-#[component]
-fn SocialButtons(submitting: RwSignal<bool>) -> impl IntoView {
-  let notice = RwSignal::new(String::new());
-  let buttons = SSO_BUTTONS
-    .into_iter()
-    .map(|(_, label)| {
-      view! {
-          <button type="button" class="social-button" disabled=move || submitting.get()
-              on:click=move |_| notice.set("준비 중".into())>{label}</button>
-      }
-    })
-    .collect_view();
-  view! {
-      <section class="social-login" aria-label="소셜 로그인">
-          {buttons}
-          <p class="social-notice" role="status">{move || notice.get()}</p>
-      </section>
   }
 }
 

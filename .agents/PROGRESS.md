@@ -6,6 +6,15 @@ updated: 2026-11-19
 
 # Progress
 
+## 2026-11-23 — SSO 버튼 제거 (DEC-261123-hide-sso-buttons-3c7e)
+
+### Completed
+- 로그인 화면에서 Kakao·Google·Apple 버튼, “또는” 구분선, “준비 중” 안내를 제거했다 (`src/screens/auth.rs`, `src/screens/account_data.rs`, `auth.css`, `styles.css`).
+- 이메일·비밀번호 로그인과 회원가입 전환은 변경하지 않았다.
+
+### Open
+- ClickUp 항목 z8q7hbwtvb는 구현 완료 후 상태 변경이 필요하다(사용자 요청). 이 기록은 로컬 커밋 기준이며 push 전이다.
+
 ## 2026-11-19 — 실시간 검증 결과 반영 (Round 12, docs only)
 
 - 변경 내용(B)과 기사 대표 이미지(A)가 14:00 UTC 실행 이후 실시간으로 동작한다. 앱 쪽 표시는 실기기 확인이 남아 있다.
