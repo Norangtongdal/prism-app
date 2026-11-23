@@ -15,7 +15,7 @@ pub const TOAST_VISIBLE_MS: i32 = 2_500;
 pub fn toast_visible_ms() -> i32 { TOAST_VISIBLE_MS }
 
 /// Runs `callback` once after `ms` milliseconds on the browser clock.
-fn after(ms: i32, callback: impl FnOnce() + 'static) {
+pub(crate) fn after(ms: i32, callback: impl FnOnce() + 'static) {
   let Some(window) = web_sys::window() else { return };
   let closure = Closure::once_into_js(callback);
   let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(closure.unchecked_ref(), ms);
