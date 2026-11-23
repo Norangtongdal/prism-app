@@ -57,12 +57,7 @@
 .auth-spinner { width: 20px; height: 20px; filter: brightness(0) invert(1); animation: prism-spin 1s linear infinite; }
 .account-switch { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 0; padding: 4px 0; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }
 .account-switch-link { width: auto; min-height: 44px; padding: 4px; background: transparent; color: var(--prism-color-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); }
-.auth-divider { display: flex; width: 100%; align-items: center; gap: 12px; padding: 12px 0 4px; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-12); }
-.auth-divider span:first-child, .auth-divider span:last-child { height: 1px; flex: 1; background: var(--prism-color-border-subtle); }
-.social-login { display: grid; width: 100%; gap: 12px; }
-.social-button { width: 100%; min-height: 52px; border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-full); background: var(--prism-color-surface); color: var(--prism-color-text-primary); font-family: "Pretendard", sans-serif; font-size: var(--prism-font-button-16); font-weight: var(--prism-font-weight-medium); }
-.social-button:disabled, .account-switch-link:disabled { opacity: 1; }
-.social-notice { min-height: 18px; margin: 0; color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); text-align: center; }
+.account-switch-link:disabled { opacity: 1; }
 
 .terms-body { display: grid; flex: 1; align-content: start; gap: 8px; padding: 8px 20px 0; }
 .terms-body h1 { color: var(--prism-color-text-primary); }
