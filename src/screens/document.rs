@@ -102,8 +102,10 @@ pub fn Document(screen: RwSignal<Screen>, kind: DocKind) -> impl IntoView {
   view! {
       <section class="page document-screen" aria-labelledby="document-title">
           <header class="document-topbar">
+              // A document opened from the consent step returns there (spec 1-7 · QA A-15);
+              // one opened from Settings returns to Settings.
               <button type="button" class="auth-back" aria-label="뒤로 가기"
-                  on:click=move |_| screen.set(Screen::Settings)>
+                  on:click=move |_| screen.set(if crate::session::consent_recorded() { Screen::Settings } else { Screen::Terms })>
                   <img src="public/brand/icons/arrow-left.svg" alt=""/>
               </button>
               <h1 id="document-title">{kind.title()}</h1>

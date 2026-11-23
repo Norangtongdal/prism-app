@@ -19,9 +19,14 @@ fn document_for(index: usize) -> Option<DocKind> {
   }
 }
 
+/// The consent checkboxes live in the shell so a trip to a policy document and
+/// back keeps them (spec 1-7 · QA A-15).
+pub fn consent_state() -> RwSignal<[bool; MOCK_TERMS.len()]> {
+  RwSignal::new(debug_checked())
+}
+
 #[component]
-pub fn Terms(screen: RwSignal<Screen>) -> impl IntoView {
-  let checked = RwSignal::new(debug_checked());
+pub fn Terms(screen: RwSignal<Screen>, checked: RwSignal<[bool; MOCK_TERMS.len()]>) -> impl IntoView {
   let all_checked = move || checked.get().iter().all(|selected| *selected);
   let required_ok = move || required_agreements_checked(&checked.get());
   let accept = move |_| {

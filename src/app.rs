@@ -307,6 +307,7 @@ pub fn App() -> impl IntoView {
       shared_issues.clear();
     }
   });
+  let terms_checked = crate::screens::terms::consent_state();
   let settings_state = SettingsState::new(screen, token);
   Effect::new(move |_| {
     let _ = token.get();
@@ -326,8 +327,8 @@ pub fn App() -> impl IntoView {
           {move || match screen.get() {
               Screen::Splash => view! { <Splash/> }.into_any(),
               Screen::Onboarding(step) => view! { <Onboarding screen=screen step=step/> }.into_any(),
-              Screen::Nickname => view! { <Nickname screen=screen token=token/> }.into_any(),
-              Screen::Terms => view! { <Terms screen=screen/> }.into_any(),
+              Screen::Nickname => view! { <Nickname screen=screen token=token nickname_signal=nickname/> }.into_any(),
+              Screen::Terms => view! { <Terms screen=screen checked=terms_checked/> }.into_any(),
               Screen::Home => view! {
                   <Home context=HomeContext { screen, token, nickname, selected_article:selected, selected_issue, category, sort:home_sort,
                       interest_return_to, state:home_state }/>
