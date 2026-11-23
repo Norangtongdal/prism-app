@@ -273,6 +273,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                                         submit_edit: on_submit_edit, toggle_react: on_toggle_react,
                                         on_profile, hidden_reported, unhide_reported, begin_reply, open_thread: on_open_thread,
                                         reply_target: reply_parent_id,
+                                        show_all_replies: reply_root.is_some(),
                                     },
                                 )
                             }).collect_view()}
