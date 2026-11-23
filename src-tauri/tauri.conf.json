@@ -4,9 +4,9 @@
   "version": "0.3.1",
   "identifier": "com.norangtongdal.prism",
   "build": {
-    "beforeDevCommand": "trunk serve",
+    "beforeDevCommand": { "script": "trunk serve", "cwd": "../" },
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "trunk build --release",
+    "beforeBuildCommand": { "script": "trunk build --release", "cwd": "../" },
     "frontendDist": "../dist"
   },
   "app": {
