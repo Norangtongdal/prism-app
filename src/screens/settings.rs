@@ -11,7 +11,7 @@ use {
     settings_nickname::save_nickname,
     settings_logic::{
       BlocksBody, NICKNAME_MAX, NICKNAME_MIN, SUPPORT_URL, SettingsView, blocked_on_label, blocks_body,
-      settings_title,
+      nickname_candidate, settings_title,
     },
     settings_state::SettingsState,
     settings_version::version_label,
@@ -54,6 +54,8 @@ pub fn Settings(state: SettingsState, interest_return_to: RwSignal<Screen>, logo
   // the loaded list lives in the shell-owned state. Only the row expansion is
   // screen-local UI state.
   let expanded = RwSignal::new(None::<i64>);
+  // Spec 9-4: the settings toast (닉네임·차단 해제 확인) dismisses itself.
+  crate::components::toast::auto_clear_message(state.toast);
   let go = move |target: SettingsView| {
     if target == SettingsView::Notices {
       load_notices(state);
@@ -204,6 +206,7 @@ pub fn Settings(state: SettingsState, interest_return_to: RwSignal<Screen>, logo
     if let Load::Ready(name) = state.profile.get_untracked() {
       state.nickname_input.set(name);
     }
+    state.error.set(String::new());
     nickname_sheet.set(true);
   };
 
@@ -223,6 +226,11 @@ pub fn Settings(state: SettingsState, interest_return_to: RwSignal<Screen>, logo
           <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
         </button></li>
         <li class="settings-section-gap" aria-hidden="true"></li>
+        // DEC-261124-settings-notices-row-b3e9: the notices row is the fifth row (spec said four).
+        <li><button type="button" class="settings-item" on:click=move |_| go(SettingsView::Notices)>
+          <span class="settings-copy"><span class="settings-label">"공지사항"</span></span>
+          <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
+        </button></li>
         <li><button type="button" class="settings-item" on:click=move |_| go(SettingsView::Policy)>
           <span class="settings-copy"><span class="settings-label">"약관·정책"</span></span>
           <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
@@ -264,7 +272,8 @@ pub fn Settings(state: SettingsState, interest_return_to: RwSignal<Screen>, logo
       SettingsView::Account => account_view(),
       SettingsView::Policy => policy_view(),
     }}
-    {move || if state.error.get().is_empty() { view! { <span></span> }.into_any() } else { view! { <InlineAlert message=state.error.get()/> }.into_any() }}
+    // While the 8-6 sheet is open its own input shows the error, so the page copy hides.
+    {move || if state.error.get().is_empty() || nickname_sheet.get() { view! { <span></span> }.into_any() } else { view! { <InlineAlert message=state.error.get()/> }.into_any() }}
     {move || if state.toast.get().is_empty() { view! { <span></span> }.into_any() } else { view! { <div class="toast" role="status">{state.toast.get()}<button type="button" on:click=move |_| state.toast.set(String::new())>"닫기"</button></div> }.into_any() }}
     <Show when=move || nickname_sheet.get()>
       <super::sheets::SheetShell open=Signal::derive(move || nickname_sheet.get())
@@ -275,11 +284,13 @@ pub fn Settings(state: SettingsState, interest_return_to: RwSignal<Screen>, logo
           <input class="settings-nickname-input" type="text" maxlength=format!("{NICKNAME_MAX}")
             autocomplete="nickname" aria-label="공개 닉네임"
             prop:value=move || state.nickname_input.get()
-            on:input=move |event| state.nickname_input.set(event_target_value(&event))/>
+            on:input=move |event| { state.nickname_input.set(event_target_value(&event)); state.error.set(String::new()); }/>
           <span class="settings-description">{format!("{NICKNAME_MIN}~{NICKNAME_MAX}자로 입력해 주세요. 계정 이메일은 자동으로 공개되지 않아요.")}</span>
         </label>
+        {move || if state.error.get().is_empty() { view! { <span></span> }.into_any() } else { view! { <InlineAlert message=state.error.get()/> }.into_any() }}
         <button type="button" class="prism-button prism-button--primary"
-          on:click=move |_| { save_nickname(state); nickname_sheet.set(false); }>"저장"</button>
+          disabled=move || nickname_candidate(&state.nickname_input.get()).is_none()
+          on:click=move |_| save_nickname(state)>"저장"</button>
       </super::sheets::SheetShell>
     </Show>
   </section> }

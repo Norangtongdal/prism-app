@@ -190,12 +190,14 @@ pub(super) fn issue_lookup(context: IssueLookupContext) -> leptos::prelude::Call
         .set("이슈를 먼저 선택해 주세요.".into());
       return;
     };
+    // Read the shared issue feed before the async call (context is gone inside it).
+    let shared = crate::screens::issue_share::SharedIssueFeed::from_context();
     let token = current_token(context.token);
     let ticket =
       crate::screens::issue_tabs::IssueLookupTicket::new(run, article_id, crate::session::generation(), token.clone());
     spawn_local(async move {
-      match crate::api::fetch_issues(token.as_deref(), 0).await {
-        Ok(feed) => {
+      match crate::screens::issue_share::issues_for_article(shared, article_id, token.as_deref()).await {
+        Ok(items) => {
           if context.lookup.is_disposed() {
             return;
           }
@@ -207,8 +209,8 @@ pub(super) fn issue_lookup(context: IssueLookupContext) -> leptos::prelude::Call
           ) {
             return;
           }
-          let resolved_issue_id = crate::screens::home::issue_id_for_article(&feed.items, article_id);
-          let issue = feed.items.into_iter().find(|issue| {
+          let resolved_issue_id = crate::screens::home::issue_id_for_article(&items, article_id);
+          let issue = items.into_iter().find(|issue| {
             issue
               .articles
               .iter()

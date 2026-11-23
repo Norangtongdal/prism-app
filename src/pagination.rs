@@ -19,6 +19,14 @@ pub fn issues_can_load_more(offset: usize, received: usize) -> bool {
   received == ISSUES_PAGE_SIZE && offset + received < ISSUES_MAX_ITEMS
 }
 
+/// Whether the scroll sentinel may request the next page by itself. After a
+/// failed load-more the list keeps its '다시 시도' control and never advances on
+/// its own, so the failed offset is retried instead of the following page being
+/// fetched and the failed page skipped (spec 2-11).
+pub fn may_auto_load(can_load_more: bool, has_error: bool) -> bool {
+  can_load_more && !has_error
+}
+
 pub fn issues_next_offset(offset: usize, received: usize) -> Option<usize> {
   issues_can_load_more(offset, received).then_some(offset + received)
 }
@@ -91,6 +99,14 @@ mod tests {
     items = vec![0; MAX_ITEMS];
     merge_page(&mut items, vec![0; 25], MAX_ITEMS - 10);
     assert_eq!(items.len(), MAX_ITEMS);
+  }
+
+  #[test]
+  fn a_failed_load_more_never_auto_advances_past_the_failed_page() {
+    assert!(may_auto_load(true, false));
+    assert!(!may_auto_load(true, true));
+    assert!(!may_auto_load(false, false));
+    assert!(!may_auto_load(false, true));
   }
 
   #[test]

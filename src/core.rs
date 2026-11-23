@@ -99,6 +99,25 @@ fn is_invisible_format(c: char) -> bool {
   )
 }
 
+/// Whether the current nickname is the one the server just rejected as taken.
+/// Editing the value changes it, so the block lifts without any extra state.
+pub fn nickname_rejected(current: &str, rejected: Option<&str>) -> bool {
+  rejected.is_some_and(|value| value == current.trim())
+}
+
+#[cfg(test)]
+mod rejected_nickname_tests {
+  use super::nickname_rejected;
+
+  #[test]
+  fn the_rejected_name_stays_blocked_until_it_is_edited() {
+    assert!(nickname_rejected("별빛", Some("별빛")));
+    assert!(nickname_rejected("  별빛 ", Some("별빛")));
+    assert!(!nickname_rejected("별빛2", Some("별빛")));
+    assert!(!nickname_rejected("별빛", None));
+  }
+}
+
 pub fn valid_email(email: &str) -> bool {
   let email = email.trim();
   let mut parts = email.split('@');

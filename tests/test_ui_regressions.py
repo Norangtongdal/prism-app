@@ -71,8 +71,11 @@ class IssueDetailSaveTest(unittest.TestCase):
         opinion_map = read("src/screens/opinion_map.rs")
         issue_tabs = read("src/screens/issue_tabs.rs")
         app = read("src/app.rs")
-        self.assertIn("issue_id_for_article(&feed.items, article_id)", comments)
-        self.assertIn("issue_id_for_article(&feed.items, header_article_id)", opinion_map)
+        # Spec 4-1 (feat/spec-alignment): the tabs read one shared issue feed.
+        self.assertIn("issue_id_for_article(&items, article_id)", comments)
+        self.assertIn("issue_id_for_article(&items, header_article_id)", opinion_map)
+        self.assertIn("issues_for_article(shared, article_id", comments)
+        self.assertIn("issues_for_article(shared, header_article_id", opinion_map)
         self.assertIn("spawn_issue_save(", issue_tabs)
         self.assertIn("saved=home_state.saved", app)
         self.assertIn("state.is_pending(id)", issue_tabs)

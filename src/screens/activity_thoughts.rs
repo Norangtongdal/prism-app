@@ -111,6 +111,8 @@ pub fn ThoughtsActivity(
   let error = RwSignal::new(String::new());
   let delete_open = RwSignal::new(false);
   let toast = RwSignal::new(String::new());
+  // Spec 9-4: the toast dismisses itself after the shared 2–3 second window.
+  crate::components::toast::auto_clear_message(toast);
   #[cfg(debug_assertions)]
   let fixture = crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::activity_fixture);
   #[cfg(debug_assertions)]

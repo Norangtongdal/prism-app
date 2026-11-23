@@ -45,6 +45,8 @@ pub fn ActivityComments(
   let editing_body = RwSignal::new(String::new());
   let error = RwSignal::new(String::new());
   let toast = RwSignal::new(String::new());
+  // Spec 9-4: the toast dismisses itself after the shared 2–3 second window.
+  crate::components::toast::auto_clear_message(toast);
   let pending = RwSignal::new(false);
   let delete_id = RwSignal::new(None::<i64>);
   let reactions_inflight = RwSignal::new(Vec::<i64>::new());
