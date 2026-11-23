@@ -19,6 +19,8 @@ pub fn error_message(status: u16, code: Option<&str>) -> &'static str {
     Some("rate_limited") => "시도 횟수가 너무 많습니다. 잠시 뒤에 다시 시도해 주세요.",
     Some("not_found") => "요청한 기사나 콘텐츠를 찾을 수 없습니다.",
     Some("origin_denied") => "허용되지 않은 앱 연결입니다.",
+    // Suspended accounts get this 403 on every write (comment, report, reaction, thought).
+    Some("user_suspended") => "운영 정책에 따라 작성이 제한된 계정이에요.",
     _ if status >= 500 => "서버에 문제가 발생했습니다. 잠시 뒤 다시 시도해 주세요.",
     _ => "요청을 처리하지 못했습니다. 다시 시도해 주세요.",
   }
@@ -32,21 +34,48 @@ fn endpoint(path: &str) -> Result<String, String> {
   Ok(format!("{base}{path}"))
 }
 
+/// A failed request that keeps its HTTP status, so one status (for example a 404
+/// from an older server that lacks a route) can be treated as a normal state.
+/// `status` is 0 when no HTTP response was received.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RequestFailure {
+  pub status:  u16,
+  pub message: String,
+}
+
+fn failure(status: u16, message: &str) -> RequestFailure {
+  RequestFailure {
+    status,
+    message: message.into(),
+  }
+}
+
 pub async fn request<T: DeserializeOwned>(
   method: &str,
   path: &str,
   token: Option<&str>,
   payload: Option<&impl Serialize>,
 ) -> Result<T, String> {
+  request_detailed(method, path, token, payload)
+    .await
+    .map_err(|failure| failure.message)
+}
+
+pub async fn request_detailed<T: DeserializeOwned>(
+  method: &str,
+  path: &str,
+  token: Option<&str>,
+  payload: Option<&impl Serialize>,
+) -> Result<T, RequestFailure> {
   let session_generation = token.map(|_| crate::session::generation());
-  let url = endpoint(path)?;
+  let url = endpoint(path).map_err(|message| failure(0, &message))?;
   let mut builder = match method {
     "GET" => Request::get(&url),
     "POST" => Request::post(&url),
     "PUT" => Request::put(&url),
     "PATCH" => Request::patch(&url),
     "DELETE" => Request::delete(&url),
-    _ => return Err("지원하지 않는 요청입니다.".into()),
+    _ => return Err(failure(0, "지원하지 않는 요청입니다.")),
   };
   if let Some(token) = token {
     builder = builder.header("Authorization", &format!("Bearer {token}"));
@@ -54,16 +83,18 @@ pub async fn request<T: DeserializeOwned>(
   let req = if let Some(body) = payload {
     builder
       .json(body)
-      .map_err(|_| "요청을 만들지 못했습니다.")?
+      .map_err(|_| failure(0, "요청을 만들지 못했습니다."))?
   } else {
-    builder.build().map_err(|_| "요청을 만들지 못했습니다.")?
+    builder
+      .build()
+      .map_err(|_| failure(0, "요청을 만들지 못했습니다."))?
   };
   let response = req
     .send()
     .await
-    .map_err(|_| "네트워크에 연결할 수 없습니다. 다시 시도해 주세요.")?;
+    .map_err(|_| failure(0, "네트워크에 연결할 수 없습니다. 다시 시도해 주세요."))?;
+  let status = response.status();
   if !response.ok() {
-    let status = response.status();
     let code = response
       .json::<ErrorBody>()
       .await
@@ -74,12 +105,15 @@ pub async fn request<T: DeserializeOwned>(
         crate::session::notify_expired(generation, token);
       }
     }
-    return Err(error_message(status, code.as_deref()).into());
+    return Err(RequestFailure {
+      status,
+      message: error_message(status, code.as_deref()).into(),
+    });
   }
   response
     .json::<T>()
     .await
-    .map_err(|_| "서버 응답을 읽을 수 없습니다.".into())
+    .map_err(|_| failure(status, "서버 응답을 읽을 수 없습니다."))
 }
 
 // ── Anonymous device identity (MVP A1) ─────────────────────────────
@@ -147,6 +181,22 @@ struct LatestVersionBody {
 pub async fn fetch_latest_version() -> Result<Option<String>, String> {
   let response = request::<LatestVersionBody>("GET", "/v1/app/version", None, None::<&()>).await?;
   Ok(response.latest.filter(|latest| !latest.trim().is_empty()))
+}
+
+/// Published notices (`GET /v1/notices`, public, no auth), newest first as the
+/// server orders them. The server is authoritative for order.
+pub async fn fetch_notices() -> Result<Vec<crate::types::Notice>, String> {
+  notices_or_empty(request_detailed::<crate::types::Items<crate::types::Notice>>("GET", "/v1/notices", None, None::<&()>).await)
+}
+
+/// A 404 means the server predates the notices route. That is an empty notice
+/// list, not an error, so an older server never breaks the settings screen.
+fn notices_or_empty(result: Result<crate::types::Items<crate::types::Notice>, RequestFailure>) -> Result<Vec<crate::types::Notice>, String> {
+  match result {
+    Ok(body) => Ok(body.items),
+    Err(failure) if failure.status == 404 => Ok(Vec::new()),
+    Err(failure) => Err(failure.message),
+  }
 }
 
 // ── Comment operations ─────────────────────────────────────────────
@@ -684,5 +734,48 @@ mod tests {
     assert_eq!(comment.body, "검증-연결-답글-uniq");
     assert_eq!(comment.author, "e2e-fidelity");
     assert!(comment.mine);
+  }
+}
+
+#[cfg(test)]
+mod notice_and_suspension_tests {
+  use super::{RequestFailure, error_message, notices_or_empty};
+  use crate::types::{Items, Notice};
+
+  #[test]
+  fn suspended_writes_map_to_a_distinct_korean_message() {
+    assert_eq!(
+      error_message(403, Some("user_suspended")),
+      "운영 정책에 따라 작성이 제한된 계정이에요."
+    );
+    // Other 403s keep the generic request failure message.
+    assert_eq!(error_message(403, None), "요청을 처리하지 못했습니다. 다시 시도해 주세요.");
+  }
+
+  #[test]
+  fn a_missing_notices_route_is_an_empty_list_not_an_error() {
+    let missing = RequestFailure { status: 404, message: "요청한 기사나 콘텐츠를 찾을 수 없습니다.".into() };
+    assert_eq!(notices_or_empty(Err(missing)), Ok(Vec::new()));
+  }
+
+  #[test]
+  fn other_notice_failures_stay_errors() {
+    let server = RequestFailure { status: 503, message: "서버에 문제가 발생했습니다. 잠시 뒤 다시 시도해 주세요.".into() };
+    assert_eq!(
+      notices_or_empty(Err(server)),
+      Err("서버에 문제가 발생했습니다. 잠시 뒤 다시 시도해 주세요.".to_owned())
+    );
+  }
+
+  #[test]
+  fn notices_keep_server_order_and_pass_through_the_list() {
+    let body = Items {
+      items: vec![
+        Notice { id: 2, title: "나중".into(), body: "b".into(), pinned: 0, created_at: 3, updated_at: 3 },
+        Notice { id: 1, title: "먼저".into(), body: "a".into(), pinned: 1, created_at: 2, updated_at: 2 },
+      ],
+    };
+    let items = notices_or_empty(Ok(body)).expect("ok");
+    assert_eq!(items.iter().map(|n| n.id).collect::<Vec<_>>(), vec![2, 1]);
   }
 }

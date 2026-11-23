@@ -432,6 +432,26 @@ pub struct Items<T> {
   pub items: Vec<T>,
 }
 
+/// One published notice from `GET /v1/notices`. The body is plain text and is
+/// always rendered as text, never as HTML. Unknown fields are ignored.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct Notice {
+  pub id:         i64,
+  pub title:      String,
+  pub body:       String,
+  /// The server sends `0` or `1`; pinned is display metadata only.
+  #[serde(default)]
+  pub pinned:     i64,
+  #[serde(default)]
+  pub created_at: i64,
+  #[serde(default)]
+  pub updated_at: i64,
+}
+
+impl Notice {
+  pub fn is_pinned(&self) -> bool { self.pinned != 0 }
+}
+
 #[derive(Clone, Debug, Deserialize)]
 pub struct Auth {
   pub token: String,
@@ -574,5 +594,35 @@ mod tests {
     unsummarized.report.summary = " ".to_owned();
     assert!(visible_rewrite(Some(&unsummarized)).is_none());
     assert!(visible_rewrite(None).is_none());
+  }
+}
+
+#[cfg(test)]
+mod notice_parse_tests {
+  use super::{Items, Notice};
+
+  #[test]
+  fn notice_payload_parses_pinned_as_integer_and_ignores_unknown_fields() {
+    let body: Items<Notice> = serde_json::from_str(
+      r#"{"items":[{"id":1,"title":"점검 안내","body":"본문","pinned":1,"created_at":2,"updated_at":3,"extra":"무시"}]}"#,
+    )
+    .unwrap();
+    let notice = &body.items[0];
+    assert_eq!(notice.title, "점검 안내");
+    assert!(notice.is_pinned());
+    let unpinned: Notice = serde_json::from_str(r#"{"id":2,"title":"t","body":"b","pinned":0}"#).unwrap();
+    assert!(!unpinned.is_pinned());
+    assert_eq!(unpinned.created_at, 0);
+  }
+
+  #[test]
+  fn notice_body_keeps_markup_as_plain_text() {
+    let notice: Notice = serde_json::from_str(r#"{"id":3,"title":"t","body":"<img src=x onerror=alert(1)>"}"#).unwrap();
+    assert_eq!(notice.body, "<img src=x onerror=alert(1)>");
+  }
+
+  #[test]
+  fn notice_without_required_fields_is_rejected() {
+    assert!(serde_json::from_str::<Notice>(r#"{"id":4,"title":"제목만"}"#).is_err());
   }
 }

@@ -37,6 +37,9 @@ pub struct SettingsState {
   pub latest_version:      RwSignal<Option<String>>,
   /// Open state of the 8-6 nickname sheet shown over Settings.
   pub nickname_sheet:      RwSignal<bool>,
+  /// Published notices from `GET /v1/notices` (DEC-261123-api-notices-5e1b).
+  /// Shell-owned like the other settings reads, so an in-flight load lands here.
+  pub notices:             RwSignal<Load<Vec<crate::types::Notice>>>,
 }
 
 impl SettingsState {
@@ -45,6 +48,7 @@ impl SettingsState {
       screen,
       token,
       blocks: RwSignal::new(Load::Loading),
+      notices: RwSignal::new(Load::Loading),
       blocks_revision: RwSignal::new(LoadRevision::default()),
       pending: RwSignal::new(BlockPendingSet::default()),
       error: RwSignal::new(String::new()),
