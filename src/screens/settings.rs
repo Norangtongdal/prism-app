@@ -7,7 +7,7 @@
 use {
   super::{
     logout::{Logout, LogoutContext},
-    settings_actions::{connect, set_personalization, unblock},
+    settings_actions::{connect, load_notices, set_personalization, unblock},
     settings_nickname::save_nickname,
     settings_logic::{
       BlocksBody, NICKNAME_MAX, NICKNAME_MIN, SUPPORT_URL, SettingsView, blocked_on_label, blocks_body,
@@ -31,15 +31,6 @@ const SKELETON_ROWS: usize = 3;
 /// MVP displays (no build number, no server version).
 const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// One in-app notice. The source is an in-app static list (no API), and the
-/// initial list is intentionally empty until there is content to publish.
-struct Notice {
-  title: &'static str,
-  body:  &'static str,
-}
-
-const NOTICES: &[Notice] = &[];
-
 /// The sub-page header with the Figma back affordance shared by every
 /// destination.
 #[component]
@@ -59,7 +50,16 @@ pub fn Settings(state: SettingsState, interest_return_to: RwSignal<Screen>, logo
   let view = RwSignal::new(SettingsView::Main);
   connect(state);
 
-  let go = move |target: SettingsView| view.set(target);
+  // Notices are re-read on each visit to the notices view (and by its retry);
+  // the loaded list lives in the shell-owned state. Only the row expansion is
+  // screen-local UI state.
+  let expanded = RwSignal::new(None::<i64>);
+  let go = move |target: SettingsView| {
+    if target == SettingsView::Notices {
+      load_notices(state);
+    }
+    view.set(target);
+  };
   let back = Callback::new(move |()| go(SettingsView::Main));
 
   let block_list = move || {
@@ -147,19 +147,10 @@ pub fn Settings(state: SettingsState, interest_return_to: RwSignal<Screen>, logo
   };
 
   let notices_view = move || {
-    let notice_list = if NOTICES.is_empty() {
-      view! { <EmptyState title="공지사항이 없어요" message="새로운 소식이 도착하면\n여기에 표시돼요"/> }.into_any()
-    } else {
-      view! { <ul class="settings-list">
-        {NOTICES.iter().map(|notice| view! {
-          <li class="settings-item">
-            <span class="settings-copy">
-              <span class="settings-label">{notice.title}</span>
-              <span class="settings-description">{notice.body}</span>
-            </span>
-          </li> }).collect_view()}
-      </ul> }
-      .into_any()
+    let notice_list = match state.notices.get() {
+      Load::Loading => view! { <div role="status" aria-busy="true" aria-label="공지사항을 불러오는 중"><SkeletonList rows=SKELETON_ROWS/></div> }.into_any(),
+      Load::Failed(message) => view! { <ErrorState title="공지사항을 불러오지 못했어요" message=message retry_label="다시 시도" on_retry=move |()| load_notices(state)/> }.into_any(),
+      Load::Ready(items) => super::settings_notices::notice_items(items, expanded),
     };
     view! { <SubHeader title=settings_title(SettingsView::Notices) on_back=back/>{notice_list} }.into_any()
   };

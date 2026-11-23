@@ -50,6 +50,7 @@ pub mod settings;
 mod settings_actions;
 mod settings_logic;
 mod settings_nickname;
+mod settings_notices;
 mod settings_version;
 mod settings_slots;
 mod settings_state;

@@ -5,6 +5,39 @@ updated: 2026-11-16
 ---
 
 # Decisions
+## DEC-261123-api-notices-5e1b — 설정 공지사항을 공개 API `GET /v1/notices`로 전환한다
+
+- **Date**: 2026-11-23
+- **Status**: Active. Supersedes the notice-source decision in DEC-021 (앱 내 정적 목록·초기 빈 목록). DEC-021의 IA25·IA27 결정은 그대로 유효하다.
+
+### Context (배경)
+
+[Fact] DEC-021은 공지사항을 앱 내 정적 목록으로 두고 출시 때마다 앱 배포가 필요하다고 기록했다.
+[Fact] prism-api에 공개 `GET /v1/notices`가 추가됐다(인증 없음, 게시된 항목만, `created_at DESC, id DESC`, `pinned`는 표시용 메타데이터). 계약은 prism-api README의 Admin API 절에 있다.
+[Fact] 사용자는 공지사항 관리를 “API 공지로 전환 + 앱 연동”으로 결정했다.
+[Fact] prism-api가 정지 계정에 대해 작성 요청을 `403 {"error":"user_suspended"}`로 거부한다.
+
+### Decision (결정사항)
+
+1. 설정 → 공지사항은 `GET /v1/notices`를 가져온다(`src/api.rs`의 `fetch_notices`). 서버 순서를 그대로 쓴다.
+2. 로딩·빈 목록(“공지사항이 없어요”)·오류(재시도 가능) 상태를 모두 둔다. 항목을 누르면 본문이 펼쳐진다.
+3. 본문은 일반 텍스트로만 그린다(`settings.rs`의 `notice-body`, HTML 삽입 없음).
+4. 서버가 404를 주면(라우트가 없는 이전 서버) 빈 목록으로 처리하고 오류로 보이지 않게 한다(`notices_or_empty`).
+5. 정지 계정의 작성 거부는 `user_suspended` → “운영 정책에 따라 작성이 제한된 계정이에요.”로 매핑한다(`api::error_message`). 모든 쓰기 경로가 `request`를 거치므로 같은 메시지가 나온다.
+6. 고정 공지는 제목 앞에 “고정 · ”을 붙이는 표시만 한다. 고정 공지의 별도 스타일은 이번 범위가 아니다.
+
+### Consequences (영향)
+
+- 공지 내용 변경에 앱 배포가 필요 없다. 서버에 게시하면 다음 설정 진입 때 보인다.
+- 공지 조회는 공개 GET이므로 CSP·CORS 정책을 바꾸지 않는다(기존 API 호스트 `https://prism.bdev.io`만 사용).
+- 오프라인 캐시는 두지 않는다. 오프라인이면 오류 상태와 재시도가 보인다.
+- 이 앱 변경은 prism-api 배포(migration 0024 적용 포함)가 끝나야 실제 데이터가 보인다. 그 전에는 빈 목록 또는 404 처리가 동작한다.
+
+### Alternatives (대안)
+
+- 정적 목록 유지: 공지 변경마다 앱 배포가 필요해 기각(사용자 결정).
+- 앱 시작 때 공지 미리 로드: 설정 진입 시에만 필요해 요청을 늘린다. 기각.
+
 ## DEC-261123-hide-sso-buttons-3c7e — 로그인 화면에서 SSO 버튼을 제거한다
 
 - **Date**: 2026-11-23
@@ -342,7 +375,7 @@ updated: 2026-11-16
 ## DEC-021 — Settings IA25/IA27/공지사항 범위 확정 (사용자 결정)
 
 - **Date**: 2026-10-30
-- **Status**: Active
+- **Status**: Superseded by DEC-261123-api-notices-5e1b (scope: 공지사항 소스 결정만. IA25·IA27 결정은 유효)
 
 ### Context (배경)
 

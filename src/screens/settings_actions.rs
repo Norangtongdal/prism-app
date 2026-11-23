@@ -158,6 +158,18 @@ pub fn connect(state: SettingsState) {
 /// effect on the server is the authority, and a failure leaves it unknown, so
 /// the earlier list load is invalidated and the list is re-read either way
 /// while the failure warning is kept.
+/// Re-read the published notices (public `GET /v1/notices`). Each visit and each
+/// retry calls this; the result lands in the shell-owned `notices` signal.
+pub fn load_notices(state: SettingsState) {
+  state.notices.set(Load::Loading);
+  spawn_local(async move {
+    state.notices.set(match api::fetch_notices().await {
+      Ok(items) => Load::Ready(items),
+      Err(message) => Load::Failed(message),
+    });
+  });
+}
+
 pub fn unblock(state: SettingsState, user: BlockedUser) {
   let Some(credential) = state.token.get_untracked() else {
     state.error.set(UNAVAILABLE_COPY.into());

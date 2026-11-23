@@ -210,6 +210,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .record-form { display: grid; gap: 10px; margin: 16px 0; }
 .record-context, .counter, .record-preview { color: var(--prism-muted); font-size: 13px; }
 .record-detail { white-space: pre-wrap; }
+.notice-body { white-space: pre-wrap; overflow-wrap: anywhere; }
 .record-body { line-height: 1.6; overflow-wrap: anywhere; }
 .badge-private { font-size: 12px; color: var(--prism-color-text-secondary); }
 .saved-item { display: flex; gap: 8px; align-items: stretch; margin: 10px 0; }

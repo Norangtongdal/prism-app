@@ -16,6 +16,7 @@ SETTINGS_MODULE = (
     "src/screens/settings_nickname.rs",
     "src/screens/settings_version.rs",
     "src/screens/settings_state.rs",
+    "src/screens/settings_notices.rs",
     "src/screens/settings_slots.rs",
 )
 
@@ -226,12 +227,15 @@ class SettingsScreenTest(unittest.TestCase):
             self.assertNotIn("nicknameFromEmail", source)
             self.assertNotIn("split('@')", source)
 
-    def test_notices_start_from_an_empty_in_app_static_list(self):
+    def test_notices_load_from_the_public_api_route(self):
+        # DEC-261123-api-notices-5e1b supersedes the static list of DEC-021.
         settings = read("src/screens/settings.rs")
-        self.assertRegex(settings, r"const NOTICES:\s*&\[Notice\]\s*=\s*&\[\];")
-        self.assertIn("공지사항이 없어요", settings)
-        # The list is in-app static content, not an API route.
-        self.assertNotIn("/v1/notices", read("src/api.rs"))
+        notices = read("src/screens/settings_notices.rs")
+        self.assertIn('"/v1/notices"', read("src/api.rs"))
+        self.assertNotIn("const NOTICES", settings)
+        self.assertIn("공지사항이 없어요", notices)
+        # Notice text is rendered as a text node, never through an HTML sink.
+        self.assertNotIn("inner_html", notices)
 
     def test_account_view_reuses_the_shared_logout_control(self):
         settings = read("src/screens/settings.rs")

@@ -6,6 +6,17 @@ updated: 2026-11-19
 
 # Progress
 
+## 2026-11-23 — 설정 공지사항 API 전환 (DEC-261123-api-notices-5e1b, 로컬 브랜치 feat/api-notices)
+
+### Completed
+- 설정 → 공지사항이 `GET /v1/notices`를 가져온다. 로딩·빈 목록·오류(재시도)·펼쳐 보기 상태를 구현했다 (`src/screens/settings.rs`).
+- `src/api.rs`: `request_detailed`(상태 보존)와 `fetch_notices`/`notices_or_empty`(404 → 빈 목록). `user_suspended` 403은 “운영 정책에 따라 작성이 제한된 계정이에요.”로 매핑한다.
+- `src/types.rs`: `Notice`(알 수 없는 필드 무시, `pinned` 0/1). 단위 테스트 추가.
+
+### Open
+- 실제 목록은 prism-api 배포(migration 0024 적용 후)가 끝나야 보인다. 배포 전에는 빈 목록 또는 404 처리로 동작한다.
+- 기기·시뮬레이터 확인 없음. 버전 bump·TestFlight·push 없음.
+
 ## 2026-11-23 — SSO 버튼 제거 (DEC-261123-hide-sso-buttons-3c7e)
 
 ### Completed
