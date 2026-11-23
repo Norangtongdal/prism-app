@@ -19,6 +19,23 @@ enum MapState {
   Ready(OpinionMapResponse),
 }
 
+/// The last successful opinion map per issue. Spec 6-2: when a refetch fails the
+/// map keeps showing the last good result instead of the unavailable state.
+#[derive(Clone, Copy)]
+pub struct SharedOpinionMap(pub RwSignal<Option<(i64, OpinionMapResponse)>>);
+
+impl SharedOpinionMap {
+  pub fn from_context() -> Self { use_context::<Self>().unwrap_or_else(|| Self(RwSignal::new(None))) }
+
+  pub fn remember(self, article_id: i64, map: OpinionMapResponse) { self.0.set(Some((article_id, map))) }
+
+  pub fn last_for(self, article_id: i64) -> Option<OpinionMapResponse> {
+    self.0.with_untracked(|slot| {
+      slot.as_ref().filter(|(id, _)| *id == article_id).map(|(_, map)| map.clone())
+    })
+  }
+}
+
 #[derive(Clone, Copy)]
 struct MapViewSignals {
   map:                RwSignal<MapState>,
@@ -333,6 +350,7 @@ pub fn OpinionMap(
   // never cancels the opinion-map request below.
   // Spec 4-1: the issue lookup reads the feed shared by the three tabs.
   let shared = super::issue_share::SharedIssueFeed::from_context();
+  let shared_map = SharedOpinionMap::from_context();
   let lookup_issue = Callback::new(move |()| {
     issue_generation.update(|value| *value = value.wrapping_add(1));
     let run = issue_generation.get_untracked();
@@ -429,9 +447,14 @@ pub fn OpinionMap(
       match api::fetch_opinion_map(article.id, auth.as_deref(), 0).await {
         Ok(result) if generation.get_untracked() == run => {
           map_header.set(Some(result.header.clone()));
+          shared_map.remember(article.id, result.clone());
           map.set(MapState::Ready(result));
         },
-        Err(_) if generation.get_untracked() == run => map.set(MapState::Failed),
+        // Spec 6-2: a failed refetch keeps the last successful map for this issue.
+        Err(_) if generation.get_untracked() == run => match shared_map.last_for(article.id) {
+          Some(last) => map.set(MapState::Ready(last)),
+          None => map.set(MapState::Failed),
+        },
         _ => {},
       }
     });
@@ -613,7 +636,19 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                 <h2 class="map-section-title">"지금까지 남겨진 의견"</h2>
                 <div class="map-shortage-comments">{data.comments.into_iter().map(|comment| view! { <article class="map-comment-card">{comment.body}</article> }).collect_view()}</div>
                 // D12: 저댓글 상태는 화면을 유지하고 문구만 8010:5684에 맞춘다.
-                <button type="button" class="map-primary" on:click=move |_| show_comments.run(None)>"내 의견으로 지도 앞당기기"</button>
+                <button type="button" class="map-primary" on:click=move |_| {
+                    show_comments.run(None);
+                    // Spec 6-9 · QA K-05: the comment composer takes focus once the comments tab is shown.
+                    crate::components::toast::after(50, || {
+                        if let Some(input) = web_sys::window()
+                            .and_then(|window| window.document())
+                            .and_then(|document| document.get_element_by_id("composer-textarea"))
+                            .and_then(|element| wasm_bindgen::JsCast::dyn_into::<web_sys::HtmlElement>(element).ok())
+                        {
+                            let _ = input.focus();
+                        }
+                    });
+                }>"내 의견으로 지도 앞당기기"</button>
             </> }.into_any(),
             MapState::Ready(data) if data.state == "unavailable" => view! { <section class="map-unavailable" role="status"><p>"의견을 이유별로 묶지 못했어요"</p><p>"분류 결과를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요."</p>
                 <button type="button" on:click=move |_| retry.update(|n| *n = n.wrapping_add(1))>"다시 시도"</button></section> }.into_any(),

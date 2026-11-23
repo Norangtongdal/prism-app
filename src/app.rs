@@ -314,6 +314,10 @@ pub fn App() -> impl IntoView {
       home_state.refresh.update(|value| *value = value.wrapping_add(1));
     }
   });
+  // Spec 6-2: the last successful opinion map per issue survives a failed refetch.
+  provide_context(crate::screens::opinion_map::SharedOpinionMap(RwSignal::new(None)));
+  // Spec 4-10 · QA D-12: a failed AI draft shows an error toast and opens an empty composer.
+  let draft_failed = RwSignal::new(false);
   let settings_state = SettingsState::new(screen, token);
   Effect::new(move |_| {
     let _ = token.get();
@@ -362,7 +366,8 @@ pub fn App() -> impl IntoView {
               Screen::Rewards => view! { <Mock screen=screen title="보상"/> }.into_any(),
           }}
           <crate::screens::thought_buffer::ThoughtBuffer open=m01_open token=token selected=selected screen=screen
-              comment_draft=pending_comment_draft saved_notice=m01_saved_notice/>
+              comment_draft=pending_comment_draft saved_notice=m01_saved_notice draft_failed=draft_failed/>
+          <crate::components::toast::Toast open=draft_failed message="초안을 만들지 못했어요. 직접 입력해 주세요".to_owned()/>
           {move || if !matches!(screen.get(), Screen::Splash | Screen::Onboarding(_) | Screen::Nickname | Screen::Terms) {
               view! {
                   <crate::components::bottom_nav::BottomNav
