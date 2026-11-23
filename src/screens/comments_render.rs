@@ -28,9 +28,13 @@ pub(super) struct ThreadContext {
   pub(super) open_thread:      Callback<i64>,
   /// The comment the reply composer targets; its card gets the 5-16 highlight.
   pub(super) reply_target:     RwSignal<Option<i64>>,
+  /// True in the full thread view (5-7): every reply shows; the list caps replies inline (5-6).
+  pub(super) show_all_replies: bool,
 }
 
 pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyView {
+  let show_all = context.show_all_replies;
+  let reply_limit = if show_all { usize::MAX } else { INLINE_REPLY_LIMIT };
   let ThreadContext {
     active_sheet,
     editing_id,
@@ -44,6 +48,7 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
     unhide_reported,
     begin_reply,
     open_thread,
+    show_all_replies: _,
     reply_target,
   } = context;
   if hidden_reported.get().contains(&comment.id) {
@@ -112,7 +117,7 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
             // ── Replies ────────────────────────────────────────────
             // Spec 5-6: the two oldest replies show inline; the rest open through '답글 N개 더 보기'.
             {(!c.replies.is_empty()).then(|| {
-                let replies: Vec<_> = c.replies.iter().take(INLINE_REPLY_LIMIT).cloned().collect();
+                let replies: Vec<_> = c.replies.iter().take(reply_limit).cloned().collect();
                 view! {
                     <div class="reply-list">
                         {replies.into_iter().map(|reply| {
@@ -163,7 +168,7 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
                     </div>
                 }
             })}
-            {(c.reply_count as usize > INLINE_REPLY_LIMIT).then(|| {
+            {(!show_all && c.reply_count as usize > INLINE_REPLY_LIMIT).then(|| {
                 let comment_id = c.id;
                 view! {
                     // MVP tier 2 (5-7): '답글 N개 더 보기' opens the full thread view (root + every reply).
