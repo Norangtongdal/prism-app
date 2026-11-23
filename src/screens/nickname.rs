@@ -9,7 +9,13 @@ use {
 };
 
 #[component]
-pub fn Nickname(screen: RwSignal<Screen>, token: RwSignal<Option<String>>) -> impl IntoView {
+pub fn Nickname(
+  screen: RwSignal<Screen>,
+  token: RwSignal<Option<String>>,
+  /// The shell's nickname signal: the home greeting reads it, so a new name shows
+  /// on the first home visit (spec 1-7 · QA A-16) instead of after a relaunch.
+  nickname_signal: RwSignal<Option<String>>,
+) -> impl IntoView {
   #[cfg(debug_assertions)]
   let seeded = matches!(
     crate::debug::frame_from_query(),
@@ -17,7 +23,12 @@ pub fn Nickname(screen: RwSignal<Screen>, token: RwSignal<Option<String>>) -> im
   );
   #[cfg(not(debug_assertions))]
   let seeded = false;
-  let value = RwSignal::new(if seeded { "나연".to_owned() } else { String::new() });
+  // Returning from the consent step keeps the name already entered (spec 1-7 · QA A-17).
+  let value = RwSignal::new(if seeded {
+    "나연".to_owned()
+  } else {
+    session::stored_nickname().unwrap_or_default()
+  });
   let pending = RwSignal::new(false);
   let error = RwSignal::new(String::new());
   let valid = move || core::valid_nickname(&value.get()).is_some();
@@ -58,6 +69,7 @@ pub fn Nickname(screen: RwSignal<Screen>, token: RwSignal<Option<String>>) -> im
           if !session::store_nickname(&nickname) {
             leptos::logging::warn!("nickname could not be persisted");
           }
+          nickname_signal.set(Some(nickname.clone()));
           if let Err(message) = session::store(&new_token).await {
             // The session still works for this run; it is re-issued on relaunch.
             leptos::logging::warn!("session store failed: {message}");
