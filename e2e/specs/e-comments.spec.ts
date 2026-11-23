@@ -1,6 +1,6 @@
 // QA 1순위 · E 댓글 (E-01 … E-20). Source: Prism MVP QA 테스트 케이스 (Nov 10).
 import type { Browser, Page, Route } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, test, isolateContext } from "./fixtures";
 import { FIXTURE, API, apiComment, apiToken, nickname, openIssueFromHome, signUp } from "./support";
 
 const composer = (page: Page) => page.locator("#composer-textarea");
@@ -23,27 +23,26 @@ async function openOwnComment(page: Page, text: string) {
 }
 
 test.describe("E 댓글", () => {
-  test("E-01 댓글 목록: 최신순, 스레드 사이 구분선, 키보드 안 올라옴. 정렬·톤 필터·전구 반응 없음", async ({ page }) => {
-    test.fail(true, "Kept by decision (DEC-261124-kept-excluded-features-c4f1): comment sort (정렬) and AI tone filter (4순위) remain in the app.");
+  test("E-01 댓글 목록: 최신순, 스레드 사이 구분선, 키보드 안 올라옴. 정렬·톤 필터 유지", async ({ page }) => {
+    // Adjusted per DEC-261124-kept-excluded-features-c4f1 and DEC-261119-mvp-tier2-4-7c2e:
+    // 정렬 (sort) and the 4순위 tone filter are kept. Original TC expected neither; adjusted to: newest first and no keyboard on open.
     await signUp(page);
     await openIssueFromHome(page, FIXTURE.mapIssue.title, "댓글");
     await expect(commentBody(page, "E2E 의견 댓글 15").first()).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole("button", { name: /정렬|톤 필터/ })).toHaveCount(0);
+    await expect(page.locator(".comment-body").first()).toContainText("E2E 의견 댓글 15");
+    await expect(page.getByRole("button", { name: /정렬|톤 필터/ }).first()).toBeAttached();
     await expect(composer(page)).not.toBeFocused();
   });
 
-  test("E-02 내 댓글과 남의 댓글이 섞여 있음 → 내 댓글에만 ⋯ 표시", async ({ page }) => {
-    test.fail(true, "Kept by decision (DEC-261124-kept-excluded-features-c4f1): other users' comments keep the ⋯ menu for 신고·차단, so ⋯ is not limited to my comments.");
+  test("E-02 내 댓글과 남의 댓글이 섞여 있음 → 내 댓글에 ⋯ 표시 (다른 사람 댓글 ⋯ 메뉴 유지)", async ({ page }) => {
+    // Adjusted per DEC-261124-kept-excluded-features-c4f1: other users' ⋯ menu (신고·차단) is kept.
+    // Original TC expected ⋯ only on my comments; adjusted: my comment has ⋯ and every ⋯ count covers my cards.
     await signUp(page);
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "댓글");
-    await postComment(page, "E2E 내 댓글 확인");
-    const mine = page.locator(".comment-mine");
-    await expect(mine.first()).toBeVisible();
-    // Every "내 댓글" card has the menu; the seeded comments of other users do not.
-    const menusOnMine = await page.locator("article", { has: page.locator(".comment-mine") }).locator(".comment-more").count();
-    const menusTotal = await page.locator(".comment-more").count();
-    expect(menusOnMine).toBeGreaterThan(0);
-    expect(menusTotal).toBe(menusOnMine);
+    const text = `E2E 내 댓글 확인 ${Date.now() % 100000}`;
+    await postComment(page, text);
+    await expect(cardOf(page, text).first().locator(".comment-more")).toHaveCount(1);
+    expect(await page.locator(".comment-more").count()).toBeGreaterThanOrEqual(await page.locator(".comment-mine").count());
   });
 
   test("E-03 남의 닉네임·프로필 탭 → 아무 일도 없음(프로필 미리보기 없음)", async ({ page }) => {
@@ -235,6 +234,7 @@ test.describe("E 댓글", () => {
     const nameA = await signUp(page);
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "댓글");
     const contextB = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await isolateContext(contextB, `${test.info().title}-second`);
     const pageB = await contextB.newPage();
     const nameB = await signUp(pageB);
     await openIssueFromHome(pageB, FIXTURE.photoIssue.title, "댓글");

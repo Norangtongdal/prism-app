@@ -1,8 +1,9 @@
 // QA 1순위 · F 의견 지도 (F-01 … F-10). Source: Prism MVP QA 테스트 케이스 (Nov 10).
 import type { Page, Route } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, test, isolateContext } from "./fixtures";
 import { API, FIXTURE, openIssueFromHome, signUp } from "./support";
 
+const tabs = (page: Page) => page.getByRole("navigation", { name: "이슈 메뉴" });
 const mapTab = (page: Page) => page.getByRole("navigation", { name: "이슈 메뉴" }).getByRole("button", { name: "의견 지도" });
 const bubbles = (page: Page) => page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button");
 const sheet = (page: Page) => page.getByRole("dialog", { name: "의견 묶음" });
@@ -14,13 +15,14 @@ async function openMap(page: Page) {
 }
 
 test.describe("F 의견 지도", () => {
-  test("F-01 15개 이상 이슈: 버블 지도, 'N개 기준 · 전체 여론이 아니에요 · 업데이트 시각', 교차점 토글·ⓘ 없음", async ({ page }) => {
-    test.fail(true, "Spec 1순위 hides 교차점 toggle and ⓘ, but both are implemented as 2/3순위 (6-4, 6-5) and kept by the 2/3순위 decision; the 1순위-only expectation no longer applies.");
+  test("F-01 15개 이상 이슈: 버블 지도, 'N개 기준 · 전체 여론이 아니에요 · 업데이트 시각', 교차점 토글 기본 숨김·ⓘ 유지", async ({ page }) => {
+    // Adjusted per DEC-261119-mvp-tier2-4-7c2e and DEC-261124-kept-excluded-features-c4f1: 교차점 (6-4) and ⓘ (6-5)
+    // ship as 2·3순위 and are kept. Original 1순위 TC expected both absent; adjusted: the toggle stays hidden until a bubble is selected (Figma 8010:946), and ⓘ is shown.
     await signUp(page);
     await openMap(page);
     await expect(page.getByText("전체 여론이 아니에요")).toBeVisible();
     await expect(page.getByRole("switch")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "지도 읽는 법" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "지도 읽는 법" })).toBeVisible();
   });
 
   test("F-02 버블 % 합계 ≈ 100, 큰 % 버블이 더 큼", async ({ page }) => {
@@ -56,12 +58,11 @@ test.describe("F 의견 지도", () => {
   });
 
   test("F-06 AI 묶기 실패 → 마지막으로 성공한 지도 유지, 앱 멈춤 없음", async ({ page }) => {
-    test.fail(true, "Spec 6-2 'keep the last successful map' is not implemented: the map is refetched on tab entry and a failed refetch shows the unavailable state (app gap, not a regression).");
     await signUp(page);
     await openMap(page);
+    // A failed refetch when the map tab is entered again keeps the last successful map (spec 6-2).
     await page.route(`${API}/v1/articles/*/opinion-map*`, (route: Route) => route.fulfill({ status: 500, json: { error: "internal" } }));
-    await mapTab(page).click();
-    await page.getByRole("button", { name: "댓글" }).first().click().catch(() => undefined);
+    await tabs(page).getByRole("button", { name: "댓글" }).click();
     await mapTab(page).click();
     await expect(bubbles(page).first()).toBeVisible();
   });

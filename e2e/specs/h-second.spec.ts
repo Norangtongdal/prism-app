@@ -1,6 +1,6 @@
 // QA 2순위 (H-01 … H-09). Source: Prism MVP QA 테스트 케이스 (Nov 10).
 import type { Page, Route } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, test, isolateContext } from "./fixtures";
 import { API, FIXTURE, apiComment, apiToken, nickname, openIssueFromHome, signUp } from "./support";
 
 const card = (page: Page, title: string) => page.locator("article.home-issue-card", { hasText: title });
@@ -56,10 +56,15 @@ test.describe("H 2순위", () => {
     }
     await signUp(page);
     await openIssueFromHome(page, FIXTURE.noSummaryIssue.title, "댓글");
-    await page.locator(".more-replies", { hasText: /답글 \d+개 더 보기/ }).first().click();
-    const order = await page.locator("article", { hasText: text }).locator(".comment-body").allInnerTexts();
-    // Inline replies and the full thread both render; compare the unique order.
-    expect(Array.from(new Set(order.filter(item => item.startsWith("H04 답글"))))).toEqual(["H04 답글 1", "H04 답글 2", "H04 답글 3"]);
+    // Scope to this test's own parent: other parents on the same fixture carry the same control.
+    await page.locator(".comment-thread", { hasText: text }).locator(".more-replies").first().click();
+    // The full thread lists the root and every reply; compare the reply order on the page.
+    await expect(page.getByText("H04 답글 3").first()).toBeVisible({ timeout: 15_000 });
+    // Reply order on the page: each reply's first position must follow the oldest-first order.
+    const pageText = await page.locator("body").innerText();
+    const positions = ["H04 답글 1", "H04 답글 2", "H04 답글 3"].map(label => pageText.indexOf(label));
+    expect(positions.every(position => position >= 0)).toBe(true);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
   });
 
   test("H-05 원댓글 삭제됨 → '삭제된 댓글이에요' 자리 + 답글 유지 (공유 링크 경로는 앱에 없음)", async ({ page, request }) => {
@@ -93,17 +98,21 @@ test.describe("H 2순위", () => {
     await signUp(page);
     await openIssueFromHome(page, FIXTURE.noSummaryIssue.title, "댓글");
     await page.locator("article", { hasText: text }).getByRole("button", { name: "답글" }).click();
+    // Append to the prefilled "@nickname " mention: replacing it would leave reply mode.
+    const area = page.locator("#reply-composer-textarea");
+    await area.click();
+    await area.press("End");
     const reply = `H07 답글 ${Date.now() % 1000}`;
-    await page.locator("#reply-composer-textarea").fill(reply.padEnd(reply.length, ""));
+    await area.pressSequentially(reply);
     await page.getByRole("button", { name: "답글 등록" }).click();
-    await expect(page.locator("article", { hasText: text }).getByText(reply)).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator(".comment-thread", { hasText: text }).getByText(reply)).toBeVisible({ timeout: 15_000 });
   });
 
   test("H-08 교차점 토글 → 버블 2개 선택 → '함께 중요하게 보는 점' / '의견이 갈리는 지점'", async ({ page }) => {
     await signUp(page);
     await openIssueFromHome(page, FIXTURE.mapIssue.title, "의견 지도");
+    // The toggle row appears once a bubble is selected (Figma 8010:977), then 6-4 compares two bubbles.
     await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(0).click();
-    await page.getByRole("button", { name: /닫기/ }).first().click().catch(() => undefined);
     await page.getByRole("switch").click();
     await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(0).click();
     await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(1).click();
@@ -114,18 +123,16 @@ test.describe("H 2순위", () => {
 
   test("H-09 공통점 없는 두 묶음 → '공통점을 아직 찾지 못했어요'", async ({ page }) => {
     await signUp(page);
-    await page.route(`${API}/v1/articles/*/opinion-map*`, async (route: Route) => {
-      const response = await route.fetch();
-      const body = await response.json();
-      body.intersections = [];
-      await route.fulfill({ response, json: body });
-    });
+    // Spec 6-4 empty result: the pair has no common point (intersection endpoint answers none: true).
+    await page.route(`${API}/v1/articles/*/opinion-map/intersection**`, (route: Route) =>
+      route.fulfill({ json: { group_a: "공공성", group_b: "실행성", common_points: [], divergence: "", page: 1, pages: 1, none: true } }),
+    );
     await openIssueFromHome(page, FIXTURE.mapIssue.title, "의견 지도");
     await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(0).click();
-    await page.getByRole("button", { name: /닫기/ }).first().click().catch(() => undefined);
     await page.getByRole("switch").click();
     await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(0).click();
     await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(1).click();
     await expect(page.getByText("공통점을 아직 찾지 못했어요")).toBeVisible({ timeout: 10_000 });
   });
+
 });

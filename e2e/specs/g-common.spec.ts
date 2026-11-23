@@ -1,6 +1,6 @@
 // QA 1순위 · G 설정·공통 (G-01 … G-09). Source: Prism MVP QA 테스트 케이스 (Nov 10).
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, test, isolateContext } from "./fixtures";
 import { FIXTURE, openIssueFromHome, signUp } from "./support";
 
 const settingsNav = (page: Page) => page.locator(".home-nav-item", { hasText: "설정" });
@@ -11,11 +11,16 @@ async function openSettings(page: Page) {
 }
 
 test.describe("G 설정·공통", () => {
-  test("G-01 설정: 프로필·약관·문의하기·버전 정보 네 줄만", async ({ page }) => {
-    test.fail(true, "Five rows by decision (DEC-261124-settings-notices-row-b3e9: 공지사항 row added) plus kept rows (관심 분야·추천 설정·차단 목록 · DEC-261124-kept-excluded-features-c4f1), so the four-row expectation no longer holds.");
+  test("G-01 설정: 프로필·약관·문의하기·버전 정보 행, 공지사항 행 추가", async ({ page }) => {
+    // Adjusted per DEC-261124-settings-notices-row-b3e9 (공지사항 is the decided fifth row) and
+    // DEC-261124-kept-excluded-features-c4f1 (관심 분야·추천 설정·차단 목록 kept). Original TC expected four rows only.
     await signUp(page);
     await openSettings(page);
-    await expect(page.locator(".settings-list > li")).toHaveCount(4);
+    await expect(page.locator(".settings-profile")).toBeVisible();
+    await expect(page.locator(".settings-list")).toContainText("약관·정책");
+    await expect(page.locator(".settings-list")).toContainText("문의하기");
+    await expect(page.locator(".settings-list")).toContainText("버전 정보");
+    await expect(page.locator(".settings-list")).toContainText("공지사항");
   });
 
   test("G-02 '약관·정책' → 이용약관·개인정보 처리방침·오픈소스 라이선스, 같은 틀(시행일+조항)", async ({ page }) => {
@@ -41,12 +46,13 @@ test.describe("G 설정·공통", () => {
     await expect(row).toContainText(/최신 버전이에요|업데이트가 있어요/);
   });
 
-  test("G-05 설정 프로필 줄 탭 → 아무 일도 없음(3순위 전 기준)", async ({ page }) => {
-    test.fail(true, "Spec 3순위 (8-6) implements 닉네임 수정 — the profile row now opens the nickname sheet (K-07). The 1순위-only expectation no longer applies.");
+  test("G-05 설정 프로필 줄 탭 → 닉네임 수정 시트 (3순위 8-6 · K-07)", async ({ page }) => {
+    // Adjusted per DEC-261119-mvp-tier2-4-7c2e: 닉네임 수정 ships as 3순위 (8-6). Original 1순위 TC expected no action on tap;
+    // adjusted: the tap opens the nickname sheet.
     await signUp(page);
     await openSettings(page);
     await page.locator(".settings-profile").click();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("textbox", { name: "공개 닉네임" })).toBeVisible();
   });
 
   test("G-06 댓글 게시·삭제 토스트: 잠깐 표시 후 사라지고 입력 바를 가리지 않음", async ({ page }) => {
