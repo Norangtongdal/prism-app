@@ -244,6 +244,8 @@ pub fn Briefing(
               value.source_count = issue.articles.len();
               value.updated_at_epoch = issue.updated_at;
               value.updated_at = crate::components::issue_header::issue_update_label(issue.updated_at);
+              // Spec 4-2: the representative photo shows when the issue has one (absent -> no photo area).
+              value.hero_image = issue.image_url.clone();
               value.sources = issue.articles.clone();
               value.summary =
                 crate::types::visible_summary(issue.summary.as_deref(), issue.ai_generated).map(str::to_owned);
