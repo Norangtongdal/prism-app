@@ -5,6 +5,37 @@ updated: 2026-11-24
 ---
 
 # Decisions
+## DEC-261124-thought-v2-edit-7d1b — 저장된 v2 생각 기록은 v2 전용 편집기로 고친다
+
+- **Date**: 2026-11-24
+- **Status**: Active. Extends DEC-261124-thought-v2-3f8a (the v2 sheet). Legacy v1 records keep the existing editor unchanged.
+
+### Context (배경)
+
+[Fact] prism-api `20a269b`(develop, Worker `0ea4b5c8-…`)는 `PATCH /v1/me/thoughts/:id`에 완전한 v2 payload를 받고, legacy payload를 v2 기록에 보내면 `400 invalid_input`을 돌려준다(README v2 edit 계약). 예전 편집기는 v2 기록을 legacy payload로 저장해 `thought_v2`를 지웠다.
+[Fact] 사용자 결정(2026-11-24): "v2 전용 편집기로 대체". v2 기록은 새 편집기, v1 기록은 기존 편집기.
+
+### Decision (결정사항)
+
+- v2 기록(`thought_v2` 있음)은 읽기 화면을 쟁점·생각 확장·입장 구체화·정리 초안 순서로 보여 주고, 수정하기는 v2 편집기를 연다.
+- v2 편집기는 쟁점(1단계 선택지 + "아직 잘 모르겠어요" + 직접 입력), 2·3단계 글, 정리 초안을 고친다. 저장은 `issue_id`와 완전한 `thought_v2`만 `PATCH`로 보낸다.
+- 2·3단계 키워드와 단서는 처음 고른 값을 그대로 보여 주며 바꿀 수 없다. 그 선택지는 생성 시점의 AI 응답이라 저장돼 있지 않다.
+- 1단계 선택지는 이슈의 `thought_start.issues`를 저장 시점에 다시 읽는다. 저장된 선택이 목록에 없으면 칩으로 남겨 재저장이 가능하게 한다.
+- 검증은 생성과 같다: 1단계 1자 이상(선택지 32자, 직접 입력 80자), 2·3단계 키워드 또는 글 중 하나 이상, 글 500자, 정리 초안 1~500자.
+- v1 기록은 legacy payload와 기존 화면을 그대로 쓴다.
+
+### Consequences (영향)
+
+- 활동 화면의 진입점이 릴리스 빌드에 없다(하단 메뉴는 피드·설정뿐이고, `Screen::Thoughts`를 여는 곳은 탭 줄뿐). 따라서 사용자는 아직 이 편집기에 도달할 수 없다. 진입 경로는 별도 결정이 필요하다.
+- 디버그 활동 프레임은 세션 복원을 건너뛰어 예전부터 로그인 빈 화면만 보였다. 디버그 빌드의 활동 픽스처 프레임에만 자리표시자 토큰을 준다(`src/app.rs`). 서버 호출은 픽스처 경로에서 일어나지 않는다.
+- E2E: T-01~T-05 추가. T-05는 API 계약(v2 PATCH 200, legacy PATCH 400)을 직접 확인한다.
+
+### Alternatives (대안)
+
+- 예전 편집기를 v2 기록에서 계속 쓰기: 저장 때 `thought_v2`가 지워져 기각.
+- 2·3단계 키워드를 다시 고르게 하기: 선택지를 저장하지 않아 재생성 없이는 불가능해서 기각.
+- 서버가 legacy 저장을 허용하고 v2를 보존하기: API 계약이 400으로 정해져 있어 기각.
+
 ## DEC-261124-thought-v2-3f8a — 내 생각 정리를 적응형 3단계 + 완료 초안으로 바꾼다 (Figma M01 v2)
 
 - **Date**: 2026-11-24

@@ -6,6 +6,15 @@ updated: 2026-11-24
 
 # Progress
 
+## 2026-11-24 — 저장된 v2 생각 기록 편집기 (DEC-261124-thought-v2-edit-7d1b, 로컬 브랜치 feat/thought-v2)
+
+### Completed
+- v2 기록 읽기·수정 화면, 완전한 v2 PATCH payload, v1 편집기 유지. 디버그 활동 프레임 토큰 자리표시자.
+- 테스트: cargo test 165, wasm·host clippy -D warnings 0, E2E T-01~T-05 추가.
+
+### Notes
+- 활동 화면 진입점이 릴리스 빌드에 없음(Gaps). 편집기는 디버그 프레임으로만 검증.
+
 ## 2026-11-24 — 내 생각 정리 v2 (DEC-261124-thought-v2-3f8a, 로컬 브랜치 feat/thought-v2)
 
 ### Completed
