@@ -32,29 +32,21 @@ pub fn ReactionChip(
   }
 }
 
-/// Question or next-word suggestion bar (`4030:596`), with caller-owned
-/// actions.
+/// Question suggestion bar (`4030:596`), with caller-owned actions.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SuggestMode {
   #[default]
   Question,
-  Next,
 }
 
 #[derive(Clone, Debug, Default)]
 pub struct SuggestBarData {
-  pub mode:        SuggestMode,
-  pub question:    String,
-  pub suggestions: Vec<String>,
+  pub mode:     SuggestMode,
+  pub question: String,
 }
 
 #[component]
-pub fn SuggestBar(
-  props: SuggestBarData,
-  on_refresh: Callback<()>,
-  on_select: Callback<String>,
-  on_more: Callback<()>,
-) -> impl IntoView {
+pub fn SuggestBar(props: SuggestBarData, on_refresh: Callback<()>) -> impl IntoView {
   match props.mode {
     SuggestMode::Question => view! {
         <div class="suggest-bar suggest-question" role="group" aria-label="생각해 볼 질문">
@@ -63,18 +55,5 @@ pub fn SuggestBar(
         </div>
     }
     .into_any(),
-    SuggestMode::Next => {
-      let items = props.suggestions.into_iter().take(3).map(|suggestion| {
-                let callback = on_select;
-                let selected_text = suggestion.clone();
-                view! { <button type="button" class="suggest-item" on:click=move |_| callback.run(selected_text.clone())>{suggestion}</button> }
-            }).collect_view();
-      view! {
-                <div class="suggest-bar suggest-next" role="group" aria-label="이어 쓸 표현">
-                    {items}
-                    <button type="button" class="suggest-more" aria-label="추천 더보기" on:click=move |_| on_more.run(())>"⌃"</button>
-                </div>
-            }.into_any()
-    },
   }
 }

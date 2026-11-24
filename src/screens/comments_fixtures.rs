@@ -66,16 +66,13 @@ pub(super) fn fixture_view(
     fixture,
     crate::debug::CommentsFixture::ComposeEmpty
       | crate::debug::CommentsFixture::ComposeTyping
-      | crate::debug::CommentsFixture::ComposePhraseApplied
       | crate::debug::CommentsFixture::ComposeToneSuggestion
       | crate::debug::CommentsFixture::ComposeSuggestionApplied
       | crate::debug::CommentsFixture::ComposePosting
       | crate::debug::CommentsFixture::ComposeFailed
       | crate::debug::CommentsFixture::ComposeM01Draft
       | crate::debug::CommentsFixture::ComposeLeave
-      | crate::debug::CommentsFixture::M07Phrases
       | crate::debug::CommentsFixture::ReplyEmpty
-      | crate::debug::CommentsFixture::ReplyPhraseApplied
   );
   // Figma 8010:698 (typed draft) and 8010:5584 (empty + AI question bar) show the
   // comment list under the composer, so they render through the list path.
@@ -114,16 +111,10 @@ pub(super) fn fixture_view(
       },
     );
   }
-  let is_reply = matches!(
-    fixture,
-    crate::debug::CommentsFixture::ReplyEmpty | crate::debug::CommentsFixture::ReplyPhraseApplied
-  );
+  let is_reply = fixture == crate::debug::CommentsFixture::ReplyEmpty;
   let text = RwSignal::new(match fixture {
     crate::debug::CommentsFixture::ComposeTyping => {
       "주말 도심 통행 제한은 대중교통 확충과 함께 검토해야 한다고 생각해요.".into()
-    },
-    crate::debug::CommentsFixture::ComposePhraseApplied => {
-      "주말 도심 통행 제한은 대중교통 확충과 함께 검토해야 해요. 다만 ".into()
     },
     crate::debug::CommentsFixture::ComposeToneSuggestion => {
       "찬성하는 사람들은 현장 상황을 하나도 모르는 것 같아요.".into()
@@ -137,11 +128,10 @@ pub(super) fn fixture_view(
     crate::debug::CommentsFixture::ComposeM01Draft => {
       "저는 이동 편의가 중요하다고 생각해요. 대중교통이 먼저 늘어나면 찬성할 수 있을 것 같아요.".into()
     },
-    crate::debug::CommentsFixture::ComposeLeave | crate::debug::CommentsFixture::M07Phrases => {
+    crate::debug::CommentsFixture::ComposeLeave => {
       "주말 도심 통행 제한은 ".into()
     },
     crate::debug::CommentsFixture::ReplyEmpty => "@도심출근러 ".into(),
-    crate::debug::CommentsFixture::ReplyPhraseApplied => "@도심출근러 다만 주변 도로 혼잡도 함께 살펴야 해요.".into(),
     _ => String::new(),
   });
   let error = RwSignal::new(if fixture == crate::debug::CommentsFixture::ComposeFailed {
@@ -151,19 +141,13 @@ pub(super) fn fixture_view(
   });
   let posting = RwSignal::new(fixture == crate::debug::CommentsFixture::ComposePosting);
   let question = RwSignal::new("통행 제한, 누구에게 어떤 변화가 생길까요?".to_owned());
-  let phrases = RwSignal::new(vec!["왜냐하면".into(), "다만".into(), "만약".into()]);
   view! { <section class="comments-section" aria-label="댓글 fixture">
         <header class="comments-issue-header"><p class="eyebrow">"사회 · 환경"</p><h1>"주말 도심 차량 통행 제한 검토"</h1></header>
         <Composer is_reply=is_reply reply_target=if is_reply { Some("도심출근러".into()) } else { None }
             text=text error=error posting=posting on_submit=Callback::new(move |()| {}) on_cancel=None
             notice=matches!(fixture, crate::debug::CommentsFixture::ComposeM01Draft)
                 .then(|| RwSignal::new("생각 정리로 초안을 만들었어요. 자유롭게 고쳐 주세요".to_owned()))
-            question=Some(question) suggestions=Some(phrases) on_more=Some(Callback::new(move |()| {}))
-            on_suggestion=Some(Callback::new(move |phrase: String| {
-                // Local test double: exercise the real insertion path (no API
-                // traffic) so the auto-grow Effect is regression-tested.
-                crate::components::comments::insert_at_caret(text, &format!("{phrase} "), "composer-textarea");
-            }))/>
+            question=Some(question)/>
         {super::comments_fixture_states::overlay(fixture)}
     </section> }.into_any()
 }

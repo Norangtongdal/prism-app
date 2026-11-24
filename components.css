@@ -32,10 +32,7 @@
 
 .suggest-bar { display: flex; width: 100%; min-height: var(--prism-touch-min); align-items: center; background: var(--prism-color-surface-subtle); border-top: 1px solid var(--prism-color-border-subtle); }
 .suggest-question { justify-content: space-between; gap: var(--prism-space-8); padding: 0 4px 0 12px; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-13); }
-.suggest-question button, .suggest-more { width: 44px; min-width: 44px; min-height: var(--prism-touch-min); padding: 0; background: transparent; color: var(--prism-color-text-secondary); }
-.suggest-next { gap: 0; padding: 0 4px 0 12px; }
-.suggest-item { width: auto; min-width: 0; min-height: var(--prism-touch-min); flex: 1; overflow: hidden; padding: 0 4px; background: transparent; color: var(--prism-color-text-primary); font-size: var(--prism-font-caption-12); text-overflow: ellipsis; white-space: nowrap; }
-.suggest-item + .suggest-item { border-left: 1px solid var(--prism-color-border); }
+.suggest-question button { width: 44px; min-width: 44px; min-height: var(--prism-touch-min); padding: 0; background: transparent; color: var(--prism-color-text-secondary); }
 
 .map-bubble { display: flex; flex: none; flex-direction: column; justify-content: center; align-items: center; gap: 2px; padding: 0 8px; border: 0; border-radius: 50%; background: var(--prism-color-brand-subtle); color: var(--prism-color-text-strong); font-size: var(--prism-font-caption-12); text-align: center; }
 .map-bubble-label { font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-caption-12); }

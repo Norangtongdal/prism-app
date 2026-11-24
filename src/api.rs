@@ -565,7 +565,7 @@ pub async fn comment_toned_rewrite(body: &str, token: &str) -> Result<serde_json
   request("POST", "/v1/ai/toned-rewrite", Some(token), Some(&payload)).await
 }
 
-/// Fetch cached issue-aware question and phrase suggestions.
+/// Fetch the cached issue-aware question suggestion.
 pub async fn comment_suggestions(issue_id: i64, token: &str) -> Result<serde_json::Value, String> {
   let payload = serde_json::json!({ "article_id": issue_id });
   request("POST", "/v1/ai/suggestions", Some(token), Some(&payload)).await

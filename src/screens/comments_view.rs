@@ -54,9 +54,6 @@ pub(super) struct ViewState {
   pub tone_suggestion:     RwSignal<Option<(String, String)>>,
   pub tone_bypass:         RwSignal<bool>,
   pub suggestion_question: RwSignal<String>,
-  pub phrase_suggestions:  RwSignal<Vec<String>>,
-  pub m07_phrases:         RwSignal<Vec<crate::types::SuggestionPhrase>>,
-  pub phrase_sheet_open:   RwSignal<bool>,
 }
 pub(super) struct ViewActions {
   pub submit_comment:      Callback<()>,
@@ -121,9 +118,6 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
     tone_suggestion,
     tone_bypass,
     suggestion_question,
-    phrase_suggestions,
-    m07_phrases,
-    phrase_sheet_open,
   } = state;
   // The 5-7 thread view is active only for the root opened by the thread entry;
   // inline 5-16 reply mode (`reply_parent_id` alone) keeps the full list.
@@ -185,9 +179,6 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                 question_visible=Some(leptos::prelude::Signal::derive(move || {
                     comments.with(|state| matches!(state, CommentsState::Ready(items) if !items.is_empty()))
                 }))
-                suggestions=Some(phrase_suggestions)
-                on_suggestion=Some(Callback::new(move |phrase: String| crate::components::comments::insert_at_caret(composer_text, &format!("{phrase} "), "composer-textarea")))
-                on_more=Some(Callback::new(move |()| phrase_sheet_open.set(true)))
                 on_refresh=Some(refresh_suggestions)
                 on_thought=Some(open_thought)
                 on_retry=Some(Callback::new(move |()| if composer_retryable.get() { on_submit_comment.run(()); }))
@@ -220,9 +211,6 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                             retryable=Some(reply_retryable)
                             on_retry=Some(Callback::new(move |()| on_submit_reply.run(())))
                             question=Some(suggestion_question)
-                            suggestions=Some(phrase_suggestions)
-                            on_suggestion=Some(Callback::new(move |phrase: String| crate::components::comments::insert_at_caret(reply_text, &format!("{phrase} "), "reply-composer-textarea")))
-                            on_more=Some(Callback::new(move |()| phrase_sheet_open.set(true)))
                             on_refresh=Some(refresh_suggestions)
                             on_thought=Some(open_thought)
                         />
@@ -332,7 +320,6 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                 },
                 ActiveSheet::None => view! { <span></span> }.into_any(),
             }}
-            {super::comments_view_sheets::phrase_sheet(phrase_sheet_open, m07_phrases, composer_text, reply_text, reply_parent_id)}
             {super::comments_view_sheets::render(
                 super::comments_view_sheets::OverlayState {
                     login_prompt, leave_to, profile_data, profile_author_id, tone_suggestion, tone_bypass, composer_text, composer_error,
