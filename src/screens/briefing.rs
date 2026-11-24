@@ -216,6 +216,7 @@ pub fn Briefing(
               value.updated_at_epoch = issue.updated_at;
               value.updated_at = crate::components::issue_header::issue_update_label(issue.updated_at);
               value.sources = issue.articles.clone();
+              value.comment_count = Some(issue.comment_count);
               if let Some(briefing) = issue.briefing {
                 // Older cached briefings return the screen fields as null; each block then hides itself.
                 value.question = briefing.question;
@@ -338,6 +339,29 @@ pub fn Briefing(
             </div>
         </Show>
 
+        // Figma mockup order: header, tabs, then the sections and CTA. Tabs stay
+        // visible while the skeleton loads, as they did before the redesign.
+        <Show when=move || !content.get().unavailable && !content.get().loading>
+            {move || {
+                let c = content.get();
+                view! {
+                    <header class="briefing-header">
+                        <span class="briefing-category">{c.category.clone()}</span>
+                        <h1 class="briefing-title">{c.title.clone()}</h1>
+                        <button type="button" class="briefing-sources-link" on:click=move |_| sources_sheet.set(true)>
+                            {format!("출처 {}", c.source_count)}
+                            <span aria-hidden="true">"›"</span>
+                        </button>
+                    </header>
+                }
+            }}
+        </Show>
+
+        <Show when=move || !content.get().unavailable>
+            <crate::screens::issue_tabs::IssueTabs active=Screen::Briefing on_navigate=Callback::new(gate) save=None
+                comment_count=Signal::derive(move || content.get().comment_count)/>
+        </Show>
+
         <Show when=move || content.get().loading && !content.get().unavailable>
             <div class="briefing-loading">
                 <div class="briefing-skeleton" aria-hidden="true">
@@ -357,17 +381,6 @@ pub fn Briefing(
             {move || {
                 let c = content.get();
                 view! { <>
-                    // Figma mockup order: header, tabs, then the briefing sections and the CTA.
-                    <header class="briefing-header">
-                        <span class="briefing-category">{c.category.clone()}</span>
-                        <h1 class="briefing-title">{c.title.clone()}</h1>
-                        <button type="button" class="briefing-sources-link" on:click=move |_| sources_sheet.set(true)>
-                            {format!("출처 {}", c.source_count)}
-                            <img src="public/brand/icons/chevron-right.svg" alt=""/>
-                        </button>
-                    </header>
-                    <crate::screens::issue_tabs::IssueTabs active=Screen::Briefing on_navigate=Callback::new(gate) save=None/>
-
                     <super::briefing_sections::BriefingSections
                         content=c
                         retry=Callback::new(move |()| retry.update(|value| *value = value.wrapping_add(1)))

@@ -177,4 +177,43 @@ test.describe("C 브리핑", () => {
     await expect(page.locator(".briefing-sheet")).toBeVisible();
     await expect(page.locator(".briefing-sheet").getByText("최종 업데이트", { exact: false })).toBeVisible();
   });
+  test("C-16 (DEC-261124-briefing-redesign-4a1c) 상단 '이슈 브리핑' 가운데 정렬, 헤더는 한 줄(분야·제목·출처)이고 본문과 같은 왼쪽 선", async ({ page }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
+    const back = await page.getByRole("button", { name: "목록으로" }).boundingBox();
+    const bar = await page.locator(".briefing-bar-title").boundingBox();
+    const viewport = page.viewportSize();
+    expect(back && bar && viewport).toBeTruthy();
+    const center = bar!.x + bar!.width / 2;
+    const expected = (back!.x + back!.width + viewport!.width) / 2;
+    expect(Math.abs(center - expected)).toBeLessThanOrEqual(6);
+    const category = await page.locator(".briefing-category").boundingBox();
+    const title = await page.locator(".briefing-title").boundingBox();
+    const sources = await page.locator(".briefing-sources-link").boundingBox();
+    const question = await page.locator(".briefing-question").boundingBox();
+    const midY = (box: { y: number; height: number }) => box.y + box.height / 2;
+    expect(category && title && sources && question).toBeTruthy();
+    expect(Math.abs(midY(category!) - midY(title!))).toBeLessThanOrEqual(4);
+    expect(Math.abs(midY(title!) - midY(sources!))).toBeLessThanOrEqual(4);
+    expect(Math.abs(category!.x - question!.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(sources!.x + sources!.width - (question!.x + question!.width))).toBeLessThanOrEqual(1);
+  });
+
+  test("C-17 (DEC-261124-briefing-redesign-4a1c) 탭의 댓글 칸에 이슈 댓글 수 표시", async ({ page }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
+    await expect(tabs(page).getByRole("button", { name: /^댓글 \d+$/ })).toBeVisible();
+  });
+
+  test("C-18 (DEC-261124-briefing-redesign-4a1c) 로딩 중에도 탭이 보이고 스켈레톤이 뜬다", async ({ page }) => {
+    await signUp(page);
+    await page.route("**/v1/issues/91201", async (route: Route) => {
+      await new Promise(resolve => setTimeout(resolve, 2500));
+      await route.continue();
+    });
+    await page.locator("article.home-issue-card", { hasText: FIXTURE.photoIssue.title }).first().locator(".home-issue-open").click();
+    await expect(page.locator(".briefing-skeleton")).toBeVisible({ timeout: 5_000 });
+    await expect(tabs(page).getByRole("button", { name: "브리핑" })).toBeVisible();
+    await expect(page.locator(".briefing-question")).toBeVisible({ timeout: 20_000 });
+  });
 });

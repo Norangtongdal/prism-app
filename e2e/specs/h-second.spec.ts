@@ -74,12 +74,14 @@ test.describe("H 2순위", () => {
     const text = `H05 원댓글 ${Date.now() % 1000}`;
     const created = await apiComment(request, author, FIXTURE.noSummaryIssue.articleId, text);
     const replier = await apiToken(request, nickname("답글"));
-    await apiComment(request, replier, FIXTURE.noSummaryIssue.articleId, "H05 살아있는 답글", (created as { id: number }).id);
+    // Unique per run: earlier runs on the same API leave replies with the same text (strict-mode ambiguity).
+    const reply = `H05 살아있는 답글 ${Date.now() % 1000}`;
+    await apiComment(request, replier, FIXTURE.noSummaryIssue.articleId, reply, (created as { id: number }).id);
     await request.delete(`${API}/v1/comments/${(created as { id: number }).id}`, { headers: { Authorization: `Bearer ${author}` } });
     await signUp(page);
     await openIssueFromHome(page, FIXTURE.noSummaryIssue.title, "댓글");
     await expect(page.getByText("삭제된 댓글이에요").first()).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText("H05 살아있는 답글")).toBeVisible();
+    await expect(page.getByText(reply, { exact: true })).toBeVisible();
   });
 
   test("H-06 '답글' 탭 → 입력 바 답글 모드, @닉네임 자동 입력", async ({ page, request }) => {
