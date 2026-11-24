@@ -137,10 +137,11 @@ test.describe("B 홈 피드", () => {
     await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 10_000 }).toBeGreaterThanOrEqual(before - 5);
   });
 
-  test("B-11 하단 메뉴: 2개만, 스크롤해도 고정", async ({ page }) => {
+  test("B-11 하단 메뉴: 피드·내 활동·설정 3개, 스크롤해도 고정", async ({ page }) => {
+    // Adjusted per DEC-261124-activity-nav-5b3c: the 내 활동 tab is added between 피드 and 설정 (was two items).
     await signUp(page);
     const nav = page.locator(".home-bottom-nav");
-    await expect(nav.locator(".home-nav-item")).toHaveCount(2);
+    await expect(nav.locator(".home-nav-item")).toHaveCount(3);
     await page.locator(".home-issue-list").evaluate(list => list.scrollTo(0, 300));
     await expect(nav).toBeVisible();
   });
