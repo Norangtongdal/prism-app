@@ -48,9 +48,6 @@ pub fn Comments(
     tone_suggestion,
     tone_bypass,
     suggestion_question,
-    phrase_suggestions,
-    m07_phrases,
-    phrase_sheet_open,
     posting,
     comment_posted,
     generation,
@@ -154,8 +151,6 @@ pub fn Comments(
     block_count,
     generation,
     question: suggestion_question,
-    phrases: phrase_suggestions,
-    m07_phrases,
     lookup: load_issue,
   });
   Effect::new(move |_| {
@@ -602,9 +597,6 @@ pub fn Comments(
       tone_suggestion,
       tone_bypass,
       suggestion_question,
-      phrase_suggestions,
-      m07_phrases,
-      phrase_sheet_open,
     },
     super::comments_view::ViewActions {
       submit_comment: Callback::new(move |()| submit_comment()),

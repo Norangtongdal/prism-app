@@ -116,34 +116,6 @@ pub(super) fn render(state: OverlayState, actions: OverlayActions) -> AnyView {
     </> }.into_any()
 }
 
-pub(super) fn phrase_sheet(
-  open: RwSignal<bool>,
-  phrases: RwSignal<Vec<crate::types::SuggestionPhrase>>,
-  text: RwSignal<String>,
-  reply_text: RwSignal<String>,
-  reply_parent: RwSignal<Option<i64>>,
-) -> AnyView {
-  // No M07 items means no sheet content: the sheet never renders a bare heading.
-  view! { <Show when=move || open.get() && phrases.with(|items| !items.is_empty())>
-        <super::sheets::SheetShell open=Signal::derive(move || open.get())
-            on_close=Callback::new(move |()| open.set(false))
-            title="추천 문구" overlay_class="comments-sheet-overlay" section_class="comments-sheet">
-                <p>"누르면 입력창에 들어가요. 자유롭게 고쳐 쓸 수 있어요."</p>
-                {move || phrases.get().into_iter().map(|phrase| {
-                    let insertion = phrase.text.clone();
-                    view! { <button type="button" class="phrase-option" on:click=move |_| {
-                        if reply_parent.get().is_some() {
-                            crate::components::comments::insert_at_caret(reply_text, &format!("{insertion} "), "reply-composer-textarea");
-                        } else {
-                            crate::components::comments::insert_at_caret(text, &format!("{insertion} "), "composer-textarea");
-                        }
-                        open.set(false);
-                    }><strong>{phrase.label}</strong><span>{phrase.text}</span></button> }
-                }).collect_view()}
-        </super::sheets::SheetShell>
-    </Show> }.into_any()
-}
-
 pub(super) fn reply_unavailable(on_back: Callback<()>) -> AnyView {
   // Figma 8010:5393: centred empty-state character, title, message and an outlined action.
   view! { <section class="comments-unavailable" role="status">

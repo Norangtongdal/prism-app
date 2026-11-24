@@ -392,13 +392,6 @@ pub struct CommentReaction {
   pub count:   u32,
 }
 
-/// A server-generated or fixed phrase for the M07 suggestion sheet.
-#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
-pub struct SuggestionPhrase {
-  pub label: String,
-  pub text:  String,
-}
-
 /// Payload for posting/editing a comment.
 #[derive(Clone, Debug, Serialize)]
 pub struct CommentPayload {

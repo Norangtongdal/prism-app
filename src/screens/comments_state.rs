@@ -44,9 +44,6 @@ pub(super) struct CommentsUiState {
   pub(super) tone_suggestion:     leptos::prelude::RwSignal<Option<(String, String)>>,
   pub(super) tone_bypass:         leptos::prelude::RwSignal<bool>,
   pub(super) suggestion_question: leptos::prelude::RwSignal<String>,
-  pub(super) phrase_suggestions:  leptos::prelude::RwSignal<Vec<String>>,
-  pub(super) m07_phrases:         leptos::prelude::RwSignal<Vec<crate::types::SuggestionPhrase>>,
-  pub(super) phrase_sheet_open:   leptos::prelude::RwSignal<bool>,
   pub(super) posting:             leptos::prelude::RwSignal<bool>,
   pub(super) comment_posted:      leptos::prelude::RwSignal<bool>,
   pub(super) generation:          leptos::prelude::RwSignal<u64>,
@@ -95,9 +92,6 @@ impl CommentsUiState {
       tone_bypass:         RwSignal::new(false),
       // Empty until the issue's AI suggestions arrive; the composer hides empty parts.
       suggestion_question: RwSignal::new(String::new()),
-      phrase_suggestions:  RwSignal::new(Vec::new()),
-      m07_phrases:         RwSignal::new(Vec::new()),
-      phrase_sheet_open:   RwSignal::new(false),
       posting:             RwSignal::new(false),
       comment_posted:      RwSignal::new(false),
       generation:          RwSignal::new(0),
@@ -272,52 +266,22 @@ pub(super) struct LoadContext {
   pub(super) block_count: leptos::prelude::RwSignal<u32>,
   pub(super) generation:  leptos::prelude::RwSignal<u64>,
   pub(super) question:    leptos::prelude::RwSignal<String>,
-  pub(super) phrases:     leptos::prelude::RwSignal<Vec<String>>,
-  pub(super) m07_phrases: leptos::prelude::RwSignal<Vec<crate::types::SuggestionPhrase>>,
   /// Re-runs the owning-issue lookup, which owns its own generation.
   pub(super) lookup:      leptos::prelude::Callback<()>,
 }
 
-/// The parts of one `/v1/ai/suggestions` payload that the composer shows.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct SuggestionParts {
-  pub question: String,
-  pub phrases:  Vec<String>,
-  pub m07:      Vec<crate::types::SuggestionPhrase>,
-}
-
-/// Reads one suggestions payload. A missing or malformed part becomes empty, so
-/// the composer hides it rather than showing any static copy in its place.
-pub(super) fn suggestion_parts(data: &serde_json::Value) -> SuggestionParts {
-  let question = data
+/// Reads the question from one `/v1/ai/suggestions` payload. A missing or
+/// malformed question becomes empty, so the composer hides the bar rather than
+/// showing static copy. Other fields in the payload are ignored.
+pub(super) fn question_from_suggestions(data: &serde_json::Value) -> String {
+  data
     .get("questions")
     .and_then(|value| value.as_array())
     .and_then(|items| items.first())
     .and_then(|value| value.as_str())
     .unwrap_or("")
     .trim()
-    .to_owned();
-  let phrases = data
-    .get("phrases")
-    .and_then(|value| value.as_array())
-    .map(|items| {
-      items
-        .iter()
-        .filter_map(serde_json::Value::as_str)
-        .map(str::to_owned)
-        .collect::<Vec<String>>()
-    })
-    .unwrap_or_default();
-  let m07 = data
-    .get("m07")
-    .cloned()
-    .and_then(|value| serde_json::from_value::<Vec<crate::types::SuggestionPhrase>>(value).ok())
-    .unwrap_or_default();
-  SuggestionParts {
-    question,
-    phrases,
-    m07,
-  }
+    .to_owned()
 }
 
 pub(super) fn load_comments(context: LoadContext) -> leptos::prelude::Callback<()> {
@@ -358,10 +322,7 @@ pub(super) fn load_comments(context: LoadContext) -> leptos::prelude::Callback<(
         }
         if let Ok(data) = crate::api::comment_suggestions(article_id, &token).await {
           // Each part is replaced wholesale, so a previous issue's copy never survives a reload.
-          let parts = suggestion_parts(&data);
-          context.question.set(parts.question);
-          context.phrases.set(parts.phrases);
-          context.m07_phrases.set(parts.m07);
+          context.question.set(question_from_suggestions(&data));
         }
       });
     }
@@ -406,7 +367,7 @@ pub(super) fn navigation_callbacks(context: NavigationContext) -> NavigationCall
     };
     spawn_local(async move {
       if let Ok(data) = crate::api::comment_suggestions(article, &token).await {
-        context.question.set(suggestion_parts(&data).question);
+        context.question.set(question_from_suggestions(&data));
       }
     });
   });
@@ -463,41 +424,24 @@ pub(super) fn navigation_callbacks(context: NavigationContext) -> NavigationCall
 
 #[cfg(test)]
 mod tests {
-  use {super::{SuggestionParts, suggestion_parts}, crate::types::SuggestionPhrase, serde_json::json};
+  use {super::question_from_suggestions, serde_json::json};
 
   #[test]
-  fn suggestion_parts_read_what_the_api_returned() {
-    let parts = suggestion_parts(&json!({
+  fn question_reads_the_first_api_question_and_ignores_other_fields() {
+    let question = question_from_suggestions(&json!({
       "ok": true,
       "questions": ["누가 가장 먼저 영향을 받을까요?"],
       "phrases": ["왜냐하면"],
       "m07": [{"label": "생각 말하기", "text": "저는 생각해요."}],
       "fallback": false
     }));
-    assert_eq!(
-      parts,
-      SuggestionParts {
-        question: "누가 가장 먼저 영향을 받을까요?".into(),
-        phrases:  vec!["왜냐하면".into()],
-        m07:      vec![SuggestionPhrase {
-          label: "생각 말하기".into(),
-          text:  "저는 생각해요.".into(),
-        }],
-      }
-    );
+    assert_eq!(question, "누가 가장 먼저 영향을 받을까요?");
   }
 
   #[test]
-  fn missing_or_malformed_suggestions_stay_empty() {
-    let empty = SuggestionParts {
-      question: String::new(),
-      phrases:  Vec::new(),
-      m07:      Vec::new(),
-    };
-    assert_eq!(suggestion_parts(&json!({})), empty);
-    assert_eq!(
-      suggestion_parts(&json!({"questions": [], "phrases": "왜냐하면", "m07": [{"label": "x"}]})),
-      empty
-    );
+  fn missing_or_malformed_question_stays_empty() {
+    assert_eq!(question_from_suggestions(&json!({})), "");
+    assert_eq!(question_from_suggestions(&json!({"questions": []})), "");
+    assert_eq!(question_from_suggestions(&json!({"questions": "질문"})), "");
   }
 }

@@ -1,10 +1,37 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-11-16
+updated: 2026-11-24
 ---
 
 # Decisions
+## DEC-261124-remove-phrase-bar-6a2e — 키보드 위 '이어 쓸 표현' 칩 바와 추천 문구 시트를 제거한다
+
+- **Date**: 2026-11-24
+- **Status**: Active. Supersedes the earlier choice to route the phrase chips through AI (“문구 칩도 AI로”), for the phrase chips and their sheet only. The AI 생각 질문 bar (`suggestion_question`, below the input row) and its ↻ refresh are unchanged.
+
+### Context (배경)
+
+[Fact] 사용자 결정(2026-11-24, 메시지 “키보드 위 phrase_suggestion 삭제”): 댓글·답글 입력창 위(키보드 바로 위)에 뜨는 '이어 쓸 표현' 칩 바를 없앤다.
+[Fact] 칩 바는 입력문이 비어 있지 않을 때만 렌더링되며 `src/components/comments_interactions.rs` Composer에 있었다. 칩 목록은 `/v1/ai/suggestions`의 `phrases`, ⌃ 시트는 `m07`에서 왔다.
+[Fact] 이전 DECISION.md에는 이 칩을 AI로 생성하기로 한 항목이 없다. 그 선택은 대화 기록에만 있었으므로 이 항목은 그 선택을 대체한다고만 기록한다.
+
+### Decision (결정사항)
+
+- 이어 쓸 표현 칩 바, ⌃ 더보기, 추천 문구 시트(`phrase_sheet`)와 관련 상태(`phrase_suggestions`, `m07_phrases`, `phrase_sheet_open`), 파서(`SuggestionParts`), 픽스처(`compose-phrase-applied`, `m07-phrases`, `reply-phrase-applied`), 타입(`SuggestionPhrase`), CSS(`.suggest-next`, `.suggest-item`)를 제거한다.
+- AI 생각 질문 바와 ↻ 다른 질문, 생각 정리 진입, 오류·재시도 배너는 그대로 둔다.
+- `/v1/ai/suggestions` 응답의 `phrases`/`m07`은 앱이 읽지 않으며 무시된다.
+
+### Consequences (영향)
+
+- 앱은 `questions`만 읽는다. 서버 응답 필드를 제거하지는 않는다. prism-api 쪽 문구 생성 비용 정리는 별도 작업이다.
+- E2E 케이스 중 칩을 기대하는 케이스는 없었다(K-02는 질문 바를 검증하며 유지).
+
+### Alternatives (대안)
+
+- 칩을 입력창 위가 아니라 시트에만 두기: 사용자가 바 자체를 원하지 않아 기각.
+- 서버 `phrases`/`m07` 생성까지 끄기: prism-api 변경이 필요하므로 이 작업 범위가 아니다.
+
 ## DEC-261124-nickname-unique-a7d2 — 공개 닉네임 중복을 금지하고 기존 중복은 유지한다
 
 - **Date**: 2026-11-24

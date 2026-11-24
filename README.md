@@ -99,7 +99,6 @@ The 38 frame queries parse in `src/debug.rs:125-162`; screen dispatch is `src/sc
 | `4072:13770` | `replies-unavailable` | `debug.rs:139`; `comments_fixtures.rs:10,191-197`; live `comments_view.rs:176-185` |
 | `4028:8359` | `compose-empty` | `debug.rs:140`; `comments_fixtures.rs:14-50`; `components/comments_interactions.rs:30-107` |
 | `4028:8437` | `compose-typing` | `debug.rs:141`; `comments_fixtures.rs:14-50`; `components/comments_interactions.rs:30-107` |
-| `4028:8515` | `compose-phrase-applied` | `debug.rs:142`; `comments_fixtures.rs:14-50`; `comments_fixture_states.rs:13` |
 | `4029:10536` | `compose-tone-suggestion` | `debug.rs:143`; `comments_fixtures.rs:14-50`; `comments_fixture_states.rs:11` |
 | `4028:8593` | `compose-suggestion-applied` | `debug.rs:144`; `comments_fixtures.rs:14-50`; `comments_fixture_states.rs:12` |
 | `4028:8677` | `compose-posting` | `debug.rs:145`; `comments_fixtures.rs:14-50`; `comments_fixture_states.rs:14` |
@@ -107,9 +106,7 @@ The 38 frame queries parse in `src/debug.rs:125-162`; screen dispatch is `src/sc
 | `4028:8843` | `compose-posted` | `debug.rs:147`; `comments_fixture_data.rs:90-100`; `comments_fixture_states.rs:16` |
 | `4028:8275` | `compose-m01-draft` | `debug.rs:148`; `comments_fixtures.rs:14-50`; live thought draft `comments_state.rs:235-241`, `records.rs:41-43,80-88` |
 | `4072:13722` | `compose-leave` | `debug.rs:149`; `comments_fixtures.rs:14-50`; `comments_fixture_states.rs:18`; live guard `comments_view_sheets.rs:70-87` |
-| `4029:10616` | `m07-phrases` | `debug.rs:150`; `comments_fixture_states.rs:19`; live sheet `comments_view_sheets.rs:104-124` |
 | `4023:7673` | `reply-empty` | `debug.rs:151`; `comments_fixtures.rs:14-50`; live reply routing `comments.rs:200-221` |
-| `4023:7998` | `reply-phrase-applied` | `debug.rs:152`; `comments_fixtures.rs:14-50`; live insertion `comments_view.rs:120-130` |
 | `4041:9711` | `menu-others` | `debug.rs:153`; `comments_fixture_states.rs:21`; live `components/comments_interactions.rs:111-141` |
 | `4041:9752` | `menu-mine` | `debug.rs:154`; `comments_fixture_states.rs:22`; live `components/comments_interactions.rs:111-141` |
 | `4041:9821` | `edit-active` | `debug.rs:155`; `comments_fixture_data.rs:54-61`; live `comments_render.rs:34-83` |

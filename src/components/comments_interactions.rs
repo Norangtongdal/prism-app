@@ -57,11 +57,8 @@ pub fn Composer(
   /// Whether the empty-draft question bar is shown. Driven by the list state:
   /// Figma hides it on the empty, loading and error comment frames (8010:632/653/677).
   #[prop(default = None)] question_visible: Option<leptos::prelude::Signal<bool>>,
-  #[prop(default = None)] suggestions: Option<RwSignal<Vec<String>>>,
-  #[prop(default = None)] on_suggestion: Option<Callback<String>>,
   #[prop(default = None)] on_refresh: Option<Callback<()>>,
   #[prop(default = None)] on_focus: Option<Callback<()>>,
-  #[prop(default = None)] on_more: Option<Callback<()>>,
   #[prop(default = None)] on_thought: Option<Callback<()>>,
   #[prop(default = None)] on_retry: Option<Callback<()>>,
   #[prop(default = None)] retryable: Option<RwSignal<bool>>,
@@ -108,26 +105,6 @@ pub fn Composer(
           ev.prevent_default();
           on_submit.run(());
       }>
-          {move || if text.get().trim().is_empty() {
-              // The AI 생각 질문 bar lives below the input row (see the block before the count).
-              ().into_any()
-          } else {
-              let phrases = suggestions.map(|items| items.get()).unwrap_or_default();
-              // No phrases means no phrase bar: an empty bar is a grey strip with no content.
-              if phrases.is_empty() {
-                  ().into_any()
-              } else {
-                  view! { <div class="suggest-bar" role="group" aria-label="이어 쓸 표현">
-                      {phrases.into_iter().take(3).map(|phrase| {
-                          let callback = on_suggestion;
-                          let insert = phrase.clone();
-                          view! { <button type="button" class="suggest-item"
-                              on:click=move |_| if let Some(callback) = callback { callback.run(insert.clone()); }>{phrase}</button> }
-                      }).collect_view()}
-                      {on_more.map(|callback| view! { <button type="button" class="suggest-more" aria-label="추천 문구 더 보기" on:click=move |_| callback.run(())>"⌃"</button> })}
-                  </div> }.into_any()
-              }
-          }}
           {reply_target.map(|t| view! {
               <div class="composer-reply-target">
                   <span class="reply-mention">{format!("@{}", t)}</span>

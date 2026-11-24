@@ -1,10 +1,19 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-11-19
+updated: 2026-11-24
 ---
 
 # Progress
+
+## 2026-11-24 — 키보드 위 이어 쓸 표현 바 제거 (DEC-261124-remove-phrase-bar-6a2e, 로컬 브랜치 feat/remove-phrase-bar)
+
+### Completed
+- 입력창 위 '이어 쓸 표현' 칩 바, ⌃ 시트(`phrase_sheet`), `phrases`/`m07` 파서·상태·픽스처·타입·CSS 제거. AI 생각 질문 바는 유지.
+- `cargo check` (wasm), `cargo test` 153 passed, `cargo clippy` (wasm) 0 warnings.
+
+### Notes
+- 로컬 전용. push·릴리스 미승인.
 
 ## 2026-11-24 — 팀 기능명세서·QA 정렬 (DEC-261124-*, 로컬 브랜치 feat/spec-alignment)
 
