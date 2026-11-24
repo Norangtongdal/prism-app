@@ -285,6 +285,15 @@ pub async fn fetch_thoughts(token: &str) -> Result<crate::types::Items<crate::ty
   request("GET", "/v1/me/thoughts", Some(token), None::<&()>).await
 }
 
+/// Replaces a v2 thought's answers and draft (`PATCH /v1/me/thoughts/:id`, complete v2 payload).
+pub async fn update_thought_v2(
+  id: i64,
+  payload: &crate::types::ThoughtV2Payload,
+  token: &str,
+) -> Result<crate::types::ThoughtRecord, String> {
+  request("PATCH", &format!("/v1/me/thoughts/{id}"), Some(token), Some(payload)).await
+}
+
 pub async fn update_thought(
   id: i64,
   payload: &crate::types::ThoughtPayload,

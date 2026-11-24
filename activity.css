@@ -65,6 +65,8 @@
 .thought-chip { display:inline-flex; align-items:center; gap:6px; min-height:40px; border:1px solid #dadada; border-radius:var(--prism-radius-full); padding:0 14px; background:var(--prism-color-surface); color:var(--prism-color-text-primary); font-size:var(--prism-font-body-14); }
 .thought-chip.is-custom { border-style:dashed; border-color:var(--prism-color-brand); color:var(--prism-color-brand); }
 .thought-chip-check, .thought-chip-plus { width:16px; height:16px; filter:none; }
+/* v2 editor: saved keywords and clue are shown, not editable. */
+.thought-chip-static { pointer-events:none; cursor:default; }
 .thought-chip.is-selected { border:1.5px solid var(--prism-color-brand); background:#dcebff; color:var(--prism-color-brand); font-weight:var(--prism-font-weight-medium); }
 .thought-buffer-field { display:flex; flex-direction:column; gap:8px; }
 .thought-buffer-field > span { font-size:var(--prism-font-body-14); font-weight:var(--prism-font-weight-medium); }
