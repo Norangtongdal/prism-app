@@ -1,38 +1,37 @@
 // 부스 흐름 통합 테스트 (X-01 … X-07). Source: Prism MVP QA 테스트 케이스 (Nov 10).
 import type { Browser, Page, Route } from "@playwright/test";
 import { expect, test, isolateContext } from "./fixtures";
-import { API, FIXTURE, apiComment, apiToken, nickname, openIssueFromHome, signUp } from "./support";
+import { API, FIXTURE, apiComment, apiToken, nickname, openIssueFromHome, signUp, thoughtToComplete } from "./support";
 
 const composer = (page: Page) => page.locator("#composer-textarea");
 const tabs = (page: Page) => page.getByRole("navigation", { name: "이슈 메뉴" });
 
 test.describe("X 부스 흐름", () => {
-  test("X-01 15~20초 체험: 새 사용자 닉네임 → 동의 → 브리핑 → '내 생각 정리하기' → 이유 칩 1개, 20초 안에 끝남", async ({ page }) => {
+  test("X-01 15~20초 체험: 새 사용자 닉네임 → 동의 → 브리핑 → '내 생각 정리하기' → 1단계 선택 → 2단계 키워드, 20초 안에 도달", async ({ page }) => {
+    // Adjusted per DEC-261124-thought-v2-3f8a: the quick path now ends at the step-2 keyword choices (was: one 이유 chip).
     const started = Date.now();
     await signUp(page);
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
     await page.getByRole("button", { name: "내 생각 정리하기" }).click();
-    await page.getByRole("dialog", { name: "내 생각 정리" }).getByRole("button", { name: "아직 모르겠어요" }).click();
+    const sheet = page.getByRole("dialog", { name: "내 생각 정리" });
+    await sheet.getByRole("button", { name: "생활 방식 변화", exact: true }).click();
+    await sheet.getByRole("button", { name: "다음", exact: true }).click();
+    await expect(sheet.getByRole("button", { name: "영향받는 사람", exact: true })).toBeVisible({ timeout: 15_000 });
     const elapsed = (Date.now() - started) / 1000;
     console.log(`X-01 elapsed ${elapsed.toFixed(1)}s`);
     expect(elapsed).toBeLessThanOrEqual(20);
   });
 
-  test("X-02 1~3분 흐름(보정: 3단계 버퍼): 1/3 칩 → 2/3 이유 → 3/3 칩 → 초안 → 게시 → 다른 댓글에 답글", async ({ page, request }) => {
-    // Corrected case (decision: 3단계 유지): the buffer is three steps, not the older four-step wording.
+  test("X-02 1~3분 흐름(v2 적응형 3단계): 1단계 칩 → 2단계 키워드·글 → 3단계 키워드 → 정리 초안 → 게시 → 다른 댓글에 답글", async ({ page, request }) => {
+    // Adjusted per DEC-261124-thought-v2-3f8a: the flow is the adaptive v2 sheet (1 → 2 → 3 → completion).
     // The map's refresh-interval part (team decision pending) is not asserted here.
     const other = await apiToken(request, nickname("부스"));
     const seed = await apiComment(request, other, FIXTURE.photoIssue.articleId, "부스 기존 댓글");
     await signUp(page);
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
     await page.getByRole("button", { name: "내 생각 정리하기" }).click();
-    const buffer = page.getByRole("dialog", { name: "내 생각 정리" });
-    await buffer.getByRole("button", { name: "아직 모르겠어요" }).click();
-    await buffer.getByRole("button", { name: "다음" }).click();
-    await buffer.locator("textarea").fill("부스 이유 입력");
-    await buffer.getByRole("button", { name: "다음" }).click();
-    await buffer.getByRole("button", { name: "아직 모르겠어요" }).click();
-    await buffer.getByRole("button", { name: "이 생각으로 댓글 초안 쓰기" }).click();
+    await thoughtToComplete(page, "부스 이유 입력");
+    await page.getByRole("dialog", { name: "내 생각 정리" }).getByRole("button", { name: "이 정리로 댓글 초안 쓰기", exact: true }).click();
     await page.getByRole("button", { name: "댓글 등록" }).click();
     await expect(page.getByText("의견을 남겼어요")).toBeVisible({ timeout: 15_000 });
     // Reply to the seeded comment (2순위 답글).
