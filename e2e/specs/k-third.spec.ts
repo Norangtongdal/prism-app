@@ -1,7 +1,7 @@
 // QA 3·4순위 (K-01 … K-09, N-01). Source: Prism MVP QA 테스트 케이스 (Nov 10).
 import type { Page } from "@playwright/test";
 import { expect, test, isolateContext } from "./fixtures";
-import { FIXTURE, apiComment, apiToken, nickname, openIssueFromHome, signUp } from "./support";
+import { FIXTURE, apiComment, apiToken, nickname, openIssueFromHome, signUp, thoughtToComplete } from "./support";
 
 const buffer = (page: Page) => page.getByRole("dialog", { name: "내 생각 정리" });
 const composer = (page: Page) => page.locator("#composer-textarea");
@@ -12,12 +12,9 @@ test.describe("K 3·4순위", () => {
     await signUp(page);
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
     await page.getByRole("button", { name: "내 생각 정리하기" }).click();
-    await buffer(page).getByRole("button", { name: "아직 모르겠어요" }).click();
-    await buffer(page).getByRole("button", { name: "다음" }).click();
-    await buffer(page).locator("textarea").fill("K01 비공개 기록");
-    await buffer(page).getByRole("button", { name: "다음" }).click();
-    await buffer(page).getByRole("button", { name: "아직 모르겠어요" }).click();
-    await buffer(page).getByRole("button", { name: "비공개로 기록하기" }).click();
+    // Adjusted per DEC-261124-thought-v2-3f8a: the private save lives on the completion step (after 정리 보기).
+    await thoughtToComplete(page, "K01 비공개 기록");
+    await buffer(page).getByRole("button", { name: "비공개로 기록하기", exact: true }).click();
     await expect(buffer(page)).toHaveCount(0);
     await expect(page.getByText("생각 기록에 저장했어요")).toBeVisible();
     await expect(page.getByRole("navigation", { name: "이슈 메뉴" }).getByRole("button", { name: "브리핑" })).toHaveAttribute("aria-current", "page");

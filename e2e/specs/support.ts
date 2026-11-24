@@ -68,3 +68,19 @@ export async function apiComment(request: APIRequestContext, token: string, arti
   expect(response.status(), `seed comment: ${body}`).toBeLessThan(300);
   return response.json();
 }
+
+// 내 생각 정리 v2 (DEC-261124-thought-v2-3f8a): drive the adaptive sheet from step 1 to the completion step.
+// Options come from the seeded issue 91201 `thought_start` and the E2E mock's deterministic step 2/3 output.
+export async function thoughtToComplete(page: Page, text = "E2E 이유 입력") {
+  const sheet = page.getByRole("dialog", { name: "내 생각 정리" });
+  await sheet.getByRole("button", { name: "생활 방식 변화", exact: true }).click();
+  await sheet.getByRole("button", { name: "다음", exact: true }).click();
+  await expect(sheet.getByRole("button", { name: "영향받는 사람", exact: true })).toBeVisible({ timeout: 15_000 });
+  await sheet.getByRole("button", { name: "영향받는 사람", exact: true }).click();
+  await sheet.locator("textarea").fill(text);
+  await sheet.getByRole("button", { name: "다음", exact: true }).click();
+  await expect(sheet.getByRole("button", { name: "필요한 기준", exact: true })).toBeVisible({ timeout: 15_000 });
+  await sheet.getByRole("button", { name: "필요한 기준", exact: true }).click();
+  await sheet.getByRole("button", { name: "정리 보기", exact: true }).click();
+  await expect(sheet.getByRole("heading", { name: "내 생각 정리 초안" })).toBeVisible({ timeout: 15_000 });
+}
