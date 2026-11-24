@@ -15,6 +15,21 @@ use {
 /// shell must route their exits through the leave prompt instead of discarding
 /// the draft silently; the private thought editor shares this signal with
 /// Comments, so a bottom-nav exit from either screen is guarded.
+/// Debug activity frames skip session restore (see the startup task), so they
+/// need a placeholder credential to render the signed-in activity views. The
+/// fixture path never sends it: its records and step-1 options are preloaded.
+#[cfg(debug_assertions)]
+fn debug_activity_token() -> Option<String> {
+  crate::debug::frame_from_query()
+    .and_then(crate::debug::DebugFrame::activity_fixture)
+    .map(|_| "debug-activity-token".to_owned())
+}
+
+#[cfg(not(debug_assertions))]
+fn debug_activity_token() -> Option<String> {
+  None
+}
+
 fn draft_guard_screen(screen: Screen) -> bool { matches!(screen, Screen::Comments | Screen::Thoughts) }
 
 #[component]
@@ -42,7 +57,7 @@ pub fn App() -> impl IntoView {
   let screen = RwSignal::new(debug_frame.map_or(Screen::Splash, crate::debug::DebugFrame::screen));
   #[cfg(not(debug_assertions))]
   let screen = RwSignal::new(Screen::Splash);
-  let token = RwSignal::new(None::<String>);
+  let token = RwSignal::new(debug_activity_token());
   // Debug fixtures skip the startup identity restore, so the home frame seeds
   // the frame's sample nickname to render the Figma greeting.
   #[cfg(debug_assertions)]
