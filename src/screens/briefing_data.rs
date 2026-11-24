@@ -70,6 +70,7 @@ impl BriefingContent {
 
 /// Sample content for debug frames. Carries the new briefing fields so the
 /// redesigned layout is reviewable without a live API.
+#[cfg(debug_assertions)]
 fn sample_content() -> BriefingContent {
   BriefingContent {
     issue_id:         Some(90),
