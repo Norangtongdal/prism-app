@@ -162,6 +162,16 @@ pub struct BriefingData {
   /// 나도 해당될까? text for the 대한민국 20대 reader; `null` in older cached briefings.
   #[serde(default)]
   pub applies_to:   Option<String>,
+  /// 내 생각 정리 v2 step-1 options (prism-api `briefing.thought_start`); `null` in older cached briefings.
+  #[serde(default)]
+  pub thought_start: Option<BriefingThoughtStart>,
+}
+
+/// The pre-generated step-1 question and its four issue options.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct BriefingThoughtStart {
+  pub question: String,
+  pub issues:   Vec<String>,
 }
 
 /// One 영향 row: how an issue may touch one situation (for example 직장인).
@@ -220,6 +230,76 @@ pub struct ThoughtAnswer {
   pub value: String,
 }
 
+/// Step-2 answer. `clue` is always sent (null unless the "아직 모르겠어요" keyword is chosen).
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct ThoughtStep2Answer {
+  pub keywords: Vec<String>,
+  pub text:     String,
+  pub clue:     Option<String>,
+}
+
+/// Step-3 answer. The server rejects a `clue` key here, so the type has none.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct ThoughtStep3Answer {
+  pub keywords: Vec<String>,
+  pub text:     String,
+}
+
+/// The adaptive v2 answers (內 생각 정리 v2) as stored and sent to the API.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct ThoughtFlowAnswers {
+  pub step1: ThoughtAnswer,
+  pub step2: ThoughtStep2Answer,
+  pub step3: ThoughtStep3Answer,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct ThoughtFlowV2 {
+  pub answers: ThoughtFlowAnswers,
+  pub draft:   String,
+}
+
+/// `POST /v1/me/thoughts` and `PATCH /v1/me/thoughts/:id` body for a v2 thought.
+#[derive(Clone, Debug, Serialize)]
+pub struct ThoughtV2Payload {
+  pub issue_id:   i64,
+  pub thought_v2: ThoughtFlowV2,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct ThoughtNextAnswers {
+  pub step1: ThoughtAnswer,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub step2: Option<ThoughtStep2Answer>,
+}
+
+/// `POST /v1/ai/thought-next`: step 2 sends step 1 only; step 3 also sends step 2.
+#[derive(Clone, Debug, Serialize)]
+pub struct ThoughtNextRequest {
+  pub issue_id: i64,
+  pub step:     u8,
+  pub answers:  ThoughtNextAnswers,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct ThoughtNextResponse {
+  pub question: String,
+  pub keywords: Vec<String>,
+  pub clues:    Vec<String>,
+  pub fallback: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct ThoughtDraftRequest {
+  pub answers: ThoughtFlowAnswers,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct ThoughtDraftResponse {
+  pub draft:    String,
+  pub fallback: bool,
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct ThoughtPayload {
   pub issue_id: i64,
@@ -244,6 +324,9 @@ pub struct ThoughtRecord {
   /// Briefing concerns offered for Q3; absent on payloads from before the concerns contract.
   #[serde(default)]
   pub q3_options: Vec<String>,
+  /// 내 생각 정리 v2 answers and draft; `null` for legacy thoughts.
+  #[serde(default)]
+  pub thought_v2: Option<ThoughtFlowV2>,
   pub is_private: bool,
 }
 
