@@ -1,9 +1,9 @@
-//! Section 04 (Figma 18:1707): issue briefing, perspectives and related
-//! sources. API summary text stays plain text; private article bodies are never
+//! 브리핑 tab (DEC-261124-briefing-redesign-4a1c): issue question, 30초 상황 정리,
+//! impact chips, related sources, and the sources sheet. API summary text stays plain text; private article bodies are never
 //! rendered (DEC-005).
 use {
   super::{
-    briefing_data::{Perspective, debug_content, from_article},
+    briefing_data::{debug_content, from_article},
     states::{ConfirmDialog, DialogTone},
     summaries::safe_source,
   },
@@ -19,30 +19,14 @@ use {
 
 
 // IA10 related articles for issues whose briefing has not been generated yet.
-async fn fill_perspectives(content: RwSignal<super::briefing_data::BriefingContent>, article_id: i64) {
+async fn fill_related(content: RwSignal<super::briefing_data::BriefingContent>, article_id: i64) {
   let path = format!("/v1/articles/{article_id}/perspectives");
   let result = api::request::<Items<Article>>("GET", &path, None, None::<&()>).await;
   if content.is_disposed() {
     return;
   }
   if let Ok(items) = result {
-    content.update(|c| {
-      c.related = items.items.clone();
-      if c.perspectives.is_empty() {
-        c.perspectives = items
-          .items
-          .iter()
-          .map(|a| Perspective {
-            name:        a.provider.clone(),
-            keyword:     String::new(),
-            claim:       a.title.clone(),
-            evidence:    a.summary.clone().unwrap_or_default(),
-            alternative: None,
-            source:      Some(a.clone()),
-          })
-          .collect();
-      }
-    });
+    content.update(|c| c.related = items.items);
   }
 }
 
@@ -69,9 +53,6 @@ pub fn Briefing(
   let save = RwSignal::new(false);
   let save_pending = RwSignal::new(false);
   let save_error = RwSignal::new(String::new());
-  // MVP C / Figma 8010:260: a representative photo that fails to load is an
-  // isolated section error — the rest of the briefing keeps rendering.
-  let hero_failed = RwSignal::new(false);
   let sources_sheet = RwSignal::new(false);
   // MVP 4-6 업데이트 이력: loaded with the issue, shown in the sources sheet.
   let update_history = RwSignal::new(Vec::<crate::types::IssueUpdate>::new());
@@ -96,7 +77,6 @@ pub fn Briefing(
     }
   }
   let source_target = RwSignal::new(None::<i64>);
-  let perspectives_expanded = RwSignal::new(false);
   let retry = RwSignal::new(0_u32);
 
   Effect::new(move |_| {
@@ -122,17 +102,8 @@ pub fn Briefing(
       .unwrap_or_default()
   });
   let content = RwSignal::new(initial_content.clone());
-  if initial_content.perspectives_expanded {
-    perspectives_expanded.set(true);
-  }
   if initial_content.sources_sheet_open {
     sources_sheet.set(true);
-  }
-  #[cfg(debug_assertions)]
-  if crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::briefing_fixture)
-    == Some(crate::debug::BriefingFixture::PhotoError)
-  {
-    hero_failed.set(true);
   }
 
   // Load the current issue snapshot and retry on the related-content error
@@ -223,10 +194,10 @@ pub fn Briefing(
             },
           };
           if let Some(issue) = matched {
-            // The perspectives fallback anchors on the opener's
+            // The related fallback anchors on the opener's
             // article for list-scan entries; id-carrying entries
             // anchor on the issue's own first article so a stale
-            // opener article can never pull foreign perspectives.
+            // opener article can never pull foreign related articles.
             let anchor = if detail_id.is_some() {
               issue.articles.first().map(|item| item.id)
             } else {
@@ -244,35 +215,21 @@ pub fn Briefing(
               value.source_count = issue.articles.len();
               value.updated_at_epoch = issue.updated_at;
               value.updated_at = crate::components::issue_header::issue_update_label(issue.updated_at);
-              // Spec 4-2: the representative photo shows when the issue has one (absent -> no photo area).
-              value.hero_image = issue.image_url.clone();
               value.sources = issue.articles.clone();
-              value.summary =
-                crate::types::visible_summary(issue.summary.as_deref(), issue.ai_generated).map(str::to_owned);
               if let Some(briefing) = issue.briefing {
+                // Older cached briefings return the screen fields as null; each block then hides itself.
+                value.question = briefing.question;
+                value.facts = briefing.facts.unwrap_or_default();
+                value.impacts = briefing.impacts.unwrap_or_default();
+                value.applies_to = briefing.applies_to;
                 value.body = briefing.body;
-                value.unconfirmed = briefing.unconfirmed;
-                value.perspectives = briefing
-                  .perspectives
-                  .into_iter()
-                  .map(|perspective| Perspective {
-                    name:        perspective.name,
-                    keyword:     perspective.keyword,
-                    claim:       perspective.claim,
-                    evidence:    perspective.evidence,
-                    alternative: perspective.alternative,
-                    source:      issue
-                      .articles
-                      .iter()
-                      .find(|source| source.id == perspective.source_ref)
-                      .cloned(),
-                  })
-                  .collect();
                 value.related = briefing.related;
               } else {
+                value.question = None;
+                value.facts.clear();
+                value.impacts.clear();
+                value.applies_to = None;
                 value.body.clear();
-                value.unconfirmed.clear();
-                value.perspectives.clear();
                 value.related.clear();
               }
             });
@@ -280,7 +237,7 @@ pub fn Briefing(
             // level and shared, so this screen reads it directly.
             if !had_briefing && detail_id.is_some() {
               if let Some(anchor_id) = anchor {
-                fill_perspectives(content, anchor_id).await;
+                fill_related(content, anchor_id).await;
               }
             }
           } else {
@@ -360,6 +317,7 @@ pub fn Briefing(
             <button type="button" class="detail-topbar-button" aria-label="목록으로" on:click=move |_| screen.set(Screen::Home)>
                 <img src="public/brand/icons/arrow-left.svg" alt=""/>
             </button>
+            <p class="briefing-bar-title">"이슈 브리핑"</p>
             // HIDDEN (MVP C/D2): 이슈 저장 토글. 저장 상태·요청 배선
             // (is_saved/save_busy/toggle_saved_issue)은 사후 삭제 패스까지 보존한다.
             <button type="button" class="detail-topbar-button save-toggle" hidden=true aria-pressed=move || is_saved().to_string()
@@ -370,11 +328,6 @@ pub fn Briefing(
             </button>
         </header>
         {move || if save_error.get().is_empty() { view! { <span></span> }.into_any() } else { view! { <p class="form-error" role="alert">{save_error.get()}</p> }.into_any() }}
-
-        // Tabs
-        <Show when=move || !content.get().unavailable>
-            <crate::screens::issue_tabs::IssueTabs active=Screen::Briefing on_navigate=Callback::new(gate) save=None/>
-        </Show>
 
         <Show when=move || content.get().unavailable>
             <div class="briefing-unavailable" role="status">
@@ -404,51 +357,28 @@ pub fn Briefing(
             {move || {
                 let c = content.get();
                 view! { <>
-                    // Issue header
-                    <crate::components::issue_header::IssueHeaderView
-                        header=crate::types::IssueHeader { category:c.category.clone(), title:c.title.clone(), source_count:c.source_count as u32, updated_at:c.updated_at_epoch }
-                        on_sources=Callback::new(move |()| sources_sheet.set(true))/>
-
-                    // Hero photo — only when the issue actually has one (MVP C:
-                    // 대표 사진은 있을 때만). A failed load is an isolated section
-                    // error (Figma 8010:260) and never hides the summary or body.
-                    {c.hero_image.clone().map(|src| {
-                        let credit = c.hero_credit.clone();
-                        view! {
-                            <figure class="briefing-hero">
-                                {move || if hero_failed.get() {
-                                    view! {
-                                        <div class="briefing-hero-error" role="status">
-                                            <p>"대표 사진을 불러오지 못했어요"</p>
-                                            <button type="button" class="hero-retry"
-                                                on:click=move |_| hero_failed.set(false)>"다시 시도"</button>
-                                        </div>
-                                    }.into_any()
-                                } else {
-                                    view! {
-                                        <img src=src.clone() alt=""
-                                            style="width:353px;height:200px;border-radius:16px;object-fit:cover;"
-                                            on:error=move |_| hero_failed.set(true)/>
-                                    }.into_any()
-                                }}
-                                {move || (!hero_failed.get()).then(|| credit.clone().map(|cr| view! { <figcaption>{cr}</figcaption> }))}
-                            </figure>
-                        }
-                    })}
+                    // Figma mockup order: header, tabs, then the briefing sections and the CTA.
+                    <header class="briefing-header">
+                        <span class="briefing-category">{c.category.clone()}</span>
+                        <h1 class="briefing-title">{c.title.clone()}</h1>
+                        <button type="button" class="briefing-sources-link" on:click=move |_| sources_sheet.set(true)>
+                            {format!("출처 {}", c.source_count)}
+                            <img src="public/brand/icons/chevron-right.svg" alt=""/>
+                        </button>
+                    </header>
+                    <crate::screens::issue_tabs::IssueTabs active=Screen::Briefing on_navigate=Callback::new(gate) save=None/>
 
                     <super::briefing_sections::BriefingSections
                         content=c
-                        expanded=perspectives_expanded
-                        toggle=Callback::new(move |()| perspectives_expanded.update(|value| *value = !*value))
-                        open_source=Callback::new(move |id| { source_target.set(Some(id)); sources_sheet.set(true); })
                         retry=Callback::new(move |()| retry.update(|value| *value = value.wrapping_add(1)))
                     />
 
-                    // Bottom CTA
-                    // Figma Bottom CTA (18:1815): fixed white bar with a top
-                    // border; the page reserves its height so nothing hides.
+                    // Bottom CTA: fixed bar; the page reserves its height so nothing hides.
                     <div class="briefing-cta-bar">
-                        <button class="primary cta" on:click=move |_| thought_buffer_open.set(true) >"내 생각 정리하기"</button>
+                        <p class="briefing-cta-caption">"이 이슈, 나는 어떻게 생각하나요?"</p>
+                        <button class="primary cta" on:click=move |_| thought_buffer_open.set(true)>
+                            <img src="public/brand/icons/lightbulb.svg" alt=""/>"내 생각 정리하기"
+                        </button>
                     </div>
                 </> }
             }}

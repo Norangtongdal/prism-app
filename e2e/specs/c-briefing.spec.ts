@@ -37,19 +37,25 @@ test.describe("C 브리핑", () => {
     expect(issueListRequests).toBe(0);
   });
 
-  test("C-03 사진 있는 이슈: 사진 + 출처 → 핵심 요약 → 짧은 본문 순서", async ({ page }) => {
+  test("C-03 질문 → 30초 상황 정리 → 영향 카드 순서, 관점 비교 없음", async ({ page }) => {
+    // Adjusted per DEC-261124-briefing-redesign-4a1c: the briefing follows the redesign mockup.
+    // Original TC expected 핵심 요약 before the body; the summary box is removed and 30초 상황 정리 replaces it.
     await signUp(page);
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
-    await expect(page.locator("main")).toBeVisible();
-    await expect(page.getByText("핵심 요약")).toBeVisible();
+    await expect(page.getByText("30초 상황 정리")).toBeVisible();
     await expect(page.getByText("관점 비교")).toHaveCount(0);
     await expect(page.getByText("관련 기사")).toHaveCount(0);
+    const question = await page.locator(".briefing-question").boundingBox();
+    const situation = await page.locator(".briefing-situation").boundingBox();
+    const impact = await page.locator(".briefing-impact").boundingBox();
+    expect(question && situation && impact && question.y < situation.y && situation.y < impact.y).toBeTruthy();
   });
 
   test("C-04 사진 없는 이슈: 사진 자리 없이 핵심 요약부터", async ({ page }) => {
     await signUp(page);
     await openIssueFromHome(page, FIXTURE.noPhotoIssue.title, "브리핑");
-    await expect(page.locator(".briefing-photo, .detail-photo, img.briefing-hero")).toHaveCount(0);
+    // Adjusted per DEC-261124-briefing-redesign-4a1c: the photo is not shown on the briefing tab.
+    await expect(page.locator(".briefing-photo, .detail-photo, img.briefing-hero, .briefing-hero")).toHaveCount(0);
   });
 
   test("C-05 '내 생각 정리하기' 하단 고정, 본문 마지막 문단을 가리지 않음", async ({ page }) => {
@@ -81,23 +87,15 @@ test.describe("C 브리핑", () => {
     await expect(tabs(page).getByRole("button", { name: "브리핑" })).toBeVisible({ timeout: 20_000 });
   });
 
-  test("C-08 사진 불러오기만 실패 → 사진 자리에만 오류, 다시 시도로 사진만 다시", async ({ page }) => {
-    // Fixture 91201 now carries a photo on the allowed host img1.daumcdn.net (prism-api 524295f).
-    // The image request is intercepted: failing first, then served, so the retry path is exercised.
+  test("C-08 대표 사진은 브리핑에서 뺀다: 사진 요청이 실패해도 사진 자리·오류 문구 없음", async ({ page }) => {
+    // Adjusted per DEC-261124-briefing-redesign-4a1c: the representative photo is removed from the briefing screen
+    // (mockup 시안 그대로). Original TC expected a photo error with a retry; no photo area is rendered now.
     await signUp(page);
-    let failImage = true;
-    await page.route("https://img1.daumcdn.net/**", async (route: Route) => {
-      if (failImage) await route.abort("failed");
-      else await route.fulfill({ status: 200, contentType: "image/png", body: PNG_1X1 });
-    });
+    await page.route("https://img1.daumcdn.net/**", async (route: Route) => route.abort("failed"));
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
-    const photoError = page.getByText("대표 사진을 불러오지 못했어요");
-    await expect(photoError).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText("핵심 요약")).toBeVisible();
-    failImage = false;
-    await page.getByRole("button", { name: "다시 시도" }).first().click();
-    await expect(photoError).toHaveCount(0, { timeout: 15_000 });
-    await expect(page.locator("img[src*='img1.daumcdn.net']").first()).toBeAttached();
+    await expect(page.getByText("30초 상황 정리")).toBeVisible();
+    await expect(page.getByText("대표 사진을 불러오지 못했어요")).toHaveCount(0);
+    await expect(page.locator(".briefing-hero, img[src*='img1.daumcdn.net']")).toHaveCount(0);
   });
 
   test("C-09 삭제·비공개된 이슈 링크 → '이 이슈를 볼 수 없어요' → 목록으로 돌아가기 → 홈", async ({ page }) => {
@@ -110,5 +108,73 @@ test.describe("C 브리핑", () => {
     await page.getByRole("button", { name: "목록으로 돌아가기" }).click();
     await expect(page.getByRole("heading", { name: /반가워요/ })).toBeVisible();
     void API;
+  });
+  test("C-10 (DEC-261124-briefing-redesign-4a1c) 오늘의 질문 카드: 라벨 + 질문 문장", async ({ page }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
+    await expect(page.getByText("오늘의 질문", { exact: true })).toBeVisible();
+    await expect(page.locator(".briefing-question-text")).toHaveText("이 이슈에서 무엇을 먼저 살펴볼까요?");
+  });
+
+  test("C-11 (DEC-261124-briefing-redesign-4a1c) 30초 상황 정리: 사실 두 줄", async ({ page }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
+    const section = page.locator(".briefing-situation");
+    await expect(section.getByRole("heading", { name: "30초 상황 정리" })).toBeVisible();
+    await expect(section.locator("p")).toHaveText(["확인된 첫 번째 사실이에요.", "확인된 두 번째 사실이에요."]);
+  });
+
+  test("C-12 (DEC-261124-briefing-redesign-4a1c) 영향 칩: 첫 칩 기본 선택, 칩 전환 시 세 칸 교체", async ({ page }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
+    const chip = (name: string) => page.getByRole("button", { name, exact: true });
+    await expect(chip("직장인")).toHaveAttribute("aria-pressed", "true");
+    await expect(chip("학생")).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator(".impact-change")).toContainText("생활 방식이 달라질 수 있어요.");
+    await expect(page.locator(".impact-worry")).toContainText("비용 부담이 생길 수 있어요.");
+    await expect(page.locator(".impact-unknown")).toContainText("세부 기준은 아직 정해지지 않았어요.");
+    await chip("학생").click();
+    await expect(chip("학생")).toHaveAttribute("aria-pressed", "true");
+    await expect(chip("직장인")).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator(".impact-change")).toContainText("일정이 달라질 수 있어요.");
+    await expect(page.locator(".impact-worry")).toContainText("준비 시간이 부족할 수 있어요.");
+    await expect(page.locator(".impact-unknown")).toContainText("적용 시점은 아직 정해지지 않았어요.");
+  });
+
+  test("C-13 (DEC-261124-briefing-redesign-4a1c) 나도 해당될까?: 대한민국 20대 기준 문장", async ({ page }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
+    await expect(page.getByRole("heading", { name: "나도 해당될까?" })).toBeVisible();
+    await expect(page.locator(".impact-applies p")).toHaveText("대한민국의 20대도 상황에 따라 영향을 받을 수 있어요.");
+  });
+
+  test("C-14 (DEC-261124-briefing-redesign-4a1c) 예전 캐시 브리핑: 새 필드 null → 질문·영향·나도 해당될까 숨김, 30초는 본문 앞 두 문단, 관련 기사 유지", async ({ page }) => {
+    await signUp(page);
+    await page.route("**/v1/issues/91201", async (route: Route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      if (body.briefing) {
+        for (const key of ["question", "facts", "impacts", "applies_to"]) body.briefing[key] = null;
+        body.briefing.related = [{
+          id: 77001, url: "https://news.example.com/related-sample", title: "관련 기사 샘플", provider: "샘플 매체",
+          category: "사회", published_at: "2026-11-20T00:00:00Z", summary: null, ai_generated: false, summary_model: null,
+        }];
+      }
+      await route.fulfill({ response, json: body });
+    });
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
+    await expect(page.getByText("오늘의 질문", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "나에게는 어떤 영향이 있을까요?" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "나도 해당될까?" })).toHaveCount(0);
+    await expect(page.locator(".briefing-situation p")).toHaveText(["확인된 자료를 바탕으로 이슈를 정리했어요."]);
+    await expect(page.getByText("관련 기사 샘플")).toBeVisible();
+  });
+
+  test("C-15 출처 N 버튼: 출처·업데이트 시트 열림", async ({ page }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
+    await page.locator(".briefing-sources-link").click();
+    await expect(page.locator(".briefing-sheet")).toBeVisible();
+    await expect(page.locator(".briefing-sheet").getByText("최종 업데이트", { exact: false })).toBeVisible();
   });
 });

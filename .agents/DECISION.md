@@ -5,6 +5,38 @@ updated: 2026-11-24
 ---
 
 # Decisions
+## DEC-261124-briefing-redesign-4a1c — 브리핑 탭을 시안대로 재구성한다 (질문·30초 상황 정리·영향 칩·나도 해당될까?)
+
+- **Date**: 2026-11-24
+- **Status**: Active. Supersedes, for the briefing screen only: (a) the MVP C hero photo on the briefing (Figma 8010:260, spec 4-2 photo area, as wired by `DEC-261119-article-image-change-note-6a4e`'s briefing use); (b) the MVP D2 memo that kept 핵심 요약, 뉴스 본문, 아직 확인되지 않은 내용, and 관점 비교 behind a flag (Figma 8010:305, previously `SHOW_SECONDARY_SECTIONS` in `briefing_sections.rs`). The home-card photo rule in `DEC-261119-article-image-change-note-6a4e` is unchanged.
+
+### Context (배경)
+
+[Fact] 사용자가 브리핑 시안(상단 topbar, 헤더, 탭, 오늘의 질문, 30초 상황 정리, 영향 카드, 관련 기사·영상, 하단 CTA)을 제시했다.
+[Fact] 사용자 결정(2026-11-24): 사진·뉴스 본문·아직 확인되지 않은 내용·입장별 관점은 "시안 그대로"로 브리핑 화면에서 뺀다. 칩은 "AI가 이슈마다 3~4개 생성". "나도 해당될까?"는 아직 사용자 정보가 없으므로 "대한민국 국민, 20대"를 기준으로 쓴다. 기존 캐시는 "카테고리별 최신 20개 재생성"(서버, 별도 작업).
+[Fact] prism-api `feat/briefing-screen-schema`(1ff8a76)가 `briefing.question`, `facts`, `impacts`, `applies_to`를 추가한다. 예전 캐시는 이 필드를 `null`로 돌려준다. `body`, `unconfirmed`, `perspectives`, `concerns`, `related`는 그대로다.
+
+### Decision (결정사항)
+
+- 브리핑 화면 순서: 상단 "이슈 브리핑" → 헤더(분야 칩, 제목, `출처 N ›`) → 탭 → 오늘의 질문 카드 → 30초 상황 정리(`facts` 두 줄) → 영향 카드 → 관련 기사·영상 → 하단 CTA(캡션 + `내 생각 정리하기`).
+- 영향 칩은 `impacts[].situation` 버튼이며 `aria-pressed`로 선택을 나타낸다. 첫 칩이 기본 선택이고 전환은 화면 로컬 상태다. 선택된 칩의 세 칸은 달라질 수 있는 점 / 걱정될 수 있는 점 / 아직 모르는 점이다.
+- "나도 해당될까?"는 이슈당 `applies_to` 한 문장이며 칩마다 바뀌지 않는다.
+- 폴백: 질문이 `null`이면 질문 카드를 숨긴다. `facts`가 `null`이면 30초 상황 정리에 `body`의 앞 두 문단을 쓴다. `impacts`가 `null`이면 영향 카드 전체(나도 해당될까? 포함)를 숨긴다. 관련 기사·영상은 항상 보여 준다. 브리핑 자체가 `null`이면 기존 관련 기사 동작(`fill_related`)을 유지한다.
+- 사진 영역, 뉴스 본문, 핵심 요약 상자, 아직 확인되지 않은 내용, 관점 비교 렌더는 브리핑 화면에서 제거한다. API 필드와 `BriefingData`의 해당 필드는 Thought 버퍼와 released 앱 호환을 위해 남긴다.
+- 출처 N 버튼은 기존 출처·업데이트 시트를 연다. 생각 정리 진입, 오류·재시도 배너, 로딩·unavailable 상태, 탭 세 개는 유지한다. Q3 concerns는 Thought 버퍼가 읽으며 이 화면 UI와 무관하다.
+
+### Consequences (영향)
+
+- 예전 캐시 이슈(필드 `null`)는 칩과 나도 해당될까? 없이 보인다. 재생성 전까지 "카테고리별 최신 20개 재생성" 작업이 필요하다(서버 측, 별도 승인).
+- 탭은 로딩 중에 숨는다(헤더 아래 배치). 댓글 탭 숫자(`댓글 12`)는 이 화면 범위가 아니므로 시안의 숫자는 아직 없다.
+- E2E C-03, C-04, C-08은 DEC 주석과 함께 조정했고, C-10~C-15를 추가했다. H-01, H-02는 출처 트리거 선택자만 바꿨다.
+
+### Alternatives (대안)
+
+- 사진을 유지하고 시안 아래에 두기: 사용자가 시안 그대로를 선택해 기각.
+- 칩마다 나도 해당될까? 문장을 따로 생성하기: 사용자가 이슈당 한 문장을 선택해 기각.
+- 질문·영향 필드가 없을 때 정적 문구로 채우기: 가짜 정보가 될 수 있어 기각(숨김 폴백).
+
 ## DEC-261124-remove-phrase-bar-6a2e — 키보드 위 '이어 쓸 표현' 칩 바와 추천 문구 시트를 제거한다
 
 - **Date**: 2026-11-24

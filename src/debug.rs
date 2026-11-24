@@ -13,8 +13,6 @@ pub enum SearchFixture {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BriefingFixture {
   Collapsed,
-  PhotoError,
-  Expanded,
   Loading,
   RelatedError,
   Unavailable,
@@ -167,8 +165,6 @@ impl DebugFrame {
       "search-results" => Some(Self::Search(SearchFixture::Results)),
       "search-no-results" => Some(Self::Search(SearchFixture::NoResults)),
       "briefing-collapsed" => Some(Self::Briefing(BriefingFixture::Collapsed)),
-      "briefing-photo-error" => Some(Self::Briefing(BriefingFixture::PhotoError)),
-      "briefing-expanded" => Some(Self::Briefing(BriefingFixture::Expanded)),
       "briefing-loading" => Some(Self::Briefing(BriefingFixture::Loading)),
       "briefing-related-error" => Some(Self::Briefing(BriefingFixture::RelatedError)),
       "briefing-unavailable" => Some(Self::Briefing(BriefingFixture::Unavailable)),
@@ -488,7 +484,6 @@ mod tests {
   fn all_six_briefing_frame_fixtures_are_debug_only() {
     let frames = [
       "briefing-collapsed",
-      "briefing-expanded",
       "briefing-loading",
       "briefing-related-error",
       "briefing-unavailable",

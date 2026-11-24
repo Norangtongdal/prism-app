@@ -6,6 +6,17 @@ updated: 2026-11-24
 
 # Progress
 
+## 2026-11-24 — 브리핑 탭 시안 재구성 (DEC-261124-briefing-redesign-4a1c, 로컬 브랜치 feat/briefing-redesign)
+
+### Completed
+- 브리핑 화면: 질문 카드, 30초 상황 정리(facts, 없으면 body 앞 두 문단), 영향 칩 + 세 칸 + 나도 해당될까?, 관련 기사·영상 행 재구성, CTA 캡션. 사진·뉴스 본문·핵심 요약·확인 안 된 내용·관점 비교 렌더 제거.
+- `BriefingData`에 `question`, `facts`, `impacts`, `applies_to` 추가(누락·null 허용). `BriefingImpact` 신설.
+- E2E: C-03/C-04/C-08 조정, C-10~C-15 추가, H-01/H-02 선택자 조정. 스크린샷 두 장 확보.
+
+### Notes
+- 로컬 전용. push·릴리스 미승인. prism-api 변경 없음(`feat/briefing-screen-schema` 체크아웃 그대로).
+- 간헐적 blank-page 온보딩 플레이크(E-17, K-07 등) 관찰. 깨끗한 서버에서 전체 실행 1회는 115 pass / 1 flaky.
+
 ## 2026-11-24 — 키보드 위 이어 쓸 표현 바 제거 (DEC-261124-remove-phrase-bar-6a2e, 로컬 브랜치 feat/remove-phrase-bar)
 
 ### Completed

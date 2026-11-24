@@ -281,9 +281,6 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .search-cancel { font-size: 15px; font-weight: 500; color: #73717C; }
 .recent-keyword { font-size: 15px; }
 
-.briefing-hero { margin: 12px 20px 0; }
-.briefing-hero img { display: block; width: 100% !important; height: 200px !important; border-radius: var(--prism-radius-lg); object-fit: cover; }
-.briefing-hero figcaption { font-size: var(--prism-font-caption-11); line-height: var(--prism-line-caption-11); color: var(--prism-color-text-tertiary); margin-top: 6px; }
 /* Figma TopBar/Detail 10:228: 52px row, 4px side inset, 44px icon targets. */
 .detail-topbar { display: flex; height: 52px; min-height: 52px; align-items: center; justify-content: space-between; gap: 0; padding: 0 4px; background: var(--prism-color-surface); }
 .detail-topbar-button { display: grid; width: 44px; min-width: 44px; height: 44px; min-height: 44px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; }
@@ -298,36 +295,50 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 /* Figma bottom-space (CTA) 18:1802 reserves the bar so content never hides. */
 .page.briefing { padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important; }
 .briefing-tabs .tab:hover, .activity-tab:hover { transform: none; filter: none; }
-.summary-box { background: var(--prism-brand-subtle); border-radius: var(--prism-radius-lg); padding: 16px; margin: 12px 0; }
-.summary-box h2 { font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); color: var(--prism-color-text-brand); line-height: var(--prism-line-caption-12); margin: 0 0 6px; }
-.summary-box p { margin: 0; font-size: var(--prism-font-body-15); line-height: var(--prism-line-body-15-regular); color: var(--prism-color-text-primary); }
-.briefing-body p { font-size: 15px; line-height: 1.6; margin: 8px 0; }
 /* Figma 18:1755: info icon + text column, no bullet list. */
-.unconfirmed { display: flex; gap: 8px; padding: 12px 16px 12px 12px; background: var(--prism-color-surface-subtle); border-radius: var(--prism-radius-lg); }
-.unconfirmed-icon { width: 20px; height: 20px; flex: none; }
-.unconfirmed-text { display: grid; gap: 2px; min-width: 0; }
-.unconfirmed-text h2 { font-size: 14px; font-weight: var(--prism-font-weight-medium); margin: 0; }
-.unconfirmed-text p { margin: 0; font-size: 14px; line-height: var(--prism-line-body-14); color: var(--prism-muted); }
-/* Figma 18:1765 perspectives header: title + caption + chevron on bg/subtle. */
-.perspectives-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 12px 16px; background: var(--prism-color-surface-subtle); border: none; border-radius: var(--prism-radius-lg); cursor: pointer; text-align: left; }
-.perspectives-copy { display: grid; gap: 2px; }
-.perspectives-title { font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); color: var(--prism-color-text-primary); }
-.perspectives-sub { font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-regular); line-height: var(--prism-line-caption-12); color: var(--prism-color-text-secondary); }
-.perspectives-chevron { width: 20px; height: 20px; flex: none; filter: none; }
-.perspective-card { border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-lg); padding: 14px 16px; margin: 8px 0; }
-.perspective-card h3 { font-size: var(--prism-font-body-15); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-15-medium); margin: 0 0 8px; }
-.perspective-card p { font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); margin: 4px 0; }
 /* Figma 17:1643: caption label above each field value. */
-.perspective-field { display: grid; gap: 2px; }
-.perspective-field + .perspective-field { margin-top: 8px; }
-.perspective-field p { margin: 0; }
-.perspective-label { font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); color: var(--prism-color-text-secondary); }
-.source-link { display: inline-flex; align-items: center; gap: 4px; min-height: var(--prism-touch-min); background: none; border: none; color: var(--prism-primary, #6478FF); cursor: pointer; padding: 0; font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); }
-.source-link img { width: 16px; height: 16px; filter: none; }
 .related-list { list-style: none; padding: 0; }
 .related-card { border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-lg); padding: 12px; margin: 8px 0; }
-.related-type { font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); color: var(--prism-color-text-brand); }
 .related-card strong { font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-14); }
+/* Briefing tab (DEC-261124-briefing-redesign-4a1c): header, tabs, question, 30초 상황 정리, impact card, related, CTA. */
+.briefing-bar-title { margin: 0; font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); }
+.briefing-header { display: grid; gap: 6px; padding: 16px 20px 12px; }
+.briefing-category { justify-self: start; padding: 4px 10px; border-radius: var(--prism-radius-full); background: var(--prism-color-surface-subtle); font-size: var(--prism-font-caption-12); color: var(--prism-color-text-secondary); }
+.briefing-title { margin: 0; font-size: 22px; line-height: 1.3; font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); }
+.briefing-sources-link { justify-self: start; display: inline-flex; align-items: center; gap: 2px; min-height: 36px; padding: 0; border: 0; background: none; font-size: var(--prism-font-caption-12); color: var(--prism-color-text-secondary); }
+.briefing-sources-link img { width: 14px; height: 14px; }
+.briefing-question { margin: 12px 20px; padding: 18px 20px; border-radius: var(--prism-radius-lg); background: #eef0ff; }
+.briefing-question-label { margin: 0 0 6px; font-size: var(--prism-font-caption-12); color: var(--prism-color-brand); }
+.briefing-question-text { margin: 0; font-size: 18px; line-height: 1.45; font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); }
+.briefing-situation { margin: 12px 20px; }
+.briefing-situation h2 { margin: 0 0 8px; font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-brand); }
+.briefing-situation p { margin: 0 0 6px; font-size: 15px; line-height: 1.6; color: var(--prism-color-text-primary); }
+.briefing-impact { margin: 12px 20px; padding: 18px 16px; border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-lg); }
+.briefing-impact h2 { margin: 0; font-size: 17px; font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); }
+.briefing-impact-sub { margin: 4px 0 12px; font-size: var(--prism-font-caption-12); color: var(--prism-color-text-secondary); }
+.impact-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.impact-chip { min-height: 36px; padding: 0 14px; border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-full); background: #fff; font-size: 14px; color: var(--prism-color-text-secondary); }
+.impact-chip.is-selected { border-color: var(--prism-color-brand); color: var(--prism-color-brand); font-weight: var(--prism-font-weight-bold); }
+.impact-detail { display: grid; gap: 8px; margin-top: 14px; }
+.impact-box { padding: 12px 14px; border-radius: 12px; }
+.impact-box h3 { margin: 0 0 4px; font-size: 13px; font-weight: var(--prism-font-weight-bold); }
+.impact-box p { margin: 0; font-size: 14px; line-height: 1.5; }
+/* Tints are local: the design tokens have no success/warning pair. */
+.impact-change { background: #e8f7ee; color: #1d6b3a; }
+.impact-worry { background: #fff1e6; color: #a4511a; }
+.impact-unknown { background: #f1f3f6; color: #4b5563; }
+.impact-applies { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--prism-color-border-subtle); }
+.impact-applies-title { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 15px; font-weight: var(--prism-font-weight-bold); color: var(--prism-color-brand); }
+.impact-applies-title img { width: 18px; height: 18px; }
+.impact-applies p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--prism-color-text-primary); }
+.related { margin: 12px 20px; }
+.related h2 { margin: 0 0 8px; font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-brand); }
+.related-card a { display: flex; align-items: center; gap: 10px; }
+.related-icon, .related-open { width: 18px; height: 18px; flex: none; }
+.related-body { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.related-meta { font-size: var(--prism-font-caption-12); color: var(--prism-color-text-tertiary); }
+.briefing-cta-caption { margin: 0 0 8px; text-align: center; font-size: 13px; color: var(--prism-color-text-secondary); }
+.briefing-cta-bar .primary.cta img { width: 18px; height: 18px; margin-right: 6px; vertical-align: -4px; filter: brightness(0) invert(1); }
 .briefing-sheet-overlay { position: fixed; inset: 0; background: var(--prism-color-bg-overlay); display: flex; align-items: flex-end; z-index: 50; }
 /* The shared chrome is full-bleed (it supplies the 20/8px insets itself), so the
    sheet keeps only the 8px top inset Figma gives the handle and the bottom gap;
@@ -366,7 +377,6 @@ main.container:has(.page.briefing, .comments-section, .opinion-map-page, .docume
 /* Briefing content keeps the Figma 20px gutters while the top bar, tabs and
    CTA stay full-bleed. */
 .page.briefing > :not(.detail-topbar):not(.issue-detail-head):not(.briefing-cta-bar):not(.briefing-sheet-overlay):not(.dialog-overlay) { margin-inline: 20px; }
-.page.briefing > .briefing-hero { margin-inline: 20px; }
 
 /* Figma Activity/Settings frames start after the iPhone status bar and do not
    include the global Prism/logout brand row. */
@@ -408,14 +418,9 @@ main.container:has(.page.activity, .page.settings) > .brand { display: none; }
 
 /* MVP C / Figma 8010:260: 대표 사진 섹션 오류. 다른 섹션(핵심 요약·본문)은
    계속 렌더링한다. */
-.briefing-hero-error { display: grid; min-height: 200px; align-content: center; justify-items: center; gap: 8px; padding: 24px 16px; border: 0; border-radius: var(--prism-radius-lg); background: #f6f6f8; }
-.briefing-hero-error p { margin: 0; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-14); text-align: center; }
 .hero-retry { min-height: 44px; padding: 8px 12px; border: 0; background: transparent; color: var(--prism-color-text-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); }
 
 /* MVP C / Figma 8010:260: a failed representative photo is a compact one-line row (copy · 다시 시도), not a placeholder block. */
-.briefing-hero-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 10px 16px; border: 0; border-radius: var(--prism-radius-lg); background: #f6f6f8; }
-.briefing-hero-error p { margin: 0; text-align: left; }
-.briefing-hero-error .hero-retry { min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--prism-color-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); }
 
 /* MVP 8-6 (Figma 8010:5717): the nickname editor is a dimmed bottom sheet over Settings. */
 .settings-sheet-overlay { position: fixed; inset: 0; background: var(--prism-color-bg-overlay); display: flex; align-items: flex-end; z-index: 50; }
