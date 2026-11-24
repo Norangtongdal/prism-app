@@ -1,4 +1,6 @@
-//! MVP bottom navigation (Figma `8010:156`): two items only, 홈 and 설정.
+//! MVP bottom navigation: 피드 · 내 활동 · 설정. 내 활동 opens the activity area
+//! at 저장한 이슈 (the first tab of the activity strip), and stays selected on
+//! every activity sub-screen (저장한 이슈, 내 댓글, 생각 기록).
 //!
 //! This is the single bottom navigation for every in-app screen. Home renders
 //! it inside its shell; the app shell renders it for all other screens. The
@@ -15,12 +17,14 @@ use {
 pub fn BottomNav(screen: RwSignal<Screen>, on_navigate: Callback<Screen>) -> impl IntoView {
   let home_selected = move || screen.get() == Screen::Home;
   let settings_selected = move || screen.get() == Screen::Settings;
+  let activity_selected = move || matches!(screen.get(), Screen::Saved | Screen::ActivityComments | Screen::Thoughts);
   view! {
       <nav class="home-bottom-nav" aria-label="주요 메뉴">
           <button
               type="button"
               class="home-nav-item"
               class:is-selected=home_selected
+              aria-label="피드"
               aria-current=move || if home_selected() { "page" } else { "false" }
               on:click=move |_| on_navigate.run(Screen::Home)
           >
@@ -29,7 +33,18 @@ pub fn BottomNav(screen: RwSignal<Screen>, on_navigate: Callback<Screen>) -> imp
           <button
               type="button"
               class="home-nav-item"
+              class:is-selected=activity_selected
+              aria-label="내 활동"
+              aria-current=move || if activity_selected() { "page" } else { "false" }
+              on:click=move |_| on_navigate.run(Screen::Saved)
+          >
+              <img src="public/brand/icons/notebook-pen.svg" alt=""/><span>"내 활동"</span>
+          </button>
+          <button
+              type="button"
+              class="home-nav-item"
               class:is-selected=settings_selected
+              aria-label="설정"
               aria-current=move || if settings_selected() { "page" } else { "false" }
               on:click=move |_| on_navigate.run(Screen::Settings)
           >
