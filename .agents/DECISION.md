@@ -5,6 +5,35 @@ updated: 2026-11-24
 ---
 
 # Decisions
+## DEC-261124-activity-nav-5b3c — 하단 메뉴에 '내 활동' 탭을 추가한다
+
+- **Date**: 2026-11-24
+- **Status**: Active. Supersedes the MVP D2 two-item bottom navigation (피드 · 설정) in `src/components/bottom_nav.rs`.
+
+### Context (배경)
+
+[Fact] 활동 화면(저장한 이슈·내 댓글·생각 기록)은 `ActivityTabs` 탭 줄(`src/records.rs`)로만 이동할 수 있었고, 하단 메뉴에는 진입점이 없었다(DEC-261124-thought-v2-edit-7d1b Consequences).
+[Fact] 사용자 결정(2026-11-24): "하단 메뉴에 '내 활동' 탭 추가", 순서 피드 · 내 활동 · 설정.
+
+### Decision (결정사항)
+
+- 하단 메뉴는 피드 · 내 활동 · 설정 순서다. 내 활동은 `Screen::Saved`(저장한 이슈)로 연다. 활동 탭 줄의 첫 탭이므로 기본 탭이다.
+- 내 활동 항목은 `Saved`, `ActivityComments`, `Thoughts` 중 하나가 열려 있으면 선택 표시(`aria-current="page"`)다.
+- 세 항목 모두 `aria-label`을 둔다. 선택되지 않은 항목의 글자는 CSS로 숨기므로 접근 이름이 필요하다.
+- 화면 이동은 기존 `request_navigation`을 거친다. 생각 기록 수정 중 나가면 작성 중 나가기 확인이 뜬다(draft guard).
+- 로그인 전 활동 화면의 빈 상태(로그인 안내)는 바꾸지 않는다.
+
+### Consequences (영향)
+
+- 하단 메뉴가 세 항목으로 늘었다. 폭 350px에서 선택 항목 112px, 나머지 66px로 맞는다.
+- E2E B-11은 두 항목 기대를 세 항목으로 조정했다. U-01~U-04를 추가했다.
+- 이 변경은 앱 재배포(0.3.6)가 필요하다. 릴리스 승인은 아직 없다.
+
+### Alternatives (대안)
+
+- 설정 안에 활동 진입점 두기: 자주 쓰는 기록 화면에 두 번 탭해야 해서 기각.
+- 기본 탭을 생각 기록으로 두기: 사용자가 저장한 이슈를 먼저 보도록 탭 순서를 따랐다.
+
 ## DEC-261124-thought-v2-edit-7d1b — 저장된 v2 생각 기록은 v2 전용 편집기로 고친다
 
 - **Date**: 2026-11-24

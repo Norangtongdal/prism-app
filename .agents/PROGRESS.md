@@ -6,6 +6,15 @@ updated: 2026-11-24
 
 # Progress
 
+## 2026-11-24 — 하단 메뉴 '내 활동' 탭 (DEC-261124-activity-nav-5b3c, 로컬 브랜치 feat/activity-nav)
+
+### Completed
+- 하단 메뉴 피드 · 내 활동 · 설정. 내 활동은 저장한 이슈(기본 탭)를 열고 활동 화면 전체에서 선택 표시.
+- E2E U-01~U-04 추가, B-11 조정. 스크린샷 1장.
+
+### Notes
+- 로컬 전용. 0.3.6 릴리스와 push는 미승인.
+
 ## 2026-11-24 — 저장된 v2 생각 기록 편집기 (DEC-261124-thought-v2-edit-7d1b, 로컬 브랜치 feat/thought-v2)
 
 ### Completed
