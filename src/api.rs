@@ -151,29 +151,28 @@ pub async fn anonymous_login(device_id: &str, nickname: &str) -> Result<String, 
   Ok(body.token)
 }
 
-#[derive(serde::Serialize)]
-struct CommentDraftPayload<'a> {
-  issue_id: i64,
-  body:     &'a str,
+/// 내 생각 정리 v2 step 2/3 question and keyword/clue options (`POST /v1/ai/thought-next`).
+pub async fn thought_next(
+  payload: &crate::types::ThoughtNextRequest,
+  token: &str,
+) -> Result<crate::types::ThoughtNextResponse, String> {
+  request("POST", "/v1/ai/thought-next", Some(token), Some(payload)).await
 }
 
-#[derive(serde::Deserialize)]
-struct CommentDraftBody {
-  draft: Option<String>,
+/// AI draft of the v2 thought from the answers only (`POST /v1/ai/thought-draft`).
+pub async fn thought_draft(
+  payload: &crate::types::ThoughtDraftRequest,
+  token: &str,
+) -> Result<crate::types::ThoughtDraftResponse, String> {
+  request("POST", "/v1/ai/thought-draft", Some(token), Some(payload)).await
 }
 
-/// AI comment draft from the private thought buffer (MVP D9). A null draft is a
-/// normal outcome; the caller keeps the user's own text and the composer stays
-/// usable.
-pub async fn comment_draft(issue_id: i64, body: &str, token: &str) -> Result<Option<String>, String> {
-  let response = request::<CommentDraftBody>(
-    "POST",
-    "/v1/ai/comment-draft",
-    Some(token),
-    Some(&CommentDraftPayload { issue_id, body }),
-  )
-  .await?;
-  Ok(response.draft.filter(|draft| !draft.trim().is_empty()))
+/// Saves a v2 thought privately (`POST /v1/me/thoughts`).
+pub async fn create_thought_v2(
+  payload: &crate::types::ThoughtV2Payload,
+  token: &str,
+) -> Result<crate::types::ThoughtRecord, String> {
+  request("POST", "/v1/me/thoughts", Some(token), Some(payload)).await
 }
 
 #[derive(serde::Deserialize)]
@@ -284,13 +283,6 @@ pub async fn fetch_my_comments(token: &str) -> Result<crate::types::Items<crate:
 
 pub async fn fetch_thoughts(token: &str) -> Result<crate::types::Items<crate::types::ThoughtRecord>, String> {
   request("GET", "/v1/me/thoughts", Some(token), None::<&()>).await
-}
-
-pub async fn create_thought(
-  payload: &crate::types::ThoughtPayload,
-  token: &str,
-) -> Result<crate::types::ThoughtRecord, String> {
-  request("POST", "/v1/me/thoughts", Some(token), Some(payload)).await
 }
 
 pub async fn update_thought(

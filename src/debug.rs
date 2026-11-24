@@ -92,8 +92,16 @@ pub enum ActivityFixture {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ThoughtBufferFixture {
   Step1,
+  /// Figma 02: step 2 before any input.
+  Step2Empty,
+  /// Figma 03: step 2 with a keyword and free text.
   Step2,
+  /// Figma 04: step 2 with the "아직 모르겠어요" branch and clues.
+  Step2Unsure,
+  /// Figma 05: step 3.
   Step3,
+  /// Figma 06: completion draft.
+  Complete,
   Saved,
   FromComment,
 }
@@ -228,7 +236,10 @@ impl DebugFrame {
       "thought-saving" => Some(Self::Activity(ActivityFixture::ThoughtSaving)),
       "thought-failed" => Some(Self::Activity(ActivityFixture::ThoughtFailed)),
       "m01-step1" => Some(Self::ThoughtBuffer(ThoughtBufferFixture::Step1)),
+      "m01-step2-empty" => Some(Self::ThoughtBuffer(ThoughtBufferFixture::Step2Empty)),
       "m01-step2" => Some(Self::ThoughtBuffer(ThoughtBufferFixture::Step2)),
+      "m01-step2-unsure" => Some(Self::ThoughtBuffer(ThoughtBufferFixture::Step2Unsure)),
+      "m01-complete" => Some(Self::ThoughtBuffer(ThoughtBufferFixture::Complete)),
       "m01-step3" => Some(Self::ThoughtBuffer(ThoughtBufferFixture::Step3)),
       "m01-saved" => Some(Self::ThoughtBuffer(ThoughtBufferFixture::Saved)),
       "m01-from-comment" => Some(Self::ThoughtBuffer(ThoughtBufferFixture::FromComment)),
@@ -542,8 +553,11 @@ mod tests {
       "thought-saving",
       "thought-failed",
       "m01-step1",
+      "m01-step2-empty",
       "m01-step2",
+      "m01-step2-unsure",
       "m01-step3",
+      "m01-complete",
       "m01-saved",
       "m01-from-comment",
     ];

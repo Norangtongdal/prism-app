@@ -482,6 +482,7 @@ fn thought_fixture(fixture: crate::debug::ActivityFixture) -> Option<ThoughtReco
     q1_options: vec!["이동 편의".into(), "대기질 개선".into(), "지역 상권".into()],
     q3_options: vec!["상권 위축".into(), "주변 도로 혼잡".into()],
     is_private: true,
+    thought_v2: None,
   })
 }
 
