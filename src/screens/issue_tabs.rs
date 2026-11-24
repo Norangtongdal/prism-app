@@ -196,6 +196,8 @@ pub fn IssueTabs(
   on_navigate: Callback<Screen>,
   #[prop(optional)] on_back: Option<Callback<()>>,
   save: Option<IssueSaveControl>,
+  /// Briefing shows the issue's comment count on the 댓글 tab (`댓글 12`); `None` keeps the plain label.
+  #[prop(optional)] comment_count: Option<Signal<Option<u32>>>,
 ) -> impl IntoView {
   let items = [
     (Screen::Briefing, "브리핑"),
@@ -218,9 +220,13 @@ pub fn IssueTabs(
       <nav class="briefing-tabs" aria-label="이슈 메뉴">
           {items.into_iter().map(|(target, label)| {
               let active_now = active == target;
+              let text = move || match (target, comment_count.and_then(|count| count.get())) {
+                (Screen::Comments, Some(count)) => format!("{label} {count}"),
+                _ => label.to_owned(),
+              };
               view! { <button type="button" class=if active_now { "tab active" } else { "tab" }
                   aria-current=if active_now { "page" } else { "false" }
-                  on:click=move |_| on_navigate.run(target)>{label}</button> }
+                  on:click=move |_| on_navigate.run(target)>{text}</button> }
           }).collect_view()}
       </nav>
       {move || save_error.and_then(|error| {

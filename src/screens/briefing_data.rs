@@ -10,6 +10,8 @@ pub(super) struct BriefingContent {
   pub(super) provider:         String,
   pub(super) updated_at:       String,
   pub(super) source_count:     usize,
+  /// Issue comment count for the 댓글 tab; `None` until the issue has loaded.
+  pub(super) comment_count:    Option<u32>,
   /// 오늘의 질문. `None` when the cached briefing predates the field.
   pub(super) question:         Option<String>,
   /// 30초 상황 정리 lines from the API `facts`; empty means "use the body fallback".
@@ -37,6 +39,7 @@ impl Default for BriefingContent {
       provider:          String::new(),
       updated_at:        String::new(),
       source_count:      1,
+      comment_count:     None,
       question:          None,
       facts:             Vec::new(),
       body:              Vec::new(),
@@ -75,6 +78,7 @@ fn sample_content() -> BriefingContent {
     provider:         "출처 1".into(),
     updated_at:       "오늘 10:20".into(),
     source_count:     4,
+    comment_count:    Some(12),
     question:         Some("주말 통행 제한, 누가 가장 먼저 불편을 겪게 될까요?".into()),
     facts:            vec![
       "지자체가 주말 도심 차량 통행 제한을 검토하고 있어요.".into(),
