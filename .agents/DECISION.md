@@ -5,6 +5,40 @@ updated: 2026-11-24
 ---
 
 # Decisions
+## DEC-261124-thought-v2-3f8a — 내 생각 정리를 적응형 3단계 + 완료 초안으로 바꾼다 (Figma M01 v2)
+
+- **Date**: 2026-11-24
+- **Status**: Active. Supersedes the fixed three-step thought buffer (`중요한 점 → 이유 → 다른 입장의 우려`, Q1 chips from briefing keywords, Q3 from briefing concerns) for the M01 sheet. Q3 concerns stay in the API and the activity editor for legacy records; the sheet no longer reads them.
+
+### Context (배경)
+
+[Fact] Figma `3Ef1BGISe3bZr88nmacAWf` 섹션 `1-322` "내 생각 정리 기획안 버전" (frames 01–06, 기획 메모 `1:783–1:788`) defines the v2 flow: 1단계 쟁점 고르기 → 2단계 생각 확장 → 3단계 입장 구체화 → 완료 초안.
+[Fact] prism-api `feat/thought-flow-v2` (33ee275) adds `briefing.thought_start`, `POST /v1/ai/thought-next`, `POST /v1/ai/thought-draft`, and `thought_v2` on `/v1/me/thoughts`. AI failures return `fallback:true` with HTTP 200.
+[Fact] 사용자 결정(2026-11-24): 질문 생성은 "1단계 미리, 2·3단계 실시간", 정리 초안은 "AI가 내 답변만으로 다듬기", 예전 브리핑은 서버에서 최신 20개 재생성.
+
+### Decision (결정사항)
+
+- 1단계 질문과 4개 쟁점은 브리핑의 `thought_start`에서 바로 쓴다(요청 없음). 쟁점 칩 + "아직 잘 모르겠어요" + "직접 입력"(custom).
+- 1단계 '다음'에서 2단계 질문을 `thought-next`(step 2)로 실시간 요청하고, 준비되기 전에는 "다음 질문 준비 중…"을 보이며 '다음'을 막는다. 2단계 '다음'에서 3단계 질문(step 3)을 같은 방식으로 요청한다.
+- 2단계: 키워드(최대 3개, "아직 모르겠어요"는 단독) + 자유 입력(500자). "아직 모르겠어요"를 고르면 "생각할 단서" 칩 3개를 펼친다. '다음'은 키워드와 글이 모두 비면 비활성.
+- 3단계: 키워드 3개 + 자유 입력. '정리 보기'는 키워드와 글이 모두 비면 비활성이고 `thought-draft`를 호출한다.
+- 완료 화면: 쟁점·생각 확장·입장 구체화 요약, 편집 가능한 정리 초안(500자), `이 정리로 댓글 초안 쓰기`(댓글 입력창에 초안을 넣음)와 `비공개로 기록하기`(`thought_v2`로 저장).
+- 실패 처리: AI 요청 실패, 401, 또는 로그인 전이면 클라이언트 기본 질문(서버 fallback 문구와 같음)을 쓴다. 초안 실패는 내 답변을 순서대로 이어 붙인 초안을 연다. 이 경우 예전 D-12 토스트("초안을 만들지 못했어요")는 띄우지 않는다.
+- 건너뛰기(1단계): 기록 없이 시트를 닫고 댓글 입력으로 간다(spec 4-9 유지). Figma에는 1단계 '건너뛰기'만 있다.
+- 예전 캐시(`thought_start` = null): 질문은 예전 v1 문구("이 이슈에서 가장 중요하게 보는 점은 무엇인가요?")이고, 선택지는 브리핑 관점 키워드를 `custom` 답으로 보낸다. 관점도 없으면 "아직 잘 모르겠어요"와 "직접 입력"만 남는다.
+- 이전 화면에서 답변은 유지된다.
+
+### Consequences (영향)
+
+- 예전 `comment-draft` 호출과 Q1/Q3 칩 구성은 이 시트에서 빠졌다. 저장 기록은 v2 형식으로 남고, 활동 탭의 예전 편집기는 v2 기록을 그대로 열 수 있지만(legacy 필드 유지) 저장하면 `thought_v2`가 지워진다. 활동 편집 흐름은 이번 변경 범위가 아니다.
+- E2E: D-03/D-04/D-06/D-07/D-08/D-10/D-11/D-12 조정, D-14~D-17 추가, X-01/X-02/K-01 조정.
+
+### Alternatives (대안)
+
+- 2·3단계 질문을 브리핑 시점에 미리 생성: 사용자가 실시간을 선택해 기각.
+- 초안 실패 시 빈 입력창 + 토스트 유지: 사용자가 답변 이어 붙이기를 선택해 기각.
+- 1단계 '건너뛰기'를 키워드만 채우는 흐름으로 변경: Figma 기획 메모에 없어 기존 동작을 유지.
+
 ## DEC-261124-briefing-redesign-4a1c — 브리핑 탭을 시안대로 재구성한다 (질문·30초 상황 정리·영향 칩·나도 해당될까?)
 
 - **Date**: 2026-11-24

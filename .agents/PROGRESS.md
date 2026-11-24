@@ -6,6 +6,17 @@ updated: 2026-11-24
 
 # Progress
 
+## 2026-11-24 — 내 생각 정리 v2 (DEC-261124-thought-v2-3f8a, 로컬 브랜치 feat/thought-v2)
+
+### Completed
+- 시트: 1단계 쟁점 칩(thought_start), 2·3단계 실시간 질문(thought-next)과 키워드·글·단서, 완료 초안(thought-draft, 실패 시 이어 붙인 초안), 댓글 초안 handoff, 비공개 저장(thought_v2).
+- 예전 캐시(thought_start 없음) 폴백, 로딩 상태, 이전 답변 유지, 시트 내부 스크롤과 고정 액션 바.
+- E2E: D-03~D-17 조정·추가, X-01/X-02/K-01 조정. 스크린샷 4장(01, 04, 05, 06).
+
+### Notes
+- 로컬 전용. push·릴리스·배포 미승인. prism-api 변경 없음.
+- 활동 탭 편집기는 v2 기록을 저장하면 `thought_v2`를 지운다(Gaps 참고).
+
 ## 2026-11-24 — 브리핑 탭 시안 재구성 (DEC-261124-briefing-redesign-4a1c, 로컬 브랜치 feat/briefing-redesign)
 
 ### Completed
