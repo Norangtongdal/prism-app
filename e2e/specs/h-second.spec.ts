@@ -14,14 +14,16 @@ test.describe("H 2순위", () => {
     // The home 출처 tap lands on the briefing with the same sheet open; close it, then reopen from the briefing trigger.
     await sourceSheet(page).getByRole("button", { name: /닫기/ }).first().click();
     await expect(sourceSheet(page)).toHaveCount(0);
-    await page.locator("button.opinion-issue-meta").first().click();
+    // Adjusted per DEC-261124-briefing-redesign-4a1c: the briefing 출처 N trigger is the header link.
+    await page.locator(".briefing-sources-link").first().click();
     await expect(sourceSheet(page)).toBeVisible();
   });
 
   test("H-02 출처 항목 탭 → 원문이 외부 브라우저(새 탭)로 열림", async ({ page }) => {
     await signUp(page);
     await openIssueFromHome(page, FIXTURE.noSummaryIssue.title, "브리핑");
-    await page.locator("button.opinion-issue-meta").first().click();
+    // Adjusted per DEC-261124-briefing-redesign-4a1c: the briefing 출처 N trigger is the header link.
+    await page.locator(".briefing-sources-link").first().click();
     await expect(sourceSheet(page)).toBeVisible({ timeout: 10_000 });
     const link = sourceSheet(page).locator("a[target='_blank'][rel*='noopener']").first();
     await expect(link).toBeVisible();

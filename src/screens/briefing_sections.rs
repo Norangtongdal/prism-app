@@ -1,151 +1,113 @@
-//! Structured Briefing body, unconfirmed content, perspective cards, and
-//! related articles.
+//! Briefing body for the 브리핑 tab: today's question, the 30초 상황 정리 lines,
+//! the 나에게는 어떤 영향이 있을까요? chips with their three notes and the
+//! 나도 해당될까? text, then related articles (DEC-261124-briefing-redesign-4a1c).
 //!
-//! Presentational core for the Briefing body: the summary/body/unconfirmed
-//! sections, the IA09 perspective cards, and the IA10 related list. All markup
-//! follows the Figma fidelity pass (styles.css tokens) while the data model and
-//! API wiring live in `briefing_data`/`briefing`. The component is pure view
-//! composition — it takes callbacks for expand, source open, and retry so the
-//! screen keeps ownership of state.
+//! Presentational only: the screen owns loading and the retry callback. Each
+//! block hides itself when its data is absent so older cached briefings still
+//! render the sections they have.
 use {
-  super::states::SectionError,
+  super::{briefing_data::BriefingContent, states::SectionError},
   crate::{
-    screens::{
-      briefing_data::{BriefingContent, Perspective},
-      summaries::safe_source,
-    },
-    types::Article,
+    screens::summaries::safe_source,
+    types::{Article, BriefingImpact},
   },
   leptos::prelude::*,
 };
 
-/// MVP(D2) / Figma 8010:305 메모: 브리핑에서 "아직 확인되지 않은 내용", "관점 비교",
-/// "관련 기사·영상"은 빼기로 했다(관점은 의견 지도에서 보여 준다). 마크업과 데이터
-/// 배선은 사후 삭제 패스까지 보존하고 렌더만 끈다.
-const SHOW_SECONDARY_SECTIONS: bool = false;
-
 #[component]
-pub fn BriefingSections(
-  content: BriefingContent,
-  expanded: RwSignal<bool>,
-  toggle: Callback<()>,
-  open_source: Callback<i64>,
-  retry: Callback<()>,
-) -> impl IntoView {
-  let summary = content.summary.clone();
-  let body = content.body.clone();
-  let unconfirmed = content.unconfirmed.clone();
-  let perspectives = content.perspectives.clone();
+pub fn BriefingSections(content: BriefingContent, retry: Callback<()>) -> impl IntoView {
+  let question = content.question.clone().filter(|text| !text.trim().is_empty());
+  let lines = content.situation_lines();
+  let impacts = content.impacts.clone();
+  let applies_to = content.applies_to.clone().filter(|text| !text.trim().is_empty());
   let related = content.related.clone();
   let related_error = content.related_error.clone();
   view! { <>
-      // 핵심 요약
-      {summary.map(|summary| view! {
-          <section class="summary-box" aria-label="핵심 요약">
-              <h2>"핵심 요약"</h2>
-              <p>{summary}</p>
+      {question.map(|question| view! {
+          <section class="briefing-question" aria-labelledby="briefing-question-label">
+              <p id="briefing-question-label" class="briefing-question-label">"오늘의 질문"</p>
+              <p class="briefing-question-text">{question}</p>
           </section>
       })}
 
-      // 뉴스 본문
-      {(!body.is_empty()).then(|| {
-          let body = body.clone();
-          view! {
-              // Figma 8010:214: 본문은 별도 제목 없이 요약 카드 아래에 이어진다.
-              <section class="briefing-body" aria-label="뉴스 본문">
-                  {body.into_iter().map(|paragraph| view! { <p>{paragraph}</p> }).collect_view()}
-              </section>
-          }
+      {(!lines.is_empty()).then(|| view! {
+          <section class="briefing-situation" aria-labelledby="briefing-situation-title">
+              <h2 id="briefing-situation-title">"30초 상황 정리"</h2>
+              {lines.into_iter().map(|line| view! { <p>{line}</p> }).collect_view()}
+          </section>
       })}
 
-      {SHOW_SECONDARY_SECTIONS.then(|| view! { <>
-      // 아직 확인되지 않은 내용
-      {(!unconfirmed.is_empty()).then(|| {
-          let items = unconfirmed.clone();
-          view! {
-              <section class="unconfirmed" aria-label="아직 확인되지 않은 내용">
-                  <img class="unconfirmed-icon" src="public/brand/icons/info.svg" alt=""/>
-                  <div class="unconfirmed-text">
-                      <h2>"아직 확인되지 않은 내용"</h2>
-                      {items.into_iter().map(|item| view! { <p>{item}</p> }).collect_view()}
-                  </div>
-              </section>
-          }
-      })}
+      {(!impacts.is_empty()).then(|| render_impacts(impacts, applies_to))}
 
-      // IA09 perspectives
-      {(!perspectives.is_empty()).then(|| {
-          let perspectives = perspectives.clone();
-          let perspective_count = perspectives.len();
-          view! {
-              <section class="perspectives" aria-label="관점 비교">
-                  <button class="perspectives-toggle" aria-expanded=move || expanded.get().to_string() on:click=move |_| toggle.run(())>
-                      <span class="perspectives-copy">
-                          <span class="perspectives-title">"관점 비교"</span>
-                          <span class="perspectives-sub">{format!("{}개 관점의 주장과 근거를 비교해요", perspective_count)}</span>
-                      </span>
-                      <img class="perspectives-chevron" src=move || if expanded.get() { "public/brand/icons/chevron-up.svg" } else { "public/brand/icons/chevron-down.svg" } alt=""/>
-                  </button>
-                  {move || if expanded.get() {
-                      let perspectives = perspectives.clone();
-                      render_perspectives(perspectives, open_source)
-                  } else { view! { <span></span> }.into_any() }}
-              </section>
-          }
-      })}
-
-      // IA10 related
       {if let Some(message) = related_error {
-          view! { <section class="related" aria-label="관련 기사·영상">
-              <h2>"관련 기사·영상"</h2>
+          view! { <section class="related" aria-labelledby="briefing-related-title">
+              <h2 id="briefing-related-title">"관련 기사·영상"</h2>
               <SectionError message=message retry_label="다시 시도"
                   on_retry=move |()| retry.run(())/>
           </section> }.into_any()
       } else if related.is_empty() { view! { <span></span> }.into_any() }
       else { render_related(related) }}
-      </> })}
   </> }
 }
 
-fn render_perspectives(perspectives: Vec<Perspective>, open_source: Callback<i64>) -> AnyView {
-  view! { <div class="perspective-list">
-      {perspectives.into_iter().map(|perspective| view! {
-          <article class="perspective-card">
-              <h3>{perspective.name.clone()}</h3>
-              <p class="perspective-keyword">{perspective.keyword.clone()}</p>
-              <div class="perspective-field">
-                  <span class="perspective-label">"주장"</span>
-                  <p>{perspective.claim.clone()}</p>
-              </div>
-              <div class="perspective-field">
-                  <span class="perspective-label">"근거"</span>
-                  <p>{perspective.evidence.clone()}</p>
-              </div>
-              {perspective.alternative.clone().map(|alternative| view! {
-                  <div class="perspective-field">
-                      <span class="perspective-label">"대안"</span>
-                      <p>{alternative}</p>
-                  </div>
-              })}
-              {perspective.source.clone().map(|source| { let id = source.id; view! {
-                  <button class="source-link" on:click=move |_| open_source.run(id)>
-                      <img src="public/brand/icons/file-text.svg" alt=""/>
-                      "근거 출처 보기"
-                  </button>
-              }})}
-          </article>
-      }).collect_view()}
-  </div> }
+/// The 영향 card. The selected chip is local state and starts on the first
+/// situation, so the three notes are never empty on first view.
+fn render_impacts(impacts: Vec<BriefingImpact>, applies_to: Option<String>) -> AnyView {
+  let selected = RwSignal::new(0_usize);
+  let chips = impacts
+    .iter()
+    .enumerate()
+    .map(|(index, impact)| {
+      let label = impact.situation.clone();
+      view! { <button type="button" class="impact-chip"
+          class:is-selected=move || selected.get() == index
+          aria-pressed=move || (selected.get() == index).to_string()
+          on:click=move |_| selected.set(index)>{label}</button> }
+    })
+    .collect_view();
+  let detail = move || {
+    impacts
+      .get(selected.get())
+      .cloned()
+      .map(|impact| view! { <>
+          <div class="impact-box impact-change">
+              <h3>"달라질 수 있는 점"</h3>
+              <p>{impact.change}</p>
+          </div>
+          <div class="impact-box impact-worry">
+              <h3>"걱정될 수 있는 점"</h3>
+              <p>{impact.worry}</p>
+          </div>
+          <div class="impact-box impact-unknown">
+              <h3>"아직 모르는 점"</h3>
+              <p>{impact.unknown}</p>
+          </div>
+      </> })
+  };
+  view! { <section class="briefing-impact" aria-labelledby="briefing-impact-title">
+      <h2 id="briefing-impact-title">"나에게는 어떤 영향이 있을까요?"</h2>
+      <p class="briefing-impact-sub">"나와 가까운 상황을 골라 보세요."</p>
+      <div class="impact-chips" role="group" aria-label="나와 가까운 상황">{chips}</div>
+      <div class="impact-detail">{detail}</div>
+      {applies_to.map(|text| view! { <div class="impact-applies">
+          <h3 class="impact-applies-title"><img src="public/brand/icons/check.svg" alt=""/>"나도 해당될까?"</h3>
+          <p>{text}</p>
+      </div> })}
+  </section> }
   .into_any()
 }
 
 fn render_related(items: Vec<Article>) -> AnyView {
-  view! { <section class="related" aria-label="관련 기사·영상"><h2>"관련 기사·영상"</h2>
+  view! { <section class="related" aria-labelledby="briefing-related-title">
+      <h2 id="briefing-related-title">"관련 기사·영상"</h2>
       <ul class="related-list">{items.into_iter().map(|article| {
           let href = safe_source(&article.url);
+          let meta = format!("기사 · {}", article.provider);
           view! { <li class="related-card">{href.map(|url| view! {
               <a href=url target="_blank" rel="noopener noreferrer">
-                  <span class="related-type">{article.provider.clone()}</span><strong>{article.title.clone()}</strong>
+                  <img class="related-icon" src="public/brand/icons/file-text.svg" alt=""/>
+                  <span class="related-body"><strong>{article.title.clone()}</strong><span class="related-meta">{meta}</span></span>
+                  <img class="related-open" src="public/brand/icons/external-link.svg" alt=""/>
               </a>
           })}</li> }
       }).collect_view()}</ul>

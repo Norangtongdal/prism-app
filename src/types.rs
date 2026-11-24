@@ -150,6 +150,27 @@ pub struct BriefingData {
   #[serde(default)]
   pub concerns:     Vec<String>,
   pub related:      Vec<Article>,
+  /// 오늘의 질문 (prism-api briefing screen schema). `null` in older cached briefings.
+  #[serde(default)]
+  pub question:     Option<String>,
+  /// 30초 상황 정리: two source-grounded sentences; `null` in older cached briefings.
+  #[serde(default)]
+  pub facts:        Option<Vec<String>>,
+  /// 영향 rows for 나에게는 어떤 영향이 있을까요?; `null` in older cached briefings.
+  #[serde(default)]
+  pub impacts:      Option<Vec<BriefingImpact>>,
+  /// 나도 해당될까? text for the 대한민국 20대 reader; `null` in older cached briefings.
+  #[serde(default)]
+  pub applies_to:   Option<String>,
+}
+
+/// One 영향 row: how an issue may touch one situation (for example 직장인).
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct BriefingImpact {
+  pub situation: String,
+  pub change:    String,
+  pub worry:     String,
+  pub unknown:   String,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
@@ -527,6 +548,35 @@ mod tests {
     assert_eq!(briefing.perspectives[0].source_ref, 3);
     assert_eq!(briefing.related[0].id, 3);
     assert!(briefing.concerns.is_empty());
+  }
+
+  #[test]
+  fn briefing_payload_parses_the_screen_fields_and_old_cache_nulls() {
+    let fresh: BriefingData = serde_json::from_str(
+      r#"{"body":[],"unconfirmed":[],"perspectives":[],"related":[],
+          "question":"무엇을 살펴볼까요?","facts":["사실 1","사실 2"],
+          "impacts":[{"situation":"직장인","change":"c","worry":"w","unknown":"u"}],
+          "applies_to":"20대 기준 설명"}"#,
+    )
+    .unwrap();
+    assert_eq!(fresh.question.as_deref(), Some("무엇을 살펴볼까요?"));
+    assert_eq!(fresh.facts.as_ref().map(Vec::len), Some(2));
+    assert_eq!(fresh.impacts.as_ref().map(|items| items[0].situation.as_str()), Some("직장인"));
+    assert_eq!(fresh.applies_to.as_deref(), Some("20대 기준 설명"));
+
+    // Old cached briefings return the four fields as null, and absent keys default the same way.
+    let old: BriefingData = serde_json::from_str(
+      r#"{"body":["본문"],"unconfirmed":[],"perspectives":[],"related":[],
+          "question":null,"facts":null,"impacts":null,"applies_to":null}"#,
+    )
+    .unwrap();
+    assert_eq!(old.question, None);
+    assert_eq!(old.facts, None);
+    assert_eq!(old.impacts, None);
+    assert_eq!(old.applies_to, None);
+    let absent: BriefingData =
+      serde_json::from_str(r#"{"body":[],"unconfirmed":[],"perspectives":[],"related":[]}"#).unwrap();
+    assert_eq!(absent.impacts, None);
   }
 
   #[test]
