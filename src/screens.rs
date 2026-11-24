@@ -3,6 +3,7 @@ mod account;
 mod account_data;
 pub mod activity_comments;
 pub mod activity_thoughts;
+pub mod thought_record_v2;
 mod auth;
 pub mod comments;
 mod comments_keyboard;

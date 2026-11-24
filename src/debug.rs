@@ -87,6 +87,10 @@ pub enum ActivityFixture {
   ThoughtCustom,
   ThoughtSaving,
   ThoughtFailed,
+  /// v2 record (`thought_v2`) in read-only view.
+  ThoughtV2Read,
+  /// v2 record opened in the v2 editor.
+  ThoughtV2Edit,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -235,6 +239,8 @@ impl DebugFrame {
       "thought-custom" => Some(Self::Activity(ActivityFixture::ThoughtCustom)),
       "thought-saving" => Some(Self::Activity(ActivityFixture::ThoughtSaving)),
       "thought-failed" => Some(Self::Activity(ActivityFixture::ThoughtFailed)),
+      "thought-v2-read" => Some(Self::Activity(ActivityFixture::ThoughtV2Read)),
+      "thought-v2-edit" => Some(Self::Activity(ActivityFixture::ThoughtV2Edit)),
       "m01-step1" => Some(Self::ThoughtBuffer(ThoughtBufferFixture::Step1)),
       "m01-step2-empty" => Some(Self::ThoughtBuffer(ThoughtBufferFixture::Step2Empty)),
       "m01-step2" => Some(Self::ThoughtBuffer(ThoughtBufferFixture::Step2)),
@@ -552,6 +558,8 @@ mod tests {
       "thought-custom",
       "thought-saving",
       "thought-failed",
+      "thought-v2-read",
+      "thought-v2-edit",
       "m01-step1",
       "m01-step2-empty",
       "m01-step2",

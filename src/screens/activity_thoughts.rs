@@ -6,6 +6,7 @@ use {
     screens::states::{ConfirmDialog, DialogTone},
     types::{Screen, ThoughtAnswer, ThoughtPayload, ThoughtRecord},
   },
+  super::thought_record_v2::{self, V2Form},
   leptos::{prelude::*, task::spawn_local},
 };
 
@@ -111,6 +112,9 @@ pub fn ThoughtsActivity(
   let error = RwSignal::new(String::new());
   let delete_open = RwSignal::new(false);
   let toast = RwSignal::new(String::new());
+  // v2 records (`thought_v2`) use their own editor and payload; legacy records keep the fields above.
+  let v2_form = V2Form::new();
+  let v2_options = RwSignal::new(Vec::<String>::new());
   // Spec 9-4: the toast dismisses itself after the shared 2–3 second window.
   crate::components::toast::auto_clear_message(toast);
   #[cfg(debug_assertions)]
@@ -119,6 +123,16 @@ pub fn ThoughtsActivity(
   if let Some(fixture) = fixture {
     if let Some(record) = thought_fixture(fixture) {
       records.set(Load::Ready(vec![record.clone()]));
+      if matches!(fixture, crate::debug::ActivityFixture::ThoughtV2Read | crate::debug::ActivityFixture::ThoughtV2Edit) {
+        detail.set(Some(record.clone()));
+      }
+      if fixture == crate::debug::ActivityFixture::ThoughtV2Edit {
+        editing.set(true);
+        if let Some(saved) = record.thought_v2.as_ref() {
+          v2_form.load(saved);
+        }
+        v2_options.set(vec!["생활 방식 변화".into(), "비용 부담".into(), "일정 변화".into(), "지원 여부".into()]);
+      }
       if matches!(
         fixture,
         crate::debug::ActivityFixture::ThoughtRead
@@ -196,6 +210,9 @@ pub fn ThoughtsActivity(
   Effect::new(move |_| {
     let changed = editing.get()
       && detail.get().is_some_and(|record| {
+        if let Some(saved) = record.thought_v2.as_ref() {
+          return v2_form.changed_from(saved);
+        }
         q1.get() != record.q1
           || q2.get()
             != record
@@ -229,6 +246,21 @@ pub fn ThoughtsActivity(
     }
   });
   let begin_edit = move |record: ThoughtRecord| {
+    if let Some(saved) = record.thought_v2.as_ref() {
+      v2_form.load(saved);
+      v2_options.set(Vec::new());
+      if let (Some(issue_id), Some(credential)) = (record.issue_id, token.get_untracked()) {
+        spawn_local(async move {
+          if let Ok(issue) = api::fetch_issue(issue_id, Some(credential.as_str())).await {
+            // Only publish while this edit is still open.
+            if editing.get_untracked() {
+              let options = issue.briefing.and_then(|briefing| briefing.thought_start).map(|start| start.issues);
+              v2_options.set(options.unwrap_or_default());
+            }
+          }
+        });
+      }
+    }
     q1.set(record.q1.clone());
     q1_custom_mode.set(
       record
@@ -277,6 +309,45 @@ pub fn ThoughtsActivity(
       screen.set(Screen::Login);
       return;
     };
+    if let Some(saved) = record.thought_v2.clone() {
+      // v2 records send only the complete v2 payload; a legacy payload is rejected by the API.
+      let Some(issue_id) = record.issue_id else {
+        v2_form.error.set("연결된 이슈를 찾지 못해 저장할 수 없어요.".into());
+        return;
+      };
+      let payload = match thought_record_v2::save_payload(issue_id, &saved, v2_form) {
+        Ok(payload) => payload,
+        Err(message) => {
+          v2_form.error.set(message.into());
+          return;
+        },
+      };
+      v2_form.saving.set(true);
+      v2_form.error.set(String::new());
+      spawn_local(async move {
+        let result = api::update_thought_v2(record.id, &payload, &credential).await;
+        v2_form.saving.set(false);
+        match result {
+          Ok(updated) => {
+            detail.set(Some(updated.clone()));
+            records.update(|state| {
+              if let Load::Ready(items) = state {
+                if let Some(index) = items.iter().position(|item| item.id == updated.id) {
+                  items[index] = updated;
+                }
+              }
+            });
+            editing.set(false);
+            if let Some(signal) = dirty {
+              signal.set(false);
+            }
+            toast.set("생각 기록을 저장했어요".into());
+          },
+          Err(_) => v2_form.error.set("저장하지 못했어요. 입력한 내용은 그대로 있어요.".into()),
+        }
+      });
+      return;
+    }
     // The structured path must not send an invalid or silently cleared
     // answer; the legacy path only carries the body.
     if record.issue_id.is_some() {
@@ -425,12 +496,19 @@ pub fn ThoughtsActivity(
                 <button type="button" class="text-button" on:click=move |_| open_issue(issue.clone())>"이슈 다시 보기"</button></article>
             {if read_only { view! { <>
                 <p class="thought-record-date">{format!("{} 작성 · {} 수정", thought_date(record.created_at), clock(record.updated_at))}</p>
-                <section class="thought-answer"><h3>"이 이슈에서 가장 중요하게 보는 점은 무엇인가요?"</h3><p>{answer_label(&record.q1)}</p></section>
-                <section class="thought-answer"><h3>"그렇게 생각하는 이유는 무엇인가요?"</h3><p>{record.q2_text.clone().unwrap_or_else(|| record.body.clone())}</p></section>
-                <section class="thought-answer"><h3>"다른 입장에서는 어떤 점을 우려할까요?"</h3><p>{answer_label(&record.q3)}</p></section>
+                {match record.thought_v2.as_ref() {
+                    Some(flow) => thought_record_v2::read_view(flow),
+                    None => view! { <>
+                        <section class="thought-answer"><h3>"이 이슈에서 가장 중요하게 보는 점은 무엇인가요?"</h3><p>{answer_label(&record.q1)}</p></section>
+                        <section class="thought-answer"><h3>"그렇게 생각하는 이유는 무엇인가요?"</h3><p>{record.q2_text.clone().unwrap_or_else(|| record.body.clone())}</p></section>
+                        <section class="thought-answer"><h3>"다른 입장에서는 어떤 점을 우려할까요?"</h3><p>{answer_label(&record.q3)}</p></section>
+                    </> }.into_any(),
+                }}
                 <footer><button type="button" class="prism-button prism-button--danger" on:click=move |_| delete_open.set(true)>"삭제"</button>
                     <button type="button" class="prism-button prism-button--primary" on:click=move |_| begin_edit(record.clone())>"수정하기"</button></footer>
-            </> }.into_any() } else { edit_view(ThoughtEditContext { record:record.clone(), q1, q2, q3, q1_custom_mode, q1_custom, q3_custom_mode, q3_custom, saving, error }, save_edit) }}
+            </> }.into_any() } else if let Some(saved) = record.thought_v2.clone() {
+                thought_record_v2::edit_view(saved, v2_form, v2_options, save_edit)
+            } else { edit_view(ThoughtEditContext { record:record.clone(), q1, q2, q3, q1_custom_mode, q1_custom, q3_custom_mode, q3_custom, saving, error }, save_edit) }}
         </section> }
     })
   };
@@ -458,6 +536,31 @@ pub fn ThoughtsActivity(
 #[cfg(debug_assertions)]
 fn thought_fixture(fixture: crate::debug::ActivityFixture) -> Option<ThoughtRecord> {
   use crate::debug::ActivityFixture as F;
+  if matches!(fixture, F::ThoughtV2Read | F::ThoughtV2Edit) {
+    return Some(ThoughtRecord {
+      id:         2202,
+      issue_id:   Some(91201),
+      article_id: None,
+      q1:         None,
+      q2_text:    Some("v2 이유 샘플".into()),
+      q3:         None,
+      body:       "수정 전 정리 초안이에요.".into(),
+      created_at: 1_792_316_400,
+      updated_at: 1_792_316_400,
+      title:      "사진 있는 이슈".into(),
+      q1_options: Vec::new(),
+      q3_options: Vec::new(),
+      is_private: true,
+      thought_v2: Some(crate::types::ThoughtFlowV2 {
+        answers: crate::types::ThoughtFlowAnswers {
+          step1: ThoughtAnswer { kind: "choice".into(), value: "생활 방식 변화".into() },
+          step2: crate::types::ThoughtStep2Answer { keywords: vec!["기준".into()], text: "v2 이유 샘플".into(), clue: None },
+          step3: crate::types::ThoughtStep3Answer { keywords: vec!["설명".into()], text: "v2 근거 샘플".into() },
+        },
+        draft: "수정 전 정리 초안이에요.".into(),
+      }),
+    });
+  }
   matches!(
     fixture,
     F::ThoughtRead | F::ThoughtEdit | F::ThoughtCustom | F::ThoughtSaving | F::ThoughtFailed | F::Thoughts

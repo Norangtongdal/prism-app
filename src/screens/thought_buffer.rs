@@ -21,7 +21,7 @@ use {
 /// Step-2 keyword that means "not sure yet"; it opens the clue choices.
 const UNSURE: &str = "아직 모르겠어요";
 /// Step-1 choice that means "not sure yet" (prism-api `THOUGHT_STEP1_UNSURE`).
-const UNSURE_STEP1: &str = "아직 잘 모르겠어요";
+pub(crate) const UNSURE_STEP1: &str = "아직 잘 모르겠어요";
 const MAX_KEYWORDS: usize = 3;
 const MAX_TEXT: usize = 500;
 /// Step-1 question for cached briefings without `thought_start` (the v1 copy).
@@ -126,7 +126,7 @@ fn toggle_keyword(current: &[String], value: &str) -> Vec<String> {
 /// Builds the v2 answers. `None` until step 2 and step 3 each hold something
 /// (a keyword or text), which is the same rule prism-api enforces. The clue is
 /// kept only with the "아직 모르겠어요" keyword.
-fn build_answers(
+pub(crate) fn build_answers(
   step1: &ThoughtAnswer,
   step2_keywords: &[String],
   step2_text: &str,
