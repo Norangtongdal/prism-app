@@ -136,20 +136,9 @@ fn toggle_keyword(current: &[String], value: &str) -> Vec<String> {
 }
 
 /// Builds the v2 answers. `None` until step 2 and step 3 each hold something
-/// (a keyword or text), which is the same rule prism-api enforces. The clue is
+/// (a keyword or text), which is the same rule prism-api enforces. A clue is
 /// kept only with the "아직 모르겠어요" keyword.
-pub(crate) fn build_answers(
-  step1: &ThoughtAnswer,
-  step2_keywords: &[String],
-  step2_text: &str,
-  step2_clue: Option<&str>,
-  step3_keywords: &[String],
-  step3_text: &str,
-) -> Option<ThoughtFlowAnswers> {
-  build_answers_with_clues(step1, step2_keywords, step2_text, step2_clue, step3_keywords, step3_text, None)
-}
-
-fn build_answers_with_clues(
+pub(crate) fn build_answers_with_clues(
   step1: &ThoughtAnswer,
   step2_keywords: &[String],
   step2_text: &str,
@@ -1005,7 +994,7 @@ fn apply_fixture(
 mod tests {
   use {
     super::{
-      MAX_KEYWORDS, UNSURE, IssueLookupTarget, build_answers, build_answers_with_clues, fallback_draft,
+      MAX_KEYWORDS, UNSURE, IssueLookupTarget, build_answers_with_clues, fallback_draft,
       issue_lookup_target, step2_summary, toggle_keyword,
     },
     crate::types::ThoughtAnswer,
@@ -1037,9 +1026,9 @@ mod tests {
   #[test]
   fn answers_need_step2_and_step3_input_and_keep_clue_only_with_unsure() {
     let step1 = ThoughtAnswer { kind: "choice".into(), value: "지식 시험의 의미".into() };
-    assert!(build_answers(&step1, &[], "", None, &strings(&["근거"]), "").is_none(), "step 2 empty");
-    assert!(build_answers(&step1, &strings(&["사고 과정"]), "", None, &[], "").is_none(), "step 3 empty");
-    let plain = build_answers(&step1, &strings(&["사고 과정"]), " 이유 ", Some("단서"), &strings(&["근거"]), "").unwrap();
+    assert!(build_answers_with_clues(&step1, &[], "", None, &strings(&["근거"]), "", None).is_none(), "step 2 empty");
+    assert!(build_answers_with_clues(&step1, &strings(&["사고 과정"]), "", None, &[], "", None).is_none(), "step 3 empty");
+    let plain = build_answers_with_clues(&step1, &strings(&["사고 과정"]), " 이유 ", Some("단서"), &strings(&["근거"]), "", None).unwrap();
     assert_eq!(plain.step2.text, "이유");
     assert_eq!(plain.step2.clue, None, "clue is dropped without the unsure keyword");
     let unsure = build_answers_with_clues(&step1, &strings(&[UNSURE]), "", Some("단서"), &strings(&[UNSURE]), "정리", Some("더 알고 싶은 정보")).unwrap();
@@ -1070,7 +1059,7 @@ mod tests {
   #[test]
   fn fallback_draft_is_capped_at_500_characters() {
     let step1 = ThoughtAnswer { kind: "custom".into(), value: "가".repeat(400) };
-    let answers = build_answers(&step1, &strings(&["a"]), &"나".repeat(300), None, &strings(&["b"]), "").unwrap();
+    let answers = build_answers_with_clues(&step1, &strings(&["a"]), &"나".repeat(300), None, &strings(&["b"]), "", None).unwrap();
     assert_eq!(fallback_draft(&answers).chars().count(), 500);
   }
 

@@ -9,7 +9,7 @@
 //! keyword options were generated for that flow and are not stored, so the editor
 //! can change the step-1 choice, the free text, and the draft, but not add keywords.
 use {
-  super::thought_buffer::{UNSURE_STEP1, build_answers},
+  super::thought_buffer::{UNSURE_STEP1, build_answers_with_clues},
   crate::types::{ThoughtAnswer, ThoughtFlowV2, ThoughtV2Payload},
   leptos::prelude::*,
 };
@@ -87,13 +87,14 @@ pub(super) fn payload_for(
   if step2_text.trim().chars().count() > MAX_TEXT_CHARS || step3_text.trim().chars().count() > MAX_TEXT_CHARS {
     return Err(MSG_TEXT_LEN);
   }
-  let answers = build_answers(
+  let answers = build_answers_with_clues(
     &step1,
     &saved.answers.step2.keywords,
     step2_text,
     saved.answers.step2.clue.as_deref(),
     &saved.answers.step3.keywords,
     step3_text,
+    saved.answers.step3.clue.as_deref(),
   )
   .ok_or(MSG_KEYWORDS)?;
   let draft = draft.trim();
@@ -162,7 +163,7 @@ impl V2Form {
 pub(super) fn read_view(flow: &ThoughtFlowV2) -> AnyView {
   let answers = &flow.answers;
   let step2 = answer_summary(&answers.step2.keywords, answers.step2.clue.as_deref(), &answers.step2.text);
-  let step3 = answer_summary(&answers.step3.keywords, None, &answers.step3.text);
+  let step3 = answer_summary(&answers.step3.keywords, answers.step3.clue.as_deref(), &answers.step3.text);
   let step1 = answers.step1.value.clone();
   let draft = flow.draft.clone();
   view! { <>
@@ -201,6 +202,7 @@ pub(super) fn edit_view(saved: ThoughtFlowV2, form: V2Form, source: RwSignal<Opt
   let step2_keywords = kept_keywords(&saved.answers.step2.keywords);
   let step3_keywords = kept_keywords(&saved.answers.step3.keywords);
   let clue = saved.answers.step2.clue.clone();
+  let step3_clue = saved.answers.step3.clue.clone();
   view! { <div class="thought-edit-form thought-edit-v2">
         <section><h3>{move || step1_heading(source.get().as_ref())}</h3>
             <p class="thought-buffer-hint">{STEP1_GUIDANCE}</p>
@@ -235,7 +237,7 @@ pub(super) fn edit_view(saved: ThoughtFlowV2, form: V2Form, source: RwSignal<Opt
             <small>{move || format!("{} / 500", form.step2_text.get().chars().count())}</small>
         </section>
         <section><h3>"3 입장 구체화"</h3>
-            <div class="thought-buffer-chips">{step3_keywords}</div>
+            <div class="thought-buffer-chips">{step3_keywords}{step3_clue.map(|clue| view! { <span class="thought-chip is-selected thought-chip-static">{clue}</span> })}</div>
             <textarea maxlength="500" prop:value=move || form.step3_text.get() on:input=move |event| form.step3_text.set(event_target_value(&event))></textarea>
             <small>{move || format!("{} / 500", form.step3_text.get().chars().count())}</small>
         </section>
@@ -276,7 +278,7 @@ mod tests {
       answers: ThoughtFlowAnswers {
         step1: choice("생활 방식 변화"),
         step2: ThoughtStep2Answer { keywords: vec!["기준".into()], text: "이유".into(), clue: None },
-        step3: ThoughtStep3Answer { keywords: vec!["설명".into()], text: "근거".into(), clue: None },
+        step3: ThoughtStep3Answer { keywords: vec!["아직 모르겠어요".into()], text: "근거".into(), clue: Some("생각할 단서".into()) },
       },
       draft: "처음 초안이에요.".into(),
     }
@@ -314,7 +316,8 @@ mod tests {
     assert_eq!(payload.answers.step1.value, "비용 부담");
     assert_eq!(payload.answers.step2.keywords, vec!["기준".to_owned()]);
     assert_eq!(payload.answers.step2.text, "수정한 이유");
-    assert_eq!(payload.answers.step3.keywords, vec!["설명".to_owned()]);
+    assert_eq!(payload.answers.step3.keywords, vec!["아직 모르겠어요".to_owned()]);
+    assert_eq!(payload.answers.step3.clue.as_deref(), Some("생각할 단서"));
     assert_eq!(payload.draft, "새 초안");
   }
 
