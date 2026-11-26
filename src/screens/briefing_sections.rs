@@ -6,10 +6,10 @@
 //! block hides itself when its data is absent so older cached briefings still
 //! render the sections they have.
 use {
-  super::{briefing_data::BriefingContent, states::SectionError},
+  super::{briefing_data::{AttributedImpact, BriefingContent}, states::SectionError},
   crate::{
     screens::summaries::safe_source,
-    types::{Article, SourcedGroup},
+    types::Article,
   },
   leptos::prelude::*,
 };
@@ -52,7 +52,7 @@ pub fn BriefingSections(content: BriefingContent, retry: Callback<()>) -> impl I
           </section>
       })}
 
-      {(!impacts.is_empty()).then(|| render_impacts(impacts, &content.sources))}
+      {(!impacts.is_empty()).then(|| render_impacts(impacts))}
       {content.attributed_title.clone().map(|title| view! { <p class="attributed-impact">{title}</p> })}
       {applies_to.map(|text| view! { <section class="impact-applies"><h3>"나도 해당될까?"</h3><p>{text}</p></section> })}
       {content.issue_id.filter(|_| !content.briefing_missing).map(|issue_id| view! { <BudgetGlossary issue_id=issue_id/> })}
@@ -73,15 +73,13 @@ pub fn BriefingSections(content: BriefingContent, retry: Callback<()>) -> impl I
   </> }
 }
 
-/// Only attributed public headlines enter the stakeholder selector.
-fn render_impacts(impacts: Vec<SourcedGroup>, sources: &[Article]) -> AnyView {
-  let sources = sources.to_vec();
+fn render_impacts(impacts: Vec<AttributedImpact>) -> AnyView {
   let selected = RwSignal::new(0_usize);
   let chips = impacts
     .iter()
     .enumerate()
     .map(|(index, impact)| {
-      let label = impact.situation.clone();
+      let label = impact.row.situation.clone();
       view! { <button type="button" class="impact-chip"
           class:is-selected=move || selected.get() == index
           aria-pressed=move || (selected.get() == index).to_string()
@@ -93,13 +91,18 @@ fn render_impacts(impacts: Vec<SourcedGroup>, sources: &[Article]) -> AnyView {
       .get(selected.get())
       .cloned()
       .map(|impact| {
-        let provider = sources.iter().find(|s| s.id == impact.source_ref).map(|s| s.provider.clone()).unwrap_or_default();
-        view! {
-          <div class="impact-box impact-change">
-              <h3>{format!("{provider} 보도 제목")}</h3>
-              <p>{impact.explanation}</p>
-          </div>
-        }
+        let row = impact.row;
+        let boxes = [
+          ("impact-box impact-change", "달라질 수 있는 점", row.change),
+          ("impact-box impact-worry", "걱정될 수 있는 점", row.worry),
+          ("impact-box impact-unknown", "아직 모르는 점", row.unknown),
+        ].into_iter().zip(impact.note_sources).map(|((class, heading, text), citation)| view! {
+          <div class=class><h3>{heading}</h3><p>{text}</p>{citation.map(|c| view! { <small>{c}</small> })}</div>
+        }).collect_view();
+        view! { <>
+          <p class="impact-attribution">{impact.attribution}</p>
+          {boxes}
+        </> }
       })
   };
   view! { <section class="briefing-impact" aria-labelledby="briefing-impact-title">
