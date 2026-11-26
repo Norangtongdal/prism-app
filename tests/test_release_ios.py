@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import release_ios  # noqa: E402
 import release_journal as rj  # noqa: E402
+import release_workers as rw  # noqa: E402
 import release_xcode as xc  # noqa: E402
 
 CONFIG_REL = "src-tauri/tauri.conf.json"
@@ -42,6 +43,13 @@ def make_repo(base: Path) -> Path:
     old_build = root / rj.BUILD_DIR_REL
     old_build.mkdir(parents=True)
     (old_build / "old-marker.txt").write_text("previous build\n", encoding="utf-8")
+    shutil.copy(ROOT / "wrangler.jsonc", root / "wrangler.jsonc")
+    api = root.parent / "prism-api"
+    api.mkdir()
+    (api / "wrangler.jsonc").write_text(
+        '{"account_id":"dc198a113e8dcc39c2258f8fbddecb99",'
+        '"vars":{"LATEST_APP_VERSION":"0.3.3"}}\n', encoding="utf-8",
+    )
     return root
 
 
@@ -83,16 +91,31 @@ class FakeRunner:
         self.ipa_info = {}
         self.archive_raises = None
         self.export_code = 0
+        self.api_dirty = ""
+        self.auth_code = 0
+        self.worker_failure = None
+        self.worker_calls = []
 
     def __call__(self, argv, cwd, env, log, timeout):
         self.calls.append((list(argv), env))
+        if argv[0] == "trunk" or Path(argv[0]).name == "wrangler":
+            self.worker_calls.append((list(argv), cwd))
         if log is not None:
             log.write_text("fake log\n", encoding="utf-8")
         head = argv[:2]
         if head == ["git", "rev-parse"]:
             return xc.Result(0, "abc123\n")
         if head == ["git", "status"]:
+            if argv[-1:] == ["--untracked-files=all"]:
+                return xc.Result(0, self.api_dirty)
             return xc.Result(0, " M a\n?? b\n")
+        if Path(argv[0]).name == "wrangler" and argv[1] == "whoami":
+            return xc.Result(self.auth_code, "authenticated\n")
+        if argv[0] == "trunk":
+            return xc.Result(1 if self.worker_failure == "web_build" else 0, "fake build\n")
+        if Path(argv[0]).name == "wrangler" and argv[1] == "deploy":
+            stage = "web_deploy" if "--config" in argv else "api_deploy"
+            return xc.Result(1 if self.worker_failure == stage else 0, "fake deploy\n")
         if argv[0] == "security":
             return xc.Result(0, self.identity)
         if argv[1:4] == ["-m", "unittest", "discover"]:
@@ -176,6 +199,12 @@ class ReleaseFlowTest(ReleaseTestCase):
         self.assertIn(f"{version} -> {major}.{minor}.{patch + 1}", text)
         self.assertIn(f"{build} -> {int(build) + 1}", text)
         self.assertIn(release_ios.PREFLIGHT_LIMIT_NOTE, self.lines)
+        self.assertIn("trunk build --release", "\n".join(self.lines))
+        self.assertIn("prism-web", "\n".join(self.lines))
+        self.assertIn(
+            f"LATEST_APP_VERSION={release_ios.app_version.next_version(version, 'patch')}",
+            "\n".join(self.lines),
+        )
 
     def test_restricted_path_only_for_export_and_upload(self):
         self.assertEqual(self.release("minor"), 0)
@@ -190,12 +219,53 @@ class ReleaseFlowTest(ReleaseTestCase):
 
     def test_dry_run_changes_nothing(self):
         before = tree_digest(self.root)
+        api_config = (self.root.parent / "prism-api/wrangler.jsonc").read_text()
 
         self.assertEqual(self.release("major", dry_run=True), 0)
 
         self.assertEqual(tree_digest(self.root), before)
+        self.assertEqual((self.root.parent / "prism-api/wrangler.jsonc").read_text(), api_config)
         self.assertFalse((self.root / "target").exists())
         self.assertEqual(self.runner.commands("cargo"), [])
+        self.assertFalse(any(argv[0] == "trunk" or argv[1] != "whoami"
+                             for argv, _cwd in self.runner.worker_calls))
+
+    def test_api_source_edits_block_real_release_before_bump(self):
+        self.runner.api_dirty = " M src/adapters/openrouter.ts\n"
+        before = tree_digest(self.root)
+
+        with self.assertRaises(rj.ReleaseError) as ctx:
+            self.release("patch")
+
+        self.assertIn("src/adapters/openrouter.ts", str(ctx.exception))
+        self.assertEqual(tree_digest(self.root), before)
+        self.assertIsNone(rj.latest_run(self.root))
+
+    def test_missing_worker_auth_stops_before_bump(self):
+        self.runner.auth_code = 1
+        before = tree_digest(self.root)
+
+        with self.assertRaises(rw.WorkerDeployError):
+            self.release("patch")
+
+        self.assertEqual(tree_digest(self.root), before)
+        self.assertIsNone(rj.latest_run(self.root))
+        self.assertEqual(self.runner.worker_calls[0][0][1], "whoami")
+
+    def test_missing_trunk_stops_before_worker_auth(self):
+        before = tree_digest(self.root)
+        deps = release_ios.Deps(
+            self.runner, self.lines.append,
+            lambda tool: None if tool == "trunk" else f"/fake/{tool}",
+            self.clock + timedelta(seconds=1),
+        )
+
+        with self.assertRaises(rj.ReleaseError) as ctx:
+            release_ios.release(self.root, "patch", False, deps)
+
+        self.assertIn("trunk", str(ctx.exception))
+        self.assertEqual(tree_digest(self.root), before)
+        self.assertEqual(self.runner.worker_calls, [])
 
     def test_missing_certificate_stops_before_any_change(self):
         self.runner.identity = "     0 valid identities found\n"
@@ -275,6 +345,85 @@ class UploadOutcomeTest(ReleaseTestCase):
     def test_main_rejects_unknown_part(self):
         with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
             release_ios.main(["build"])
+
+
+class WorkerDeploymentTest(ReleaseTestCase):
+    def test_workers_deploy_only_after_successful_upload_in_order(self):
+        old_version, _ = self.versions()
+        new_version = release_ios.app_version.next_version(old_version, "patch")
+        self.assertEqual(self.release("patch"), release_ios.EXIT_OK, self.lines)
+        commands = [(argv, cwd) for argv, cwd in self.runner.worker_calls
+                    if argv[1] != "whoami"]
+        self.assertEqual([Path(argv[0]).name if argv[0] != "trunk" else "trunk"
+                          for argv, _cwd in commands],
+                         ["trunk", "wrangler", "wrangler"])
+        upload = next(i for i, (argv, _env) in enumerate(self.runner.calls)
+                      if argv[:2] == ["xcodebuild", "-exportArchive"]
+                      and "ExportOptions.upload.plist" in " ".join(argv))
+        first_worker = next(i for i, (argv, _env) in enumerate(self.runner.calls)
+                            if argv[0] == "trunk")
+        self.assertLess(upload, first_worker)
+        self.assertEqual(commands[0][0], ["trunk", "build", "--release"])
+        self.assertIn("--config", commands[1][0])
+        self.assertEqual(commands[2][0][-1], "deploy")
+        api_config = (self.root.parent / "prism-api/wrangler.jsonc").read_text()
+        self.assertIn(f'"LATEST_APP_VERSION":"{new_version}"', api_config)
+        self.assertEqual(self.journal().data["worker_deployment"]["status"], "succeeded")
+
+    def test_worker_deploy_failure_is_distinct_and_never_rolls_back(self):
+        _, old_build = self.versions()
+        self.runner.worker_failure = "web_deploy"
+
+        self.assertEqual(self.release("patch"), release_ios.EXIT_WORKER_DEPLOY_FAIL)
+
+        self.assertEqual(self.versions()[1], str(int(old_build) + 1))
+        self.assertEqual(self.journal().state, "upload_succeeded")
+        outcome = self.journal().data["worker_deployment"]
+        self.assertEqual(outcome["status"], "failed")
+        self.assertEqual(outcome["failed_step"], "web_deploy")
+        self.assertIn("trunk build --release", "\n".join(outcome["manual_commands"]))
+        self.assertTrue((rj.latest_run(self.root) / "previous-build/old-marker.txt").is_file())
+
+    def test_worker_deploy_failure_is_not_attempted_when_upload_fails(self):
+        self.runner.upload_result = xc.Result(1, "upload failed\n")
+
+        self.assertEqual(self.release("patch"), release_ios.EXIT_FAIL)
+
+        self.assertEqual(self.runner.worker_calls, [
+            ([self.runner.worker_calls[0][0][0], "whoami", "--account",
+              "dc198a113e8dcc39c2258f8fbddecb99", "--json"],
+             self.root.parent / "prism-api")
+        ])
+        self.assertNotIn("worker_deployment", self.journal().data)
+
+
+class LatestAppVersionEditTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.config = Path(self.tmp.name) / "wrangler.jsonc"
+
+    def test_updates_exact_semver_variable_only(self):
+        original = '{\n  "vars": {"LATEST_APP_VERSION": "0.3.3", "OTHER": "same"}\n}\n'
+        self.config.write_text(original, encoding="utf-8")
+
+        self.assertEqual(rw.set_latest_app_version(self.config, "0.4.0"), ("0.3.3", "0.4.0"))
+
+        self.assertEqual(self.config.read_text(), original.replace('"0.3.3"', '"0.4.0"'))
+
+    def test_rejects_duplicate_missing_or_invalid_version_without_writing(self):
+        for text, version, expected in (
+            ('{"vars":{"LATEST_APP_VERSION":"0.3.3"},"other":"LATEST_APP_VERSION":"0.3.3"}',
+             "0.4.0", "정확히 하나"),
+            ('{"vars":{"LATEST_APP_VERSION":"v0.3"}}', "0.4.0", "현재 LATEST_APP_VERSION"),
+            ('{"vars":{"LATEST_APP_VERSION":"0.3.3"}}', "0.4", "새 앱 버전"),
+        ):
+            with self.subTest(expected=expected):
+                self.config.write_text(text, encoding="utf-8")
+                with self.assertRaises(rw.WorkerDeployError) as ctx:
+                    rw.set_latest_app_version(self.config, version)
+                self.assertIn(expected, str(ctx.exception))
+                self.assertEqual(self.config.read_text(), text)
 
 
 if __name__ == "__main__":

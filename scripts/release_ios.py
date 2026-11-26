@@ -7,7 +7,8 @@ the parent workspace's ``major.sh``/``minor.sh``/``patch.sh``).
 Flow: run lock -> recover a previous interrupted run -> preflight -> plan
 (``--dry-run`` stops here, writing nothing) -> snapshot -> move the old
 ``gen/apple/build`` aside -> bump app version and build number -> archive and
-verify -> local export and IPA verify -> ``upload_started`` -> one upload.
+verify -> local export and IPA verify -> ``upload_started`` -> one upload
+-> web and API Worker deployments.
 
 Any failure or Ctrl-C before ``upload_started`` restores every file
 byte-for-byte and puts the previous build directory back. From
@@ -15,12 +16,14 @@ byte-for-byte and puts the previous build directory back. From
 
 Modules: ``release_journal`` (run dir, journal, snapshot), ``release_restore``
 (validated restore, recovery of every unresolved earlier run),
-``release_xcode`` (commands, verification, upload classification) and
-``release_fs`` (symlink-safe, owner-only file primitives).
+``release_xcode`` (commands, verification, upload classification),
+``release_workers`` (post-upload static/API deployment), and ``release_fs``
+(symlink-safe, owner-only file primitives).
 
-Git is only read (``rev-parse HEAD``, ``status --porcelain``); the working
+Git is only read (``rev-parse HEAD``, ``status --porcelain``); the app working
 tree is released as-is, uncommitted changes included. Exit codes: 0 upload
-succeeded, 1 failure, 2 upload outcome uncertain.
+plus Worker deployments succeeded, 1 failure, 2 upload outcome uncertain,
+3 Worker deployment failed after upload succeeded (no pre-upload rollback).
 """
 
 from __future__ import annotations
@@ -42,6 +45,7 @@ import bump_ios_build_number as build_number  # noqa: E402
 import release_fs as fs  # noqa: E402
 import release_journal as rj  # noqa: E402
 import release_restore as rr  # noqa: E402
+import release_workers as rw  # noqa: E402
 import release_xcode as xc  # noqa: E402
 
 REQUIRED_TOOLS = ("cargo", "xcodebuild", "security", "trunk", "xcodegen")
@@ -50,7 +54,7 @@ RELEASE_LOCK_REL = app_version.RUN_DIR_REL / "release.lock"
 TEST_TIMEOUT = 15 * 60
 SHORT_TIMEOUT = 120
 
-EXIT_OK, EXIT_FAIL, EXIT_UNCERTAIN = 0, 1, 2
+EXIT_OK, EXIT_FAIL, EXIT_UNCERTAIN, EXIT_WORKER_DEPLOY_FAIL = 0, 1, 2, 3
 DONE_NOTE = "업로드 성공 ≠ ASC 처리 완료 ≠ TestFlight 배포 가능"
 FINAL_MESSAGES = {
     "upload_succeeded": (
@@ -76,7 +80,8 @@ FINAL_MESSAGES = {
 }
 
 PREFLIGHT_LIMIT_NOTE = (
-    "주의: 사전 점검(--dry-run 포함)은 Apple Distribution 서명 인증서가 있는지만 확인합니다. "
+    "주의: 사전 점검(--dry-run 포함)은 Apple Distribution 서명 인증서와 "
+    "대상 Cloudflare 계정 인증을 확인합니다. "
     "App Store Connect 로그인과 배포 프로파일 사용 가능 여부는 archive 이후 로컬 export "
     "단계에서야 확인되며, 그때 실패하면 버전·빌드 번호 파일과 build 폴더를 원래대로 "
     "되돌립니다(rollback). export가 통과한 뒤의 업로드 실패는 되돌리지 않습니다."
@@ -137,11 +142,18 @@ def check_signing(root: Path, runner: xc.Runner) -> int:
 
 
 def preflight(root: Path, part: str, runner: xc.Runner,
-              which: Callable[[str], Optional[str]]) -> dict:
+              which: Callable[[str], Optional[str]], dry_run: bool = False) -> dict:
     """Validate everything before any write; return the release plan."""
     missing = [tool for tool in REQUIRED_TOOLS if which(tool) is None]
     if missing:
         raise rj.ReleaseError("필요한 도구가 PATH에 없습니다: " + ", ".join(missing))
+    worker_plan = rw.preflight(root, runner, which)
+    if worker_plan["api_dirty"] and not dry_run:
+        raise rj.ReleaseError(
+            "prism-api에 wrangler.jsonc 외의 커밋되지 않은 변경이 있어 Worker 배포를 "
+            "안전하게 진행할 수 없습니다. API 변경을 정리한 뒤 다시 실행하세요: "
+            + ", ".join(worker_plan["api_dirty"])
+        )
     rj.check_build_dir(root)  # refuse a symlinked/non-directory build output early
     if not SYSTEM_RSYNC.is_file():
         raise rj.ReleaseError(f"{SYSTEM_RSYNC}가 없습니다 (export에 필요)")
@@ -157,6 +169,7 @@ def preflight(root: Path, part: str, runner: xc.Runner,
         "part": part, "identities": identities,
         "old_version": old_version, "new_version": new_version,
         "old_build": old_build, "new_build": new_build,
+        "workers": worker_plan,
     }
 
 
@@ -165,6 +178,14 @@ def print_plan(plan: dict, git: dict, out: Out) -> None:
     out(f"git HEAD: {git['head']}, 커밋 안 된 변경: {git['dirty_count']}개 (그대로 빌드, git은 건드리지 않음)")
     out(f"app version: {plan['old_version']} -> {plan['new_version']}")
     out(f"iOS build number: {plan['old_build']} -> {plan['new_build']}")
+    out("TestFlight 업로드 성공 후 Worker 배포 계획:")
+    out("  1. trunk build --release (prism-app)")
+    out("  2. wrangler deploy --config wrangler.jsonc (prism-web, wprism.bdev.io)")
+    out(f"  3. prism-api LATEST_APP_VERSION={plan['new_version']} 설정 후 wrangler deploy")
+    if plan["workers"]["api_dirty"]:
+        out("  배포 안전장치: 현재 prism-api의 wrangler.jsonc 외 변경 때문에 "
+            "실제 릴리스는 preflight에서 중단됩니다: "
+            + ", ".join(plan["workers"]["api_dirty"]))
     out(PREFLIGHT_LIMIT_NOTE)
 
 
@@ -208,6 +229,22 @@ def run_release(root: Path, journal: rj.Journal, plan: dict,
     journal.update(state)
     code, message = FINAL_MESSAGES[state]
     out(f"{plan['new_version']} ({plan['new_build']}): {message}")
+    if state == "upload_succeeded":
+        deployment = rw.deploy(root, plan["new_version"], plan["workers"], runner,
+                               journal.run_dir, out)
+        journal.update(worker_deployment=deployment)
+        if deployment["status"] != "succeeded":
+            out("TestFlight 업로드는 성공했지만 Worker 배포에 실패했습니다. "
+                "버전·빌드 번호와 업로드 결과는 되돌리지 않았습니다.")
+            out(f"실패 단계: {deployment['failed_step']}: {deployment['error']}")
+            if deployment.get("manual_note"):
+                out(deployment["manual_note"])
+            out("수동 재실행 명령:")
+            for command in deployment["manual_commands"]:
+                out(f"  {command}")
+            out(f"실행 기록: {journal.run_dir}")
+            return EXIT_WORKER_DEPLOY_FAIL
+        out("웹 Worker와 prism-api 버전 공지를 모두 배포했습니다.")
     out(f"실행 기록: {journal.run_dir}")
     return code
 
@@ -226,7 +263,7 @@ def release(root: Path, part: str, dry_run: bool, deps: Optional[Deps] = None) -
     runner, out = deps.runner, deps.out
     with release_lock(root, dry_run):
         rr.recover_previous(root, out, dry_run)
-        plan = preflight(root, part, runner, deps.which)
+        plan = preflight(root, part, runner, deps.which, dry_run)
         git = git_state(root, runner)
         print_plan(plan, git, out)
         if dry_run:
