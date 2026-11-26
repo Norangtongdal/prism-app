@@ -399,7 +399,7 @@ pub fn App() -> impl IntoView {
               Screen::Notifications => view! { <Mock screen=screen title="알림"/> }.into_any(),
               Screen::Rewards => view! { <Mock screen=screen title="보상"/> }.into_any(),
           }}
-          <crate::screens::thought_buffer::ThoughtBuffer open=m01_open token=token selected=selected screen=screen
+          <crate::screens::thought_buffer::ThoughtBuffer open=m01_open token=token selected=selected selected_issue=selected_issue screen=screen
               comment_draft=pending_comment_draft saved_notice=m01_saved_notice/>
           {move || if !matches!(screen.get(), Screen::Splash | Screen::Onboarding(_) | Screen::Nickname | Screen::Terms) {
               view! {

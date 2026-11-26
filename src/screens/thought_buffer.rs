@@ -27,6 +27,18 @@ const MAX_TEXT: usize = 500;
 /// Step-1 question for cached briefings without `thought_start` (the v1 copy).
 const LEGACY_STEP1_QUESTION: &str = "이 이슈에서 가장 중요하게 보는 점은 무엇인가요?";
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum IssueLookupTarget {
+  Issue(i64),
+  Article(i64),
+}
+
+fn issue_lookup_target(issue_id: Option<i64>, article_id: Option<i64>) -> Option<IssueLookupTarget> {
+  issue_id
+    .map(IssueLookupTarget::Issue)
+    .or_else(|| article_id.map(IssueLookupTarget::Article))
+}
+
 /// Client fallback questions and options, matching the prism-api fallbacks.
 fn fallback_step2() -> Options {
   Options {
@@ -352,6 +364,7 @@ pub fn ThoughtBuffer(
   open: RwSignal<bool>,
   token: RwSignal<Option<String>>,
   selected: RwSignal<Option<Article>>,
+  selected_issue: RwSignal<Option<i64>>,
   screen: RwSignal<Screen>,
   comment_draft: RwSignal<Option<String>>,
   saved_notice: RwSignal<bool>,
@@ -372,6 +385,7 @@ pub fn ThoughtBuffer(
   }
 
   if !has_fixture {
+    let shared_issues = super::issue_share::SharedIssueFeed::from_context();
     Effect::new(move |_| {
       if !open.get() {
         return;
@@ -379,28 +393,39 @@ pub fn ThoughtBuffer(
       let _ = retry.get();
       flow.reset();
       let run = flow.generation.get_untracked();
-      let article_id = selected.get_untracked().map(|article| article.id);
-      let auth = token.get_untracked();
-      let Some(article_id) = article_id else {
+      let issue_id = selected_issue.get();
+      let article_id = selected.get().map(|article| article.id);
+      let Some(target) = issue_lookup_target(issue_id, article_id) else {
         flow.state.set(BufferState::Missing);
         return;
       };
+      let auth = token.get_untracked();
       spawn_local(async move {
-        match api::fetch_issues(auth.as_deref(), 0).await {
-          Ok(issues) => {
+        let result = match target {
+          IssueLookupTarget::Issue(issue_id) => api::fetch_issue(issue_id, auth.as_deref())
+            .await
+            .map(|issue| (issue.id == issue_id).then_some(issue)),
+          IssueLookupTarget::Article(article_id) => {
+            super::issue_share::issues_for_article(shared_issues, article_id, auth.as_deref())
+              .await
+              .map(|issues| {
+                issues
+                  .into_iter()
+                  .find(|issue| issue.articles.iter().any(|article| article.id == article_id))
+              })
+          },
+        };
+        match result {
+          Ok(Some(issue)) => {
             if flow.generation.get_untracked() != run {
               return;
             }
-            let issue = issues
-              .items
-              .into_iter()
-              .find(|issue| issue.articles.iter().any(|article| article.id == article_id));
-            match issue {
-              Some(issue) => {
-                flow.setup.set(Some(setup_from(&issue)));
-                flow.state.set(BufferState::Ready);
-              },
-              None => flow.state.set(BufferState::Missing),
+            flow.setup.set(Some(setup_from(&issue)));
+            flow.state.set(BufferState::Ready);
+          },
+          Ok(None) => {
+            if flow.generation.get_untracked() == run {
+              flow.state.set(BufferState::Missing);
             }
           },
           Err(message) if flow.generation.get_untracked() == run => flow.state.set(BufferState::Failed(message)),
@@ -980,13 +1005,22 @@ fn apply_fixture(
 mod tests {
   use {
     super::{
-      MAX_KEYWORDS, UNSURE, build_answers, build_answers_with_clues, fallback_draft, step2_summary, toggle_keyword,
+      MAX_KEYWORDS, UNSURE, IssueLookupTarget, build_answers, build_answers_with_clues, fallback_draft,
+      issue_lookup_target, step2_summary, toggle_keyword,
     },
     crate::types::ThoughtAnswer,
   };
 
   fn strings(items: &[&str]) -> Vec<String> {
     items.iter().map(|item| (*item).to_owned()).collect()
+  }
+
+  #[test]
+  fn issue_id_lookup_takes_precedence_over_article_lookup() {
+    assert_eq!(issue_lookup_target(Some(8171), None), Some(IssueLookupTarget::Issue(8171)));
+    assert_eq!(issue_lookup_target(Some(8171), Some(42)), Some(IssueLookupTarget::Issue(8171)));
+    assert_eq!(issue_lookup_target(None, Some(42)), Some(IssueLookupTarget::Article(42)));
+    assert_eq!(issue_lookup_target(None, None), None);
   }
 
   #[test]
