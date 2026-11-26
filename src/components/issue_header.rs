@@ -2,6 +2,9 @@
 use {crate::types::IssueHeader, leptos::prelude::*, wasm_bindgen::JsValue};
 
 pub fn issue_update_label(seconds: i64) -> String {
+  if seconds <= 0 {
+    return "시각 정보 없음".into();
+  }
   let date = js_sys::Date::new(&JsValue::from_f64(seconds as f64 * 1000.0));
   let now = js_sys::Date::new_0();
   let time = format!("{:02}:{:02}", date.get_hours(), date.get_minutes());
@@ -18,6 +21,12 @@ pub fn issue_update_label(seconds: i64) -> String {
 /// Source publication time for the 4-6 sources sheet (Figma 8010:5292):
 /// `오늘 09:40`, `어제 21:30`, or `M월 D일 HH:MM`. Empty when unparseable.
 pub fn source_time_label(published_at: &str) -> String {
+  let value = published_at.trim();
+  if value.len() == 10 && value.bytes().enumerate().all(|(i, byte)| match i {
+    4 | 7 => byte == b'-', _ => byte.is_ascii_digit(),
+  }) {
+    return format!("{value} (시각 미제공)");
+  }
   let millis = js_sys::Date::parse(published_at);
   if millis.is_nan() {
     return String::new();
@@ -39,7 +48,7 @@ pub fn source_time_label(published_at: &str) -> String {
 #[component]
 pub fn IssueHeaderView(header: IssueHeader, #[prop(optional)] on_sources: Option<Callback<()>>) -> impl IntoView {
   let updated = issue_update_label(header.updated_at);
-  let summary = format!("출처 {} · 최종 업데이트 {}", header.source_count, updated);
+  let summary = format!("출처 {} · 이슈 갱신 {} (기기 시간)", header.source_count, updated);
   view! {
       <header class="opinion-issue-header">
           <p class="eyebrow">{header.category}</p>

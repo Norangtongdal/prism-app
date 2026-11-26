@@ -24,10 +24,16 @@ pub(super) struct BriefingContent {
   pub(super) related:          Vec<Article>,
   pub(super) sources_sheet_open: bool,
   pub(super) unavailable:      bool,
+  /// A valid issue whose briefing has not been generated yet.
+  pub(super) briefing_missing: bool,
+  /// A transient issue-detail failure; unlike a 404 this can be retried.
+  pub(super) load_error:       Option<String>,
   pub(super) loading:          bool,
   pub(super) related_error:    Option<String>,
+  pub(super) related_loading:  bool,
   pub(super) updated_at_epoch: i64,
   pub(super) sources:          Vec<Article>,
+  pub(super) input_source_ids: Option<Vec<i64>>,
 }
 
 impl Default for BriefingContent {
@@ -48,10 +54,14 @@ impl Default for BriefingContent {
       related:           Vec::new(),
       sources_sheet_open: false,
       unavailable:       false,
+      briefing_missing:  false,
+      load_error:        None,
       loading:           false,
       related_error:     None,
+      related_loading:   false,
       updated_at_epoch:  0,
       sources:           Vec::new(),
+      input_source_ids:  None,
     }
   }
 }
@@ -106,7 +116,7 @@ fn sample_content() -> BriefingContent {
         unknown:   "지원 방안은 아직 발표되지 않았어요.".into(),
       },
     ],
-    applies_to:       Some("대한민국의 20대라면 주말에 도심을 오가는 방식에 따라 영향을 받을 수 있어요.".into()),
+    applies_to:       Some("이 자료만으로 개인에게 미칠 구체적인 영향은 확인되지 않았어요.".into()),
     updated_at_epoch: js_sys::Date::parse("2026-10-28T01:20:00Z") as i64 / 1000,
     ..Default::default()
   }

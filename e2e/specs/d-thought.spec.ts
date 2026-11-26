@@ -59,7 +59,7 @@ test.describe("D 생각 버퍼", () => {
   test("D-05 '건너뛰기' → 시트 닫히고 댓글 입력으로, 생각 기록 저장 안 됨", async ({ page }) => {
     await signUp(page);
     await openBufferFromBriefing(page);
-    await button(page, "건너뛰기").click();
+    await button(page, "생각 정리 건너뛰고 댓글 보기").click();
     await expect(buffer(page)).toHaveCount(0);
     await expect(composer(page)).toBeVisible();
   });
@@ -202,12 +202,11 @@ test.describe("D 생각 버퍼", () => {
   test("D-17 (DEC-261124-thought-v2-3f8a) 예전 캐시 브리핑(thought_start 없음) → 1단계 기본 질문, 직접 입력으로 진행", async ({ page }) => {
     await signUp(page);
     // Remove thought_start from the list payload, as an older cached briefing would.
-    await page.route("**/v1/issues?**", async (route: Route) => {
+    await page.route("**/v1/issues**", async (route: Route) => {
       const response = await route.fetch();
       const body = await response.json();
-      for (const item of body.items ?? []) {
-        if (item.briefing) delete item.briefing.thought_start;
-      }
+      const items = body.items ?? [body];
+      for (const item of items) if (item.briefing) delete item.briefing.thought_start;
       await route.fulfill({ response, json: body });
     });
     await openBufferFromBriefing(page);

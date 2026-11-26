@@ -18,7 +18,7 @@ test.describe("G 설정·공통", () => {
     await openSettings(page);
     await expect(page.locator(".settings-profile")).toBeVisible();
     await expect(page.locator(".settings-list")).toContainText("약관·정책");
-    await expect(page.locator(".settings-list")).toContainText("문의하기");
+    await expect(page.locator(".settings-list")).toContainText("문의·개인정보 삭제 요청");
     await expect(page.locator(".settings-list")).toContainText("버전 정보");
     await expect(page.locator(".settings-list")).toContainText("공지사항");
   });
@@ -34,8 +34,11 @@ test.describe("G 설정·공통", () => {
     await expect(page.getByText("시행").first()).toBeVisible();
   });
 
-  test("G-03 '문의하기' → 카카오톡 채널 또는 폼즈 외부 링크, 앱으로 돌아오면 설정 유지", async () => {
-    test.fixme(true, "Blocked on content: the support URL (SUPPORT_URL) is undecided (TODO); the row stays disabled until it is set.");
+  test("G-03 미확정 문의·삭제 요청 수단은 비활성이고 일정도 미정", async ({ page }) => {
+    await signUp(page);
+    await openSettings(page);
+    await expect(page.getByRole("button", { name: /문의·개인정보 삭제 요청/ })).toBeDisabled();
+    await expect(page.getByText(/현재 접수 창구가 없어요/)).toBeVisible();
   });
 
   test("G-04 버전 정보: 현재 버전 번호 + 최신 여부 표시", async ({ page }) => {

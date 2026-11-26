@@ -618,7 +618,7 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                 // map is being built (Figma 8010:1028). The comment count is not
                 // known yet, so it is omitted rather than guessed.
                 <p class="map-footer">{header.get().map(|h| format!(
-                    "이 이슈 댓글 기준 · 전체 여론이 아니에요 · {} 업데이트",
+                    "이 이슈 댓글 기준 · 전체 여론이 아니에요 · 이슈 갱신 {} (기기 시간)",
                     crate::components::issue_header::issue_update_label(h.updated_at)
                 )).unwrap_or_else(|| "전체 여론이 아니에요".to_owned())}</p>
             </> }.into_any(),
@@ -629,9 +629,9 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                     // Figma 8010:5684: the 6-9 state shows the character above the progress copy.
                     <img class="map-shortage-character" src="public/brand/character-pout.png" alt=""/>
                     <p class="map-shortage-count">{format!("이 이슈 댓글 {}개", data.public_comment_count)}</p>
-                    <h2>"아직 의견이 모이는 중이에요"</h2><p>"댓글이 15개 모이면 이유별로 묶어서 보여드릴게요"</p>
-                    <div class="map-progress-label"><span>"지도까지"</span><strong>{format!("{} / 15", data.public_comment_count)}</strong></div>
-                    <progress max="15" value=data.public_comment_count></progress>
+                    <h2>"아직 의견이 모이는 중이에요"</h2><p>{super::issue_tabs::map_threshold_hint()}" · 숨김·차단 댓글은 제외해요."</p>
+                    <div class="map-progress-label"><span>"분석 기준까지"</span><strong>{format!("{} / {}", data.public_comment_count, super::issue_tabs::MAP_MIN)}</strong></div>
+                    <progress aria-label="분석에 필요한 공개 댓글" max=super::issue_tabs::MAP_MIN value=data.public_comment_count></progress>
                 </section>
                 <h2 class="map-section-title">"지금까지 남겨진 의견"</h2>
                 <div class="map-shortage-comments">{data.comments.into_iter().map(|comment| view! { <article class="map-comment-card">{comment.body}</article> }).collect_view()}</div>
@@ -654,12 +654,12 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                 <button type="button" on:click=move |_| retry.update(|n| *n = n.wrapping_add(1))>"다시 시도"</button></section> }.into_any(),
             MapState::Ready(data) => {
                 let count = data.public_comment_count;
-                let updated = data.header.updated_at;
+                let updated = data.analyzed_at.unwrap_or_default();
                 // MVP F: the centre bubble is the issue itself.
                 let issue_title = data.header.title.clone();
                 let data_groups = data.groups.clone();
                 view! { <>
-                    <div class="map-title-row"><h2>{format!("이 이슈 댓글 {}개를 이유별로 묶었어요", count)}</h2>
+                    <div class="map-title-row"><h2>{format!("이 이슈 댓글 {}개를 의견별로 묶었어요", count)}</h2>
                         <button type="button" class="map-help-button" aria-label="지도 읽는 법" on:click=move |_| help_open.set(true)>"ⓘ"</button></div>
                     // MVP tier 2 (6-4): '공통 교차점 보기' → 버블 두 개 선택 → 비교 시트.
                     // Figma 8010:977 and 8010:5443 show the toggle once a bubble is selected (group detail)
@@ -710,7 +710,7 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                             {move || intersection.get().filter(|item| !item.none).map(|_| view! { <p>"다른 버블을 누르면 비교할 묶음이 바뀌어요"</p> })}
                         </section> }.into_any()
                     } else { view! { <span></span> }.into_any() }}
-                    <p class="map-footer">{format!("이 이슈 댓글 {}개 기준 · 전체 여론이 아니에요 · {} 업데이트", count, crate::components::issue_header::issue_update_label(updated))}</p>
+                    <p class="map-footer">{format!("이 이슈 댓글 {}개 기준 · 전체 여론이 아니에요 · 지도 분석 {} (기기 시간)", count, crate::components::issue_header::issue_update_label(updated))}</p>
                 </> }.into_any()
             }
         }}

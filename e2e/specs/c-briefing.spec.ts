@@ -77,14 +77,18 @@ test.describe("C 브리핑", () => {
 
   test("C-07 느린 네트워크: 스켈레톤 표시 후 브리핑으로 전환", async ({ page }) => {
     await signUp(page);
-    await page.route("**/v1/issues?**", async (route: Route) => {
-      await new Promise(resolve => setTimeout(resolve, 2500));
+    let release!: () => void;
+    const delayed = new Promise<void>(resolve => { release = resolve; });
+    await page.route(`**/v1/issues/${FIXTURE.photoIssue.id}`, async (route: Route) => {
+      await delayed;
       await route.continue();
     });
-    await page.getByRole("button", { name: FIXTURE.photoIssue.title, exact: false }).first().click().catch(() => undefined);
-    await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑").catch(() => undefined);
-    await expect(page.locator("[aria-busy='true'], .skeleton, [class*='skeleton']").first()).toBeVisible({ timeout: 5_000 }).catch(() => undefined);
-    await expect(tabs(page).getByRole("button", { name: "브리핑" })).toBeVisible({ timeout: 20_000 });
+    await page.locator("article.home-issue-card", { hasText: FIXTURE.photoIssue.title }).first().locator(".home-issue-open").click();
+    try {
+      await expect(page.getByText("브리핑을 불러오는 중이에요.")).toBeVisible();
+      await expect(page.locator(".briefing-cta-bar")).toHaveCount(0);
+    } finally { release(); }
+    await expect(page.locator(".briefing-question")).toBeVisible();
   });
 
   test("C-08 대표 사진은 브리핑에서 뺀다: 사진 요청이 실패해도 사진 자리·오류 문구 없음", async ({ page }) => {
@@ -109,6 +113,36 @@ test.describe("C 브리핑", () => {
     await expect(page.getByRole("heading", { name: /반가워요/ })).toBeVisible();
     void API;
   });
+  test("브리핑 미생성은 안내하고 CTA는 숨기되 댓글 탭은 유지", async ({ page }) => {
+    await signUp(page);
+    await page.route("**/v1/issues/*", async (route: Route) => {
+      const response = await route.fetch();
+      const issue = await response.json();
+      issue.briefing = null;
+      await route.fulfill({ response, json: issue });
+    });
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
+    await expect(page.getByText("아직 브리핑을 준비하고 있어요")).toBeVisible();
+    await expect(page.getByRole("button", { name: "내 생각 정리하기" })).toHaveCount(0);
+    await tabs(page).getByRole("button", { name: "댓글" }).click();
+    await expect(page.locator("#composer-textarea")).toBeVisible();
+  });
+  test("이슈 브리핑 통신 실패는 결과 없음과 구분하고 재시도", async ({ page }) => {
+    await signUp(page);
+    let attempts = 0;
+    await page.route("**/v1/issues/*", async (route: Route) => {
+      attempts += 1;
+      if (attempts === 1) {
+        await route.fulfill({ status: 503, json: { error: "server_error" } });
+      } else {
+        await route.continue();
+      }
+    });
+    await page.locator("article.home-issue-card", { hasText: FIXTURE.photoIssue.title }).first().locator(".home-issue-open").click();
+    await expect(page.getByText("브리핑을 불러오지 못했어요")).toBeVisible();
+    await page.getByRole("button", { name: "다시 시도" }).click();
+    await expect(page.locator(".briefing-question")).toBeVisible();
+  });
   test("C-10 (DEC-261124-briefing-redesign-4a1c) 오늘의 질문 카드: 라벨 + 질문 문장", async ({ page }) => {
     await signUp(page);
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
@@ -131,7 +165,7 @@ test.describe("C 브리핑", () => {
     await signUp(page);
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
     await expect(page.getByRole("heading", { name: "누구에게 어떤 영향이 있을까요?" })).toBeVisible();
-    await expect(page.locator(".briefing-impact-sub")).toHaveText("궁금한 사람을 골라 보세요.");
+    await expect(page.locator(".briefing-impact-sub")).toContainText("내 정보를 선택하는 것은 아니에요.");
     await expect(page.getByRole("group", { name: "궁금한 사람" })).toBeVisible();
     const chip = (name: string) => page.getByRole("button", { name, exact: true });
     await expect(chip("출퇴근 직장인")).toHaveAttribute("aria-pressed", "true");
@@ -147,11 +181,11 @@ test.describe("C 브리핑", () => {
     await expect(page.locator(".impact-unknown")).toContainText("노선 조정 여부는 아직 정해지지 않았어요.");
   });
 
-  test("C-13 (DEC-261124-briefing-redesign-4a1c) 나도 해당될까?: 대한민국 20대 기준 문장", async ({ page }) => {
+  test("C-13 개인 정보가 없는 독자에게 특정 나이·거주지를 가정하지 않음", async ({ page }) => {
     await signUp(page);
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
     await expect(page.getByRole("heading", { name: "나도 해당될까?" })).toBeVisible();
-    await expect(page.locator(".impact-applies p")).toHaveText("대한민국의 20대도 상황에 따라 영향을 받을 수 있어요.");
+    await expect(page.locator(".impact-applies p")).toHaveText("개인에게 미칠 구체적인 영향은 아직 확인되지 않았어요.");
   });
 
   test("C-14 (DEC-261124-briefing-redesign-4a1c) 예전 캐시 브리핑: 새 필드 null → 질문·영향·나도 해당될까 숨김, 30초는 본문 앞 두 문단, 관련 기사 유지", async ({ page }) => {
@@ -181,7 +215,7 @@ test.describe("C 브리핑", () => {
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
     await page.locator(".briefing-sources-link").click();
     await expect(page.locator(".briefing-sheet")).toBeVisible();
-    await expect(page.locator(".briefing-sheet").getByText("최종 업데이트", { exact: false })).toBeVisible();
+    await expect(page.locator(".briefing-sheet").getByText("이슈 목록 갱신", { exact: false })).toBeVisible();
   });
   test("C-16 (DEC-261124-briefing-redesign-4a1c) 상단 '이슈 브리핑' 가운데 정렬, 헤더는 한 줄(분야·제목·출처)이고 본문과 같은 왼쪽 선", async ({ page }) => {
     await signUp(page);
@@ -222,4 +256,51 @@ test.describe("C 브리핑", () => {
     await expect(tabs(page).getByRole("button", { name: "브리핑" })).toBeVisible();
     await expect(page.locator(".briefing-question")).toBeVisible({ timeout: 20_000 });
   });
+});
+
+test("미생성 브리핑의 추천 요청 실패 → 재시도 → 명시적인 빈 결과", async ({page}) => {
+  await signUp(page);
+  await page.route(`**/v1/issues/${FIXTURE.photoIssue.id}`, async route => {
+    const response = await route.fetch();
+    await route.fulfill({response, json:{...(await response.json()), briefing:null}});
+  });
+  let attempts = 0;
+  await page.route("**/perspectives", route => ++attempts === 1 ? route.abort("failed") : route.fulfill({json:{items:[]}}));
+  await page.locator("article.home-issue-card", {hasText:FIXTURE.photoIssue.title}).first().locator(".home-issue-open").click();
+  await expect(page.locator(".related").getByRole("button", {name:"다시 시도"})).toBeVisible();
+  await page.locator(".related").getByRole("button", {name:"다시 시도"}).click();
+  await expect(page.getByText("현재 보여드릴 관련 콘텐츠가 없어요.")).toBeVisible();
+  await expect(page.locator(".briefing-cta-bar")).toHaveCount(0);
+});
+
+test("8314 이슈 용어와 요약 출처는 실제 입력 표시와 함께 열고 닫힌다", async ({page}) => {
+  await page.setViewportSize({width:320,height:640});
+  await signUp(page);
+  await page.route("**/v1/issues/8314", async route => {
+    const response = await route.fetch({url:`${API}/v1/issues/${FIXTURE.photoIssue.id}`});
+    const issue = await response.json();
+    issue.id = 8314;
+    issue.briefing.input_source_ids = [issue.articles[0].id];
+    issue.briefing.impacts[0].situation = "도심 대중교통으로 장거리 통근하는 직장인";
+    issue.articles[0].published_at = "";
+    await route.fulfill({response, json:issue});
+  });
+  await page.goto("/?issue=8314");
+  const longChip = page.getByRole("button", {name:"도심 대중교통으로 장거리 통근하는 직장인"});
+  await expect(longChip).toBeVisible();
+  expect(await longChip.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+  const toggle = page.locator("summary").filter({hasText:"예산 용어"});
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("초과세수", {exact:true})).toBeVisible();
+  await expect(page.getByText("재정건전성", {exact:true})).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("재정건전성", {exact:true})).not.toBeVisible();
+  await page.locator(".briefing-sources-link").click();
+  await expect(page.getByText("요약 출처", {exact:true})).toBeVisible();
+  await expect(page.getByText("발행 시각 정보 없음")).toBeVisible();
+  await page.locator(".briefing-sheet").getByRole("button", {name:/닫기/}).first().click();
+  await page.getByRole("button", {name:"내 생각 정리하기"}).click();
+  await page.getByRole("dialog").locator("summary").tap();
+  await expect(page.getByRole("dialog").getByText("일반회계", {exact:true})).toBeVisible();
 });

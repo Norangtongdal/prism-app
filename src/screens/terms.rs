@@ -51,20 +51,24 @@ pub fn Terms(screen: RwSignal<Screen>, checked: RwSignal<[bool; MOCK_TERMS.len()
       </label>
       <ul class="agreement-list">
           {MOCK_TERMS.into_iter().enumerate().map(|(index, (label, _, _show_detail))| {
+              let detail_label = if index == 3 { "베타 댓글 수집·활용 상세 보기".to_owned() } else { format!("{} 보기", document_for(index).map_or("내용", DocKind::title)) };
               view! {
               <li><label class="agreement-row">
-                  <input type="checkbox" prop:checked=move || checked.get()[index]
+                   <input type="checkbox" aria-describedby=(index == 3).then_some("beta-help") prop:checked=move || checked.get()[index]
                       on:change=move |ev| checked.update(|state| state[index] = event_target_checked(&ev))/>
                   <span class="agreement-check" aria-hidden="true"><img src="public/brand/icons/check.svg" alt=""/></span>
                   <span class="agreement-label">{label}</span>
               </label>
-              {document_for(index).map(|kind| view! {
-                  <button type="button" class="agreement-detail" aria-label=format!("{} 보기", kind.title())
-                      on:click=move |_| screen.set(Screen::Document(kind))>
+               {document_for(index).map(|kind| view! {
+                   <button type="button" class="agreement-detail" aria-label=detail_label
+                       on:click=move |_| screen.set(Screen::Document(kind))>
                       <img src="public/brand/icons/chevron-right.svg" alt=""/>
                   </button>
-              })}
-              </li>
+               })}
+               { (index == 3).then(|| view! {
+                   <p class="agreement-help" id="beta-help">"게시한 댓글은 공개되며, 서비스 개선과 의견 지도 분석에 쓰일 수 있어요. 비공개 생각 기록은 공개 댓글이 아니에요. 자세한 내용은 개인정보 처리방침 5항을 확인해 주세요."</p>
+               })}
+               </li>
               }.into_any()
           }).collect_view()}
       </ul>

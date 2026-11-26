@@ -62,6 +62,37 @@ pub fn entry_issue_id(search: &str) -> Option<i64> {
     .filter(|id| *id > 0)
 }
 
+/// A public issue route. No other screen or arbitrary query data is serialized.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct IssueAddress {
+  pub id: i64,
+  pub tab: Screen,
+}
+
+impl IssueAddress {
+  pub fn new(id: i64, tab: Screen) -> Option<Self> {
+    (id > 0 && matches!(tab, Screen::Briefing | Screen::Comments | Screen::OpinionMap)).then_some(Self { id, tab })
+  }
+
+  pub fn parse(search: &str) -> Option<Self> {
+    let tab = match search.trim_start_matches('?').split('&').find_map(|pair| pair.strip_prefix("tab=")) {
+      Some("comments") => Screen::Comments,
+      Some("map") => Screen::OpinionMap,
+      _ => Screen::Briefing,
+    };
+    Self::new(entry_issue_id(search)?, tab)
+  }
+
+  pub fn path(self) -> String {
+    let tab = match self.tab {
+      Screen::Comments => "&tab=comments",
+      Screen::OpinionMap => "&tab=map",
+      _ => "",
+    };
+    format!("/?issue={}{tab}", self.id)
+  }
+}
+
 /// Parses only a non-negative Unix-seconds guest cursor from device storage.
 pub fn guest_home_cursor(value: Option<&str>) -> Result<Option<i64>, &'static str> {
   let Some(value) = value else { return Ok(None) };

@@ -21,8 +21,13 @@ pub fn GroupDetailSheet(
               {group.my_comment.clone().map(|comment| view! { <p>{comment.body}</p> })}
               <button type="button" class="map-link-button" on:click=move |_| on_correct.run(())>"분류 수정 요청"</button>
           </div> })}
-          <h3>"핵심 주장"</h3><p>{group.core_claim}</p>
-          <h3>"주요 이유"</h3><ul>{group.reasons.into_iter().map(|reason| view! { <li>{reason}</li> }).collect_view()}</ul>
+          <h3>"의견의 방향"</h3><p>{group.core_claim}</p>
+          <h3>"직접 언급한 이유"</h3>
+          {if group.reasons.is_empty() {
+              view! { <p>"이 묶음에서 확인한 구체적인 이유가 없어요. 원문 댓글도 살펴보세요."</p> }.into_any()
+          } else {
+              view! { <ul>{group.reasons.into_iter().map(|reason| view! { <li>{reason}</li> }).collect_view()}</ul> }.into_any()
+          }}
           <button type="button" class="map-primary" on:click=move |_| on_comments.run(())>{format!("이 묶음의 댓글 {}개 보기", group.count)}</button>
       </section>
   }
@@ -73,12 +78,12 @@ pub fn HowToReadSheet(on_close: Callback<()>, response: crate::types::OpinionMap
           <section class="map-correction-sheet map-guide-sheet" role="dialog" aria-modal="true" aria-label="지도 읽는 법" on:click=|event| event.stop_propagation()>
               <button type="button" class="map-sheet-close" aria-label="닫기" on:click=move |_| on_close.run(())>"×"</button>
               <h2>"지도 읽는 법"</h2>
-              <h3>"버블 = 비슷한 이유로 묶인 댓글"</h3><p>"AI가 댓글의 주장과 이유를 읽고 비슷한 것끼리 묶었어요."</p>
+              <h3>"버블 = 비슷한 의견을 담은 댓글"</h3><p>"의견의 방향을 먼저 보여주고, 원문에서 확인한 이유가 있으면 따로 표시해요."</p>
               <p class="map-ai-disclaimer">"AI 분류이며 사실 판정이 아니에요."</p>
               <h3>"크기와 퍼센트 = 이 이슈 댓글 중 비중"</h3><p>"이 이슈에 달린 댓글만 센 거예요. 전체 여론을 뜻하지 않아요."</p>
               <h3>"공통 교차점 = 두 묶음 비교"</h3><p>"두 버블을 고르면 함께 중요하게 보는 점과 의견이 갈리는 지점을 보여줘요."</p>
               <h3>"분류가 틀릴 수도 있어요"</h3><p>"내 댓글이 맞지 않는 묶음에 있으면 분류 수정을 요청할 수 있어요."</p>
-              <p class="map-guide-footer">{format!("참여 범위: 이 이슈의 공개 댓글 {}개 (숨김·차단 댓글 제외) · {} 업데이트", response.public_comment_count, crate::components::issue_header::issue_update_label(response.header.updated_at))}</p>
+              <p class="map-guide-footer">{format!("참여 범위: 이 이슈의 공개 댓글 {}개 (숨김·차단 댓글 제외) · 지도 분석 {} (기기 시간)", response.public_comment_count, crate::components::issue_header::issue_update_label(response.analyzed_at.unwrap_or_default()))}</p>
           </section>
       </div>
   }

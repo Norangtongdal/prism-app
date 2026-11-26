@@ -150,6 +150,8 @@ pub struct BriefingData {
   #[serde(default)]
   pub concerns:     Vec<String>,
   pub related:      Vec<Article>,
+  #[serde(default)]
+  pub input_source_ids: Option<Vec<i64>>,
   /// 오늘의 질문 (prism-api briefing screen schema). `null` in older cached briefings.
   #[serde(default)]
   pub question:     Option<String>,
@@ -162,7 +164,7 @@ pub struct BriefingData {
   /// older cached briefings.
   #[serde(default)]
   pub impacts:      Option<Vec<BriefingImpact>>,
-  /// 나도 해당될까? text for the 대한민국 20대 reader; `null` in older cached briefings.
+  /// General personal-impact uncertainty, never a device/user profile.
   #[serde(default)]
   pub applies_to:   Option<String>,
   /// 내 생각 정리 v2 step-1 options (prism-api `briefing.thought_start`); `null` in older cached briefings.
