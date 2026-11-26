@@ -1,6 +1,57 @@
 //! Briefing content schema for the 브리핑 tab, the fallbacks for older cached
 //! briefings, and debug-only data construction.
-use crate::types::{Article, SourcedGroup};
+use crate::types::{Article, BriefingImpact, ImpactEvidence, ImpactKind};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct AttributedImpact {
+  pub row: BriefingImpact,
+  pub attribution: String,
+  pub note_sources: [Option<String>; 3],
+}
+
+pub(super) fn attributed_impacts(rows: &[BriefingImpact], evidence: &[ImpactEvidence], sources: &[Article]) -> Vec<AttributedImpact> {
+  let citation = |refs: &[i64]| -> Option<String> {
+    if refs.is_empty() { return None; }
+    let sources = refs.iter().map(|id| sources.iter().find(|s| *id > 0 && s.id == *id)
+      .map(|s| format!("{} #{}", s.provider, s.id))).collect::<Option<Vec<_>>>()?;
+    Some(sources.join(" · "))
+  };
+  rows.iter().filter_map(|row| {
+    if row.situation.trim().is_empty() || rows.iter().filter(|r| r.situation == row.situation).count() != 1 { return None; }
+    let mut matches = evidence.iter().filter(|e| e.situation == row.situation);
+    let marker = matches.next()?;
+    if matches.next().is_some() { return None; }
+    let sources = citation(&marker.source_refs)?;
+    let mut row = row.clone();
+    let refs = [&marker.change_refs, &marker.worry_refs, &marker.unknown_refs];
+    let mut note_sources = [None, None, None];
+    let attribution = match marker.kind {
+      ImpactKind::Editorial => {
+        if refs.iter().any(|ids| !ids.is_empty())
+          || [&row.change, &row.worry, &row.unknown].iter().any(|s| s.trim().is_empty()) { return None; }
+        format!("편집 검토에 사용한 자료: {sources}")
+      }
+      ImpactKind::SourceAttributed => {
+        for (i, (text, fallback)) in [
+          (&mut row.change, "어떤 점이 달라질지는 아직 확인되지 않았어요."),
+          (&mut row.worry, "구체적으로 어떤 걱정이 있는지는 아직 확인되지 않았어요."),
+          (&mut row.unknown, "기사만으로는 더 자세한 내용을 알 수 없어요."),
+        ].into_iter().enumerate() {
+          let cited = citation(refs[i]);
+          if text.trim().is_empty() || cited.is_none() {
+            *text = fallback.into();
+          } else {
+            note_sources[i] = cited.map(|s| format!("참고 기사: {s}"));
+          }
+        }
+        if note_sources.iter().all(Option::is_none) { return None; }
+        format!("공개 기사 자료를 바탕으로 정리한 설명이에요. 대상 관련 기사: {sources}")
+      }
+      ImpactKind::Unknown => return None,
+    };
+    Some(AttributedImpact { row, attribution, note_sources })
+  }).collect()
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct BriefingContent {
@@ -18,7 +69,7 @@ pub(super) struct BriefingContent {
   pub(super) facts:            Vec<String>,
   pub(super) body:             Vec<String>,
   /// 영향 rows; empty hides the 누구에게 어떤 영향이 있을까요? card.
-  pub(super) impacts:          Vec<SourcedGroup>,
+  pub(super) impacts:          Vec<AttributedImpact>,
   pub(super) attributed_title: Option<String>,
   /// 나도 해당될까? text; `None` hides that block.
   pub(super) applies_to:       Option<String>,
@@ -98,23 +149,14 @@ fn sample_content() -> BriefingContent {
       "지자체는 적용 구간과 예외 차량을 다시 확인하고, 주민 의견을 받은 뒤 결정하기로 했어요.".into(),
     ],
     body:             vec!["지자체는 주말 도심 차량 통행 제한을 검토하고 있다.".into()],
-    impacts:          vec![
-      SourcedGroup {
-        situation: "출퇴근 직장인".into(),
-        explanation: "출퇴근 직장인, 주말 이동 경로 변경 검토".into(),
-        source_ref: 1,
-      },
-      SourcedGroup {
-        situation: "대중교통 이용자".into(),
-        explanation: "대중교통 이용자, 배차 조정 요청".into(),
-        source_ref: 2,
-      },
-      SourcedGroup {
-        situation: "주말 상인".into(),
-        explanation: "주말 상인, 방문 경로 변경 우려".into(),
-        source_ref: 3,
-      },
-    ],
+    impacts:          [
+      ("출퇴근 직장인", "주말 이동 경로가 달라질 수 있어요.", "우회하면 출근 시간이 길어질 수 있어요.", "예외 차량의 범위는 정해지지 않았어요."),
+      ("대중교통 이용자", "버스 배차가 조정될 수 있어요.", "기다리는 시간이 달라질 수 있어요.", "새 배차 간격은 정해지지 않았어요."),
+      ("주말 상인", "손님이 가게에 오는 경로가 바뀔 수 있어요.", "차로 오는 손님이 줄어들 수 있어요.", "매출에 미칠 영향은 아직 알 수 없어요."),
+    ].into_iter().map(|(s, c, w, u)| AttributedImpact {
+      row: BriefingImpact { situation:s.into(), change:c.into(), worry:w.into(), unknown:u.into() },
+      attribution: "화면 예시".into(), note_sources: [None, None, None],
+    }).collect(),
     applies_to:       Some("이 자료만으로 개인에게 미칠 구체적인 영향은 확인되지 않았어요.".into()),
     updated_at_epoch: js_sys::Date::parse("2026-10-28T01:20:00Z") as i64 / 1000,
     ..Default::default()
@@ -222,10 +264,7 @@ pub(super) fn detail_issue_id(carried: Option<i64>) -> Option<i64> { carried.fil
 
 #[cfg(test)]
 mod tests {
-  use {
-    super::{BriefingContent, detail_issue_id},
-    crate::types::SourcedGroup,
-  };
+  use super::{BriefingContent, detail_issue_id};
 
   #[test]
   fn issue_carrying_entries_pass_real_ids_and_article_entries_carry_none() {
@@ -258,15 +297,6 @@ mod tests {
 
   #[test]
   fn impacts_default_to_empty_so_the_card_is_hidden() {
-    let content = BriefingContent {
-      impacts: vec![SourcedGroup {
-        situation: "직장인".into(),
-        explanation: "직장인은 대상이에요.".into(),
-        source_ref: 1,
-      }],
-      ..Default::default()
-    };
-    assert_eq!(content.impacts.len(), 1);
     assert!(BriefingContent::default().impacts.is_empty());
   }
 }

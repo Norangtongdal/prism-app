@@ -162,10 +162,10 @@ pub struct BriefingData {
   /// 영향 rows for 누구에게 어떤 영향이 있을까요?: each `situation` is a group of
   /// affected people and its three notes are that person's standpoint; `null` in
   /// older cached briefings.
-  #[serde(default)]
+  #[serde(default, deserialize_with = "optional_impact_section")]
   pub impacts:      Option<Vec<BriefingImpact>>,
-  #[serde(default)]
-  pub sourced_groups: Vec<SourcedGroup>,
+  #[serde(default, deserialize_with = "optional_impact_section")]
+  pub impact_evidence: Option<Vec<ImpactEvidence>>,
   #[serde(default)]
   pub applies_to_source_ref: Option<i64>,
   /// General personal-impact uncertainty, never a device/user profile.
@@ -193,10 +193,41 @@ pub struct BriefingImpact {
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
-pub struct SourcedGroup {
+pub struct ImpactEvidence {
   pub situation: String,
-  pub explanation: String,
-  pub source_ref: i64,
+  pub kind: ImpactKind,
+  pub source_refs: Vec<i64>,
+  pub change_refs: Vec<i64>,
+  pub worry_refs: Vec<i64>,
+  pub unknown_refs: Vec<i64>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ImpactKind {
+  Editorial,
+  SourceAttributed,
+  #[serde(other)]
+  Unknown,
+}
+
+// A malformed optional section cannot establish attribution. Withhold it without
+// making unrelated, readable parts of this issue unavailable.
+fn optional_impact_section<'de, D, T>(deserializer: D) -> Result<Option<Vec<T>>, D::Error>
+where D: serde::Deserializer<'de>, T: Deserialize<'de> {
+  #[derive(Deserialize)]
+  #[serde(untagged)]
+  enum Row<T> { Parsed(T), Unusable(serde::de::IgnoredAny) }
+  #[derive(Deserialize)]
+  #[serde(untagged)]
+  enum Section<T> { Rows(Vec<Row<T>>), Unusable(serde::de::IgnoredAny) }
+  Ok(match Section::deserialize(deserializer)? {
+    Section::Rows(rows) => Some(rows.into_iter().filter_map(|r| match r {
+      Row::Parsed(row) => Some(row),
+      Row::Unusable(_) => None,
+    }).collect()),
+    Section::Unusable(_) => None,
+  })
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]

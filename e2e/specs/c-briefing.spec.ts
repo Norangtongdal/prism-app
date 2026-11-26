@@ -161,32 +161,57 @@ test.describe("C 브리핑", () => {
     ]);
   });
 
-  test("C-12 출처가 있는 집단만 표시하고 선택한 집단의 보도 제목을 인용", async ({ page }) => {
+  test("C-12 #8187 편집 검토 자료와 이해관계자 네 명의 세 가지 메모", async ({ page }) => {
+    // Public #8187 snapshot and 2026-11-26 manifest. These IDs belong to the
+    // review set, not to individual notes or a reader profile.
+    const reviewed = [
+      ["수험생", "부정행위가 드러나면서 수험생들은 허탈감과 공정성 의문을 드러냈어요.", "감독이 강화되면 전자기기 제출과 검사 절차가 늘어날 수 있어요.", "적발되지 않은 부정행위가 더 있는지는 확인되지 않았어요."],
+      ["대학생", "7월 리트에서 시험 중 AI 스마트 안경으로 바꿔 쓴 사례가 적발됐어요.", "안경 검사가 강화되면 시험 당일 준비가 더 까다로워질 수 있어요.", "리트 감독 방식이 어떻게 바뀔지는 확인되지 않았어요."],
+      ["이미 합격한 사람", "최근 3~5년간 세무사 시험 최종합격자 성적이 재점검 대상에 올랐어요.", "재점검에서 부정행위가 확인되면 합격 효력이 문제 될 수 있어요.", "재점검 결과와 처분 기준은 확인되지 않았어요."],
+      ["시험을 앞둔 학생", "재발 방지책으로 신종 기기 확인, 감독 교육, CCTV 확대와 전파탐지기 도입이 제시됐어요.", "새 절차가 도입되면 시험장 입장과 기기 보관이 더 번거로워질 수 있어요.", "제시된 대책의 시행 여부와 일정은 확정되지 않았어요."],
+    ];
+    const refs = [8219, 8220, 8221, 8222, 8223, 8224, 8225, 8226];
+    const providers = ["연합뉴스", "YTN", "YTN", "비즈워치", "머니투데이방송(MTN)", "더팩트", "YTN", "뉴스1(파이낸셜뉴스 게재)"];
+    const titles = [
+      '금융당국 주관 공인회계사 시험에도 AI 부정행위…"대응책 마련"',
+      '시험 부정행위에 분노..."허탈함 커...대책도 필요"',
+      '"믿을 시험이 없다"...\'AI 부정\'에 공정성 의심 확산',
+      "AI에 뚫린 시험…규모 최대 공인중개사 때도 '눈 가리고 아웅'",
+      '정부 "3~5년치 세무사 시험 재점검"…AI 부정행위 부랴부랴 뒷수습(종합)',
+      "AI 부정행위 대책 내놨지만···시험장 보안 여전히 '제자리'",
+      "리트(LEET) 도중 'AI 안경 바꿔치기'...'정부 대책' 우회로?",
+      "[AI 커닝쇼크]② AI가 정답 찾는 시대…서·논술형 평가 전환론 부상",
+    ];
     await signUp(page);
-    await page.route(`**/v1/issues/${FIXTURE.photoIssue.id}`, async route => {
-      const response = await route.fetch(), issue = await response.json();
-      const source = issue.articles[0];
-      const groups = ["출퇴근 직장인", "대중교통 이용자"].map((situation,i) => ({
-        situation, explanation:`${situation}${i === 0 ? "은" : "는"} 운행 변경을 안내받았어요.`, source_ref:source.id+i,
+    await page.route("**/v1/issues/8187", async route => {
+      const response = await route.fetch({url:`${API}/v1/issues/${FIXTURE.photoIssue.id}`});
+      const issue = await response.json();
+      issue.id = 8187;
+      issue.title = "세무사 시험부터 리트까지…AI 부정행위에 흔들리는 시험의 신뢰";
+      issue.articles = refs.map((id, i) => ({...issue.articles[0], id, provider:providers[i],title:titles[i]}));
+      issue.briefing.impacts = reviewed.map(([situation,change,worry,unknown]) => ({situation,change,worry,unknown}));
+      issue.briefing.impact_evidence = reviewed.map(([situation]) => ({
+        situation,kind:"editorial",source_refs:refs,change_refs:[],worry_refs:[],unknown_refs:[],
       }));
-      issue.articles = groups.map(g => ({...source,id:g.source_ref,title:g.explanation}));
-      Object.assign(issue.briefing,{sourced_groups:groups,applies_to:groups[1].explanation,applies_to_source_ref:groups[1].source_ref});
       await route.fulfill({response,json:issue});
     });
-    await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
+    await page.goto("/?issue=8187");
     await expect(page.getByRole("heading", { name: "누구에게 어떤 영향이 있을까요?" })).toBeVisible();
     await expect(page.locator(".briefing-impact-sub")).toHaveText("궁금한 사람을 골라 보세요.");
     await expect(page.getByText("내 정보를 선택하는 것은 아니에요.")).toBeVisible();
     await expect(page.getByRole("group", { name: "궁금한 사람" })).toBeVisible();
-    const chip = (name: string) => page.getByRole("button", { name, exact: true });
-    await expect(chip("출퇴근 직장인")).toHaveAttribute("aria-pressed", "true");
-    await expect(chip("대중교통 이용자")).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator(".impact-change")).toContainText("출퇴근 직장인은 운행 변경을 안내받았어요.");
-    await chip("대중교통 이용자").click();
-    await expect(chip("대중교통 이용자")).toHaveAttribute("aria-pressed", "true");
-    await expect(chip("출퇴근 직장인")).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator(".impact-change")).toContainText("대중교통 이용자는 운행 변경을 안내받았어요.");
-    await expect(page.locator(".attributed-impact")).toContainText("보도 제목: 대중교통 이용자는");
+    const chips = page.getByRole("group", { name: "궁금한 사람" }).getByRole("button");
+    await expect(chips).toHaveText(reviewed.map(([person]) => person));
+    await expect(chips.first()).toHaveAttribute("aria-pressed", "true");
+    for (const [i, [, ...notes]] of reviewed.entries()) {
+      await chips.nth(i).click();
+      await expect(chips.nth(i)).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator(".impact-chip[aria-pressed=true]")).toHaveCount(1);
+      await expect(page.locator(".impact-box h3")).toHaveText(["달라질 수 있는 점","걱정될 수 있는 점","아직 모르는 점"]);
+      await expect(page.locator(".impact-box p")).toHaveText(notes);
+    }
+    await expect(page.locator(".impact-attribution")).toContainText("편집 검토에 사용한 자료: 연합뉴스 #8219");
+    await expect(page.locator(".impact-box small")).toHaveCount(0);
     await expect(page.locator(".impact-applies")).toContainText("아직 확인되지 않았어요");
   });
 
@@ -194,7 +219,8 @@ test.describe("C 브리핑", () => {
     await signUp(page);
     await page.route(`**/v1/issues/${FIXTURE.photoIssue.id}`, async route => {
       const response = await route.fetch(), issue = await response.json();
-      Object.assign(issue.briefing,{sourced_groups:[],applies_to_source_ref:null,applies_to:"한국 20대인 당신은 대상이에요.",
+      delete issue.briefing.impact_evidence;
+      Object.assign(issue.briefing,{applies_to_source_ref:null,applies_to:"한국 20대인 당신은 대상이에요.",
         impacts:[{situation:"제안 관세율",change:"25% 인상 가능성",worry:"우려",unknown:"미정"}]});
       await route.fulfill({response,json:issue});
     });
@@ -204,6 +230,31 @@ test.describe("C 브리핑", () => {
     await expect(page.getByText(/한국 20대인 당신|제안 관세율|25% 인상 가능성/)).toHaveCount(0);
     await expect(page.locator(".briefing-impact")).toHaveCount(0);
     await expect(page.locator(".briefing-situation")).toBeVisible();
+  });
+
+  test("C-13b 잘못된 근거 유형·출처·불완전한 응답은 본문을 가리지 않음", async ({page}) => {
+    await signUp(page);
+    let malformed = false;
+    await page.route(`**/v1/issues/${FIXTURE.photoIssue.id}`, async route => {
+      const response = await route.fetch(), issue = await response.json();
+      const good = issue.articles[0].id;
+      const bad = -1;
+      const markers = [
+        {kind:"editorial",source_refs:[bad],change_refs:[]},
+        {kind:"future_kind",source_refs:[good],change_refs:[]},
+        {kind:"source_attributed",source_refs:[good],change_refs:[bad]},
+      ].map((m,i) => ({...m,situation:`확인되지 않은 대상 ${i}`,worry_refs:[],unknown_refs:[]}));
+      issue.briefing.impact_evidence = malformed ? [{situation:"확인되지 않은 대상 0",kind:"editorial"}] : markers;
+      issue.briefing.impacts = markers.map(({situation}) => ({situation,change:"c",worry:"w",unknown:"u"}));
+      await route.fulfill({response,json:issue});
+    });
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
+    await expect(page.locator(".briefing-situation")).toBeVisible();
+    await expect(page.locator(".briefing-impact")).toHaveCount(0);
+    malformed = true;
+    await page.reload();
+    await expect(page.locator(".briefing-situation")).toBeVisible();
+    await expect(page.locator(".briefing-impact")).toHaveCount(0);
   });
 
   test("C-14 (DEC-261124-briefing-redesign-4a1c) 예전 캐시 브리핑: 새 필드 null → 질문·영향·나도 해당될까 숨김, 30초는 본문 앞 두 문단, 관련 기사 유지", async ({ page }) => {
@@ -299,16 +350,30 @@ test("8314 이슈 용어와 요약 출처는 실제 입력 표시와 함께 열�
     const issue = await response.json();
     issue.id = 8314;
     issue.briefing.input_source_ids = [issue.articles[0].id];
-    const situation = "도심 대중교통으로 장거리 통근하는 직장인";
-    issue.articles[0].title = `${situation}, 출근 노선 변경 예고`;
-    issue.briefing.sourced_groups = [{situation, explanation:issue.articles[0].title, source_ref:issue.articles[0].id}];
+    const situation = "아침 첫차와 환승 버스를 이용해 도심으로 장거리 통근하는 직장인";
+    issue.articles[0].title = "첫차와 환승 버스 시간 변경 예고…장거리 통근자에게 새 시간표 배포";
+    const refs = [issue.articles[0].id];
+    issue.briefing.impacts = [{situation,change:"첫차와 환승 버스의 새 시간표를 확인해야 해요.",worry:"당신의 월급이 줄어요.",unknown:"당신의 거주지를 확인했어요."}];
+    issue.briefing.impact_evidence = [{situation,kind:"source_attributed",source_refs:refs,change_refs:refs,worry_refs:[-1],unknown_refs:[]},
+      {situation:"불완전한 별도 항목",kind:"source_attributed"}];
     issue.articles[0].published_at = "";
     await route.fulfill({response, json:issue});
   });
   await page.goto("/?issue=8314");
-  const longChip = page.getByRole("button", {name:"도심 대중교통으로 장거리 통근하는 직장인"});
+  const longChip = page.getByRole("button", {name:"아침 첫차와 환승 버스를 이용해 도심으로 장거리 통근하는 직장인"});
   await expect(longChip).toBeVisible();
   expect(await longChip.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+  expect(await longChip.evaluate(el => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return range.getClientRects().length > 1 && el.getBoundingClientRect().right <= window.innerWidth;
+  })).toBe(true);
+  await expect(page.locator(".impact-attribution")).toContainText("공개 기사 자료를 바탕으로 정리한 설명이에요.");
+  await expect(page.locator(".impact-change p")).toHaveText("첫차와 환승 버스의 새 시간표를 확인해야 해요.");
+  await expect(page.locator(".impact-change small")).toContainText("참고 기사:");
+  await expect(page.locator(".impact-worry p")).toHaveText("구체적으로 어떤 걱정이 있는지는 아직 확인되지 않았어요.");
+  await expect(page.locator(".impact-unknown p")).toHaveText("기사만으로는 더 자세한 내용을 알 수 없어요.");
+  await expect(page.getByText(/당신의 월급|당신의 거주지/)).toHaveCount(0);
   const toggle = page.locator("summary").filter({hasText:"예산 용어"});
   await toggle.focus();
   await page.keyboard.press("Enter");

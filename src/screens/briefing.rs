@@ -3,7 +3,7 @@
 //! rendered (DEC-005).
 use {
   super::{
-    briefing_data::{debug_content, from_article},
+    briefing_data::{attributed_impacts, debug_content, from_article},
     states::{ConfirmDialog, DialogTone},
     summaries::safe_source,
   },
@@ -235,8 +235,9 @@ pub fn Briefing(
                 value.question = briefing.question;
                 value.input_source_ids = briefing.input_source_ids;
                 value.facts = briefing.facts.unwrap_or_default();
-                value.impacts = briefing.sourced_groups.into_iter().filter(|group| value.sources.iter()
-                  .any(|source| source.id == group.source_ref && source.title == group.explanation)).collect();
+                value.impacts = attributed_impacts(
+                  briefing.impacts.as_deref().unwrap_or(&[]), briefing.impact_evidence.as_deref().unwrap_or(&[]), &value.sources,
+                );
                 value.attributed_title = briefing.applies_to_source_ref.and_then(|id| value.sources.iter()
                   .find(|s| s.id == id && Some(&s.title) == briefing.applies_to.as_ref())
                   .map(|s| format!("{} 보도 제목: {}", s.provider, s.title)));
