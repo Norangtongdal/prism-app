@@ -15,6 +15,49 @@ async function openMap(page: Page) {
 }
 
 test.describe("F 의견 지도", () => {
+  test("지도 재진입에서 비공개 응답이면 직전 캐시를 다시 표시하지 않는다", async ({ page }) => {
+    await signUp(page);
+    await openMap(page);
+    await tabs(page).getByRole("button", {name:"브리핑"}).click();
+    await page.route(`**/v1/articles/${FIXTURE.mapIssue.articleId}/opinion-map?**`,
+      route => route.fulfill({status:404,json:{error:"not_found"}}));
+    await mapTab(page).click();
+    await expect(page.getByText("의견 지도를 불러오지 못했어요")).toBeVisible();
+    await expect(bubbles(page)).toHaveCount(0);
+  });
+  test("지도 안내·분류 수정 키보드: 열린 시트에서만 순환하고 Escape로 진입 버튼 복귀", async ({ page }) => {
+    await signUp(page);
+    await page.goto("/?prism-frame=map-default");
+    const help = page.getByRole("button", { name: "지도 읽는 법" });
+    await help.press("Enter");
+    const guideClose = page.getByRole("dialog", { name: "지도 읽는 법" }).getByRole("button", { name: "닫기" });
+    await expect(guideClose).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(guideClose).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(guideClose).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(help).toBeFocused();
+
+    await bubbles(page).first().press("Enter");
+    const request = sheet(page).getByRole("button", { name: "분류 수정 요청" });
+    await request.press("Enter");
+    const correction = page.getByRole("dialog", { name: "분류 수정 요청" });
+    const close = correction.getByRole("button", { name: "닫기" });
+    const none = correction.getByRole("button", { name: "맞는 묶음이 없어요" });
+    await expect(close).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(none).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await expect(correction.getByRole("button", { name: "요청 보내기" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(close).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(correction).toHaveCount(0);
+    await expect(request).toBeFocused();
+  });
+
   test("피드·탭의 사전 조건과 실제 API 진행 기준은 일치", async ({page, request}) => {
     await signUp(page);
     const issue = FIXTURE.zeroCommentIssue;

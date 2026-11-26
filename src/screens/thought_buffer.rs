@@ -561,7 +561,8 @@ pub fn ThoughtBuffer(
   view! {
       {move || if open.get() {
           view! { <div class="thought-buffer-overlay" role="presentation" on:click=move |_| request_close.run(())>
-              <section class="thought-buffer-sheet" role="dialog" aria-modal="true" aria-label="내 생각 정리" on:click=|event| event.stop_propagation()>
+              <super::sheets::SheetDialog section_class="thought-buffer-sheet" title="내 생각 정리"
+                  open=Signal::derive(move || open.get()) on_close=request_close suspended=Signal::derive(move || leave_confirm.get())>
                   <div class="thought-buffer-handle" aria-hidden="true"></div>
                   <header class="thought-buffer-header">
                       <h2><img class="thought-buffer-mark" src="public/brand/icons/lightbulb.svg" alt=""/>"내 생각 정리"</h2>
@@ -594,16 +595,22 @@ pub fn ThoughtBuffer(
                           </> }.into_any(),
                       }
                   }}
-              </section>
+              </super::sheets::SheetDialog>
           </div> }.into_any()
       } else { view! { <span></span> }.into_any() }}
       // The sheet is z-index 60; the leave prompt needs its own layer above it (spec 4-8 · QA D-08).
       <div class="thought-leave-layer">
-      <super::states::ConfirmDialog open=Signal::derive(move || leave_confirm.get()) id="thought-leave"
+      <Show when=move || leave_confirm.get()>
+      <super::states::ConfirmDialog open=Signal::derive(|| true) id="thought-leave"
           title="작성 중인 내용이 있어요" message="이 화면을 나가면 작성 중인 내용이 사라져요."
           confirm_label="그만두기" cancel_label="계속 쓰기"
-          on_confirm=Callback::new(move |()| { leave_confirm.set(false); open.set(false); })
+          on_confirm=Callback::new(move |()| {
+              leave_confirm.set(false);
+              // Unmount the alert and restore its opener before releasing the parent sheet.
+              set_timeout(move || { if !open.is_disposed() { open.set(false); } }, std::time::Duration::ZERO);
+          })
           on_cancel=Callback::new(move |()| leave_confirm.set(false))/>
+      </Show>
       </div>
       <crate::components::toast::Toast open=saved_notice message="생각 기록에 저장했어요".to_owned()/>
   }

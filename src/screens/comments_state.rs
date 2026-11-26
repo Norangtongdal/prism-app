@@ -152,6 +152,8 @@ pub(super) fn require_token(
 /// Everything the owning-issue lookup needs. Kept separate from the comments
 /// request so a failed lookup can be retried on its own.
 pub(super) struct IssueLookupContext {
+  pub(super) selected_issue: Option<RwSignal<Option<i64>>>,
+  pub(super) confirmed:      RwSignal<Option<(i64, super::issue_tabs::IssueLookupTicket)>>,
   pub(super) selected:       Option<leptos::prelude::RwSignal<Option<crate::types::Article>>>,
   pub(super) token:          Option<leptos::prelude::RwSignal<Option<String>>>,
   pub(super) issue_header:   leptos::prelude::RwSignal<Option<crate::types::IssueHeader>>,
@@ -171,6 +173,7 @@ pub(super) fn issue_lookup(context: IssueLookupContext) -> leptos::prelude::Call
       .generation
       .update(|value| *value = value.wrapping_add(1));
     let run = context.generation.get_untracked();
+    context.confirmed.set(None);
     context.issue_header.set(None);
     context.issue_id.set(None);
     context.issue_id_error.set(String::new());
@@ -189,14 +192,21 @@ pub(super) fn issue_lookup(context: IssueLookupContext) -> leptos::prelude::Call
     // Read the shared issue feed before the async call (context is gone inside it).
     let shared = crate::screens::issue_share::SharedIssueFeed::from_context();
     let token = current_token(context.token);
+    let selected_issue = context.selected_issue.and_then(|state| state.get_untracked());
     let ticket =
       crate::screens::issue_tabs::IssueLookupTicket::new(run, article_id, crate::session::generation(), token.clone());
     spawn_local(async move {
-      match crate::screens::issue_share::issues_for_article(shared, article_id, token.as_deref()).await {
+      let result = if let Some(id) = selected_issue {
+        // An address identifies the issue, not just an article that other issues may share.
+        crate::api::fetch_issue(id, token.as_deref()).await.map(|issue| vec![issue])
+      } else {
+        crate::screens::issue_share::issues_for_article(shared, article_id, token.as_deref()).await
+      };
+      if context.lookup.is_disposed() || selected_issue != context.selected_issue.and_then(|state| state.get_untracked()) {
+        return;
+      }
+      match result {
         Ok(items) => {
-          if context.lookup.is_disposed() {
-            return;
-          }
           if !ticket.still_owns(
             context.generation.get_untracked(),
             selected_article_id(context.selected),
@@ -213,7 +223,12 @@ pub(super) fn issue_lookup(context: IssueLookupContext) -> leptos::prelude::Call
               .any(|article| article.id == article_id)
           });
           match (resolved_issue_id, issue) {
-            (Some(issue_id), Some(issue)) => {
+            (Some(issue_id), Some(issue)) if selected_issue.is_none_or(|id| id == issue_id) => {
+              // The issue read endpoint returns null for an unusable briefing.
+              // Do not require newer fields or discard an attributable partial one.
+              if issue.briefing.is_some() {
+                context.confirmed.set(Some((issue_id, ticket)));
+              }
               context.issue_id.set(Some(issue_id));
               context
                 .lookup
@@ -260,6 +275,7 @@ pub(super) fn issue_lookup(context: IssueLookupContext) -> leptos::prelude::Call
 }
 
 pub(super) struct LoadContext {
+  pub(super) cluster_filter: Option<RwSignal<Option<String>>>,
   pub(super) selected:    Option<leptos::prelude::RwSignal<Option<crate::types::Article>>>,
   pub(super) token:       Option<leptos::prelude::RwSignal<Option<String>>>,
   pub(super) comments:    leptos::prelude::RwSignal<CommentsState>,
@@ -309,8 +325,9 @@ pub(super) fn load_comments(context: LoadContext) -> leptos::prelude::Callback<(
     context.lookup.run(());
     let sort = context.sort.get_untracked();
     let tone_filter = context.tone_filter.get_untracked();
+    let group = context.cluster_filter.and_then(|state| state.get_untracked());
     spawn_local(async move {
-      match crate::api::fetch_comments(article_id, token.as_deref(), &sort, tone_filter).await {
+      match crate::api::fetch_comments(article_id, token.as_deref(), &sort, tone_filter, group.as_deref()).await {
         Ok(result) if context.generation.get_untracked() == run => {
           context.comments.set(CommentsState::Ready(result.items))
         },
@@ -338,6 +355,7 @@ pub(super) fn load_comments(context: LoadContext) -> leptos::prelude::Callback<(
 
 #[derive(Clone, Copy)]
 pub(super) struct NavigationContext {
+  pub thought_available:   Signal<bool>,
   pub screen:              leptos::prelude::RwSignal<crate::types::Screen>,
   pub token:               Option<leptos::prelude::RwSignal<Option<String>>>,
   pub selected:            Option<leptos::prelude::RwSignal<Option<crate::types::Article>>>,
@@ -385,6 +403,9 @@ pub(super) fn navigation_callbacks(context: NavigationContext) -> NavigationCall
     });
   });
   let open_thought = Callback::new(move |()| {
+    if !context.thought_available.get_untracked() {
+      return;
+    }
     // The thought buffer is a local record and never needs a session token.
     if let Some(open) = context.thought_buffer_open {
       open.set(true);

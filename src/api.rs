@@ -211,13 +211,18 @@ pub async fn fetch_comments(
   token: Option<&str>,
   sort: &crate::types::CommentSort,
   tone_filter: bool,
+  group: Option<&str>,
 ) -> Result<crate::types::Items<crate::types::Comment>, String> {
   let sort_str = match sort {
     crate::types::CommentSort::Newest => "latest",
     crate::types::CommentSort::Reactions => "reactions",
     crate::types::CommentSort::Diverse => "diverse",
   };
-  let path = format!("/v1/articles/{article_id}/comments?sort={sort_str}&tone_filter={tone_filter}");
+  let mut path = format!("/v1/articles/{article_id}/comments?sort={sort_str}&tone_filter={tone_filter}");
+  if let Some(name) = group {
+    path.push_str("&group=");
+    path.push_str(&encode_query_component(name));
+  }
   request("GET", &path, token, None::<&()>).await
 }
 
@@ -409,9 +414,9 @@ pub async fn fetch_opinion_map(
   article_id: i64,
   token: Option<&str>,
   offset: usize,
-) -> Result<crate::types::OpinionMapResponse, String> {
+) -> Result<crate::types::OpinionMapResponse, RequestFailure> {
   let path = format!("/v1/articles/{article_id}/opinion-map?comments_offset={offset}");
-  request("GET", &path, token, None::<&()>).await
+  request_detailed("GET", &path, token, None::<&()>).await
 }
 
 pub async fn fetch_opinion_intersection(

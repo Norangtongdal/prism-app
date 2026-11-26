@@ -22,16 +22,19 @@ enum MapState {
 /// The last successful opinion map per issue. Spec 6-2: when a refetch fails the
 /// map keeps showing the last good result instead of the unavailable state.
 #[derive(Clone, Copy)]
-pub struct SharedOpinionMap(pub RwSignal<Option<(i64, OpinionMapResponse)>>);
+pub struct SharedOpinionMap(pub RwSignal<Option<(i64, u32, bool, OpinionMapResponse)>>);
 
 impl SharedOpinionMap {
   pub fn from_context() -> Self { use_context::<Self>().unwrap_or_else(|| Self(RwSignal::new(None))) }
 
-  pub fn remember(self, article_id: i64, map: OpinionMapResponse) { self.0.set(Some((article_id, map))) }
+  pub fn remember(self, article_id: i64, session: u32, authenticated: bool, map: OpinionMapResponse) {
+    self.0.set(Some((article_id, session, authenticated, map)));
+  }
 
-  pub fn last_for(self, article_id: i64) -> Option<OpinionMapResponse> {
+  pub fn last_for(self, article_id: i64, session: u32, authenticated: bool) -> Option<OpinionMapResponse> {
     self.0.with_untracked(|slot| {
-      slot.as_ref().filter(|(id, _)| *id == article_id).map(|(_, map)| map.clone())
+      slot.as_ref().filter(|(id, epoch, signed_in, _)| (*id,*epoch,*signed_in) == (article_id,session,authenticated))
+        .map(|(_,_,_,map)| map.clone())
     })
   }
 }
@@ -443,19 +446,22 @@ pub fn OpinionMap(
     };
     lookup_issue.run(());
     let map_header = header;
+    let session = crate::session::generation();
     spawn_local(async move {
-      match api::fetch_opinion_map(article.id, auth.as_deref(), 0).await {
-        Ok(result) if generation.get_untracked() == run => {
+      let result = api::fetch_opinion_map(article.id, auth.as_deref(), 0).await;
+      if generation.is_disposed() || generation.get_untracked() != run || crate::session::generation() != session { return; }
+      match result {
+        Ok(result) => {
           map_header.set(Some(result.header.clone()));
-          shared_map.remember(article.id, result.clone());
+          shared_map.remember(article.id, session, auth.is_some(), result.clone());
           map.set(MapState::Ready(result));
         },
         // Spec 6-2: a failed refetch keeps the last successful map for this issue.
-        Err(_) if generation.get_untracked() == run => match shared_map.last_for(article.id) {
+        Err(err) if err.status == 0 || err.status >= 500 => match shared_map.last_for(article.id, session, auth.is_some()) {
           Some(last) => map.set(MapState::Ready(last)),
           None => map.set(MapState::Failed),
         },
-        _ => {},
+        Err(_) => { shared_map.0.set(None); map.set(MapState::Failed); },
       }
     });
   });
@@ -653,7 +659,8 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
             MapState::Ready(data) if data.state == "unavailable" => view! { <section class="map-unavailable" role="status"><p>"의견을 이유별로 묶지 못했어요"</p><p>"분류 결과를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요."</p>
                 <button type="button" on:click=move |_| retry.update(|n| *n = n.wrapping_add(1))>"다시 시도"</button></section> }.into_any(),
             MapState::Ready(data) => {
-                let count = data.public_comment_count;
+                let count: u32 = data.groups.iter().map(|group| group.count).sum();
+                let unmapped = data.public_comment_count.saturating_sub(count);
                 let updated = data.analyzed_at.unwrap_or_default();
                 // MVP F: the centre bubble is the issue itself.
                 let issue_title = data.header.title.clone();
@@ -661,6 +668,7 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                 view! { <>
                     <div class="map-title-row"><h2>{format!("이 이슈 댓글 {}개를 의견별로 묶었어요", count)}</h2>
                         <button type="button" class="map-help-button" aria-label="지도 읽는 법" on:click=move |_| help_open.set(true)>"ⓘ"</button></div>
+                    {(unmapped > 0).then(|| view! { <p>{format!("최근 공개 댓글 {unmapped}개는 아직 지도에 포함되지 않았어요.")}</p> })}
                     // MVP tier 2 (6-4): '공통 교차점 보기' → 버블 두 개 선택 → 비교 시트.
                     // Figma 8010:977 and 8010:5443 show the toggle once a bubble is selected (group detail)
                     // or the 6-4 mode is on; the default map 8010:946 has no toggle row.

@@ -47,7 +47,7 @@ test.describe("C 브리핑", () => {
     await expect(page.getByText("관련 기사")).toHaveCount(0);
     const question = await page.locator(".briefing-question").boundingBox();
     const situation = await page.locator(".briefing-situation").boundingBox();
-    const impact = await page.locator(".briefing-impact").boundingBox();
+    const impact = await page.locator(".impact-applies").boundingBox();
     expect(question && situation && impact && question.y < situation.y && situation.y < impact.y).toBeTruthy();
   });
 
@@ -161,31 +161,49 @@ test.describe("C 브리핑", () => {
     ]);
   });
 
-  test("C-12 (DEC-261124-briefing-redesign-4a1c) 누구에게 어떤 영향이 있을까요?: 이해관계자 칩, 첫 칩 기본 선택, 칩 전환 시 세 칸 교체", async ({ page }) => {
+  test("C-12 출처가 있는 집단만 표시하고 선택한 집단의 보도 제목을 인용", async ({ page }) => {
     await signUp(page);
+    await page.route(`**/v1/issues/${FIXTURE.photoIssue.id}`, async route => {
+      const response = await route.fetch(), issue = await response.json();
+      const source = issue.articles[0];
+      const groups = ["출퇴근 직장인", "대중교통 이용자"].map((situation,i) => ({
+        situation, explanation:`${situation}${i === 0 ? "은" : "는"} 운행 변경을 안내받았어요.`, source_ref:source.id+i,
+      }));
+      issue.articles = groups.map(g => ({...source,id:g.source_ref,title:g.explanation}));
+      Object.assign(issue.briefing,{sourced_groups:groups,applies_to:groups[1].explanation,applies_to_source_ref:groups[1].source_ref});
+      await route.fulfill({response,json:issue});
+    });
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
     await expect(page.getByRole("heading", { name: "누구에게 어떤 영향이 있을까요?" })).toBeVisible();
-    await expect(page.locator(".briefing-impact-sub")).toContainText("내 정보를 선택하는 것은 아니에요.");
+    await expect(page.locator(".briefing-impact-sub")).toHaveText("궁금한 사람을 골라 보세요.");
+    await expect(page.getByText("내 정보를 선택하는 것은 아니에요.")).toBeVisible();
     await expect(page.getByRole("group", { name: "궁금한 사람" })).toBeVisible();
     const chip = (name: string) => page.getByRole("button", { name, exact: true });
     await expect(chip("출퇴근 직장인")).toHaveAttribute("aria-pressed", "true");
     await expect(chip("대중교통 이용자")).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator(".impact-change")).toContainText("주말 이동 경로가 바뀔 수 있어요.");
-    await expect(page.locator(".impact-worry")).toContainText("대체 교통비가 늘 수 있어요.");
-    await expect(page.locator(".impact-unknown")).toContainText("적용 시간대는 아직 정해지지 않았어요.");
+    await expect(page.locator(".impact-change")).toContainText("출퇴근 직장인은 운행 변경을 안내받았어요.");
     await chip("대중교통 이용자").click();
     await expect(chip("대중교통 이용자")).toHaveAttribute("aria-pressed", "true");
     await expect(chip("출퇴근 직장인")).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator(".impact-change")).toContainText("버스와 지하철이 덜 붐빌 수 있어요.");
-    await expect(page.locator(".impact-worry")).toContainText("배차가 조정되면 기다리는 시간이 길어질 수 있어요.");
-    await expect(page.locator(".impact-unknown")).toContainText("노선 조정 여부는 아직 정해지지 않았어요.");
+    await expect(page.locator(".impact-change")).toContainText("대중교통 이용자는 운행 변경을 안내받았어요.");
+    await expect(page.locator(".attributed-impact")).toContainText("보도 제목: 대중교통 이용자는");
+    await expect(page.locator(".impact-applies")).toContainText("아직 확인되지 않았어요");
   });
 
   test("C-13 개인 정보가 없는 독자에게 특정 나이·거주지를 가정하지 않음", async ({ page }) => {
     await signUp(page);
+    await page.route(`**/v1/issues/${FIXTURE.photoIssue.id}`, async route => {
+      const response = await route.fetch(), issue = await response.json();
+      Object.assign(issue.briefing,{sourced_groups:[],applies_to_source_ref:null,applies_to:"한국 20대인 당신은 대상이에요.",
+        impacts:[{situation:"제안 관세율",change:"25% 인상 가능성",worry:"우려",unknown:"미정"}]});
+      await route.fulfill({response,json:issue});
+    });
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
     await expect(page.getByRole("heading", { name: "나도 해당될까?" })).toBeVisible();
     await expect(page.locator(".impact-applies p")).toHaveText("개인에게 미칠 구체적인 영향은 아직 확인되지 않았어요.");
+    await expect(page.getByText(/한국 20대인 당신|제안 관세율|25% 인상 가능성/)).toHaveCount(0);
+    await expect(page.locator(".briefing-impact")).toHaveCount(0);
+    await expect(page.locator(".briefing-situation")).toBeVisible();
   });
 
   test("C-14 (DEC-261124-briefing-redesign-4a1c) 예전 캐시 브리핑: 새 필드 null → 질문·영향·나도 해당될까 숨김, 30초는 본문 앞 두 문단, 관련 기사 유지", async ({ page }) => {
@@ -281,7 +299,9 @@ test("8314 이슈 용어와 요약 출처는 실제 입력 표시와 함께 열�
     const issue = await response.json();
     issue.id = 8314;
     issue.briefing.input_source_ids = [issue.articles[0].id];
-    issue.briefing.impacts[0].situation = "도심 대중교통으로 장거리 통근하는 직장인";
+    const situation = "도심 대중교통으로 장거리 통근하는 직장인";
+    issue.articles[0].title = `${situation}, 출근 노선 변경 예고`;
+    issue.briefing.sourced_groups = [{situation, explanation:issue.articles[0].title, source_ref:issue.articles[0].id}];
     issue.articles[0].published_at = "";
     await route.fulfill({response, json:issue});
   });

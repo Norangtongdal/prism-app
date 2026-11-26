@@ -44,7 +44,7 @@ pub fn CorrectionSheet(
 ) -> impl IntoView {
   view! {
       <div class="map-sheet-overlay" role="presentation" on:click=move |_| on_close.run(())>
-          <section class="map-correction-sheet" role="dialog" aria-modal="true" aria-label="분류 수정 요청" on:click=|event| event.stop_propagation()>
+          <super::sheets::SheetDialog section_class="map-correction-sheet" title="분류 수정 요청" open=Signal::derive(|| true) on_close=on_close>
               <button type="button" class="map-sheet-close" aria-label="닫기" on:click=move |_| on_close.run(())>"×"</button>
               <h2>"분류 수정 요청"</h2>
               <h3>"내 댓글"</h3><p>{group.my_comment.map(|comment| comment.body).unwrap_or_default()}</p>
@@ -66,7 +66,7 @@ pub fn CorrectionSheet(
               <p>"요청은 검토 후 반영돼요. 바로 바뀌지 않을 수 있어요."</p>
               <button type="button" class="map-primary" disabled=move || requested.get().is_empty() || pending.get()
                   on:click=move |_| { let value = requested.get_untracked(); on_submit.run((value != "__none").then_some(value)); }>"요청 보내기"</button>
-          </section>
+          </super::sheets::SheetDialog>
       </div>
   }
 }
@@ -75,7 +75,7 @@ pub fn CorrectionSheet(
 pub fn HowToReadSheet(on_close: Callback<()>, response: crate::types::OpinionMapResponse) -> impl IntoView {
   view! {
       <div class="map-sheet-overlay" role="presentation" on:click=move |_| on_close.run(())>
-          <section class="map-correction-sheet map-guide-sheet" role="dialog" aria-modal="true" aria-label="지도 읽는 법" on:click=|event| event.stop_propagation()>
+          <super::sheets::SheetDialog section_class="map-correction-sheet map-guide-sheet" title="지도 읽는 법" open=Signal::derive(|| true) on_close=on_close>
               <button type="button" class="map-sheet-close" aria-label="닫기" on:click=move |_| on_close.run(())>"×"</button>
               <h2>"지도 읽는 법"</h2>
               <h3>"버블 = 비슷한 의견을 담은 댓글"</h3><p>"의견의 방향을 먼저 보여주고, 원문에서 확인한 이유가 있으면 따로 표시해요."</p>
@@ -84,7 +84,7 @@ pub fn HowToReadSheet(on_close: Callback<()>, response: crate::types::OpinionMap
               <h3>"공통 교차점 = 두 묶음 비교"</h3><p>"두 버블을 고르면 함께 중요하게 보는 점과 의견이 갈리는 지점을 보여줘요."</p>
               <h3>"분류가 틀릴 수도 있어요"</h3><p>"내 댓글이 맞지 않는 묶음에 있으면 분류 수정을 요청할 수 있어요."</p>
               <p class="map-guide-footer">{format!("참여 범위: 이 이슈의 공개 댓글 {}개 (숨김·차단 댓글 제외) · 지도 분석 {} (기기 시간)", response.public_comment_count, crate::components::issue_header::issue_update_label(response.analyzed_at.unwrap_or_default()))}</p>
-          </section>
+          </super::sheets::SheetDialog>
       </div>
   }
 }

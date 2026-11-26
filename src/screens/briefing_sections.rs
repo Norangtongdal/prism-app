@@ -9,7 +9,7 @@ use {
   super::{briefing_data::BriefingContent, states::SectionError},
   crate::{
     screens::summaries::safe_source,
-    types::{Article, BriefingImpact},
+    types::{Article, SourcedGroup},
   },
   leptos::prelude::*,
 };
@@ -52,9 +52,9 @@ pub fn BriefingSections(content: BriefingContent, retry: Callback<()>) -> impl I
           </section>
       })}
 
-      {if impacts.is_empty() {
-          applies_to.map(|text| view! { <p class="impact-applies">{text}</p> }).into_any()
-      } else { render_impacts(impacts, applies_to) }}
+      {(!impacts.is_empty()).then(|| render_impacts(impacts, &content.sources))}
+      {content.attributed_title.clone().map(|title| view! { <p class="attributed-impact">{title}</p> })}
+      {applies_to.map(|text| view! { <section class="impact-applies"><h3>"나도 해당될까?"</h3><p>{text}</p></section> })}
       {content.issue_id.filter(|_| !content.briefing_missing).map(|issue_id| view! { <BudgetGlossary issue_id=issue_id/> })}
 
       {if content.related_loading {
@@ -73,11 +73,9 @@ pub fn BriefingSections(content: BriefingContent, retry: Callback<()>) -> impl I
   </> }
 }
 
-/// The 영향 card. The selected chip is local state and starts on the first
-/// chip, so the three notes are never empty on first view. Each chip names the
-/// people an issue affects (수험생, 대학생, …), so the section asks who is
-/// affected rather than about the reader alone.
-fn render_impacts(impacts: Vec<BriefingImpact>, applies_to: Option<String>) -> AnyView {
+/// Only attributed public headlines enter the stakeholder selector.
+fn render_impacts(impacts: Vec<SourcedGroup>, sources: &[Article]) -> AnyView {
+  let sources = sources.to_vec();
   let selected = RwSignal::new(0_usize);
   let chips = impacts
     .iter()
@@ -94,30 +92,22 @@ fn render_impacts(impacts: Vec<BriefingImpact>, applies_to: Option<String>) -> A
     impacts
       .get(selected.get())
       .cloned()
-      .map(|impact| view! { <>
+      .map(|impact| {
+        let provider = sources.iter().find(|s| s.id == impact.source_ref).map(|s| s.provider.clone()).unwrap_or_default();
+        view! {
           <div class="impact-box impact-change">
-              <h3>"달라질 수 있는 점"</h3>
-              <p>{impact.change}</p>
+              <h3>{format!("{provider} 보도 제목")}</h3>
+              <p>{impact.explanation}</p>
           </div>
-          <div class="impact-box impact-worry">
-              <h3>"걱정될 수 있는 점"</h3>
-              <p>{impact.worry}</p>
-          </div>
-          <div class="impact-box impact-unknown">
-              <h3>"아직 모르는 점"</h3>
-              <p>{impact.unknown}</p>
-          </div>
-      </> })
+        }
+      })
   };
   view! { <section class="briefing-impact" aria-labelledby="briefing-impact-title">
       <h2 id="briefing-impact-title">"누구에게 어떤 영향이 있을까요?"</h2>
-      <p class="briefing-impact-sub">"브리핑에 나온 대상 중 궁금한 대상을 골라 보세요. 내 정보를 선택하는 것은 아니에요."</p>
+      <p class="briefing-impact-sub">"궁금한 사람을 골라 보세요."</p>
+      <p>"내 정보를 선택하는 것은 아니에요."</p>
       <div class="impact-chips" role="group" aria-label="궁금한 사람">{chips}</div>
       <div class="impact-detail">{detail}</div>
-      {applies_to.map(|text| view! { <div class="impact-applies">
-          <h3 class="impact-applies-title"><img src="public/brand/icons/check.svg" alt=""/>"나도 해당될까?"</h3>
-          <p>{text}</p>
-      </div> })}
   </section> }
   .into_any()
 }
