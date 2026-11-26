@@ -110,6 +110,23 @@ test.describe("H 2순위", () => {
     await area.pressSequentially(reply);
     await page.getByRole("button", { name: "답글 등록" }).click();
     await expect(page.locator(".comment-thread", { hasText: text }).getByText(reply)).toBeVisible({ timeout: 15_000 });
+
+    // Replying to that reply resolves to the same root parent; the single reply
+    // composer must remain reachable and its submit action must still work.
+    const replyCard = page.locator(".comment-thread", { hasText: text }).locator(".reply-card", { hasText: reply });
+    await replyCard.getByRole("button", { name: "답글", exact: true }).click();
+    const nested = `H07 중첩 답글 ${Date.now() % 1000}`;
+    await area.press("End");
+    await area.pressSequentially(nested);
+    await expect(page.getByRole("button", { name: "답글 등록" })).toBeVisible();
+    await page.getByRole("button", { name: "답글 등록" }).click();
+    await expect(page.locator(".comment-thread", { hasText: text }).getByText(nested)).toBeVisible({ timeout: 15_000 });
+
+    // Opening the same root target again while reply mode is already active must
+    // not create a duplicate or hide the existing composer.
+    await page.locator(".comment-thread", { hasText: text }).locator(".comment-reply").first().click();
+    await expect(page.locator("#reply-composer-textarea")).toBeVisible();
+    await expect(page.getByRole("button", { name: "답글 등록" })).toBeVisible();
   });
 
   test("H-08 교차점 토글 → 버블 2개 선택 → '함께 중요하게 보는 점' / '의견이 갈리는 지점'", async ({ page }) => {

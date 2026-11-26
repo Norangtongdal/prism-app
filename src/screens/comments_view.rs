@@ -38,6 +38,7 @@ pub(super) struct ViewState {
   pub login_prompt:        RwSignal<bool>,
   pub active_sheet:        RwSignal<ActiveSheet>,
   pub reply_parent_id:     RwSignal<Option<i64>>,
+  pub reply_target_author: RwSignal<Option<String>>,
   pub thread_root:         RwSignal<Option<i64>>,
   pub reply_text:          RwSignal<String>,
   pub reply_error:         RwSignal<String>,
@@ -102,6 +103,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
     login_prompt,
     active_sheet,
     reply_parent_id,
+    reply_target_author,
     thread_root,
     reply_text,
     reply_error,
@@ -188,11 +190,11 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                 </> }.into_any()
             }}
             {move || reply_parent_id.get().map(|parent_id| {
-                let target_author = comments.with(|state| {
+                let target_author = reply_target_author.get().or_else(|| comments.with(|state| {
                     if let CommentsState::Ready(items) = state {
                         super::comments_render::find_comment(items, parent_id).map(|c| c.author.clone())
                     } else { None }
-                });
+                }));
                 view! {
                     <div class="reply-composer-wrapper">
                         <Composer
@@ -204,6 +206,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                             on_submit=Callback::new(move |()| on_submit_reply.run(()))
                             on_cancel=Some(Callback::new(move |()| {
                                 reply_parent_id.set(None);
+                                reply_target_author.set(None);
                                 reply_text.set(String::new());
                                 reply_error.set(String::new());
                             }))

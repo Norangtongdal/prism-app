@@ -44,7 +44,12 @@ fn SubHeader(title: &'static str, on_back: Callback<()>) -> impl IntoView {
 }
 
 #[component]
-pub fn Settings(state: SettingsState, interest_return_to: RwSignal<Screen>, logout: LogoutContext) -> impl IntoView {
+pub fn Settings(
+  state: SettingsState,
+  nickname: RwSignal<Option<String>>,
+  interest_return_to: RwSignal<Screen>,
+  logout: LogoutContext,
+) -> impl IntoView {
   // Which destination is on screen is a pure UI concern of this visit, so it
   // stays local; everything a request touches is session-owned.
   let view = RwSignal::new(SettingsView::Main);
@@ -140,7 +145,7 @@ pub fn Settings(state: SettingsState, interest_return_to: RwSignal<Screen>, logo
           <span class="settings-description">"댓글·프로필에는 여기서 정한 공개 닉네임이 표시돼요. 계정 이메일은 자동으로 공개되지 않아요. 같은 이름을 여러 명이 사용할 수 있어요."</span>
         </label>
         <button type="button" class="prism-button prism-button--primary" disabled=saving
-          aria-busy=move || saving().to_string() on:click=move |_| save_nickname(state)>
+          aria-busy=move || saving().to_string() on:click=move |_| save_nickname(state, nickname)>
           {move || if saving() { "저장 중" } else { "저장" }}
         </button>
       }.into_any(),
@@ -290,7 +295,7 @@ pub fn Settings(state: SettingsState, interest_return_to: RwSignal<Screen>, logo
         {move || if state.error.get().is_empty() { view! { <span></span> }.into_any() } else { view! { <InlineAlert message=state.error.get()/> }.into_any() }}
         <button type="button" class="prism-button prism-button--primary"
           disabled=move || nickname_candidate(&state.nickname_input.get()).is_none()
-          on:click=move |_| save_nickname(state)>"저장"</button>
+          on:click=move |_| save_nickname(state, nickname)>"저장"</button>
       </super::sheets::SheetShell>
     </Show>
   </section> }
