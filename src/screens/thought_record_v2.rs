@@ -248,7 +248,7 @@ mod tests {
       answers: ThoughtFlowAnswers {
         step1: choice("생활 방식 변화"),
         step2: ThoughtStep2Answer { keywords: vec!["기준".into()], text: "이유".into(), clue: None },
-        step3: ThoughtStep3Answer { keywords: vec!["설명".into()], text: "근거".into() },
+        step3: ThoughtStep3Answer { keywords: vec!["설명".into()], text: "근거".into(), clue: None },
       },
       draft: "처음 초안이에요.".into(),
     }

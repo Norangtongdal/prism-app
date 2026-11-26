@@ -555,7 +555,7 @@ fn thought_fixture(fixture: crate::debug::ActivityFixture) -> Option<ThoughtReco
         answers: crate::types::ThoughtFlowAnswers {
           step1: ThoughtAnswer { kind: "choice".into(), value: "생활 방식 변화".into() },
           step2: crate::types::ThoughtStep2Answer { keywords: vec!["기준".into()], text: "v2 이유 샘플".into(), clue: None },
-          step3: crate::types::ThoughtStep3Answer { keywords: vec!["설명".into()], text: "v2 근거 샘플".into() },
+          step3: crate::types::ThoughtStep3Answer { keywords: vec!["설명".into()], text: "v2 근거 샘플".into(), clue: None },
         },
         draft: "수정 전 정리 초안이에요.".into(),
       }),
