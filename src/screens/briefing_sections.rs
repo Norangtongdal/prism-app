@@ -1,5 +1,5 @@
 //! Briefing body for the 브리핑 tab: today's question, the 30초 상황 정리 lines,
-//! the 나에게는 어떤 영향이 있을까요? chips with their three notes and the
+//! the 누구에게 어떤 영향이 있을까요? chips with their three notes and the
 //! 나도 해당될까? text, then related articles (DEC-261124-briefing-redesign-4a1c).
 //!
 //! Presentational only: the screen owns loading and the retry callback. Each
@@ -51,7 +51,9 @@ pub fn BriefingSections(content: BriefingContent, retry: Callback<()>) -> impl I
 }
 
 /// The 영향 card. The selected chip is local state and starts on the first
-/// situation, so the three notes are never empty on first view.
+/// chip, so the three notes are never empty on first view. Each chip names the
+/// people an issue affects (수험생, 대학생, …), so the section asks who is
+/// affected rather than about the reader alone.
 fn render_impacts(impacts: Vec<BriefingImpact>, applies_to: Option<String>) -> AnyView {
   let selected = RwSignal::new(0_usize);
   let chips = impacts
@@ -85,9 +87,9 @@ fn render_impacts(impacts: Vec<BriefingImpact>, applies_to: Option<String>) -> A
       </> })
   };
   view! { <section class="briefing-impact" aria-labelledby="briefing-impact-title">
-      <h2 id="briefing-impact-title">"나에게는 어떤 영향이 있을까요?"</h2>
-      <p class="briefing-impact-sub">"나와 가까운 상황을 골라 보세요."</p>
-      <div class="impact-chips" role="group" aria-label="나와 가까운 상황">{chips}</div>
+      <h2 id="briefing-impact-title">"누구에게 어떤 영향이 있을까요?"</h2>
+      <p class="briefing-impact-sub">"궁금한 사람을 골라 보세요."</p>
+      <div class="impact-chips" role="group" aria-label="궁금한 사람">{chips}</div>
       <div class="impact-detail">{detail}</div>
       {applies_to.map(|text| view! { <div class="impact-applies">
           <h3 class="impact-applies-title"><img src="public/brand/icons/check.svg" alt=""/>"나도 해당될까?"</h3>

@@ -1,10 +1,20 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-11-24
+updated: 2026-11-26
 ---
 
 # Progress
+
+## 2026-11-26 — 브리핑 '누구에게' 문구·이해관계자 칩 (DEC-261126-briefing-stakeholder-copy-7e2a, 로컬 브랜치 feat/briefing-stakeholder-copy)
+
+### Completed
+- 영향 카드 제목·안내·칩 그룹 접근 이름 변경, 세 칸은 이해관계자 입장 문장 계약으로 정리.
+- 디버그 샘플과 prism-api e2e 시드 브리핑을 새 모양(두 문단, 이해관계자 칩)으로 갱신. E2E C-11·C-12·C-14 조정.
+- 검증: `cargo test -p prism-ui` 169, wasm check, wasm clippy `-D warnings`, `trunk build` 통과.
+
+### Notes
+- 서버 20개 한정 갱신과 배포는 미승인(별도 작업). 기존 캐시는 갱신 전까지 예전 문구로 보인다.
 
 ## 2026-11-24 — 하단 메뉴 '내 활동' 탭 (DEC-261124-activity-nav-5b3c, 로컬 브랜치 feat/activity-nav)
 
