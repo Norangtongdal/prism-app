@@ -116,29 +116,35 @@ test.describe("C 브리핑", () => {
     await expect(page.locator(".briefing-question-text")).toHaveText("이 이슈에서 무엇을 먼저 살펴볼까요?");
   });
 
-  test("C-11 (DEC-261124-briefing-redesign-4a1c) 30초 상황 정리: 사실 두 줄", async ({ page }) => {
+  test("C-11 (DEC-261124-briefing-redesign-4a1c) 30초 상황 정리: 두 문단(무슨 일이 있었고 어디까지 번졌나 → 지금 어떤 대응 중인가)", async ({ page }) => {
     await signUp(page);
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
     const section = page.locator(".briefing-situation");
     await expect(section.getByRole("heading", { name: "30초 상황 정리" })).toBeVisible();
-    await expect(section.locator("p")).toHaveText(["확인된 첫 번째 사실이에요.", "확인된 두 번째 사실이에요."]);
+    await expect(section.locator("p")).toHaveText([
+      "지자체가 주말 도심 차량 통행 제한을 검토한다고 밝혔고, 인근 지자체로도 논의가 번지고 있어요.",
+      "지자체는 적용 구간과 예외 차량을 다시 확인하고, 주민 의견을 받은 뒤 결정하기로 했어요.",
+    ]);
   });
 
-  test("C-12 (DEC-261124-briefing-redesign-4a1c) 영향 칩: 첫 칩 기본 선택, 칩 전환 시 세 칸 교체", async ({ page }) => {
+  test("C-12 (DEC-261124-briefing-redesign-4a1c) 누구에게 어떤 영향이 있을까요?: 이해관계자 칩, 첫 칩 기본 선택, 칩 전환 시 세 칸 교체", async ({ page }) => {
     await signUp(page);
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
+    await expect(page.getByRole("heading", { name: "누구에게 어떤 영향이 있을까요?" })).toBeVisible();
+    await expect(page.locator(".briefing-impact-sub")).toHaveText("궁금한 사람을 골라 보세요.");
+    await expect(page.getByRole("group", { name: "궁금한 사람" })).toBeVisible();
     const chip = (name: string) => page.getByRole("button", { name, exact: true });
-    await expect(chip("직장인")).toHaveAttribute("aria-pressed", "true");
-    await expect(chip("학생")).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator(".impact-change")).toContainText("생활 방식이 달라질 수 있어요.");
-    await expect(page.locator(".impact-worry")).toContainText("비용 부담이 생길 수 있어요.");
-    await expect(page.locator(".impact-unknown")).toContainText("세부 기준은 아직 정해지지 않았어요.");
-    await chip("학생").click();
-    await expect(chip("학생")).toHaveAttribute("aria-pressed", "true");
-    await expect(chip("직장인")).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator(".impact-change")).toContainText("일정이 달라질 수 있어요.");
-    await expect(page.locator(".impact-worry")).toContainText("준비 시간이 부족할 수 있어요.");
-    await expect(page.locator(".impact-unknown")).toContainText("적용 시점은 아직 정해지지 않았어요.");
+    await expect(chip("출퇴근 직장인")).toHaveAttribute("aria-pressed", "true");
+    await expect(chip("대중교통 이용자")).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator(".impact-change")).toContainText("주말 이동 경로가 바뀔 수 있어요.");
+    await expect(page.locator(".impact-worry")).toContainText("대체 교통비가 늘 수 있어요.");
+    await expect(page.locator(".impact-unknown")).toContainText("적용 시간대는 아직 정해지지 않았어요.");
+    await chip("대중교통 이용자").click();
+    await expect(chip("대중교통 이용자")).toHaveAttribute("aria-pressed", "true");
+    await expect(chip("출퇴근 직장인")).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator(".impact-change")).toContainText("버스와 지하철이 덜 붐빌 수 있어요.");
+    await expect(page.locator(".impact-worry")).toContainText("배차가 조정되면 기다리는 시간이 길어질 수 있어요.");
+    await expect(page.locator(".impact-unknown")).toContainText("노선 조정 여부는 아직 정해지지 않았어요.");
   });
 
   test("C-13 (DEC-261124-briefing-redesign-4a1c) 나도 해당될까?: 대한민국 20대 기준 문장", async ({ page }) => {
@@ -164,7 +170,7 @@ test.describe("C 브리핑", () => {
     });
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
     await expect(page.getByText("오늘의 질문", { exact: true })).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "나에게는 어떤 영향이 있을까요?" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "누구에게 어떤 영향이 있을까요?" })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "나도 해당될까?" })).toHaveCount(0);
     await expect(page.locator(".briefing-situation p")).toHaveText(["확인된 자료를 바탕으로 이슈를 정리했어요."]);
     await expect(page.getByText("관련 기사 샘플")).toBeVisible();

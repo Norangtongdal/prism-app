@@ -153,10 +153,13 @@ pub struct BriefingData {
   /// 오늘의 질문 (prism-api briefing screen schema). `null` in older cached briefings.
   #[serde(default)]
   pub question:     Option<String>,
-  /// 30초 상황 정리: two source-grounded sentences; `null` in older cached briefings.
+  /// 30초 상황 정리: two source-grounded paragraphs — what happened and how far
+  /// it spread, then the response under way; `null` in older cached briefings.
   #[serde(default)]
   pub facts:        Option<Vec<String>>,
-  /// 영향 rows for 나에게는 어떤 영향이 있을까요?; `null` in older cached briefings.
+  /// 영향 rows for 누구에게 어떤 영향이 있을까요?: each `situation` is a group of
+  /// affected people and its three notes are that person's standpoint; `null` in
+  /// older cached briefings.
   #[serde(default)]
   pub impacts:      Option<Vec<BriefingImpact>>,
   /// 나도 해당될까? text for the 대한민국 20대 reader; `null` in older cached briefings.
@@ -174,7 +177,7 @@ pub struct BriefingThoughtStart {
   pub issues:   Vec<String>,
 }
 
-/// One 영향 row: how an issue may touch one situation (for example 직장인).
+/// One 영향 row: how an issue may touch one group of people (for example 수험생).
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct BriefingImpact {
   pub situation: String,

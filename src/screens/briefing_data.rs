@@ -17,7 +17,7 @@ pub(super) struct BriefingContent {
   /// 30초 상황 정리 lines from the API `facts`; empty means "use the body fallback".
   pub(super) facts:            Vec<String>,
   pub(super) body:             Vec<String>,
-  /// 영향 rows; empty hides the 나에게는 어떤 영향이 있을까요? card.
+  /// 영향 rows; empty hides the 누구에게 어떤 영향이 있을까요? card.
   pub(super) impacts:          Vec<BriefingImpact>,
   /// 나도 해당될까? text; `None` hides that block.
   pub(super) applies_to:       Option<String>,
@@ -80,22 +80,28 @@ fn sample_content() -> BriefingContent {
     updated_at:       "오늘 10:20".into(),
     source_count:     4,
     comment_count:    Some(12),
-    question:         Some("주말 통행 제한, 누가 가장 먼저 불편을 겪게 될까요?".into()),
+    question:         Some("주말 통행 제한, 누구의 이동이 가장 먼저 달라질까요?".into()),
     facts:            vec![
-      "지자체가 주말 도심 차량 통행 제한을 검토하고 있어요.".into(),
-      "적용 구간과 예외 차량은 아직 정해지지 않았어요.".into(),
+      "지자체가 주말 도심 차량 통행 제한을 검토한다고 밝혔고, 인근 지자체로도 논의가 번지고 있어요.".into(),
+      "지자체는 적용 구간과 예외 차량을 다시 확인하고, 주민 의견을 받은 뒤 결정하기로 했어요.".into(),
     ],
     body:             vec!["지자체는 주말 도심 차량 통행 제한을 검토하고 있다.".into()],
     impacts:          vec![
       BriefingImpact {
-        situation: "직장인".into(),
-        change:    "주말 출근이나 외출 경로가 바뀔 수 있어요.".into(),
-        worry:     "대체 교통 비용이 늘 수 있어요.".into(),
-        unknown:   "적용 구간과 시간대는 아직 정해지지 않았어요.".into(),
+        situation: "출퇴근 직장인".into(),
+        change:    "주말 이동 경로가 바뀔 수 있어요.".into(),
+        worry:     "대체 교통비가 늘 수 있어요.".into(),
+        unknown:   "적용 시간대는 아직 정해지지 않았어요.".into(),
       },
       BriefingImpact {
-        situation: "자영업자".into(),
-        change:    "주말 손님의 이동 방식이 달라질 수 있어요.".into(),
+        situation: "대중교통 이용자".into(),
+        change:    "버스와 지하철이 덜 붐빌 수 있어요.".into(),
+        worry:     "배차가 조정되면 기다리는 시간이 길어질 수 있어요.".into(),
+        unknown:   "노선 조정 여부는 아직 정해지지 않았어요.".into(),
+      },
+      BriefingImpact {
+        situation: "주말 상인".into(),
+        change:    "손님이 오는 방식이 달라질 수 있어요.".into(),
         worry:     "주말 매출이 줄 수 있어요.".into(),
         unknown:   "지원 방안은 아직 발표되지 않았어요.".into(),
       },
