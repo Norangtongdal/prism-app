@@ -14,7 +14,7 @@ updated: 2026-11-26
 - 검증: `cargo test -p prism-ui` 169, wasm check, wasm clippy `-D warnings`, `trunk build` 통과.
 
 ### Notes
-- 서버 20개 한정 갱신과 배포는 미승인(별도 작업). 기존 캐시는 갱신 전까지 예전 문구로 보인다.
+- 서버 20개 한정 갱신은 비용 없는 편집 패치로 준비(prism-api `scripts/briefing-patches/`), 적용·배포는 미승인. 기존 캐시는 갱신 전까지 예전 문구로 보인다.
 
 ## 2026-11-24 — 하단 메뉴 '내 활동' 탭 (DEC-261124-activity-nav-5b3c, 로컬 브랜치 feat/activity-nav)
 
