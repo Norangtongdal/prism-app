@@ -32,6 +32,15 @@ pub fn HomeFeedBody(context: HomeContext) -> impl IntoView {
   };
 
   view! {
+      <div class="home-filters" role="group" aria-label="이슈 피드 필터">
+          <button type="button" class="filter-trigger primary" aria-haspopup="dialog"
+              aria-expanded=move || (context.state.overlay.get() == super::home::HomeOverlay::Category).to_string()
+              on:click=move |_| context.state.overlay.set(super::home::HomeOverlay::Category)>
+              <span>"분야별 이슈: "{move || super::explore::category_filter_label(&context.category.get())}</span>
+              <img src="public/brand/icons/chevron-down.svg" alt=""/>
+          </button>
+      </div>
+      <super::home_sheet::CategorySheet context=context all_categories=true/>
       {move || {
           let issues = context.state.issues.get();
           let is_loading = context.state.loading.get();
@@ -170,6 +179,7 @@ fn HomeEmptyState(title: String, on_all: impl Fn(leptos::ev::MouseEvent) + 'stat
 
 fn skeleton_posts() -> impl IntoView {
   view! {
+      <p role="status">"이슈 목록을 불러오고 있어요."</p>
       <div class="home-skeleton-list" aria-hidden="true">
           {(0..3).map(|_| view! {
               <div class="home-skeleton-post">

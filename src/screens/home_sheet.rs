@@ -61,7 +61,7 @@ pub fn HomeSheet(context: HomeContext) -> impl IntoView {
 }
 
 #[component]
-fn CategorySheet(context: HomeContext) -> impl IntoView {
+pub(super) fn CategorySheet(context: HomeContext, #[prop(optional)] all_categories: bool) -> impl IntoView {
   let open = Signal::derive(move || context.state.overlay.get() == HomeOverlay::Category);
   let close = Callback::new(move |()| context.state.overlay.set(HomeOverlay::None));
   view! {
@@ -69,21 +69,28 @@ fn CategorySheet(context: HomeContext) -> impl IntoView {
           <SheetFrame title="분야 선택" open=Signal::derive(move || open.get()) on_close=close>
               <div class="home-category-options" role="radiogroup" aria-label="분야 선택">
                   <CategoryOption context=context label="전체 분야" value=""/>
-                  {context.state.interests.get().into_iter().filter(|value| CATEGORIES.contains(&value.as_str()))
-                      .map(|value| view! { <CategoryOption context=context label=value.clone() value=value.clone()/> })
-                      .collect_view()}
-              </div>
-              <div class="home-sheet-divider"></div>
-              <button type="button" class="home-sheet-action" on:click=move |_| {
-                  context.interest_return_to.set(crate::types::Screen::Home);
-                  if context.token.get().is_some() {
-                      context.screen.set(crate::types::Screen::Interests);
+                  {let categories = if all_categories {
+                      CATEGORIES.into_iter().map(str::to_owned).collect::<Vec<_>>()
                   } else {
-                      context.screen.set(crate::types::Screen::Login);
-                  }
-              }>
-                  <img src="public/brand/icons/plus.svg" alt=""/><span>"내 관심 분야 추가"</span>
-              </button>
+                      context.state.interests.get().into_iter().filter(|value| CATEGORIES.contains(&value.as_str())).collect()
+                  };
+                  categories.into_iter()
+                      .map(|value| view! { <CategoryOption context=context label=value.clone() value=value/> })
+                      .collect_view()}
+               </div>
+               {(!all_categories).then(move || view! { <>
+                   <div class="home-sheet-divider"></div>
+                   <button type="button" class="home-sheet-action" on:click=move |_| {
+                       context.interest_return_to.set(crate::types::Screen::Home);
+                       if context.token.get().is_some() {
+                           context.screen.set(crate::types::Screen::Interests);
+                       } else {
+                           context.screen.set(crate::types::Screen::Login);
+                       }
+                   }>
+                       <img src="public/brand/icons/plus.svg" alt=""/><span>"내 관심 분야 추가"</span>
+                   </button>
+               </> })}
           </SheetFrame>
       </Show>
   }

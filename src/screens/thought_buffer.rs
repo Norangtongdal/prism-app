@@ -42,6 +42,7 @@ fn issue_lookup_target(issue_id: Option<i64>, article_id: Option<i64>) -> Option
 /// Client fallback questions and options, matching the prism-api fallbacks.
 fn fallback_step2() -> Options {
   Options {
+    fallback: true,
     question: "선택한 쟁점에서 무엇을 더 생각해 보고 싶나요?".into(),
     keywords: vec!["중요한 영향".into(), "기대되는 점".into(), "걱정되는 점".into()],
     clues: vec!["관련 기술 살펴보기".into(), "현재 기준 알아보기".into(), "다른 사례 찾아보기".into()],
@@ -50,6 +51,7 @@ fn fallback_step2() -> Options {
 
 fn fallback_step3() -> Options {
   Options {
+    fallback: true,
     question: "앞선 답변을 바탕으로 무엇을 더 고려해야 할까요?".into(),
     keywords: vec!["필요한 기준".into(), "영향받는 사람".into(), "남은 우려".into()],
     clues: vec!["공정성 기준".into(), "실행 가능성".into(), "남은 우려".into()],
@@ -59,6 +61,7 @@ fn fallback_step3() -> Options {
 /// A step-2 or step-3 question with its three keyword choices (and clues for step 2).
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Options {
+  fallback: bool,
   question: String,
   keywords: Vec<String>,
   clues:    Vec<String>,
@@ -71,6 +74,7 @@ impl Options {
       return None;
     }
     Some(Self {
+      fallback: response.fallback,
       question: response.question,
       keywords: response.keywords,
       clues:    response.clues,
@@ -661,7 +665,8 @@ fn step_one(flow: Flow, setup: Setup, next: Callback<()>, skip: Callback<()>) ->
   view! { <div class="thought-buffer-body">
       <section class="thought-buffer-step">
           <h3>{setup.question.clone()}</h3>
-          <p class="thought-buffer-hint">"기사에서 눈에 띈 쟁점 하나를 골라 주세요. 정답은 없어요."</p>
+          <super::briefing_sections::BudgetGlossary issue_id=setup.issue_id/>
+          <p class="thought-buffer-hint">"오늘의 질문은 이슈 전체를 살펴보는 질문이에요. 여기서는 내가 생각할 쟁점 하나를 골라요. 건너뛰면 답을 저장하지 않고 댓글로 이동해요."</p>
           <div class="thought-buffer-chips">
               {chips}
               {chip(UNSURE_STEP1.into(), unsure_selected, unsure_pick, false)}
@@ -682,7 +687,7 @@ fn step_one(flow: Flow, setup: Setup, next: Callback<()>, skip: Callback<()>) ->
       </section>
       </div>
       <footer class="thought-buffer-footer">
-          <button type="button" class="text-button" on:click=move |_| skip.run(())>"건너뛰기"</button>
+          <button type="button" class="text-button" aria-label="생각 정리 건너뛰고 댓글 보기" on:click=move |_| skip.run(())>"생각 정리 건너뛰고 댓글 보기"</button>
           <button type="button" class="prism-button prism-button--primary"
               disabled=move || !flow.has_step1_answer() || flow.loading.get()
               on:click=move |_| next.run(())>"다음"</button>
@@ -742,7 +747,7 @@ fn step_two(flow: Flow, next: Callback<()>) -> AnyView {
       <section class="thought-buffer-step">
           <div class="thought-buffer-context"><span>"내가 고른 쟁점"</span><strong>{chosen_value}</strong></div>
           {move || match flow.step2_options.get() {
-              Some(options) => view! { <h3>{options.question}</h3> }.into_any(),
+              Some(options) => view! { <div aria-live="polite">{options.fallback.then(|| view! { <p>"맞춤 질문 대신 기본 질문으로 이어갈게요."</p> })}<h3>{options.question}</h3></div> }.into_any(),
               None => view! { <h3 class="thought-buffer-pending" role="status">"다음 질문 준비 중…"</h3> }.into_any(),
           }}
           <p class="thought-buffer-hint">"키워드만 골라도, 글만 써도, 둘 다 해도 괜찮아요."</p>
@@ -767,7 +772,9 @@ fn step_two(flow: Flow, next: Callback<()>) -> AnyView {
           <button type="button" class="prism-button prism-button--secondary" on:click=move |_| flow.step.set(1)>"이전"</button>
           <button type="button" class="prism-button prism-button--primary"
               disabled=move || !flow.has_step2_input() || flow.loading.get()
+              aria-busy=move || flow.loading.get().to_string()
               on:click=move |_| next.run(())>{move || if flow.loading.get() { "다음 질문 준비 중…" } else { "다음" }}</button>
+          <p class="visually-hidden" role="status" aria-live="polite">{move || if flow.loading.get() { "답변을 바탕으로 다음 질문을 준비하고 있어요. 잠시 기다려 주세요.".to_owned() } else { String::new() }}</p>
       </footer>
   }
   .into_any()
@@ -833,7 +840,7 @@ fn step_three(flow: Flow, next: Callback<()>) -> AnyView {
               {move || (!quoted().is_empty()).then(|| view! { <p class="thought-buffer-quote">{format!("“{}”", quoted())}</p> })}
           </div>
           {move || match flow.step3_options.get() {
-              Some(options) => view! { <h3>{options.question}</h3> }.into_any(),
+              Some(options) => view! { <div aria-live="polite">{options.fallback.then(|| view! { <p>"맞춤 질문 대신 기본 질문으로 이어갈게요."</p> })}<h3>{options.question}</h3></div> }.into_any(),
               None => view! { <h3 class="thought-buffer-pending" role="status">"다음 질문 준비 중…"</h3> }.into_any(),
           }}
           <p class="thought-buffer-hint">"앞에서 쓴 답을 바탕으로 한 걸음 더 구체화해 봐요."</p>
@@ -855,7 +862,9 @@ fn step_three(flow: Flow, next: Callback<()>) -> AnyView {
           <button type="button" class="prism-button prism-button--secondary" on:click=move |_| flow.step.set(2)>"이전"</button>
           <button type="button" class="prism-button prism-button--primary"
               disabled=move || !flow.has_step3_input() || flow.loading.get()
+              aria-busy=move || flow.loading.get().to_string()
               on:click=move |_| next.run(())>{move || if flow.loading.get() { "초안 만드는 중…" } else { "정리 보기" }}</button>
+          <p class="visually-hidden" role="status" aria-live="polite">{move || if flow.loading.get() { "답변을 정리하고 있어요. 잠시 기다려 주세요.".to_owned() } else { String::new() }}</p>
       </footer>
   }
   .into_any()
@@ -928,11 +937,13 @@ fn apply_fixture(
   flow.state.set(BufferState::Ready);
   let step1 = ThoughtAnswer { kind: "choice".into(), value: "지식 시험의 의미".into() };
   let step2_options = Options {
+    fallback: false,
     question: "AI가 정답을 쉽게 찾아줄 수 있다면, 앞으로 시험에서는 무엇을 중요하게 평가해야 한다고 생각하나요?".into(),
     keywords: vec!["사고 과정".into(), "지식 활용".into(), "기초 지식".into()],
     clues:    vec!["AI 안경으로 할 수 있는 일".into(), "지금의 시험 감독 방식".into(), "다른 시험의 평가 방식".into()],
   };
   let step3_options = Options {
+    fallback: false,
     question: "답을 설명하는 과정이 중요하다고 보셨네요. 그렇다면 학생들은 어떤 능력을 키워야 할까요?".into(),
     keywords: vec!["정보 검증".into(), "근거 설명".into(), "문제 정의".into()],
     clues:    vec!["공정성 기준".into(), "실행 가능성".into(), "남은 우려".into()],

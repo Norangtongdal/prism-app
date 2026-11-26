@@ -19,14 +19,20 @@ use {
 
 
 // IA10 related articles for issues whose briefing has not been generated yet.
-async fn fill_related(content: RwSignal<super::briefing_data::BriefingContent>, article_id: i64) {
+async fn fill_related(content: RwSignal<super::briefing_data::BriefingContent>, article_id: i64, generation: RwSignal<u64>, run: u64) {
+  content.update(|value| value.related_loading = true);
   let path = format!("/v1/articles/{article_id}/perspectives");
   let result = api::request::<Items<Article>>("GET", &path, None, None::<&()>).await;
-  if content.is_disposed() {
+  if content.is_disposed() || generation.get_untracked() != run {
     return;
   }
-  if let Ok(items) = result {
-    content.update(|c| c.related = items.items);
+  content.update(|value| value.related_loading = false);
+  match result {
+    Ok(items) => content.update(|c| {
+      c.related = items.items.into_iter().filter(|article| !c.sources.iter().any(|member| member.id == article.id)).collect();
+      c.related_error = None;
+    }),
+    Err(message) => content.update(|c| c.related_error = Some(message)),
   }
 }
 
@@ -152,6 +158,7 @@ pub fn Briefing(
     // even without a seed article (thought records carry only the id).
     let article = selected.get();
     if article.is_none() && detail_id.is_none() {
+      content.update(|value| { value.loading = false; value.unavailable = true; });
       return;
     }
     request_generation.update(|value| *value = value.wrapping_add(1));
@@ -159,16 +166,21 @@ pub fn Briefing(
     content.update(|value| {
       value.loading = true;
       value.related_error = None;
+      value.load_error = None;
+      value.related_loading = false;
+      value.unavailable = false;
     });
     spawn_local(async move {
       // A known issue id takes the direct detail fetch; article-only
       // entries keep the existing list-scan fallback.
       let fetched = match detail_id {
-        Some(issue_id) => api::fetch_issue(issue_id, None)
+        Some(issue_id) => api::fetch_issue_detailed(issue_id, None)
           .await
-          .map(|issue| vec![issue]),
+          .map(|issue| vec![issue])
+          .map_err(|failure| (failure.status, failure.message)),
         None => match article.as_ref().map(|item| item.id) {
-          Some(article_id) => super::issue_share::issues_for_article(shared_feed, article_id, None).await,
+          Some(article_id) => super::issue_share::issues_for_article(shared_feed, article_id, None).await
+            .map_err(|message| (0, message)),
           None => Ok(Vec::new()),
         },
       };
@@ -207,8 +219,9 @@ pub fn Briefing(
             update_history.set(issue.updates.clone());
             change_note.set(issue.change_note.clone());
             content.update(|value| {
-              value.loading = false;
-              value.unavailable = false;
+             value.loading = false;
+             value.unavailable = false;
+              value.briefing_missing = issue.briefing.is_none();
               value.issue_id = Some(issue.id);
               value.category = issue.category;
               value.title = issue.title;
@@ -220,13 +233,15 @@ pub fn Briefing(
               if let Some(briefing) = issue.briefing {
                 // Older cached briefings return the screen fields as null; each block then hides itself.
                 value.question = briefing.question;
+                value.input_source_ids = briefing.input_source_ids;
                 value.facts = briefing.facts.unwrap_or_default();
                 value.impacts = briefing.impacts.unwrap_or_default();
-                value.applies_to = briefing.applies_to;
+                value.applies_to = briefing.applies_to.map(|_| "개인에게 미칠 구체적인 영향은 아직 확인되지 않았어요.".into());
                 value.body = briefing.body;
                 value.related = briefing.related;
               } else {
                 value.question = None;
+                value.input_source_ids = None;
                 value.facts.clear();
                 value.impacts.clear();
                 value.applies_to = None;
@@ -236,9 +251,9 @@ pub fn Briefing(
             });
             // The saved set is loaded once per session at the shell
             // level and shared, so this screen reads it directly.
-            if !had_briefing && detail_id.is_some() {
+             if !had_briefing {
               if let Some(anchor_id) = anchor {
-                fill_related(content, anchor_id).await;
+                fill_related(content, anchor_id, request_generation, run).await;
               }
             }
           } else {
@@ -248,14 +263,12 @@ pub fn Briefing(
             });
           }
         },
-        Err(message) if request_generation.get_untracked() == run => content.update(|value| {
+        Err((status, message)) if !content.is_disposed() && request_generation.get_untracked() == run => content.update(|value| {
           value.loading = false;
-          // A direct detail fetch that misses the pool means the
-          // issue itself is gone, not just its related content.
-          if detail_id.is_some() {
+          if detail_id.is_some() && status == 404 {
             value.unavailable = true;
           } else {
-            value.related_error = Some(message);
+            value.load_error = Some(message);
           }
         }),
         Err(_) => {},
@@ -338,10 +351,18 @@ pub fn Briefing(
                 <button type="button" class="prism-button" on:click=move |_| screen.set(Screen::Home)>"목록으로 돌아가기"</button>
             </div>
         </Show>
+        <Show when=move || content.get().load_error.is_some() && !content.get().unavailable>
+            <div class="briefing-unavailable" role="alert">
+                <h1>"브리핑을 불러오지 못했어요"</h1>
+                <p>{move || content.get().load_error.unwrap_or_default()}</p>
+                <button type="button" class="prism-button" on:click=move |_| retry.update(|value| *value = value.wrapping_add(1))>"다시 시도"</button>
+                <button type="button" class="prism-button" on:click=move |_| screen.set(Screen::Home)>"목록으로"</button>
+            </div>
+        </Show>
 
         // Figma mockup order: header, tabs, then the sections and CTA. Tabs stay
         // visible while the skeleton loads, as they did before the redesign.
-        <Show when=move || !content.get().unavailable && !content.get().loading>
+        <Show when=move || !content.get().unavailable && content.get().load_error.is_none() && !content.get().loading>
             {move || {
                 let c = content.get();
                 view! {
@@ -357,13 +378,14 @@ pub fn Briefing(
             }}
         </Show>
 
-        <Show when=move || !content.get().unavailable>
+        <Show when=move || !content.get().unavailable && content.get().load_error.is_none()>
             <crate::screens::issue_tabs::IssueTabs active=Screen::Briefing on_navigate=Callback::new(gate) save=None
                 comment_count=Signal::derive(move || content.get().comment_count)/>
         </Show>
 
         <Show when=move || content.get().loading && !content.get().unavailable>
             <div class="briefing-loading">
+                <p role="status">"브리핑을 불러오는 중이에요."</p>
                 <div class="briefing-skeleton" aria-hidden="true">
                     <span class="bs-chip"></span>
                     <span class="bs-title"></span>
@@ -377,9 +399,19 @@ pub fn Briefing(
             </div>
         </Show>
 
-        <Show when=move || !content.get().unavailable && !content.get().loading>
+        <Show when=move || !content.get().unavailable && content.get().load_error.is_none() && !content.get().loading>
             {move || {
                 let c = content.get();
+                if c.briefing_missing {
+                    return view! { <>
+                        <section class="briefing-unavailable" role="status">
+                            <h2>"아직 브리핑을 준비하고 있어요"</h2>
+                            <p>"브리핑은 이슈가 준비된 뒤 제공돼요. 댓글은 지금 확인할 수 있어요."</p>
+                        </section>
+                        <super::briefing_sections::BriefingSections content=c
+                            retry=Callback::new(move |()| retry.update(|value| *value = value.wrapping_add(1)))/>
+                    </> }.into_any();
+                }
                 view! { <>
                     <super::briefing_sections::BriefingSections
                         content=c
@@ -393,7 +425,7 @@ pub fn Briefing(
                             <img src="public/brand/icons/lightbulb.svg" alt=""/>"내 생각 정리하기"
                         </button>
                     </div>
-                </> }
+                </> }.into_any()
             }}
         </Show>
 
@@ -412,17 +444,23 @@ pub fn Briefing(
                     <div class="sources-sheet-body">
                         <p class="sources-sheet-issue">{c.title.clone()}</p>
                         <p>{format!("출처 {}", c.source_count)}</p>
-                        <p>{format!("최종 업데이트 {}", c.updated_at)}</p>
+                        <p>{if c.input_source_ids.is_some() { "이슈 구성 기사 중 브리핑 생성에 사용한 기사에는 ‘요약 출처’를 표시했어요." } else { "이 이슈의 구성 기사예요. 브리핑에 쓰인 정확한 기사 목록은 제공되지 않았어요." }}</p>
+                        <p>{format!("이슈 목록 갱신 {}", c.updated_at)}</p>
+                        <p class="sources-time-note">"시각은 기기 시간대 기준이에요. 아래에는 기사 발행 시각과 수집 시간대를 따로 표시해요. 브리핑 생성 시각은 제공되지 않아요."</p>
                         <ul class="briefing-source-list">{c.sources.into_iter().map(|source| {
                             let target_id = format!("briefing-source-{}", source.id);
                             let href = safe_source(&source.url);
+                            let used = c.input_source_ids.as_ref().is_some_and(|ids| ids.contains(&source.id));
+                            let published = crate::components::issue_header::source_time_label(&source.published_at);
+                            let published = if published.is_empty() { "발행 시각 정보 없음".to_owned() } else { format!("발행 {published}") };
                             view! { <li id=target_id>
                                 <strong>{source.provider}</strong><span>{source.title}</span>
-                                <time class="briefing-source-time">{crate::components::issue_header::source_time_label(&source.published_at)}</time>
+                                {used.then(|| view! { <span>"요약 출처"</span> })}
+                                <time class="briefing-source-time">{published}</time>
                                 {href.map(|url| view! { <a href=url target="_blank" rel="noopener noreferrer" aria-label="기사 보기"><img src="public/brand/icons/external-link.svg" alt=""/></a> })}
                             </li> }
                         }).collect_view()}</ul>
-                        <h3 class="briefing-update-title">"업데이트"</h3>
+                        <h3 class="briefing-update-title">"기사 수집 기록"</h3>
                         {move || change_note.get().map(|note| view! {
                             <div class="briefing-change-note"><span>"변경 내용"</span><p>{note}</p></div>
                         })}

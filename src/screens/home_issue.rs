@@ -152,10 +152,12 @@ pub fn HomeIssueCard(
                       disabled=!navigable on:click=on_comments>
                       <img src="public/brand/icons/message-circle.svg" alt=""/><span>{comment_count}</span>
                   </button>
-                  <button type="button" class="home-issue-action" aria-label="의견 지도"
-                      disabled=!navigable on:click=on_opinion_map>
-                      <img src="public/brand/icons/waypoints.svg" alt=""/><span>"의견 지도"</span>
-                  </button>
+                   <button type="button" class="home-issue-action" aria-label="의견 지도"
+                       title=super::issue_tabs::map_threshold_hint()
+                       disabled=!navigable on:click=on_opinion_map>
+                       <img src="public/brand/icons/waypoints.svg" alt=""/><span>"의견 지도"</span>
+                   </button>
+                   <small>{super::issue_tabs::map_threshold_hint()}</small>
                    // HIDDEN (MVP D2): 카드 저장 진입점. 저장 상태·요청 배선
                    // (is_saved/pending/on_save/on_unsave)은 사후 삭제 패스까지 보존한다.
                    {if is_saved {

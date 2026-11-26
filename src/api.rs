@@ -401,6 +401,10 @@ pub async fn fetch_issue(issue_id: i64, token: Option<&str>) -> Result<crate::ty
   request("GET", &issue_path(issue_id), token, None::<&()>).await
 }
 
+pub async fn fetch_issue_detailed(issue_id: i64, token: Option<&str>) -> Result<crate::types::Issue, RequestFailure> {
+  request_detailed("GET", &issue_path(issue_id), token, None::<&()>).await
+}
+
 pub async fn fetch_opinion_map(
   article_id: i64,
   token: Option<&str>,

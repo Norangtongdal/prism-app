@@ -161,3 +161,15 @@ void apiToken;
 void apiComment;
 void nickname;
 void openIssueFromHome;
+test("분야별 이슈 선택과 해제는 실제 이슈 목록을 바꾼다", async ({page}) => {
+  await signUp(page);
+  const button = page.getByRole("button", { name: /분야별 이슈/ });
+  await button.click();
+  await page.getByRole("radio", {name:"사회", exact:true}).click();
+  await expect(button).toContainText("사회");
+  await expect(page.locator(".home-issue-category").first()).toHaveText("사회");
+  await expect(page.locator(".home-issue-category").filter({ hasNotText: "사회" })).toHaveCount(0);
+  await button.click();
+  await page.getByRole("radio", {name:"전체 분야"}).click();
+  await expect(button).toContainText("전체 분야");
+});
