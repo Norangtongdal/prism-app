@@ -134,6 +134,18 @@ pub(crate) fn build_answers(
   step3_keywords: &[String],
   step3_text: &str,
 ) -> Option<ThoughtFlowAnswers> {
+  build_answers_with_clues(step1, step2_keywords, step2_text, step2_clue, step3_keywords, step3_text, None)
+}
+
+fn build_answers_with_clues(
+  step1: &ThoughtAnswer,
+  step2_keywords: &[String],
+  step2_text: &str,
+  step2_clue: Option<&str>,
+  step3_keywords: &[String],
+  step3_text: &str,
+  step3_clue: Option<&str>,
+) -> Option<ThoughtFlowAnswers> {
   let step2_text = step2_text.trim();
   let step3_text = step3_text.trim();
   if step2_keywords.is_empty() && step2_text.is_empty() {
@@ -153,6 +165,7 @@ pub(crate) fn build_answers(
     step3: ThoughtStep3Answer {
       keywords: step3_keywords.to_vec(),
       text:     step3_text.to_owned(),
+      clue:     if step3_keywords.iter().any(|item| item == UNSURE) { step3_clue.map(str::to_owned) } else { None },
     },
   })
 }
@@ -165,6 +178,7 @@ fn fallback_draft(answers: &ThoughtFlowAnswers) -> String {
   parts.push(answers.step2.clue.as_deref().unwrap_or(""));
   parts.push(answers.step2.text.as_str());
   parts.extend(answers.step3.keywords.iter().filter(|item| item.as_str() != UNSURE).map(String::as_str));
+  parts.push(answers.step3.clue.as_deref().unwrap_or(""));
   parts.push(answers.step3.text.as_str());
   let joined = parts
     .into_iter()
@@ -231,6 +245,7 @@ struct Flow {
   step2_options:     RwSignal<Option<Options>>,
   step3_keywords:    RwSignal<Vec<String>>,
   step3_text:        RwSignal<String>,
+  step3_clue:        RwSignal<Option<String>>,
   step3_options:     RwSignal<Option<Options>>,
   draft:             RwSignal<String>,
   /// True while a question or the draft is being prepared; disables the advance buttons.
@@ -255,6 +270,7 @@ impl Flow {
       step2_options:     RwSignal::new(None),
       step3_keywords:    RwSignal::new(Vec::new()),
       step3_text:        RwSignal::new(String::new()),
+      step3_clue:        RwSignal::new(None),
       step3_options:     RwSignal::new(None),
       draft:             RwSignal::new(String::new()),
       loading:           RwSignal::new(false),
@@ -278,6 +294,7 @@ impl Flow {
     self.step2_options.set(None);
     self.step3_keywords.set(Vec::new());
     self.step3_text.set(String::new());
+    self.step3_clue.set(None);
     self.step3_options.set(None);
     self.draft.set(String::new());
     self.loading.set(false);
@@ -296,13 +313,16 @@ impl Flow {
 
   fn answers(self) -> Option<ThoughtFlowAnswers> {
     let step1 = self.step1.get_untracked()?;
-    build_answers(
+    let step3_keywords = self.step3_keywords.get_untracked();
+    let step3_clue = self.step3_clue.get_untracked();
+    build_answers_with_clues(
       &step1,
       &self.step2_keywords.get_untracked(),
       &self.step2_text.get_untracked(),
       self.step2_clue.get_untracked().as_deref(),
-      &self.step3_keywords.get_untracked(),
+      &step3_keywords,
       &self.step3_text.get_untracked(),
+      step3_clue.as_deref(),
     )
   }
 
@@ -712,7 +732,7 @@ fn step_two(flow: Flow, next: Callback<()>) -> AnyView {
               None => view! { <h3 class="thought-buffer-pending" role="status">"다음 질문 준비 중…"</h3> }.into_any(),
           }}
           <p class="thought-buffer-hint">"키워드만 골라도, 글만 써도, 둘 다 해도 괜찮아요."</p>
-          <h4>"키워드 선택"<small>" 선택"</small></h4>
+          <h4>"키워드"<small>"선택"</small></h4>
           <div class="thought-buffer-chips">
               {keyword_chips}
               {chip(UNSURE.into(), unsure_selected, unsure_pick, false)}
@@ -758,11 +778,37 @@ fn step_three(flow: Flow, next: Callback<()>) -> AnyView {
           let selected: Arc<dyn Fn() -> bool + Send + Sync> = Arc::new(move || flow.step3_keywords.with(|items| items.contains(&check)));
           let on_pick: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
             let next_keywords = toggle_keyword(&flow.step3_keywords.get_untracked(), &pick);
+            if !next_keywords.iter().any(|item| item == UNSURE) {
+              flow.step3_clue.set(None);
+            }
             flow.step3_keywords.set(next_keywords);
           });
           chip(keyword, selected, on_pick, false)
         })
         .collect_view()
+    })
+  };
+  let unsure_selected: Arc<dyn Fn() -> bool + Send + Sync> = Arc::new(move || flow.step3_keywords.with(|items| items.iter().any(|item| item == UNSURE)));
+  let unsure_pick: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
+    flow.step3_keywords.set(toggle_keyword(&flow.step3_keywords.get_untracked(), UNSURE));
+  });
+  let clue_section = move || {
+    flow.step3_keywords.with(|items| items.iter().any(|item| item == UNSURE)).then(|| {
+      let clues = flow.step3_options.get().map(|options| options.clues).unwrap_or_default();
+      view! { <div class="thought-buffer-clues">
+          <h4>"생각할 단서를 골라 볼까요?"</h4>
+          <p class="thought-buffer-hint">"더 알고 싶은 정보를 고르면, 다음 질문이 그 방향으로 이어져요."</p>
+          <div class="thought-buffer-chips">{clues.into_iter().map(|clue| {
+              let check = clue.clone();
+              let pick = clue.clone();
+              let selected: Arc<dyn Fn() -> bool + Send + Sync> = Arc::new(move || flow.step3_clue.with(|picked| picked.as_deref() == Some(check.as_str())));
+              let on_pick: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
+                let already = flow.step3_clue.get_untracked().as_deref() == Some(pick.as_str());
+                flow.step3_clue.set(if already { None } else { Some(pick.clone()) });
+              });
+              chip(clue, selected, on_pick, false)
+          }).collect_view()}</div>
+      </div> }
     })
   };
   view! { <div class="thought-buffer-body">
@@ -777,10 +823,12 @@ fn step_three(flow: Flow, next: Callback<()>) -> AnyView {
               None => view! { <h3 class="thought-buffer-pending" role="status">"다음 질문 준비 중…"</h3> }.into_any(),
           }}
           <p class="thought-buffer-hint">"앞에서 쓴 답을 바탕으로 한 걸음 더 구체화해 봐요."</p>
-          <div class="thought-buffer-chips">{keyword_chips}</div>
+          <h4>"키워드"<small>"선택"</small></h4>
+          <div class="thought-buffer-chips">{keyword_chips}{chip(UNSURE.into(), unsure_selected, unsure_pick, false)}</div>
+          {clue_section}
           <label class="thought-buffer-field">
               <span>"내 생각 "<small>"자유 입력"</small></span>
-              <textarea maxlength="500" placeholder="생각을 자유롭게 적어 주세요. 키워드를 고르지 않아도 괜찮아요."
+              <textarea maxlength="500" placeholder="떠오르는 생각을 자유롭게 적어 주세요. 키워드를 고르지 않아도 괜찮아요."
                   prop:value=move || flow.step3_text.get()
                   on:input=move |event| flow.step3_text.set(event_target_value(&event))></textarea>
               <small class="thought-buffer-count-text">{move || format!("{} / 500", flow.step3_text.get().chars().count())}</small>
@@ -808,7 +856,8 @@ fn step_complete(flow: Flow, hand_off: Callback<()>, save_private: Callback<()>)
   let trail_three = move || {
     let text = flow.step3_text.get();
     let keywords = flow.step3_keywords.get();
-    step2_summary(&keywords, None, &text)
+    let clue = flow.step3_clue.get();
+    step2_summary(&keywords, clue.as_deref(), &text)
   };
   view! { <div class="thought-buffer-body">
       <section class="thought-buffer-step thought-buffer-complete">
@@ -872,7 +921,7 @@ fn apply_fixture(
   let step3_options = Options {
     question: "답을 설명하는 과정이 중요하다고 보셨네요. 그렇다면 학생들은 어떤 능력을 키워야 할까요?".into(),
     keywords: vec!["정보 검증".into(), "근거 설명".into(), "문제 정의".into()],
-    clues:    Vec::new(),
+    clues:    vec!["공정성 기준".into(), "실행 가능성".into(), "남은 우려".into()],
   };
   match fixture {
     F::Step1 => {
@@ -931,7 +980,7 @@ fn apply_fixture(
 mod tests {
   use {
     super::{
-      MAX_KEYWORDS, UNSURE, build_answers, fallback_draft, step2_summary, toggle_keyword,
+      MAX_KEYWORDS, UNSURE, build_answers, build_answers_with_clues, fallback_draft, step2_summary, toggle_keyword,
     },
     crate::types::ThoughtAnswer,
   };
@@ -959,26 +1008,28 @@ mod tests {
     let plain = build_answers(&step1, &strings(&["사고 과정"]), " 이유 ", Some("단서"), &strings(&["근거"]), "").unwrap();
     assert_eq!(plain.step2.text, "이유");
     assert_eq!(plain.step2.clue, None, "clue is dropped without the unsure keyword");
-    let unsure = build_answers(&step1, &strings(&[UNSURE]), "", Some("단서"), &[], "정리").unwrap();
+    let unsure = build_answers_with_clues(&step1, &strings(&[UNSURE]), "", Some("단서"), &strings(&[UNSURE]), "정리", Some("더 알고 싶은 정보")).unwrap();
     assert_eq!(unsure.step2.clue.as_deref(), Some("단서"));
     assert_eq!(unsure.step3.text, "정리");
+    assert_eq!(unsure.step3.clue.as_deref(), Some("더 알고 싶은 정보"));
   }
 
   #[test]
   fn fallback_draft_joins_the_users_answers_in_order_and_skips_unsure() {
     let step1 = ThoughtAnswer { kind: "choice".into(), value: "지식 시험의 의미".into() };
-    let answers = build_answers(
+    let answers = build_answers_with_clues(
       &step1,
       &strings(&["사고 과정", UNSURE]),
       "이유를 설명해요.",
       Some("관련 기술 살펴보기"),
-      &strings(&["근거 설명"]),
+      &strings(&[UNSURE]),
       "자기 말로 설명해요.",
+      Some("실행 가능성"),
     )
     .unwrap();
     assert_eq!(
       fallback_draft(&answers),
-      "지식 시험의 의미 사고 과정 관련 기술 살펴보기 이유를 설명해요. 근거 설명 자기 말로 설명해요."
+      "지식 시험의 의미 사고 과정 관련 기술 살펴보기 이유를 설명해요. 실행 가능성 자기 말로 설명해요."
     );
   }
 

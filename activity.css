@@ -53,9 +53,9 @@
 .thought-buffer-step h4 small { color:var(--prism-color-text-tertiary); font-size:var(--prism-font-caption-12); }
 .thought-buffer-hint { margin:-8px 0 0; color:var(--prism-color-text-secondary); font-size:var(--prism-font-caption-12); line-height:18px; }
 .thought-buffer-pending { color:var(--prism-color-text-tertiary); }
-.thought-buffer-context { display:flex; flex-direction:column; gap:4px; padding:12px 14px; border-radius:var(--prism-radius-md); background:var(--prism-color-surface-subtle); }
-.thought-buffer-context span { color:var(--prism-color-text-secondary); font-size:var(--prism-font-caption-12); }
-.thought-buffer-context strong { font-size:var(--prism-font-body-14); font-weight:var(--prism-font-weight-medium); }
+.thought-buffer-context { display:flex; flex-direction:column; gap:4px; padding:12px 14px; border-radius:12px; background:var(--prism-color-brand-subtle); }
+.thought-buffer-context span { color:var(--prism-color-brand); font-size:var(--prism-font-caption-12); font-weight:var(--prism-font-weight-medium); }
+.thought-buffer-context strong { color:var(--prism-color-text-primary); font-size:13px; font-weight:var(--prism-font-weight-medium); }
 .thought-buffer-quote { margin:4px 0 0; color:var(--prism-color-text-secondary); font-size:var(--prism-font-caption-12); line-height:18px; }
 .thought-buffer-clues { display:flex; flex-direction:column; gap:8px; padding:14px; border-radius:var(--prism-radius-lg); background:var(--prism-color-brand-subtle); }
 .thought-buffer-clues h4 { margin:0; font-size:var(--prism-font-body-14); font-weight:var(--prism-font-weight-bold); }
@@ -79,5 +79,5 @@
 .thought-buffer-complete .thought-buffer-trail { display:flex; flex-direction:column; gap:8px; margin:0; padding:0; list-style:none; font-size:var(--prism-font-caption-12); }
 .thought-buffer-trail li { display:grid; grid-template-columns:96px 1fr; gap:8px; align-items:baseline; }
 .thought-buffer-trail li span { color:var(--prism-color-brand); font-weight:var(--prism-font-weight-medium); }
-.thought-buffer-trail li strong { font-weight:var(--prism-font-weight-regular); color:var(--prism-color-text-primary); }
+.thought-buffer-trail li strong { font-weight:var(--prism-font-weight-regular); color:var(--prism-color-text-secondary); }
 .thought-saved-toast { position:fixed; z-index:70; left:20px; right:20px; bottom:calc(110px + env(safe-area-inset-bottom)); display:flex; justify-content:space-between; padding:14px 16px; border-radius:var(--prism-radius-lg); background:var(--prism-color-surface); box-shadow:var(--prism-shadow-sheet); }

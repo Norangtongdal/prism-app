@@ -238,11 +238,13 @@ pub struct ThoughtStep2Answer {
   pub clue:     Option<String>,
 }
 
-/// Step-3 answer. The server rejects a `clue` key here, so the type has none.
+/// Step-3 answer. `clue` is optional for compatibility with existing records.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub struct ThoughtStep3Answer {
   pub keywords: Vec<String>,
   pub text:     String,
+  #[serde(default)]
+  pub clue:     Option<String>,
 }
 
 /// The adaptive v2 answers (內 생각 정리 v2) as stored and sent to the API.
