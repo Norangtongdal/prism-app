@@ -13,7 +13,7 @@ use {
 /// Save the public nickname. The client trims and bounds the value first, and
 /// the server re-validates. Slot ownership matches the toggle, so a previous
 /// session's completion cannot release the new session's slot.
-pub fn save_nickname(state: SettingsState) {
+pub fn save_nickname(state: SettingsState, shared_nickname: RwSignal<Option<String>>) {
   let claimed = std::cell::Cell::new(None);
   state.nickname_slot.update(|slot| claimed.set(slot.begin()));
   let Some(ticket) = claimed.get() else {
@@ -45,7 +45,8 @@ pub fn save_nickname(state: SettingsState) {
     match result {
       Ok(data) => {
         state.nickname_input.set(data.nickname.clone());
-        state.profile.set(Load::Ready(data.nickname));
+        state.profile.set(Load::Ready(data.nickname.clone()));
+        shared_nickname.set(Some(data.nickname));
         state.nickname_sheet.set(false);
         state.toast.set("닉네임을 저장했어요".into());
       },

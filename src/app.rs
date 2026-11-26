@@ -395,7 +395,7 @@ pub fn App() -> impl IntoView {
                Screen::Comments => view! { <crate::screens::comments::Comments screen=screen token=token selected=selected draft_dirty=comments_draft_dirty leave_to=comments_leave_destination thought_draft=thought_draft cluster_filter=opinion_group_filter thought_buffer_open=m01_open initial_reply_id=activity_reply_target pending_comment_draft=pending_comment_draft saved=home_state.saved/> }.into_any(),
                 Screen::OpinionMap => view! { <crate::screens::opinion_map::OpinionMap screen=screen token=token selected=selected group_filter=opinion_group_filter saved=home_state.saved/> }.into_any(),
                Screen::Thoughts => view! { <Records screen=screen token=token selected=selected selected_issue=selected_issue thoughts=true dirty=comments_draft_dirty leave_to=comments_leave_destination positions=activity_scroll/> }.into_any(),
-               Screen::Settings => view! { <Settings state=settings_state interest_return_to=interest_return_to logout=logout_context/> }.into_any(),
+               Screen::Settings => view! { <Settings state=settings_state nickname=nickname interest_return_to=interest_return_to logout=logout_context/> }.into_any(),
               Screen::Notifications => view! { <Mock screen=screen title="알림"/> }.into_any(),
               Screen::Rewards => view! { <Mock screen=screen title="보상"/> }.into_any(),
           }}

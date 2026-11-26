@@ -55,6 +55,7 @@ pub fn Comments(
     login_prompt,
     active_sheet,
     reply_parent_id,
+    reply_target_author,
     thread_root,
     reply_scroll_y,
     reply_text,
@@ -284,6 +285,7 @@ pub fn Comments(
         // are surfaced by the re-fetched list.
         Ok(api::CommentPostOutcome::Refreshed | api::CommentPostOutcome::Created) => {
           reply_parent_id.set(None);
+          reply_target_author.set(None);
           reply_text.set(String::new());
           reply_retryable.set(false);
           load_comments.run(());
@@ -436,6 +438,12 @@ pub fn Comments(
   // MVP tier 2 (5-7): open the full thread for a root comment, then load every
   // reply so the thread view shows the complete oldest-first list.
   let open_thread = move |comment_id: i64| {
+    if let Some(author) = comments.with(|state| match state {
+      CommentsState::Ready(items) => find_comment(items, comment_id).map(|comment| comment.author.clone()),
+      _ => None,
+    }) {
+      reply_target_author.set(Some(author));
+    }
     thread_root.set(Some(comment_id));
     reply_parent_id.set(Some(comment_id));
     load_all_replies(comment_id);
@@ -475,6 +483,7 @@ pub fn Comments(
           .unwrap_or(0.0),
       );
       reply_parent_id.set(Some(parent_id));
+      reply_target_author.set(Some(nickname.clone()));
       load_all_replies(parent_id);
       reply_text.set(format!("@{nickname} "));
       reply_error.set(String::new());
@@ -496,6 +505,7 @@ pub fn Comments(
     reply_text,
     editing_text,
     reply_parent_id,
+    reply_target_author,
     reply_scroll_y,
     editing_id,
     login_prompt,
@@ -581,6 +591,7 @@ pub fn Comments(
       login_prompt,
       active_sheet,
       reply_parent_id,
+      reply_target_author,
       thread_root,
       reply_text,
       reply_error,

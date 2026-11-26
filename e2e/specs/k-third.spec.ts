@@ -22,11 +22,12 @@ test.describe("K 3·4순위", () => {
 
   test("K-02 댓글 입력 전 '생각해 볼 질문' 추천 바, ↻ → 다른 질문, 입력을 시작하면 사라짐", async ({ page }) => {
     await signUp(page);
-    await openIssueFromHome(page, FIXTURE.photoIssue.title, "댓글");
+    await openIssueFromHome(page, FIXTURE.mapIssue.title, "댓글");
     const bar = page.getByRole("group", { name: "생각해 볼 질문" });
     await expect(bar).toBeVisible({ timeout: 15_000 });
+    const previousQuestion = await bar.locator("span").innerText();
     await bar.getByRole("button", { name: "다른 질문" }).click();
-    await expect(bar).toBeVisible();
+    await expect(bar.locator("span")).not.toHaveText(previousQuestion);
     await composer(page).fill("입력 시작");
     await expect(bar).toHaveCount(0);
   });
@@ -56,6 +57,8 @@ test.describe("K 3·4순위", () => {
     await page.getByRole("button", { name: "저장" }).click();
     await expect(page.getByText("닉네임을 저장했어요")).toBeVisible();
     await expect(page.locator(".settings-profile")).toContainText(next);
+    await page.locator('.home-nav-item[aria-label="피드"]').click();
+    await expect(page.locator(".home-greeting")).toContainText(`${next} 님 반가워요!`);
   });
 
   test("K-08 다른 사용자가 쓰는 닉네임으로 저장 → '이미 사용 중인 닉네임이에요', 저장 안 됨", async ({ page, request }) => {

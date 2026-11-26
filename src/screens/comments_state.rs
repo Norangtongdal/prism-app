@@ -51,6 +51,7 @@ pub(super) struct CommentsUiState {
   pub(super) login_prompt:        leptos::prelude::RwSignal<bool>,
   pub(super) active_sheet:        leptos::prelude::RwSignal<ActiveSheet>,
   pub(super) reply_parent_id:     leptos::prelude::RwSignal<Option<i64>>,
+  pub(super) reply_target_author: leptos::prelude::RwSignal<Option<String>>,
   /// Set only by the 5-7 full-thread entry; the thread view is active while it
   /// equals `reply_parent_id`, so inline 5-16 reply mode keeps the full list.
   pub(super) thread_root:         leptos::prelude::RwSignal<Option<i64>>,
@@ -99,6 +100,7 @@ impl CommentsUiState {
       login_prompt:        RwSignal::new(false),
       active_sheet:        RwSignal::new(ActiveSheet::None),
       reply_parent_id:     RwSignal::new(None),
+      reply_target_author: RwSignal::new(None),
       thread_root:         RwSignal::new(None),
       reply_scroll_y:      RwSignal::new(0.0),
       reply_text:          RwSignal::new(String::new()),
@@ -273,14 +275,18 @@ pub(super) struct LoadContext {
 /// Reads the question from one `/v1/ai/suggestions` payload. A missing or
 /// malformed question becomes empty, so the composer hides the bar rather than
 /// showing static copy. Other fields in the payload are ignored.
-pub(super) fn question_from_suggestions(data: &serde_json::Value) -> String {
+pub(super) fn question_from_suggestions(data: &serde_json::Value, excluding: Option<&str>) -> String {
   data
     .get("questions")
     .and_then(|value| value.as_array())
-    .and_then(|items| items.first())
-    .and_then(|value| value.as_str())
+    .and_then(|items| {
+      items
+        .iter()
+        .filter_map(serde_json::Value::as_str)
+        .map(str::trim)
+        .find(|question| !question.is_empty() && Some(*question) != excluding)
+    })
     .unwrap_or("")
-    .trim()
     .to_owned()
 }
 
@@ -321,8 +327,9 @@ pub(super) fn load_comments(context: LoadContext) -> leptos::prelude::Callback<(
           }
         }
         if let Ok(data) = crate::api::comment_suggestions(article_id, &token).await {
-          // Each part is replaced wholesale, so a previous issue's copy never survives a reload.
-          context.question.set(question_from_suggestions(&data));
+          // Each part is replaced wholesale, so a previous issue's copy never
+          // survives a reload.
+          context.question.set(question_from_suggestions(&data, None));
         }
       });
     }
@@ -342,6 +349,7 @@ pub(super) struct NavigationContext {
   pub reply_text:          leptos::prelude::RwSignal<String>,
   pub editing_text:        leptos::prelude::RwSignal<String>,
   pub reply_parent_id:     leptos::prelude::RwSignal<Option<i64>>,
+  pub reply_target_author: leptos::prelude::RwSignal<Option<String>>,
   pub reply_scroll_y:      leptos::prelude::RwSignal<f64>,
   pub editing_id:          leptos::prelude::RwSignal<Option<i64>>,
   #[allow(dead_code)] // Retained 로그인 필요 plumbing; unreachable in the MVP (D2).
@@ -367,7 +375,12 @@ pub(super) fn navigation_callbacks(context: NavigationContext) -> NavigationCall
     };
     spawn_local(async move {
       if let Ok(data) = crate::api::comment_suggestions(article, &token).await {
-        context.question.set(question_from_suggestions(&data));
+        // The suggestions endpoint can return its cached list. Pick a different
+        // candidate from that list; if none exists, hide the stale question.
+        let current_question = context.question.get_untracked();
+        context
+          .question
+          .set(question_from_suggestions(&data, Some(&current_question)));
       }
     });
   });
@@ -387,6 +400,7 @@ pub(super) fn navigation_callbacks(context: NavigationContext) -> NavigationCall
     context.reply_text.set(String::new());
     context.editing_text.set(String::new());
     context.reply_parent_id.set(None);
+    context.reply_target_author.set(None);
     context.editing_id.set(None);
     if let Some(dirty) = context.draft_dirty {
       dirty.set(false);
@@ -428,20 +442,45 @@ mod tests {
 
   #[test]
   fn question_reads_the_first_api_question_and_ignores_other_fields() {
-    let question = question_from_suggestions(&json!({
-      "ok": true,
-      "questions": ["누가 가장 먼저 영향을 받을까요?"],
-      "phrases": ["왜냐하면"],
-      "m07": [{"label": "생각 말하기", "text": "저는 생각해요."}],
-      "fallback": false
-    }));
+    let question = question_from_suggestions(
+      &json!({
+        "ok": true,
+        "questions": ["누가 가장 먼저 영향을 받을까요?"],
+        "phrases": ["왜냐하면"],
+        "m07": [{"label": "생각 말하기", "text": "저는 생각해요."}],
+        "fallback": false
+      }),
+      None,
+    );
     assert_eq!(question, "누가 가장 먼저 영향을 받을까요?");
   }
 
   #[test]
   fn missing_or_malformed_question_stays_empty() {
-    assert_eq!(question_from_suggestions(&json!({})), "");
-    assert_eq!(question_from_suggestions(&json!({"questions": []})), "");
-    assert_eq!(question_from_suggestions(&json!({"questions": "질문"})), "");
+    assert_eq!(question_from_suggestions(&json!({}), None), "");
+    assert_eq!(
+      question_from_suggestions(&json!({"questions": []}), None),
+      ""
+    );
+    assert_eq!(
+      question_from_suggestions(&json!({"questions": "질문"}), None),
+      ""
+    );
+  }
+
+  #[test]
+  fn refreshed_question_skips_the_current_question_and_hides_when_no_alternative_exists() {
+    let suggestions = json!({"questions": ["현재 질문인가요?", "다른 관점은 무엇일까요?"]});
+    assert_eq!(
+      question_from_suggestions(&suggestions, Some("현재 질문인가요?")),
+      "다른 관점은 무엇일까요?"
+    );
+    assert_eq!(
+      question_from_suggestions(
+        &json!({"questions": ["현재 질문인가요?"]}),
+        Some("현재 질문인가요?")
+      ),
+      ""
+    );
   }
 }
