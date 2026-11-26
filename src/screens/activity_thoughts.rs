@@ -6,9 +6,13 @@ use {
     screens::states::{ConfirmDialog, DialogTone},
     types::{Screen, ThoughtAnswer, ThoughtPayload, ThoughtRecord},
   },
-  super::thought_record_v2::{self, V2Form},
+  super::thought_record_v2::{self, Step1Source, V2Form},
   leptos::{prelude::*, task::spawn_local},
 };
+
+fn should_apply_step1_source(editing: bool, current_record_id: Option<i64>, requested_record_id: i64) -> bool {
+  editing && current_record_id == Some(requested_record_id)
+}
 
 fn answer_label(answer: &Option<ThoughtAnswer>) -> String {
   answer
@@ -114,7 +118,8 @@ pub fn ThoughtsActivity(
   let toast = RwSignal::new(String::new());
   // v2 records (`thought_v2`) use their own editor and payload; legacy records keep the fields above.
   let v2_form = V2Form::new();
-  let v2_options = RwSignal::new(Vec::<String>::new());
+  // The issue's AI step-1 question and choices, fetched when the v2 editor opens.
+  let v2_source = RwSignal::new(None::<Step1Source>);
   // Spec 9-4: the toast dismisses itself after the shared 2–3 second window.
   crate::components::toast::auto_clear_message(toast);
   #[cfg(debug_assertions)]
@@ -131,7 +136,10 @@ pub fn ThoughtsActivity(
         if let Some(saved) = record.thought_v2.as_ref() {
           v2_form.load(saved);
         }
-        v2_options.set(vec!["생활 방식 변화".into(), "비용 부담".into(), "일정 변화".into(), "지원 여부".into()]);
+        v2_source.set(Some(Step1Source {
+          question: "AI 안경을 이용한 부정행위 문제에서 가장 신경 쓰이는 부분은 무엇인가요?".into(),
+          options:  vec!["생활 방식 변화".into(), "비용 부담".into(), "일정 변화".into(), "지원 여부".into()],
+        }));
       }
       if matches!(
         fixture,
@@ -248,14 +256,18 @@ pub fn ThoughtsActivity(
   let begin_edit = move |record: ThoughtRecord| {
     if let Some(saved) = record.thought_v2.as_ref() {
       v2_form.load(saved);
-      v2_options.set(Vec::new());
+      v2_source.set(None);
       if let (Some(issue_id), Some(credential)) = (record.issue_id, token.get_untracked()) {
+        let record_id = record.id;
         spawn_local(async move {
           if let Ok(issue) = api::fetch_issue(issue_id, Some(credential.as_str())).await {
-            // Only publish while this edit is still open.
-            if editing.get_untracked() {
-              let options = issue.briefing.and_then(|briefing| briefing.thought_start).map(|start| start.issues);
-              v2_options.set(options.unwrap_or_default());
+            // Ignore a slower response after the editor has moved to another record.
+            if should_apply_step1_source(editing.get_untracked(), detail.get_untracked().map(|current| current.id), record_id) {
+              let source = issue.briefing.and_then(|briefing| briefing.thought_start).map(|start| Step1Source {
+                question: start.question,
+                options:  start.issues,
+              });
+              v2_source.set(source);
             }
           }
         });
@@ -507,7 +519,7 @@ pub fn ThoughtsActivity(
                 <footer><button type="button" class="prism-button prism-button--danger" on:click=move |_| delete_open.set(true)>"삭제"</button>
                     <button type="button" class="prism-button prism-button--primary" on:click=move |_| begin_edit(record.clone())>"수정하기"</button></footer>
             </> }.into_any() } else if let Some(saved) = record.thought_v2.clone() {
-                thought_record_v2::edit_view(saved, v2_form, v2_options, save_edit)
+                thought_record_v2::edit_view(saved, v2_form, v2_source, save_edit)
             } else { edit_view(ThoughtEditContext { record:record.clone(), q1, q2, q3, q1_custom_mode, q1_custom, q3_custom_mode, q3_custom, saving, error }, save_edit) }}
         </section> }
     })
@@ -642,7 +654,7 @@ fn edit_view(context: ThoughtEditContext, on_save: Callback<()>) -> AnyView {
 #[cfg(test)]
 mod tests {
   use {
-    super::{IssueTarget, issue_target, leave_prompt_destination, q3_chip_options, validate_thought_edit},
+    super::{IssueTarget, issue_target, leave_prompt_destination, q3_chip_options, should_apply_step1_source, validate_thought_edit},
     crate::types::{Screen, ThoughtAnswer},
   };
 
@@ -673,6 +685,14 @@ mod tests {
     );
     assert_eq!(leave_prompt_destination(false, Some(Screen::Home)), None);
     assert_eq!(leave_prompt_destination(false, None), None);
+  }
+
+  #[test]
+  fn stale_step1_source_response_only_applies_to_the_current_record() {
+    assert!(should_apply_step1_source(true, Some(7), 7));
+    assert!(!should_apply_step1_source(true, Some(8), 7));
+    assert!(!should_apply_step1_source(false, Some(7), 7));
+    assert!(!should_apply_step1_source(true, None, 7));
   }
 
   fn choice(value: &str) -> Option<ThoughtAnswer> {

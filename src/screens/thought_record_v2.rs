@@ -20,12 +20,38 @@ const MAX_CUSTOM_CHARS: usize = 80;
 const MAX_TEXT_CHARS: usize = 500;
 const MAX_DRAFT_CHARS: usize = 500;
 
-const MSG_STEP1: &str = "이 이슈에서 가장 중요하게 보는 점을 고르거나 1~80자로 입력해 주세요.";
+const MSG_STEP1: &str = "쟁점을 고르거나 1~80자로 입력해 주세요.";
 const MSG_STEP1_CHOICE_LEN: &str = "선택지는 32자 이내여야 해요.";
 const MSG_TEXT_LEN: &str = "글은 500자 이내로 입력해 주세요.";
 const MSG_KEYWORDS: &str = "2단계나 3단계에 키워드나 글을 하나 이상 남겨 주세요.";
 const MSG_DRAFT_EMPTY: &str = "정리 초안을 입력해 주세요.";
 const MSG_DRAFT_LEN: &str = "정리 초안은 500자 이내로 입력해 주세요.";
+
+/// Step-1 heading when the briefing carries no AI question: loading, a failed
+/// fetch, no token, or a legacy briefing with `thought_start` = null. Same label
+/// as the completion trail's first step (`read_view`); the v1 question is never used.
+const STEP1_FALLBACK_HEADING: &str = "1 쟁점";
+/// Step-1 guidance under the question (Figma frame 01). `thought_buffer.rs` renders
+/// the same sentence for the sheet's step 1.
+const STEP1_GUIDANCE: &str = "기사에서 눈에 띈 쟁점 하나를 골라 주세요. 정답은 없어요.";
+
+/// The issue's pre-generated step-1 question and choices (`briefing.thought_start`),
+/// fetched when the editor opens; `None` until the fetch succeeds.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct Step1Source {
+  pub question: String,
+  pub options:  Vec<String>,
+}
+
+/// The step-1 heading: the AI question when it is available, otherwise the trail
+/// label. Never the v1 question.
+fn step1_heading(source: Option<&Step1Source>) -> String {
+  source
+    .map(|source| source.question.trim())
+    .filter(|question| !question.is_empty())
+    .unwrap_or(STEP1_FALLBACK_HEADING)
+    .to_owned()
+}
 
 /// Step-1 chips: the issue's current options, plus the saved choice when the
 /// issue no longer lists it, so the current answer stays visible and re-saves.
@@ -163,8 +189,9 @@ fn answer_summary(keywords: &[String], clue: Option<&str>, text: &str) -> String
 
 /// The v2 editor: the step-1 choice (issue options), the step-2 and step-3 texts,
 /// and the draft. The saved keywords are shown but cannot be changed here.
-pub(super) fn edit_view(saved: ThoughtFlowV2, form: V2Form, options: RwSignal<Vec<String>>, on_save: Callback<()>) -> AnyView {
+pub(super) fn edit_view(saved: ThoughtFlowV2, form: V2Form, source: RwSignal<Option<Step1Source>>, on_save: Callback<()>) -> AnyView {
   let saved_step1 = saved.answers.step1.clone();
+  let step1_options = move || source.get().map(|source| source.options).unwrap_or_default();
   let kept_keywords = |items: &[String]| {
     items
       .iter()
@@ -175,9 +202,10 @@ pub(super) fn edit_view(saved: ThoughtFlowV2, form: V2Form, options: RwSignal<Ve
   let step3_keywords = kept_keywords(&saved.answers.step3.keywords);
   let clue = saved.answers.step2.clue.clone();
   view! { <div class="thought-edit-form thought-edit-v2">
-        <section><h3>"이 이슈에서 가장 중요하게 보는 점은 무엇인가요?"</h3>
+        <section><h3>{move || step1_heading(source.get().as_ref())}</h3>
+            <p class="thought-buffer-hint">{STEP1_GUIDANCE}</p>
             <div class="thought-buffer-chips">
-                {move || step1_chip_options(&options.get(), &saved_step1).into_iter().map(|value| {
+                {move || step1_chip_options(&step1_options(), &saved_step1).into_iter().map(|value| {
                     let check = value.clone();
                     let pick = value.clone();
                     view! { <button type="button"
@@ -193,7 +221,7 @@ pub(super) fn edit_view(saved: ThoughtFlowV2, form: V2Form, options: RwSignal<Ve
                     on:click=move |_| { form.step1_custom_mode.set(true); form.step1.set((!form.step1_custom.get_untracked().trim().is_empty()).then(|| ThoughtAnswer { kind: "custom".into(), value: form.step1_custom.get_untracked() })); }>
                     "직접 입력"</button>
             </div>
-            {move || form.step1_custom_mode.get().then(|| view! { <input maxlength="80" placeholder="중요하게 보는 점을 적어 주세요"
+            {move || form.step1_custom_mode.get().then(|| view! { <input maxlength="80" placeholder="눈에 띈 쟁점을 적어 주세요"
                 prop:value=move || form.step1_custom.get()
                 on:input=move |event| {
                     let value = event_target_value(&event);
@@ -235,7 +263,7 @@ pub(super) fn save_payload(issue_id: i64, saved: &ThoughtFlowV2, form: V2Form) -
 #[cfg(test)]
 mod tests {
   use {
-    super::{MSG_DRAFT_EMPTY, MSG_KEYWORDS, MSG_STEP1, payload_for, step1_chip_options},
+    super::{MSG_DRAFT_EMPTY, MSG_KEYWORDS, MSG_STEP1, Step1Source, payload_for, step1_chip_options, step1_heading},
     crate::types::{ThoughtAnswer, ThoughtFlowAnswers, ThoughtFlowV2, ThoughtStep2Answer, ThoughtStep3Answer},
   };
 
@@ -252,6 +280,21 @@ mod tests {
       },
       draft: "처음 초안이에요.".into(),
     }
+  }
+
+  #[test]
+  fn step1_heading_shows_the_ai_question_and_falls_back_without_it() {
+    let source = Step1Source {
+      question: "AI 안경을 이용한 부정행위 문제에서 가장 신경 쓰이는 부분은 무엇인가요?".into(),
+      options:  vec!["시험의 공정성".into()],
+    };
+    assert_eq!(
+      step1_heading(Some(&source)),
+      "AI 안경을 이용한 부정행위 문제에서 가장 신경 쓰이는 부분은 무엇인가요?"
+    );
+    assert_eq!(step1_heading(None), "1 쟁점", "no fetched question yet");
+    let blank = Step1Source { question: "   ".into(), options: Vec::new() };
+    assert_eq!(step1_heading(Some(&blank)), "1 쟁점", "an empty question is unavailable");
   }
 
   #[test]
