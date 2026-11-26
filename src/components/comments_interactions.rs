@@ -59,7 +59,7 @@ pub fn Composer(
   #[prop(default = None)] question_visible: Option<leptos::prelude::Signal<bool>>,
   #[prop(default = None)] on_refresh: Option<Callback<()>>,
   #[prop(default = None)] on_focus: Option<Callback<()>>,
-  #[prop(default = None)] on_thought: Option<Callback<()>>,
+  #[prop(default = None)] on_thought: Option<(Signal<bool>, Callback<()>)>,
   #[prop(default = None)] on_retry: Option<Callback<()>>,
   #[prop(default = None)] retryable: Option<RwSignal<bool>>,
   /// Optional one-line hint above the field, used for the AI draft notice
@@ -151,7 +151,7 @@ pub fn Composer(
                           if let Some(cancel) = on_cancel { cancel.run(()); }
                       }
                   }></textarea>
-                  {on_thought.map(|callback| view! { <button type="button" class="composer-thought" aria-label="내 생각 정리" on:click=move |_| callback.run(())>
+                  {move || on_thought.filter(|(available, _)| available.get()).map(|(_, callback)| view! { <button type="button" class="composer-thought" aria-label="내 생각 정리" on:click=move |_| callback.run(())>
                       <span class="composer-thought-pill">
                           <img src="public/brand/icons/lightbulb.svg" alt=""/>
                       </span>

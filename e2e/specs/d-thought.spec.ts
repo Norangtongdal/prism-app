@@ -23,6 +23,42 @@ async function pickUnsureStep1AndNext(page: Page) {
 }
 
 test.describe("D 생각 버퍼", () => {
+  test("생각 정리 키보드: 포커스 순환, 나가기 취소 후 입력 유지, 닫은 뒤 진입 버튼 복귀", async ({ page }) => {
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
+    const trigger = page.getByRole("button", { name: "내 생각 정리하기" });
+    await trigger.press("Enter");
+    const close = button(page, "닫기");
+    await expect(close).toBeFocused();
+    await expect(button(page, "다음")).toBeDisabled();
+    await page.keyboard.press("Shift+Tab");
+    await expect(button(page, "생각 정리 건너뛰고 댓글 보기")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(close).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+
+    await trigger.press("Enter");
+    await button(page, "직접 입력").press("Enter");
+    const input = buffer(page).getByPlaceholder("중요하게 보는 점을 적어 주세요");
+    await input.fill("작성 중인 생각");
+    await input.press("Escape");
+    const leave = page.getByRole("alertdialog");
+    const cancel = leave.getByRole("button", { name: "계속 쓰기" });
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(leave.getByRole("button", { name: "그만두기" })).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue("작성 중인 생각");
+    await input.press("Escape");
+    await leave.getByRole("button", { name: "그만두기" }).press("Enter");
+    await expect(buffer(page)).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  });
+
   test("D-01 댓글 탭 입력창 탭 → 키보드만, 생각 버퍼는 열리지 않음", async ({ page }) => {
     await signUp(page);
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "댓글");

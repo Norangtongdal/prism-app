@@ -1,6 +1,6 @@
 //! Briefing content schema for the 브리핑 tab, the fallbacks for older cached
 //! briefings, and debug-only data construction.
-use crate::types::{Article, BriefingImpact};
+use crate::types::{Article, SourcedGroup};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct BriefingContent {
@@ -18,7 +18,8 @@ pub(super) struct BriefingContent {
   pub(super) facts:            Vec<String>,
   pub(super) body:             Vec<String>,
   /// 영향 rows; empty hides the 누구에게 어떤 영향이 있을까요? card.
-  pub(super) impacts:          Vec<BriefingImpact>,
+  pub(super) impacts:          Vec<SourcedGroup>,
+  pub(super) attributed_title: Option<String>,
   /// 나도 해당될까? text; `None` hides that block.
   pub(super) applies_to:       Option<String>,
   pub(super) related:          Vec<Article>,
@@ -50,6 +51,7 @@ impl Default for BriefingContent {
       facts:             Vec::new(),
       body:              Vec::new(),
       impacts:           Vec::new(),
+      attributed_title:  None,
       applies_to:        None,
       related:           Vec::new(),
       sources_sheet_open: false,
@@ -97,23 +99,20 @@ fn sample_content() -> BriefingContent {
     ],
     body:             vec!["지자체는 주말 도심 차량 통행 제한을 검토하고 있다.".into()],
     impacts:          vec![
-      BriefingImpact {
+      SourcedGroup {
         situation: "출퇴근 직장인".into(),
-        change:    "주말 이동 경로가 바뀔 수 있어요.".into(),
-        worry:     "대체 교통비가 늘 수 있어요.".into(),
-        unknown:   "적용 시간대는 아직 정해지지 않았어요.".into(),
+        explanation: "출퇴근 직장인, 주말 이동 경로 변경 검토".into(),
+        source_ref: 1,
       },
-      BriefingImpact {
+      SourcedGroup {
         situation: "대중교통 이용자".into(),
-        change:    "버스와 지하철이 덜 붐빌 수 있어요.".into(),
-        worry:     "배차가 조정되면 기다리는 시간이 길어질 수 있어요.".into(),
-        unknown:   "노선 조정 여부는 아직 정해지지 않았어요.".into(),
+        explanation: "대중교통 이용자, 배차 조정 요청".into(),
+        source_ref: 2,
       },
-      BriefingImpact {
+      SourcedGroup {
         situation: "주말 상인".into(),
-        change:    "손님이 오는 방식이 달라질 수 있어요.".into(),
-        worry:     "주말 매출이 줄 수 있어요.".into(),
-        unknown:   "지원 방안은 아직 발표되지 않았어요.".into(),
+        explanation: "주말 상인, 방문 경로 변경 우려".into(),
+        source_ref: 3,
       },
     ],
     applies_to:       Some("이 자료만으로 개인에게 미칠 구체적인 영향은 확인되지 않았어요.".into()),
@@ -225,7 +224,7 @@ pub(super) fn detail_issue_id(carried: Option<i64>) -> Option<i64> { carried.fil
 mod tests {
   use {
     super::{BriefingContent, detail_issue_id},
-    crate::types::BriefingImpact,
+    crate::types::SourcedGroup,
   };
 
   #[test]
@@ -260,11 +259,10 @@ mod tests {
   #[test]
   fn impacts_default_to_empty_so_the_card_is_hidden() {
     let content = BriefingContent {
-      impacts: vec![BriefingImpact {
+      impacts: vec![SourcedGroup {
         situation: "직장인".into(),
-        change: "c".into(),
-        worry: "w".into(),
-        unknown: "u".into(),
+        explanation: "직장인은 대상이에요.".into(),
+        source_ref: 1,
       }],
       ..Default::default()
     };

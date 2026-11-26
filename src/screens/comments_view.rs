@@ -12,6 +12,7 @@ use {
   leptos::prelude::*,
 };
 pub(super) struct ViewState {
+  pub thought_available:   Signal<bool>,
   pub screen:              RwSignal<Screen>,
   pub token:               Option<RwSignal<Option<String>>>,
   pub leave_to:            Option<RwSignal<Option<Screen>>>,
@@ -79,6 +80,7 @@ pub(super) struct ViewActions {
 }
 pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
   let ViewState {
+    thought_available,
     screen,
     token,
     leave_to,
@@ -182,7 +184,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                     comments.with(|state| matches!(state, CommentsState::Ready(items) if !items.is_empty()))
                 }))
                 on_refresh=Some(refresh_suggestions)
-                on_thought=Some(open_thought)
+                on_thought=Some((thought_available, open_thought))
                 on_retry=Some(Callback::new(move |()| if composer_retryable.get() { on_submit_comment.run(()); }))
                 retryable=Some(composer_retryable)
             />
@@ -215,7 +217,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                             on_retry=Some(Callback::new(move |()| on_submit_reply.run(())))
                             question=Some(suggestion_question)
                             on_refresh=Some(refresh_suggestions)
-                            on_thought=Some(open_thought)
+                            on_thought=Some((thought_available, open_thought))
                         />
                     </div>
                 }
@@ -250,10 +252,9 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                 CommentsState::Ready(items) if items.is_empty() => view! { <CommentsEmptyState/> }.into_any(),
                 CommentsState::Ready(items) => {
                     let reply_root = reply_parent_id.get().filter(|_| in_thread());
-                    let cluster = cluster_filter.and_then(|filter| filter.get());
+                    let grouped = cluster_filter.and_then(|filter| filter.get()).is_some();
                     let items = items.iter().filter(|item| {
                         reply_root.is_none_or(|id| item.id == id)
-                            && cluster.as_ref().is_none_or(|name| item.cluster.as_ref() == Some(name))
                     }).cloned().collect::<Vec<_>>();
                     if items.is_empty() { view! { <CommentsEmptyState/> }.into_any() } else { view! {
                         <div class="comments-list">
@@ -264,7 +265,7 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                                         submit_edit: on_submit_edit, toggle_react: on_toggle_react,
                                         on_profile, hidden_reported, unhide_reported, begin_reply, open_thread: on_open_thread,
                                         reply_target: reply_parent_id,
-                                        show_all_replies: reply_root.is_some(),
+                                        show_all_replies: grouped || reply_root.is_some(),
                                     },
                                 )
                             }).collect_view()}

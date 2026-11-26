@@ -164,6 +164,10 @@ pub struct BriefingData {
   /// older cached briefings.
   #[serde(default)]
   pub impacts:      Option<Vec<BriefingImpact>>,
+  #[serde(default)]
+  pub sourced_groups: Vec<SourcedGroup>,
+  #[serde(default)]
+  pub applies_to_source_ref: Option<i64>,
   /// General personal-impact uncertainty, never a device/user profile.
   #[serde(default)]
   pub applies_to:   Option<String>,
@@ -186,6 +190,13 @@ pub struct BriefingImpact {
   pub change:    String,
   pub worry:     String,
   pub unknown:   String,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct SourcedGroup {
+  pub situation: String,
+  pub explanation: String,
+  pub source_ref: i64,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]

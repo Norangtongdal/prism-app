@@ -25,7 +25,8 @@ pub fn sheet_phase(open: bool, was_open: bool) -> SheetPhase {
 }
 
 /// Elements the focus trap cycles through, in document order.
-const FOCUSABLE_SELECTOR: &str = "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])";
+const FOCUSABLE_SELECTOR: &str =
+  ":is(button, [href], input, select, textarea, summary, [tabindex]):not(:disabled, [hidden], [tabindex='-1'])";
 
 /// What the focus trap must do for a Tab press, given where focus is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -93,6 +94,9 @@ fn focusables(section: &web_sys::Element) -> Vec<web_sys::Element> {
   (0..nodes.length())
     .filter_map(|index| nodes.item(index))
     .filter_map(|node| node.dyn_into::<web_sys::Element>().ok())
+    .filter(|element| {
+      element.dyn_ref::<web_sys::HtmlElement>().is_some_and(|el| el.offset_width() > 0 || el.offset_height() > 0)
+    })
     .collect()
 }
 
@@ -171,6 +175,35 @@ pub fn SheetShell(
   children: Children,
 ) -> impl IntoView {
   let close_ref = NodeRef::<html::Button>::new();
+  view! {
+      <div class=overlay_class role="presentation" on:click=move |_| on_close.run(())>
+          <SheetDialog open=open on_close=on_close title=title section_class=section_class initial_focus=close_ref>
+              <div class="prism-sheet-handle" aria-hidden="true"></div>
+              <header class="prism-sheet-header">
+                  <h2>{title}</h2>
+                  <button type="button" class="prism-sheet-close" node_ref=close_ref
+                      aria-label="닫기" on:click=move |_| on_close.run(())>"×"</button>
+              </header>
+              {children()}
+              <div class="prism-sheet-safe-area" aria-hidden="true"></div>
+          </SheetDialog>
+      </div>
+  }
+}
+
+/// Modal keyboard behavior without requiring the shared visual header.
+#[component]
+pub fn SheetDialog(
+  open: Signal<bool>,
+  on_close: Callback<()>,
+  title: &'static str,
+  section_class: &'static str,
+  #[prop(optional)] initial_focus: Option<NodeRef<html::Button>>,
+  #[prop(optional)] suspended: Option<Signal<bool>>,
+  children: Children,
+) -> impl IntoView {
+  let section_ref = NodeRef::<html::Section>::new();
+  let section = move || section_ref.get_untracked().map(|element| element.unchecked_into::<web_sys::Element>());
   let opener = RwSignal::new(None::<web_sys::Element>);
   let was_open = RwSignal::new(false);
 
@@ -183,8 +216,10 @@ pub fn SheetShell(
         lock_body();
         // Only the topmost sheet takes the keyboard.
         if is_active_sheet(sheet_id) {
-          if let Some(button) = close_ref.get() {
+          if let Some(button) = initial_focus.and_then(|button| button.get_untracked()) {
             let _ = button.focus();
+          } else {
+            focus_first(section());
           }
         }
       },
@@ -201,9 +236,9 @@ pub fn SheetShell(
     close_sheet(sheet_id);
     restore_sheet(opener, was_open, topmost);
   });
-  let section_ref = NodeRef::<html::Section>::new();
+  let owns_keyboard = move || is_active_sheet(sheet_id) && !suspended.is_some_and(|signal| signal.get_untracked());
   let keydown = move |event: KeyboardEvent| {
-    if !is_active_sheet(sheet_id) {
+    if !owns_keyboard() {
       return;
     }
     if event.key() == "Escape" {
@@ -218,7 +253,7 @@ pub fn SheetShell(
   // still fires when focus is forced outside, so it pulls the keyboard back —
   // but only for the topmost sheet, so a background sheet never steals focus.
   let recover_focus = move |_| {
-    if !is_active_sheet(sheet_id) {
+    if !owns_keyboard() {
       return;
     }
     let section = section_ref
@@ -226,7 +261,7 @@ pub fn SheetShell(
       .and_then(|element| element.dyn_into::<web_sys::Element>().ok());
     set_timeout(
       move || {
-        if !is_active_sheet(sheet_id) {
+        if !owns_keyboard() {
           return;
         }
         if !focus_is_inside(section.clone()) {
@@ -239,20 +274,11 @@ pub fn SheetShell(
   // Rendered unconditionally (like the Home sheet frame); callers mount it only
   // while their sheet is open, so `open` still drives the lifecycle.
   view! {
-      <div class=overlay_class role="presentation" on:click=move |_| on_close.run(())>
           <section class=section_class role="dialog" aria-modal="true" aria-label=title
               node_ref=section_ref tabindex="-1" on:click=move |event| event.stop_propagation()
               on:keydown=keydown on:focusout=recover_focus>
-              <div class="prism-sheet-handle" aria-hidden="true"></div>
-              <header class="prism-sheet-header">
-                  <h2>{title}</h2>
-                  <button type="button" class="prism-sheet-close" node_ref=close_ref
-                      aria-label="닫기" on:click=move |_| on_close.run(())>"×"</button>
-              </header>
               {children()}
-              <div class="prism-sheet-safe-area" aria-hidden="true"></div>
           </section>
-      </div>
   }
 }
 

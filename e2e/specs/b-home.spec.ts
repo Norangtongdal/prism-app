@@ -30,8 +30,8 @@ test.describe("B 홈 피드", () => {
     await expect(page.getByText("출석")).toHaveCount(0);
     await expect(page.locator(".home-reason-trigger:visible")).toHaveCount(0);
     await expect(page.locator(".home-save:visible")).toHaveCount(0);
-    // Kept by decision (DEC-261124-kept-excluded-features-c4f1): 정렬·분야 필터 remain in the app.
-    await expect(page.getByRole("button", { name: /정렬|분야/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /분야별 이슈/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /정렬/ })).toHaveCount(0);
   });
 
   test("B-02 사진 없는 이슈·관점 요약 없는 이슈: 빈 이미지·요약 자리 없이 빠져 있음", async ({ page }) => {

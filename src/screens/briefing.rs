@@ -235,15 +235,26 @@ pub fn Briefing(
                 value.question = briefing.question;
                 value.input_source_ids = briefing.input_source_ids;
                 value.facts = briefing.facts.unwrap_or_default();
-                value.impacts = briefing.impacts.unwrap_or_default();
-                value.applies_to = briefing.applies_to.map(|_| "개인에게 미칠 구체적인 영향은 아직 확인되지 않았어요.".into());
+                value.impacts = briefing.sourced_groups.into_iter().filter(|group| value.sources.iter()
+                  .any(|source| source.id == group.source_ref && source.title == group.explanation)).collect();
+                value.attributed_title = briefing.applies_to_source_ref.and_then(|id| value.sources.iter()
+                  .find(|s| s.id == id && Some(&s.title) == briefing.applies_to.as_ref())
+                  .map(|s| format!("{} 보도 제목: {}", s.provider, s.title)));
+                value.applies_to = (briefing.applies_to.is_some() || !value.impacts.is_empty()
+                  || briefing.impacts.is_some_and(|rows| !rows.is_empty()))
+                  .then(|| "개인에게 미칠 구체적인 영향은 아직 확인되지 않았어요.".into());
                 value.body = briefing.body;
+                if value.facts.is_empty() && value.body.is_empty() {
+                  value.body.extend(briefing.perspectives.iter().filter_map(|p| value.sources.iter()
+                    .find(|source| source.id == p.source_ref).map(|source| format!("{} · {}: {}", source.provider, p.name, p.claim))));
+                }
                 value.related = briefing.related;
               } else {
                 value.question = None;
                 value.input_source_ids = None;
                 value.facts.clear();
                 value.impacts.clear();
+                value.attributed_title = None;
                 value.applies_to = None;
                 value.body.clear();
                 value.related.clear();
