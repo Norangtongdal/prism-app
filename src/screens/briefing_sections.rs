@@ -1,6 +1,6 @@
 //! Briefing body for the 브리핑 tab: today's question, the 30초 상황 정리 lines,
-//! the 누구에게 어떤 영향이 있을까요? chips with their three notes and the
-//! 나도 해당될까? text, then related articles (DEC-261124-briefing-redesign-4a1c).
+//! the 누구에게 어떤 영향이 있을까요? chips with their three notes, then
+//! related articles (DEC-261124-briefing-redesign-4a1c).
 //!
 //! Presentational only: the screen owns loading and the retry callback. Each
 //! block hides itself when its data is absent so older cached briefings still
@@ -19,7 +19,6 @@ pub fn BriefingSections(content: BriefingContent, retry: Callback<()>) -> impl I
   let question = content.question.clone().filter(|text| !text.trim().is_empty());
   let lines = content.situation_lines();
   let impacts = content.impacts.clone();
-  let applies_to = content.applies_to.clone().filter(|text| !text.trim().is_empty());
   let related = content.related.clone();
   let related_error = content.related_error.clone();
   view! { <>
@@ -37,7 +36,7 @@ pub fn BriefingSections(content: BriefingContent, retry: Callback<()>) -> impl I
           </section>
       })}
 
-      {(!impacts.is_empty()).then(|| render_impacts(impacts, applies_to))}
+      {(!impacts.is_empty()).then(|| render_impacts(impacts))}
 
       {if content.related_loading {
           view! { <p role="status">"관련 기사·영상을 찾고 있어요."</p> }.into_any()
@@ -56,7 +55,7 @@ pub fn BriefingSections(content: BriefingContent, retry: Callback<()>) -> impl I
 /// chip, so the three notes are never empty on first view. Each chip names the
 /// people an issue affects (수험생, 대학생, …), so the section asks who is
 /// affected rather than about the reader alone.
-fn render_impacts(impacts: Vec<BriefingImpact>, applies_to: Option<String>) -> AnyView {
+fn render_impacts(impacts: Vec<BriefingImpact>) -> AnyView {
   let selected = RwSignal::new(0_usize);
   let chips = impacts
     .iter()
@@ -93,10 +92,6 @@ fn render_impacts(impacts: Vec<BriefingImpact>, applies_to: Option<String>) -> A
       <p class="briefing-impact-sub">"궁금한 사람을 골라 보세요."</p>
       <div class="impact-chips" role="group" aria-label="궁금한 사람">{chips}</div>
       <div class="impact-detail">{detail}</div>
-      {applies_to.map(|text| view! { <div class="impact-applies">
-          <h3 class="impact-applies-title"><img src="public/brand/icons/check.svg" alt=""/>"나도 해당될까?"</h3>
-          <p>{text}</p>
-      </div> })}
   </section> }
   .into_any()
 }
