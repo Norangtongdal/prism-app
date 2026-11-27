@@ -211,18 +211,13 @@ pub async fn fetch_comments(
   token: Option<&str>,
   sort: &crate::types::CommentSort,
   tone_filter: bool,
-  group: Option<&str>,
 ) -> Result<crate::types::Items<crate::types::Comment>, String> {
   let sort_str = match sort {
     crate::types::CommentSort::Newest => "latest",
     crate::types::CommentSort::Reactions => "reactions",
     crate::types::CommentSort::Diverse => "diverse",
   };
-  let mut path = format!("/v1/articles/{article_id}/comments?sort={sort_str}&tone_filter={tone_filter}");
-  if let Some(name) = group {
-    path.push_str("&group=");
-    path.push_str(&encode_query_component(name));
-  }
+  let path = format!("/v1/articles/{article_id}/comments?sort={sort_str}&tone_filter={tone_filter}");
   request("GET", &path, token, None::<&()>).await
 }
 

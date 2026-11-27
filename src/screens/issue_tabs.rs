@@ -1,9 +1,6 @@
 //! Shared navigation contract for the issue detail tabs.
 use {crate::types::Screen, leptos::prelude::*};
 
-pub(super) const MAP_MIN: u32 = 15;
-pub(super) fn map_threshold_hint() -> String { format!("공개 댓글 {MAP_MIN}개부터 분석해요") }
-
 /// Explicit lifecycle of the owning-issue lookup. `Loading` is the *only*
 /// initial value, so an unresolved id is never inferred from an absent id
 /// signal, and a lookup that ends without an id becomes `Failed` instead of an
@@ -232,7 +229,6 @@ pub fn IssueTabs(
                   on:click=move |_| on_navigate.run(target)>{text}</button> }
           }).collect_view()}
       </nav>
-      <p class="map-threshold-note">{map_threshold_hint()}</p>
       {move || save_error.and_then(|error| {
           let message = error.get();
           if message.is_empty() { return None; }

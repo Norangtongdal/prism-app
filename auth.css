@@ -67,8 +67,6 @@
 .agreement-list { display: grid; align-content: start; gap: 0; margin: 0; padding: 8px 16px 0; list-style: none; }
 /* Figma 8010:114: 상세 보기 chevron은 행 오른쪽에 같은 줄로 붙는다. */
 .agreement-list li { display: flex; align-items: center; gap: 4px; }
-.agreement-list li:has(.agreement-help) { flex-wrap: wrap; }
-.agreement-help { flex-basis: 100%; margin: 0 0 12px; line-height: 1.5; }
 .agreement-row:focus-within, .agreement-all:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
 .agreement-row { position: relative; display: flex; min-width: 0; flex: 1; min-height: 48px; align-items: center; gap: 12px; color: var(--prism-color-text-primary); font-size: var(--prism-font-body-15); line-height: var(--prism-line-body-15-regular); }
 .agreement-all input, .agreement-row input { position: absolute; width: 24px; height: 24px; min-height: 24px; margin: 0; opacity: 0; }

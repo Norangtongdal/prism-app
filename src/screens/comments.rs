@@ -120,24 +120,11 @@ pub fn Comments(
   }
   let get_token = move || super::comments_state::current_token(token);
   let get_article_id = move || super::comments_state::selected_article_id(selected);
-  let confirmed = RwSignal::new(None::<(i64, super::issue_tabs::IssueLookupTicket)>);
-  let thought_available = Signal::derive(move || {
-    confirmed.with(|entry| entry.as_ref().is_some_and(|(id, ticket)| {
-      selected_issue.and_then(|state| state.get()).is_none_or(|current| current == *id)
-        && ticket.still_owns(
-          lookup_generation.get(),
-          selected.and_then(|state| state.with(|article| article.as_ref().map(|item| item.id))),
-          crate::session::generation(),
-          token.and_then(|state| state.get()).as_deref(),
-        )
-    }))
-  });
   // One shared lookup path backs both the initial load and the explicit retry
   // surfaced by the save control when the issue lookup fails.
   let load_issue = super::comments_state::issue_lookup(super::comments_state::IssueLookupContext {
-    selected,
     selected_issue,
-    confirmed,
+    selected,
     token,
     issue_header,
     issue_id,
@@ -160,7 +147,6 @@ pub fn Comments(
   let require_token = move || super::comments_state::require_token(token, login_prompt);
   let load_comments = super::comments_state::load_comments(super::comments_state::LoadContext {
     selected,
-    cluster_filter,
     token,
     comments,
     sort,
@@ -188,7 +174,6 @@ pub fn Comments(
     let _ = retry.get();
     let _ = sort.get();
     let _ = tone_filter.get();
-    let _ = cluster_filter.and_then(|state| state.get());
     load_comments.run(());
   });
   Effect::new(move |_| {
@@ -437,20 +422,12 @@ pub fn Comments(
     });
   };
   let load_all_replies = move |comment_id: i64| {
-    // Group results are individual analyzed records, not entire threads.
-    if cluster_filter.and_then(|state| state.get_untracked()).is_some() {
-      return;
-    }
     let Some(article_id) = get_article_id() else {
       return;
     };
     let tok = get_token();
-    let run = generation.get_untracked();
     spawn_local(async move {
       if let Ok(data) = api::fetch_replies(article_id, comment_id, tok.as_deref()).await {
-        if generation.try_get_untracked() != Some(run) || cluster_filter.and_then(|state| state.get_untracked()).is_some() {
-          return;
-        }
         comments.update(|state| {
           if let CommentsState::Ready(items) = state {
             if let Some(comment) = find_comment_mut(items, comment_id) {
@@ -522,7 +499,6 @@ pub fn Comments(
     back_from_replies,
   } = super::comments_state::navigation_callbacks(super::comments_state::NavigationContext {
     screen,
-    thought_available,
     token,
     selected,
     draft_dirty,
@@ -595,7 +571,6 @@ pub fn Comments(
   super::comments_view::view(
     super::comments_view::ViewState {
       screen,
-      thought_available,
       token,
       leave_to,
       selected,

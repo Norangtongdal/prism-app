@@ -24,7 +24,7 @@ async function openOwnComment(page: Page, text: string) {
 
 test.describe("E 댓글", () => {
   for (const state of ["missing", "partial", "legacy"] as const) {
-    test(`직접 댓글 링크: ${state} 브리핑에 따라 댓글·답글 생각 정리 진입 제어`, async ({ page }) => {
+    test(`직접 댓글 링크: ${state} 브리핑과 무관하게 댓글·답글 생각 정리 진입`, async ({ page }) => {
       await signUp(page);
       const issue = FIXTURE.mapIssue;
       await page.route(`${API}/v1/issues/${issue.id}`, async route => {
@@ -43,75 +43,13 @@ test.describe("E 댓글", () => {
       await expect(composer(page)).toBeEditable();
       await composer(page).fill("일반 댓글 초안");
       await expect(send(page)).toBeEnabled();
-      await expect(thought).toHaveCount(state === "missing" ? 0 : 1);
+      await expect(thought).toHaveCount(1);
       await page.locator(".comment-reply:visible").first().click();
       const reply = page.locator(".reply-composer-wrapper");
       await expect(reply.locator("textarea")).toBeEditable();
-      await expect(reply.getByRole("button", { name: "내 생각 정리" })).toHaveCount(state === "missing" ? 0 : 1);
+      await expect(reply.getByRole("button", { name: "내 생각 정리" })).toHaveCount(1);
     });
   }
-
-  test("댓글 탭: 브리핑 조회 중·실패는 생각 정리만 숨기고 재시도로 복구", async ({ page }) => {
-    await signUp(page);
-    const issue = FIXTURE.photoIssue;
-    await openIssueFromHome(page, issue.title, "브리핑");
-    await expect(page.locator(".briefing-question")).toBeVisible();
-    let release!: () => void;
-    const pending = new Promise<void>(resolve => { release = resolve; });
-    await page.route(`${API}/v1/issues/${issue.id}`, async route => {
-      await pending;
-      await route.fulfill({ status: 503, json: { error: "server_error" } });
-    }, { times: 1 });
-    await page.getByRole("navigation", { name: "이슈 메뉴" }).getByRole("button", { name: /^댓글/ }).click();
-    const thought = page.getByRole("button", { name: "내 생각 정리", exact: true });
-    try {
-      await expect(composer(page)).toBeEditable();
-      await expect(thought).toHaveCount(0);
-    } finally {
-      release();
-    }
-    const retry = page.locator(".issue-save-retry");
-    await expect(retry).toBeVisible();
-    await expect(thought).toHaveCount(0);
-    await expect(composer(page)).toBeEditable();
-    await retry.click();
-    await expect(thought).toBeVisible();
-  });
-
-  test("늦게 도착한 이전 이슈의 브리핑은 새 이슈의 생각 정리를 열지 않는다", async ({ page }) => {
-    await signUp(page);
-    const first = FIXTURE.photoIssue;
-    const second = FIXTURE.noPhotoIssue;
-    await openIssueFromHome(page, first.title, "브리핑");
-    await expect(page.locator(".briefing-question")).toBeVisible();
-    let release!: () => void;
-    const pending = new Promise<void>(resolve => { release = resolve; });
-    const firstDetail = `${API}/v1/issues/${first.id}`;
-    await page.route(firstDetail, async route => {
-      const response = await route.fetch();
-      await pending;
-      await route.fulfill({ response });
-    }, { times: 1 });
-    await page.route(`${API}/v1/issues/${second.id}`, async route => {
-      const response = await route.fetch();
-      await route.fulfill({ response, json: { ...await response.json(), briefing: null } });
-    });
-    const started = page.waitForRequest(firstDetail);
-    await page.getByRole("navigation", { name: "이슈 메뉴" }).getByRole("button", { name: /^댓글/ }).click();
-    await started;
-    try {
-      await page.getByRole("button", { name: "목록으로", exact: true }).click();
-      await openIssueFromHome(page, second.title, "댓글");
-      await expect(page.locator(".opinion-issue-header h1")).toHaveText(second.title);
-      const late = page.waitForResponse(firstDetail);
-      release();
-      await (await late).finished();
-    } finally {
-      release();
-    }
-    await expect(composer(page)).toBeEditable();
-    await expect(page.getByRole("button", { name: "내 생각 정리", exact: true })).toHaveCount(0);
-  });
 
   test("E-01 댓글 목록: 최신순, 스레드 사이 구분선, 키보드 안 올라옴. 정렬·톤 필터 유지", async ({ page }) => {
     // Adjusted per DEC-261124-kept-excluded-features-c4f1 and DEC-261119-mvp-tier2-4-7c2e:

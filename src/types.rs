@@ -150,8 +150,6 @@ pub struct BriefingData {
   #[serde(default)]
   pub concerns:     Vec<String>,
   pub related:      Vec<Article>,
-  #[serde(default)]
-  pub input_source_ids: Option<Vec<i64>>,
   /// 오늘의 질문 (prism-api briefing screen schema). `null` in older cached briefings.
   #[serde(default)]
   pub question:     Option<String>,
@@ -164,11 +162,7 @@ pub struct BriefingData {
   /// older cached briefings.
   #[serde(default, deserialize_with = "optional_impact_section")]
   pub impacts:      Option<Vec<BriefingImpact>>,
-  #[serde(default, deserialize_with = "optional_impact_section")]
-  pub impact_evidence: Option<Vec<ImpactEvidence>>,
-  #[serde(default)]
-  pub applies_to_source_ref: Option<i64>,
-  /// General personal-impact uncertainty, never a device/user profile.
+  /// 나도 해당될까? text for the 대한민국 20대 reader; `null` in older cached briefings.
   #[serde(default)]
   pub applies_to:   Option<String>,
   /// 내 생각 정리 v2 step-1 options (prism-api `briefing.thought_start`); `null` in older cached briefings.
@@ -192,27 +186,6 @@ pub struct BriefingImpact {
   pub unknown:   String,
 }
 
-#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
-pub struct ImpactEvidence {
-  pub situation: String,
-  pub kind: ImpactKind,
-  pub source_refs: Vec<i64>,
-  pub change_refs: Vec<i64>,
-  pub worry_refs: Vec<i64>,
-  pub unknown_refs: Vec<i64>,
-}
-
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-pub enum ImpactKind {
-  Editorial,
-  SourceAttributed,
-  #[serde(other)]
-  Unknown,
-}
-
-// A malformed optional section cannot establish attribution. Withhold it without
-// making unrelated, readable parts of this issue unavailable.
 fn optional_impact_section<'de, D, T>(deserializer: D) -> Result<Option<Vec<T>>, D::Error>
 where D: serde::Deserializer<'de>, T: Deserialize<'de> {
   #[derive(Deserialize)]

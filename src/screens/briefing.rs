@@ -3,7 +3,7 @@
 //! rendered (DEC-005).
 use {
   super::{
-    briefing_data::{attributed_impacts, debug_content, from_article},
+    briefing_data::{debug_content, from_article},
     states::{ConfirmDialog, DialogTone},
     summaries::safe_source,
   },
@@ -29,7 +29,7 @@ async fn fill_related(content: RwSignal<super::briefing_data::BriefingContent>, 
   content.update(|value| value.related_loading = false);
   match result {
     Ok(items) => content.update(|c| {
-      c.related = items.items.into_iter().filter(|article| !c.sources.iter().any(|member| member.id == article.id)).collect();
+      c.related = items.items;
       c.related_error = None;
     }),
     Err(message) => content.update(|c| c.related_error = Some(message)),
@@ -233,17 +233,9 @@ pub fn Briefing(
               if let Some(briefing) = issue.briefing {
                 // Older cached briefings return the screen fields as null; each block then hides itself.
                 value.question = briefing.question;
-                value.input_source_ids = briefing.input_source_ids;
                 value.facts = briefing.facts.unwrap_or_default();
-                value.impacts = attributed_impacts(
-                  briefing.impacts.as_deref().unwrap_or(&[]), briefing.impact_evidence.as_deref().unwrap_or(&[]), &value.sources,
-                );
-                value.attributed_title = briefing.applies_to_source_ref.and_then(|id| value.sources.iter()
-                  .find(|s| s.id == id && Some(&s.title) == briefing.applies_to.as_ref())
-                  .map(|s| format!("{} 보도 제목: {}", s.provider, s.title)));
-                value.applies_to = (briefing.applies_to.is_some() || !value.impacts.is_empty()
-                  || briefing.impacts.is_some_and(|rows| !rows.is_empty()))
-                  .then(|| "개인에게 미칠 구체적인 영향은 아직 확인되지 않았어요.".into());
+                value.impacts = briefing.impacts.unwrap_or_default();
+                value.applies_to = briefing.applies_to;
                 value.body = briefing.body;
                 if value.facts.is_empty() && value.body.is_empty() {
                   value.body.extend(briefing.perspectives.iter().filter_map(|p| value.sources.iter()
@@ -252,10 +244,8 @@ pub fn Briefing(
                 value.related = briefing.related;
               } else {
                 value.question = None;
-                value.input_source_ids = None;
                 value.facts.clear();
                 value.impacts.clear();
-                value.attributed_title = None;
                 value.applies_to = None;
                 value.body.clear();
                 value.related.clear();
@@ -456,23 +446,17 @@ pub fn Briefing(
                     <div class="sources-sheet-body">
                         <p class="sources-sheet-issue">{c.title.clone()}</p>
                         <p>{format!("출처 {}", c.source_count)}</p>
-                        <p>{if c.input_source_ids.is_some() { "이슈 구성 기사 중 브리핑 생성에 사용한 기사에는 ‘요약 출처’를 표시했어요." } else { "이 이슈의 구성 기사예요. 브리핑에 쓰인 정확한 기사 목록은 제공되지 않았어요." }}</p>
-                        <p>{format!("이슈 목록 갱신 {}", c.updated_at)}</p>
-                        <p class="sources-time-note">"시각은 기기 시간대 기준이에요. 아래에는 기사 발행 시각과 수집 시간대를 따로 표시해요. 브리핑 생성 시각은 제공되지 않아요."</p>
+                        <p>{format!("최종 업데이트 {}", c.updated_at)}</p>
                         <ul class="briefing-source-list">{c.sources.into_iter().map(|source| {
                             let target_id = format!("briefing-source-{}", source.id);
                             let href = safe_source(&source.url);
-                            let used = c.input_source_ids.as_ref().is_some_and(|ids| ids.contains(&source.id));
-                            let published = crate::components::issue_header::source_time_label(&source.published_at);
-                            let published = if published.is_empty() { "발행 시각 정보 없음".to_owned() } else { format!("발행 {published}") };
                             view! { <li id=target_id>
                                 <strong>{source.provider}</strong><span>{source.title}</span>
-                                {used.then(|| view! { <span>"요약 출처"</span> })}
-                                <time class="briefing-source-time">{published}</time>
+                                <time class="briefing-source-time">{crate::components::issue_header::source_time_label(&source.published_at)}</time>
                                 {href.map(|url| view! { <a href=url target="_blank" rel="noopener noreferrer" aria-label="기사 보기"><img src="public/brand/icons/external-link.svg" alt=""/></a> })}
                             </li> }
                         }).collect_view()}</ul>
-                        <h3 class="briefing-update-title">"기사 수집 기록"</h3>
+                        <h3 class="briefing-update-title">"업데이트"</h3>
                         {move || change_note.get().map(|note| view! {
                             <div class="briefing-change-note"><span>"변경 내용"</span><p>{note}</p></div>
                         })}
