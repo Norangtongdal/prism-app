@@ -6,6 +6,27 @@ updated: 2026-11-28
 
 # Progress
 
+## 2026-11-28 — 0.3.11 패치 릴리스
+
+### Completed
+
+- `fix/remove-applies-to-briefing`을 `develop`에 fast-forward 통합하고 원격에 반영했다.
+- iOS 버전 0.3.11 (build 29)을 TestFlight에 업로드했고 업로드 성공을 확인했다.
+- prism-web Worker `6c8cea0d-090d-4e01-92ea-0533143e0aa6`와 prism-api Worker `427be64f-0628-42a7-9742-87204f67e418` 배포 성공.
+- 공개 smoke: API health 200, 앱 버전 0.3.11, 웹 200, 이슈 8708 상세 브리핑에 `applies_to` 키 없음.
+
+### Blockers
+
+- None. App Store Connect 처리·TestFlight 배포 가능 상태 확인은 범위 밖이다.
+
+### Notes
+
+- 문서화된 Python 테스트 및 브리핑 Playwright의 무관한 기존 실패는 baseline에서도 동일하다. 수정하지 않았다.
+
+### Next
+
+- None
+
 ## 2026-11-28 — 브리핑의 '나도 해당될까?' 제거 (DEC-261128-remove-applies-to-ce2f)
 
 ### Completed
@@ -24,7 +45,7 @@ updated: 2026-11-28
 
 ### Next
 
-- 기존 테스트 실패 처리 방침을 확인한 뒤 앱 로컬 커밋.
+- 해당 변경은 0.3.11 패치 릴리스에 포함되어 완료했다.
 
 ## 2026-11-26 — 브리핑 '누구에게' 문구·이해관계자 칩 (DEC-261126-briefing-stakeholder-copy-7e2a, 로컬 브랜치 feat/briefing-stakeholder-copy)
 
