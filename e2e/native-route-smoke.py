@@ -23,15 +23,12 @@ window.fetch=(input,init)=>{
   if (['https:','http:'].includes(u.protocol) && !['localhost','127.0.0.1','ipc.localhost'].includes(u.hostname)) return Promise.reject(Error('offline fixture'));
   return realFetch(input,init);
 };
-let copied='';
-Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{copied=text;}}});
 const find=label=>[...document.querySelectorAll('button')].find(el=>el.textContent.trim()===label);
 const wait=async predicate=>{for(let i=0;i<100;i++){if(predicate())return;await new Promise(r=>setTimeout(r,100));}throw Error('timeout');};
 (async()=>{
   await wait(()=>document.querySelector('.briefing-title')?.textContent===issue.title);
   if (!sessionStorage.getItem('route-smoke-refresh')) {sessionStorage.setItem('route-smoke-refresh','1');location.reload();return;}
-  find('주소 복사').click();
-  await wait(()=>copied==='https://wprism.bdev.io/?issue=8314');
+  if (location.search!=='?issue=8314' || find('이슈 공유') || find('주소 복사') || document.querySelector('.issue-address-actions')) throw Error('unexpected briefing entry');
   document.querySelector('.briefing-tabs button:nth-child(2)').click();
   await wait(()=>location.search==='?issue=8314&tab=comments');
   history.back();
