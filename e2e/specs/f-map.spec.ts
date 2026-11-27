@@ -58,16 +58,16 @@ test.describe("F 의견 지도", () => {
     await expect(request).toBeFocused();
   });
 
-  test("피드·탭의 사전 조건과 실제 API 진행 기준은 일치", async ({page, request}) => {
+  test("피드·탭에는 기준 안내가 없고 지도 안에서만 15개 기준 표시", async ({page, request}) => {
     await signUp(page);
     const issue = FIXTURE.zeroCommentIssue;
     const response = await request.get(`${API}/v1/articles/${issue.articleId}/opinion-map`);
     const map = await response.json();
-    const hint = `공개 댓글 ${map.minimum_public_comments}개부터 분석해요`;
-    await expect(page.locator("article.home-issue-card").filter({hasText:issue.title}).getByText(hint)).toBeVisible();
+    const hint = "공개 댓글 15개부터 분석해요";
+    await expect(page.locator("article.home-issue-card").filter({hasText:issue.title}).getByText(hint)).toHaveCount(0);
     await openIssueFromHome(page, issue.title, "의견 지도");
-    await expect(page.locator(".map-threshold-note")).toHaveText(hint);
-    await expect(page.getByRole("progressbar")).toHaveAttribute("max", String(map.minimum_public_comments));
+    await expect(page.locator(".map-threshold-note")).toHaveCount(0);
+    await expect(page.getByRole("progressbar")).toHaveAttribute("max", "15");
     await expect(page.getByRole("progressbar")).toHaveAttribute("value", String(map.public_comment_count));
   });
   test("F-01 15개 이상 이슈: 버블 지도, 'N개 기준 · 전체 여론이 아니에요 · 업데이트 시각', 교차점 토글 기본 숨김·ⓘ 유지", async ({ page }) => {
@@ -127,8 +127,8 @@ test.describe("F 의견 지도", () => {
     await openMap(page);
     await bubbles(page).first().click();
     await expect(sheet(page)).toBeVisible();
-    await expect(sheet(page).getByText("의견의 방향")).toBeVisible();
-    await expect(sheet(page).getByText("직접 언급한 이유")).toBeVisible();
+    await expect(sheet(page).getByText("핵심 주장")).toBeVisible();
+    await expect(sheet(page).getByText("주요 이유")).toBeVisible();
     await expect(sheet(page).getByRole("button", { name: "분류 수정 요청" })).toHaveCount(0);
   });
 

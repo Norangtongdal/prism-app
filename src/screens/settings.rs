@@ -249,8 +249,8 @@ pub fn Settings(
           </a></li> }.into_any(),
           None => view! { <li><button type="button" class="settings-item" disabled
             aria-disabled="true" title="문의하기 준비 중">
-            <span class="settings-copy"><span class="settings-label">"문의·개인정보 삭제 요청"</span>
-              <span class="settings-description">"현재 접수 창구가 없어요. 제공 일정도 아직 정해지지 않았어요."</span></span>
+            <span class="settings-copy"><span class="settings-label">"문의하기 (카카오톡 채널)"</span>
+              <span class="settings-description">"준비 중이에요"</span></span>
           </button></li> }.into_any(),
         }}
         // MVP G (8-14): 현재 버전 + 최신 여부(API `GET /v1/app/version`). 조회 실패 시 현재 버전만.

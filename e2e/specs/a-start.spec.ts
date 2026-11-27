@@ -205,7 +205,8 @@ test("베타 동의 키보드 조작과 상세 안내", async ({page}) => {
   await expect(beta).not.toBeChecked();
   await expect(page.getByRole("button", {name:"동의하고 시작하기"})).toBeDisabled();
   await page.keyboard.press("Tab");
-  const detail = page.getByRole("button", {name:"베타 댓글 수집·활용 상세 보기"});
+  await expect(page.locator("#beta-help")).toHaveCount(0);
+  const detail = beta.locator("xpath=ancestor::li").getByRole("button");
   await expect(detail).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByText("5. 베타 테스터 댓글 수집·활용")).toBeVisible();

@@ -44,7 +44,7 @@ test.describe("C 브리핑", () => {
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
     await expect(page.getByText("30초 상황 정리")).toBeVisible();
     await expect(page.getByText("관점 비교")).toHaveCount(0);
-    await expect(page.getByText("관련 기사")).toHaveCount(0);
+    await expect(page.getByText("추가 추천 기사")).toHaveCount(0);
     const question = await page.locator(".briefing-question").boundingBox();
     const situation = await page.locator(".briefing-situation").boundingBox();
     const impact = await page.locator(".impact-applies").boundingBox();
@@ -161,7 +161,7 @@ test.describe("C 브리핑", () => {
     ]);
   });
 
-  test("C-12 #8187 편집 검토 자료와 이해관계자 네 명의 세 가지 메모", async ({ page }) => {
+  test("C-12 #8187 출처 표식 없이 이해관계자 네 명의 세 가지 메모", async ({ page }) => {
     // Public #8187 snapshot and 2026-11-26 manifest. These IDs belong to the
     // review set, not to individual notes or a reader profile.
     const reviewed = [
@@ -198,7 +198,7 @@ test.describe("C 브리핑", () => {
     await page.goto("/?issue=8187");
     await expect(page.getByRole("heading", { name: "누구에게 어떤 영향이 있을까요?" })).toBeVisible();
     await expect(page.locator(".briefing-impact-sub")).toHaveText("궁금한 사람을 골라 보세요.");
-    await expect(page.getByText("내 정보를 선택하는 것은 아니에요.")).toBeVisible();
+    await expect(page.getByText("내 정보를 선택하는 것은 아니에요.")).toHaveCount(0);
     await expect(page.getByRole("group", { name: "궁금한 사람" })).toBeVisible();
     const chips = page.getByRole("group", { name: "궁금한 사람" }).getByRole("button");
     await expect(chips).toHaveText(reviewed.map(([person]) => person));
@@ -210,51 +210,15 @@ test.describe("C 브리핑", () => {
       await expect(page.locator(".impact-box h3")).toHaveText(["달라질 수 있는 점","걱정될 수 있는 점","아직 모르는 점"]);
       await expect(page.locator(".impact-box p")).toHaveText(notes);
     }
-    await expect(page.locator(".impact-attribution")).toContainText("편집 검토에 사용한 자료: 연합뉴스 #8219");
+    await expect(page.locator(".impact-attribution")).toHaveCount(0);
     await expect(page.locator(".impact-box small")).toHaveCount(0);
-    await expect(page.locator(".impact-applies")).toContainText("아직 확인되지 않았어요");
   });
 
-  test("C-13 개인 정보가 없는 독자에게 특정 나이·거주지를 가정하지 않음", async ({ page }) => {
+  test("C-13 (DEC-261124-briefing-redesign-4a1c) 나도 해당될까?: 대한민국 20대 기준 문장", async ({ page }) => {
     await signUp(page);
-    await page.route(`**/v1/issues/${FIXTURE.photoIssue.id}`, async route => {
-      const response = await route.fetch(), issue = await response.json();
-      delete issue.briefing.impact_evidence;
-      Object.assign(issue.briefing,{applies_to_source_ref:null,applies_to:"한국 20대인 당신은 대상이에요.",
-        impacts:[{situation:"제안 관세율",change:"25% 인상 가능성",worry:"우려",unknown:"미정"}]});
-      await route.fulfill({response,json:issue});
-    });
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
     await expect(page.getByRole("heading", { name: "나도 해당될까?" })).toBeVisible();
-    await expect(page.locator(".impact-applies p")).toHaveText("개인에게 미칠 구체적인 영향은 아직 확인되지 않았어요.");
-    await expect(page.getByText(/한국 20대인 당신|제안 관세율|25% 인상 가능성/)).toHaveCount(0);
-    await expect(page.locator(".briefing-impact")).toHaveCount(0);
-    await expect(page.locator(".briefing-situation")).toBeVisible();
-  });
-
-  test("C-13b 잘못된 근거 유형·출처·불완전한 응답은 본문을 가리지 않음", async ({page}) => {
-    await signUp(page);
-    let malformed = false;
-    await page.route(`**/v1/issues/${FIXTURE.photoIssue.id}`, async route => {
-      const response = await route.fetch(), issue = await response.json();
-      const good = issue.articles[0].id;
-      const bad = -1;
-      const markers = [
-        {kind:"editorial",source_refs:[bad],change_refs:[]},
-        {kind:"future_kind",source_refs:[good],change_refs:[]},
-        {kind:"source_attributed",source_refs:[good],change_refs:[bad]},
-      ].map((m,i) => ({...m,situation:`확인되지 않은 대상 ${i}`,worry_refs:[],unknown_refs:[]}));
-      issue.briefing.impact_evidence = malformed ? [{situation:"확인되지 않은 대상 0",kind:"editorial"}] : markers;
-      issue.briefing.impacts = markers.map(({situation}) => ({situation,change:"c",worry:"w",unknown:"u"}));
-      await route.fulfill({response,json:issue});
-    });
-    await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
-    await expect(page.locator(".briefing-situation")).toBeVisible();
-    await expect(page.locator(".briefing-impact")).toHaveCount(0);
-    malformed = true;
-    await page.reload();
-    await expect(page.locator(".briefing-situation")).toBeVisible();
-    await expect(page.locator(".briefing-impact")).toHaveCount(0);
+    await expect(page.locator(".impact-applies p")).toHaveText("대한민국의 20대도 상황에 따라 영향을 받을 수 있어요.");
   });
 
   test("C-14 (DEC-261124-briefing-redesign-4a1c) 예전 캐시 브리핑: 새 필드 null → 질문·영향·나도 해당될까 숨김, 30초는 본문 앞 두 문단, 관련 기사 유지", async ({ page }) => {
@@ -284,7 +248,8 @@ test.describe("C 브리핑", () => {
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
     await page.locator(".briefing-sources-link").click();
     await expect(page.locator(".briefing-sheet")).toBeVisible();
-    await expect(page.locator(".briefing-sheet").getByText("이슈 목록 갱신", { exact: false })).toBeVisible();
+    await expect(page.locator(".briefing-sheet").getByText("최종 업데이트", { exact: false })).toBeVisible();
+    await expect(page.locator(".briefing-sheet").getByText("요약 출처", { exact: true })).toHaveCount(0);
   });
   test("C-16 (DEC-261124-briefing-redesign-4a1c) 상단 '이슈 브리핑' 가운데 정렬, 헤더는 한 줄(분야·제목·출처)이고 본문과 같은 왼쪽 선", async ({ page }) => {
     await signUp(page);
@@ -342,50 +307,16 @@ test("미생성 브리핑의 추천 요청 실패 → 재시도 → 명시적인
   await expect(page.locator(".briefing-cta-bar")).toHaveCount(0);
 });
 
-test("8314 이슈 용어와 요약 출처는 실제 입력 표시와 함께 열고 닫힌다", async ({page}) => {
-  await page.setViewportSize({width:320,height:640});
+test("8314 브리핑과 생각 정리에 용어 추가 설명이 없다", async ({page}) => {
   await signUp(page);
   await page.route("**/v1/issues/8314", async route => {
     const response = await route.fetch({url:`${API}/v1/issues/${FIXTURE.photoIssue.id}`});
-    const issue = await response.json();
-    issue.id = 8314;
-    issue.briefing.input_source_ids = [issue.articles[0].id];
-    const situation = "아침 첫차와 환승 버스를 이용해 도심으로 장거리 통근하는 직장인";
-    issue.articles[0].title = "첫차와 환승 버스 시간 변경 예고…장거리 통근자에게 새 시간표 배포";
-    const refs = [issue.articles[0].id];
-    issue.briefing.impacts = [{situation,change:"첫차와 환승 버스의 새 시간표를 확인해야 해요.",worry:"당신의 월급이 줄어요.",unknown:"당신의 거주지를 확인했어요."}];
-    issue.briefing.impact_evidence = [{situation,kind:"source_attributed",source_refs:refs,change_refs:refs,worry_refs:[-1],unknown_refs:[]},
-      {situation:"불완전한 별도 항목",kind:"source_attributed"}];
-    issue.articles[0].published_at = "";
-    await route.fulfill({response, json:issue});
+    await route.fulfill({response, json:{...await response.json(),id:8314}});
   });
   await page.goto("/?issue=8314");
-  const longChip = page.getByRole("button", {name:"아침 첫차와 환승 버스를 이용해 도심으로 장거리 통근하는 직장인"});
-  await expect(longChip).toBeVisible();
-  expect(await longChip.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
-  expect(await longChip.evaluate(el => {
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    return range.getClientRects().length > 1 && el.getBoundingClientRect().right <= window.innerWidth;
-  })).toBe(true);
-  await expect(page.locator(".impact-attribution")).toContainText("공개 기사 자료를 바탕으로 정리한 설명이에요.");
-  await expect(page.locator(".impact-change p")).toHaveText("첫차와 환승 버스의 새 시간표를 확인해야 해요.");
-  await expect(page.locator(".impact-change small")).toContainText("참고 기사:");
-  await expect(page.locator(".impact-worry p")).toHaveText("구체적으로 어떤 걱정이 있는지는 아직 확인되지 않았어요.");
-  await expect(page.locator(".impact-unknown p")).toHaveText("기사만으로는 더 자세한 내용을 알 수 없어요.");
-  await expect(page.getByText(/당신의 월급|당신의 거주지/)).toHaveCount(0);
-  const toggle = page.locator("summary").filter({hasText:"예산 용어"});
-  await toggle.focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByText("초과세수", {exact:true})).toBeVisible();
-  await expect(page.getByText("재정건전성", {exact:true})).toBeVisible();
-  await page.keyboard.press("Enter");
-  await expect(page.getByText("재정건전성", {exact:true})).not.toBeVisible();
-  await page.locator(".briefing-sources-link").click();
-  await expect(page.getByText("요약 출처", {exact:true})).toBeVisible();
-  await expect(page.getByText("발행 시각 정보 없음")).toBeVisible();
-  await page.locator(".briefing-sheet").getByRole("button", {name:/닫기/}).first().click();
+  await expect(page.locator(".briefing-question")).toBeVisible();
+  await expect(page.getByText("이 이슈의 예산 용어 4개 풀어보기")).toHaveCount(0);
   await page.getByRole("button", {name:"내 생각 정리하기"}).click();
-  await page.getByRole("dialog").locator("summary").tap();
-  await expect(page.getByRole("dialog").getByText("일반회계", {exact:true})).toBeVisible();
+  await expect(page.getByRole("dialog", {name:"내 생각 정리"})).toBeVisible();
+  await expect(page.getByText("이 이슈의 예산 용어 4개 풀어보기")).toHaveCount(0);
 });
