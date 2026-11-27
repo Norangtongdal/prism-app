@@ -22,20 +22,6 @@ export function guardDraft(dirty) {
   if (dirty) window.addEventListener('beforeunload', guardUnload);
   else window.removeEventListener('beforeunload', guardUnload);
 }
-export async function sendIssue(path, share) {
-  const origin = window.__TAURI_INTERNALS__ || window.__TAURI__ || !['https:', 'http:'].includes(location.protocol)
-    || location.hostname === 'tauri.localhost' ? 'https://wprism.bdev.io' : location.origin;
-  const url = origin + path;
-  if (share && typeof navigator.share === 'function') {
-    try { await navigator.share({url}); return '공유를 마쳤어요.'; }
-    catch (error) { if (error.name === 'AbortError') return ''; }
-  }
-  if (navigator.clipboard) {
-    try { await navigator.clipboard.writeText(url); return '이슈 주소를 복사했어요.'; }
-    catch (_) { /* Let the reader copy manually when the webview denies clipboard access. */ }
-  }
-  return url;
-}
 "#)]
 extern "C" {
   #[wasm_bindgen(js_name = routeIndex)]
@@ -46,8 +32,6 @@ extern "C" {
   fn undo_route(delta: i32);
   #[wasm_bindgen(js_name = guardDraft)]
   fn guard_draft(dirty: bool);
-  #[wasm_bindgen(catch, js_name = sendIssue)]
-  async fn send_issue(path: String, share: bool) -> Result<wasm_bindgen::JsValue, wasm_bindgen::JsValue>;
 }
 
 /// Comments and the map consume an article anchor. Resolve it from the issue
@@ -205,8 +189,6 @@ pub fn App() -> impl IntoView {
   let index = RwSignal::new(route_index());
   let last_address = RwSignal::new(None::<core::IssueAddress>);
   let root_pages = StoredValue::new(std::collections::HashMap::<i32, Screen>::new());
-  let share_notice = RwSignal::new(String::new());
-  let manual_copy = RwSignal::new(None::<String>);
   Effect::new(move |_| {
     let page = screen.get();
     let route = address.get();
@@ -240,8 +222,6 @@ pub fn App() -> impl IntoView {
       }
       index.set(next);
       last_address.set(route);
-      share_notice.set(String::new());
-      manual_copy.set(None);
     }
     if route.is_none() && !matches!(page, Screen::Briefing | Screen::Comments | Screen::OpinionMap) {
       root_pages.update_value(|pages| { pages.insert(next, page); });
@@ -266,8 +246,6 @@ pub fn App() -> impl IntoView {
     comments_leave_destination.set(None);
     comments_draft_dirty.set(false);
     m01_open.set(false);
-    share_notice.set(String::new());
-    manual_copy.set(None);
     let route = current_address();
     index.set(next);
     last_address.set(route);
@@ -282,26 +260,6 @@ pub fn App() -> impl IntoView {
       pop.forget();
     }
   }
-  let share_link = move |share: bool| {
-    if let Some(target) = address.get_untracked() {
-      spawn_local(async move {
-        let result = send_issue(target.path(), share).await;
-        if address.get_untracked() == Some(target) {
-          share_notice.set(match result {
-            Ok(message) => match message.as_string() {
-              Some(url) if url.starts_with("https://") || url.starts_with("http://") => {
-                manual_copy.set(Some(url));
-                "아래 주소를 선택해 복사하세요.".to_owned()
-              },
-              Some(notice) => notice,
-              None => "이슈 주소를 공유하지 못했어요.".to_owned(),
-            },
-            Err(_) => "이슈 주소를 공유하지 못했어요.".to_owned(),
-          });
-        }
-      });
-    }
-  };
   let request_navigation = move |target: Screen| {
     if draft_guard_screen(screen.get_untracked()) && comments_draft_dirty.get_untracked() {
       comments_leave_destination.set(Some(target));
@@ -544,14 +502,6 @@ pub fn App() -> impl IntoView {
       }>
           <Show when=move || !matches!(screen.get(), Screen::Splash | Screen::Onboarding(_) | Screen::Nickname | Screen::Terms | Screen::Home)>
               <header class="brand"><img src="public/brand/prism-lockup.png" class="brand-lockup" alt="Prism"/></header>
-          </Show>
-          <Show when=move || address.get().is_some()>
-              <div class="issue-address-actions" aria-label="이슈 주소" role="group">
-                  <button type="button" on:click=move |_| share_link(true)>"이슈 공유"</button>
-                  <button type="button" on:click=move |_| share_link(false)>"주소 복사"</button>
-                  <span role="status">{move || share_notice.get()}</span>
-                  {move || manual_copy.get().map(|url| view! { <input aria-label="복사할 이슈 주소" readonly value=url/> })}
-              </div>
           </Show>
           {move || match screen.get() {
               Screen::Splash => view! { <Splash/> }.into_any(),
