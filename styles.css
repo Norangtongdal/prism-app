@@ -327,10 +327,6 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .impact-change { background: #e8f7ee; color: #1d6b3a; }
 .impact-worry { background: #fff1e6; color: #a4511a; }
 .impact-unknown { background: #f1f3f6; color: #4b5563; }
-.impact-applies { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--prism-color-border-subtle); }
-.impact-applies-title { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 15px; font-weight: var(--prism-font-weight-bold); color: var(--prism-color-brand); }
-.impact-applies-title img { width: 18px; height: 18px; }
-.impact-applies p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--prism-color-text-primary); }
 .related { margin: 12px 20px; }
 .page.briefing .related h2 { margin: 0 0 8px; font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-brand); }
 .related-card a { display: flex; align-items: center; gap: 10px; color: var(--prism-color-text-primary); text-decoration: none; }

@@ -19,8 +19,6 @@ pub(super) struct BriefingContent {
   pub(super) body:             Vec<String>,
   /// 영향 rows; empty hides the 누구에게 어떤 영향이 있을까요? card.
   pub(super) impacts:          Vec<BriefingImpact>,
-  /// 나도 해당될까? text; `None` hides that block.
-  pub(super) applies_to:       Option<String>,
   pub(super) related:          Vec<Article>,
   pub(super) sources_sheet_open: bool,
   pub(super) unavailable:      bool,
@@ -47,7 +45,6 @@ impl Default for BriefingContent {
       facts:             Vec::new(),
       body:              Vec::new(),
       impacts:           Vec::new(),
-      applies_to:        None,
       related:           Vec::new(),
       sources_sheet_open: false,
       unavailable:       false,
@@ -112,7 +109,6 @@ fn sample_content() -> BriefingContent {
         unknown:   "지원 방안은 아직 발표되지 않았어요.".into(),
       },
     ],
-    applies_to:       Some("대한민국의 20대라면 주말에 도심을 오가는 방식에 따라 영향을 받을 수 있어요.".into()),
     updated_at_epoch: js_sys::Date::parse("2026-10-28T01:20:00Z") as i64 / 1000,
     ..Default::default()
   }

@@ -1,14 +1,35 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-11-26
+updated: 2026-11-28
 ---
 
 # Decisions
+## DEC-261128-remove-applies-to-ce2f — 브리핑의 '나도 해당될까?' 기능을 제거한다
+
+- **Date**: 2026-11-28
+- **Status**: Active
+
+### Context (배경)
+
+[Fact] 사용자 결정에 따라 `applies_to` 생성·검증·조회·화면 표시를 제거한다. 이는 DEC-261124-briefing-redesign-4a1c 중 해당 기능에 관한 결정만 대체한다.
+
+### Decision (결정사항)
+
+`applies_to`를 생성, 응답, 렌더링하지 않는다. 기존 캐시의 키는 읽을 때 무시하며 D1 행은 수정하지 않는다. 질문, 30초 상황 정리, 영향 칩과 세 설명 상자, 폴백 및 나머지 브리핑 필드는 유지한다. DEC-261124-briefing-redesign-4a1c의 다른 결정은 계속 적용한다.
+
+### Consequences (영향)
+
+기존 앱 모델은 해당 키가 있는 캐시를 계속 읽을 수 있고, 서버 응답과 새 앱 모델은 해당 키를 노출하지 않는다.
+
+### Alternatives (대안)
+
+해당 없음.
+
 ## DEC-261126-briefing-stakeholder-copy-7e2a — 브리핑 질문·30초 상황 정리·영향 카드를 '누구에게' 기준으로 다듬는다
 
 - **Date**: 2026-11-26
-- **Status**: Active. Supersedes the wording and chip semantics of `DEC-261124-briefing-redesign-4a1c` for the 오늘의 질문, 30초 상황 정리, and 영향 카드 copy only; the screen order, fallbacks, 나도 해당될까?, and hidden sections stay as decided there.
+- **Status**: Active. Supersedes the wording and chip semantics of `DEC-261124-briefing-redesign-4a1c` for the 오늘의 질문, 30초 상황 정리, and 영향 카드 copy only; the screen order, fallbacks, and hidden sections stay as decided there. The 나도 해당될까? portion is superseded by DEC-261128-remove-applies-to-ce2f.
 
 ### Context (배경)
 
@@ -21,7 +42,7 @@ updated: 2026-11-26
 - 칩은 `impacts[].situation`이며 이제 사람/집단 이름이다. prism-api는 라벨이 짧은 명사구인지(문장·절·숫자 형태 거부)만 기계적으로 검사하고, 사람/집단 여부와 세 칸의 '그 사람 입장' 여부는 프롬프트의 예시·금지 목록과 편집 검토로 확인한다. 기계 검증으로 주장하지 않는다.
 - 30초 상황 정리는 여전히 `facts` 두 항목을 두 `<p>`로 렌더한다. 생성 계약은 1~2문장 문단이고, 1문단은 사건과 확산, 2문단은 대응이다. 현재 배포된 파서는 항목당 한 문장만 읽으므로, 배포 전 기존 20개 캐시 패치는 문단당 한 문장으로 준비했다. 예전 캐시의 단문 두 줄 폴백은 그대로 읽힌다.
 - 오늘의 질문 문구 규칙은 서버 계약이다(prism-api `briefing.question`, `-ㄹ까요?` 형태). 앱은 문구를 만들지 않는다.
-- "나도 해당될까?"(`applies_to`)는 이번 요청 범위가 아니므로 유지한다.
+- "나도 해당될까?"(`applies_to`) 부분은 DEC-261128-remove-applies-to-ce2f에 의해 대체되었다.
 
 ### Consequences (영향)
 
@@ -131,7 +152,7 @@ updated: 2026-11-26
 ## DEC-261124-briefing-redesign-4a1c — 브리핑 탭을 시안대로 재구성한다 (질문·30초 상황 정리·영향 칩·나도 해당될까?)
 
 - **Date**: 2026-11-24
-- **Status**: Active. Supersedes, for the briefing screen only: (a) the MVP C hero photo on the briefing (Figma 8010:260, spec 4-2 photo area, as wired by `DEC-261119-article-image-change-note-6a4e`'s briefing use); (b) the MVP D2 memo that kept 핵심 요약, 뉴스 본문, 아직 확인되지 않은 내용, and 관점 비교 behind a flag (Figma 8010:305, previously `SHOW_SECONDARY_SECTIONS` in `briefing_sections.rs`). The home-card photo rule in `DEC-261119-article-image-change-note-6a4e` is unchanged.
+- **Status**: Active except the 나도 해당될까? component, superseded by DEC-261128-remove-applies-to-ce2f. Otherwise supersedes, for the briefing screen only: (a) the MVP C hero photo on the briefing (Figma 8010:260, spec 4-2 photo area, as wired by `DEC-261119-article-image-change-note-6a4e`'s briefing use); (b) the MVP D2 memo that kept 핵심 요약, 뉴스 본문, 아직 확인되지 않은 내용, and 관점 비교 behind a flag (Figma 8010:305, previously `SHOW_SECONDARY_SECTIONS` in `briefing_sections.rs`). The home-card photo rule in `DEC-261119-article-image-change-note-6a4e` is unchanged.
 
 ### Context (배경)
 
@@ -143,21 +164,20 @@ updated: 2026-11-26
 
 - 브리핑 화면 순서: 상단 "이슈 브리핑" → 헤더(분야 칩, 제목, `출처 N ›`) → 탭 → 오늘의 질문 카드 → 30초 상황 정리(`facts` 두 줄) → 영향 카드 → 관련 기사·영상 → 하단 CTA(캡션 + `내 생각 정리하기`).
 - 영향 칩은 `impacts[].situation` 버튼이며 `aria-pressed`로 선택을 나타낸다. 첫 칩이 기본 선택이고 전환은 화면 로컬 상태다. 선택된 칩의 세 칸은 달라질 수 있는 점 / 걱정될 수 있는 점 / 아직 모르는 점이다.
-- "나도 해당될까?"는 이슈당 `applies_to` 한 문장이며 칩마다 바뀌지 않는다.
-- 폴백: 질문이 `null`이면 질문 카드를 숨긴다. `facts`가 `null`이면 30초 상황 정리에 `body`의 앞 두 문단을 쓴다. `impacts`가 `null`이면 영향 카드 전체(나도 해당될까? 포함)를 숨긴다. 관련 기사·영상은 항상 보여 준다. 브리핑 자체가 `null`이면 기존 관련 기사 동작(`fill_related`)을 유지한다.
+- `applies_to` 문장과 그 UI는 DEC-261128-remove-applies-to-ce2f에 따라 제거한다.
+- 폴백: 질문이 `null`이면 질문 카드를 숨긴다. `facts`가 `null`이면 30초 상황 정리에 `body`의 앞 두 문단을 쓴다. `impacts`가 `null`이면 영향 카드 전체를 숨긴다. 관련 기사·영상은 항상 보여 준다. 브리핑 자체가 `null`이면 기존 관련 기사 동작(`fill_related`)을 유지한다.
 - 사진 영역, 뉴스 본문, 핵심 요약 상자, 아직 확인되지 않은 내용, 관점 비교 렌더는 브리핑 화면에서 제거한다. API 필드와 `BriefingData`의 해당 필드는 Thought 버퍼와 released 앱 호환을 위해 남긴다.
 - 출처 N 버튼은 기존 출처·업데이트 시트를 연다. 생각 정리 진입, 오류·재시도 배너, 로딩·unavailable 상태, 탭 세 개는 유지한다. Q3 concerns는 Thought 버퍼가 읽으며 이 화면 UI와 무관하다.
 
 ### Consequences (영향)
 
-- 예전 캐시 이슈(필드 `null`)는 칩과 나도 해당될까? 없이 보인다. 재생성 전까지 "카테고리별 최신 20개 재생성" 작업이 필요하다(서버 측, 별도 승인).
+- 예전 캐시 이슈(필드 `null`)는 칩 없이 보인다. `applies_to` 캐시 키는 읽기에서 무시한다.
 - 탭은 로딩 중에도 보인다(헤더는 로드 후에만). 댓글 탭은 이슈의 `comment_count`를 `댓글 N`으로 보여 준다(추가 API 호출 없음).
 - E2E C-03, C-04, C-08은 DEC 주석과 함께 조정했고, C-10~C-15를 추가했다. H-01, H-02는 출처 트리거 선택자만 바꿨다.
 
 ### Alternatives (대안)
 
 - 사진을 유지하고 시안 아래에 두기: 사용자가 시안 그대로를 선택해 기각.
-- 칩마다 나도 해당될까? 문장을 따로 생성하기: 사용자가 이슈당 한 문장을 선택해 기각.
 - 질문·영향 필드가 없을 때 정적 문구로 채우기: 가짜 정보가 될 수 있어 기각(숨김 폴백).
 
 ## DEC-261124-remove-phrase-bar-6a2e — 키보드 위 '이어 쓸 표현' 칩 바와 추천 문구 시트를 제거한다

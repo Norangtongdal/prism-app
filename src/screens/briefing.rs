@@ -235,7 +235,6 @@ pub fn Briefing(
                 value.question = briefing.question;
                 value.facts = briefing.facts.unwrap_or_default();
                 value.impacts = briefing.impacts.unwrap_or_default();
-                value.applies_to = briefing.applies_to;
                 value.body = briefing.body;
                 if value.facts.is_empty() && value.body.is_empty() {
                   value.body.extend(briefing.perspectives.iter().filter_map(|p| value.sources.iter()
@@ -246,7 +245,6 @@ pub fn Briefing(
                 value.question = None;
                 value.facts.clear();
                 value.impacts.clear();
-                value.applies_to = None;
                 value.body.clear();
                 value.related.clear();
               }

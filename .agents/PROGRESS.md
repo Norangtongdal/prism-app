@@ -1,10 +1,30 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-11-26
+updated: 2026-11-28
 ---
 
 # Progress
+
+## 2026-11-28 — 브리핑의 '나도 해당될까?' 제거 (DEC-261128-remove-applies-to-ce2f)
+
+### Completed
+
+- prism-api의 생성·검증·조회 응답에서 `applies_to`를 제거하고, 기존 캐시의 해당 키는 무시하도록 변경했다.
+- 앱 데이터 모델·영향 카드 UI·CSS와 C-13 테스트를 제거하고, 기존 캐시 폴백 검증을 유지했다.
+- 영향 칩과 세 가지 설명 상자, 다른 브리핑 필드는 유지했다.
+
+### Blockers
+
+- 앱의 문서화된 Python 검증에서 현재 작업과 무관한 기존 테스트 실패가 39건 발생했다. Playwright `c-briefing`도 기존 브리핑 미생성 테스트 1건이 `Response has been disposed`로 실패한다.
+
+### Notes
+
+- 저장된 D1 캐시는 변경하지 않았다. Rust 단위 테스트, WASM check, Clippy와 C-briefing의 나머지 20개 테스트는 통과했다.
+
+### Next
+
+- 기존 테스트 실패 처리 방침을 확인한 뒤 앱 로컬 커밋.
 
 ## 2026-11-26 — 브리핑 '누구에게' 문구·이해관계자 칩 (DEC-261126-briefing-stakeholder-copy-7e2a, 로컬 브랜치 feat/briefing-stakeholder-copy)
 

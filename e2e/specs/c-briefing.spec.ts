@@ -47,7 +47,7 @@ test.describe("C 브리핑", () => {
     await expect(page.getByText("추가 추천 기사")).toHaveCount(0);
     const question = await page.locator(".briefing-question").boundingBox();
     const situation = await page.locator(".briefing-situation").boundingBox();
-    const impact = await page.locator(".impact-applies").boundingBox();
+    const impact = await page.locator(".briefing-impact").boundingBox();
     expect(question && situation && impact && question.y < situation.y && situation.y < impact.y).toBeTruthy();
   });
 
@@ -214,20 +214,13 @@ test.describe("C 브리핑", () => {
     await expect(page.locator(".impact-box small")).toHaveCount(0);
   });
 
-  test("C-13 (DEC-261124-briefing-redesign-4a1c) 나도 해당될까?: 대한민국 20대 기준 문장", async ({ page }) => {
-    await signUp(page);
-    await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
-    await expect(page.getByRole("heading", { name: "나도 해당될까?" })).toBeVisible();
-    await expect(page.locator(".impact-applies p")).toHaveText("대한민국의 20대도 상황에 따라 영향을 받을 수 있어요.");
-  });
-
-  test("C-14 (DEC-261124-briefing-redesign-4a1c) 예전 캐시 브리핑: 새 필드 null → 질문·영향·나도 해당될까 숨김, 30초는 본문 앞 두 문단, 관련 기사 유지", async ({ page }) => {
+  test("C-14 (DEC-261124-briefing-redesign-4a1c) 예전 캐시 브리핑: 새 필드 null → 질문·영향 숨김, 30초는 본문 앞 두 문단, 관련 기사 유지", async ({ page }) => {
     await signUp(page);
     await page.route("**/v1/issues/91201", async (route: Route) => {
       const response = await route.fetch();
       const body = await response.json();
       if (body.briefing) {
-        for (const key of ["question", "facts", "impacts", "applies_to"]) body.briefing[key] = null;
+        for (const key of ["question", "facts", "impacts"]) body.briefing[key] = null;
         body.briefing.related = [{
           id: 77001, url: "https://news.example.com/related-sample", title: "관련 기사 샘플", provider: "샘플 매체",
           category: "사회", published_at: "2026-11-20T00:00:00Z", summary: null, ai_generated: false, summary_model: null,
@@ -238,7 +231,6 @@ test.describe("C 브리핑", () => {
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
     await expect(page.getByText("오늘의 질문", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "누구에게 어떤 영향이 있을까요?" })).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "나도 해당될까?" })).toHaveCount(0);
     await expect(page.locator(".briefing-situation p")).toHaveText(["확인된 자료를 바탕으로 이슈를 정리했어요."]);
     await expect(page.getByText("관련 기사 샘플")).toBeVisible();
   });
