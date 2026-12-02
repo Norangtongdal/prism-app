@@ -274,7 +274,7 @@ pub fn Saved(
           view! { <EmptyState title="로그인하고 내 활동을 모아보세요" message="저장한 이슈와 내 댓글, 생각 기록을 한곳에서 볼 수 있어요." action_label="로그인하기" on_action=move |()| screen.set(Screen::Login)/> }.into_any()
       } else { view! { <>
           {move || (!action_error.get().is_empty()).then(|| view! { <InlineAlert message=action_error.get()/> })}
-          <crate::records::ActivityScrollPane index=0 positions=positions>{list_view()}</crate::records::ActivityScrollPane>
+          <crate::records::ActivityScrollPane index=0 positions=positions>{list_view}</crate::records::ActivityScrollPane>
           {move || if notice.get().is_empty() { view! { <span></span> }.into_any() } else { view! {
               <div class="toast" role="status"><span>{notice.get()}</span><button type="button" class="text-button" aria-label="알림 닫기" on:click=move |_| notice.set(String::new())>"닫기"</button></div>
           }.into_any() }}
