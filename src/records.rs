@@ -41,9 +41,10 @@ pub fn empty_state(
   screen: RwSignal<Screen>,
   target: Screen,
 ) -> AnyView {
-  view! { <div class="empty-state" role="status">
-      <img src="public/brand/character-thinking.png" alt="" class="empty-character"/>
-      <strong>{title}</strong><p>{body}</p><button on:click=move |_| screen.set(target)>{action}</button>
+  // Same stacked layout as 저장한 이슈 (character, title, message, outlined action).
+  view! { <div role="status">
+      <crate::screens::states::EmptyState title=title message=body action_label=action
+          on_action=Callback::new(move |()| screen.set(target))/>
   </div> }
   .into_any()
 }

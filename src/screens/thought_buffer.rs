@@ -1141,7 +1141,7 @@ fn apply_fixture(
       flow.step2_text.set("정답을 맞혔는지뿐 아니라, 왜 그 답을 골랐는지 설명하는 과정을 평가해야 할 것 같아요.".into());
       flow.step3_keywords.set(vec!["근거 설명".into()]);
       flow.step3_text.set("정보가 맞는지 판단하고, 자기 말로 근거를 설명하는 능력이요.".into());
-      flow.draft.set("저는 AI 안경 문제를 보면서 지식을 묻는 시험의 의미를 생각하게 되었습니다. 앞으로는 정답뿐 아니라 답에 도달하는 과정을 평가해야 한다고 생각합니다. 이를 위해 정보를 판단하고 자기 말로 근거를 설명하는 능력이 중요하다고 봅니다.".into());
+      flow.draft.set("정답만 외우면 AI가 틀려도 알아채지 못하니까요".into());
     },
     F::FromComment => {
       flow.step1.set(Some(step1));

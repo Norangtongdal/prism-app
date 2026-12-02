@@ -104,7 +104,8 @@
 .selection-count { margin: 0; color: var(--prism-color-brand); font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); }
 .selection-count.is-empty { color: var(--prism-color-text-tertiary); }
 .select-all { width: auto; min-height: 36px; padding: 8px 0 8px 8px; background: transparent; color: var(--prism-color-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); }
-.interest-grid { display: flex; flex-wrap: wrap; gap: 14px; align-content: start; margin: 0; padding: 0; }
+.interest-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-content: start; margin: 0; padding: 0; }
+.interest-grid > .prism-chip { width: 100%; min-width: 0; }
 .interest-actions { display: grid; gap: 8px; margin-top: auto; padding: 12px 0 calc(env(safe-area-inset-bottom) + 8px); }
 .interest-hint { margin: 0; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
 
