@@ -6,6 +6,23 @@ updated: 2026-11-28
 
 # Progress
 
+## 2026-12-02 — 부스 모드 배포 (DEC-261202-booth-mode)
+
+### Completed
+
+- prism-app `feat/booth-mode`(02367ed)와 prism-api `feat/booth-mode`(8bd96fb)를 각 `develop`에 fast-forward 통합하고 원격에 반영했다.
+- 운영 D1 export를 받아 SQLite 복원으로 확인했다(integrity ok, 마지막 0028). 그 뒤 `0029_booth_mode.sql`을 원격에 적용했고 `booth_surveys`·`booth_events` 테이블을 확인했다.
+- prism-api Worker `22fefa8c-6da4-4d62-b234-b7d48553eb94`와 prism-web Worker `6e4b489e-b5ed-4658-b0ce-d3f61accf1f4`를 배포했다.
+- 공개 smoke: API health 200, `/v1/app/version` 0.3.11, `/v1/booth/1/me` 무인증 401, 웹 200(`booth.css` 포함). `?issue=1&booth=1`은 닉네임 화면까지 렌더링됐다. 운영 계정은 만들지 않았다.
+
+### Blockers
+
+- None. 부스에서 쓸 실제 이슈 id와 의견 지도용 댓글 15개 준비는 운영 측 작업이다.
+
+### Notes
+
+- iOS 릴리스와 `LATEST_APP_VERSION` 변경은 이번 범위가 아니다(웹·API만 배포).
+
 ## 2026-11-28 — 0.3.11 패치 릴리스
 
 ### Completed
