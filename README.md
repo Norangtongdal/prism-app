@@ -4,6 +4,17 @@ Prism is an iOS-oriented Tauri 2 + Leptos application. Screens are split into co
 
 Every authenticated screen shares one floating bottom nav (Figma BottomNav `9:218`): 피드·검색·내 활동·설정 in `src/components/bottom_nav.rs`; 설정 shows an accessible 준비 중 status notice until section 08 ships. All empty/error state characters use the Figma EmptyState illustration instance size (110×130, `object-fit: contain`); the Home greeting keeps its 89×89 instance. On iOS, pinch zoom is locked via the viewport meta (`maximum-scale=1, user-scalable=no`) plus `touch-action: manipulation`; the trade-off is that OS-level accessibility zoom still applies. Desktop/macOS WKWebView behavior is not pinned by this policy.
 
+## Booth mode (DEC-261202-booth-mode)
+
+`/?issue=<id>&booth=1` opens the event booth experience for one issue instead of the app shell. The flow is:
+
+1. Splash, nickname and booth consent (five required rows).
+2. 미션 안내.
+3. STEP 1–5: 브리핑, the fixed-tree 내 생각 정리 sheet, 댓글, 의견 지도 and 1분 설문.
+4. The app's Home.
+
+It reuses the anonymous session, issue, comment, opinion-map and v2 thought APIs. The survey answers and behaviour-event logging go to prism-api `/v1/booth/{issueId}/survey|events`. There is no gift step. Static booth content (thought tree, survey, consent text) is in `src/booth/content.rs`, styles in `booth.css`, and per-device progress in localStorage `prism-booth-v1-<issue>`.
+
 ## Design source
 
 [Prism 디자인_전달용 (최종본)](https://www.figma.com/design/tTZI0OhLwdCGmbT7RSi0Si) is the sole design source. The prior `kJ0dQTLBozbP1P5T2S0FQo` reference is superseded. It has three pages:

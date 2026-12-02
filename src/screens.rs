@@ -58,7 +58,7 @@ mod settings_slots;
 mod settings_state;
 pub mod start;
 pub mod states;
-mod summaries;
+pub(crate) mod summaries;
 pub mod terms;
 pub mod thought_buffer;
 
