@@ -160,5 +160,14 @@ pub(super) fn response(fixture: Fixture) -> OpinionMapResponse {
     comments,
     has_more_comments: false,
     cached: true,
+    common_ground: if insufficient {
+      Vec::new()
+    } else {
+      vec![crate::types::OpinionCommonGround {
+        point:         "시행 전에 주민 의견을 충분히 들어야 해요.".into(),
+        comment_count: 6,
+        group_count:   3,
+      }]
+    },
   }
 }

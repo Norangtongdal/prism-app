@@ -448,6 +448,17 @@ pub struct OpinionMapResponse {
   pub comments:             Vec<OpinionMapComment>,
   pub has_more_comments:    bool,
   pub cached:               bool,
+  /// Points comments from several groups share, with their evidence counts
+  /// (DEC-261202-common-ground); empty on older servers or when none is found.
+  #[serde(default)]
+  pub common_ground:        Vec<OpinionCommonGround>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct OpinionCommonGround {
+  pub point:         String,
+  pub comment_count: u32,
+  pub group_count:   u32,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
