@@ -21,7 +21,7 @@ pub enum RewriteState {
   Failed,
 }
 
-pub(super) fn safe_source(url: &str) -> Option<String> {
+pub(crate) fn safe_source(url: &str) -> Option<String> {
   let rest = url.strip_prefix("https://")?;
   let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
   let (host, port) = authority

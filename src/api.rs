@@ -175,6 +175,44 @@ pub async fn create_thought_v2(
   request("POST", "/v1/me/thoughts", Some(token), Some(payload)).await
 }
 
+// ── Booth mode (DEC-261202-booth-mode) ─────────────────────────────
+
+#[derive(Clone, Copy, Debug, Default, serde::Deserialize, PartialEq, Eq)]
+pub struct BoothStatus {
+  pub survey_at: Option<i64>,
+}
+
+#[derive(serde::Deserialize)]
+struct BoothSurveyBody {
+  submitted_at: i64,
+}
+
+#[derive(Clone, Debug, serde::Serialize)]
+pub struct BoothEvent {
+  pub step:   &'static str,
+  pub action: &'static str,
+  pub value:  String,
+}
+
+fn booth_path(issue_id: i64, action: &str) -> String { format!("/v1/booth/{issue_id}/{action}") }
+
+/// This user's survey submission time for the booth issue.
+pub async fn booth_status(issue_id: i64, token: &str) -> Result<BoothStatus, RequestFailure> {
+  request_detailed("GET", &booth_path(issue_id, "me"), Some(token), None::<&()>).await
+}
+
+/// Submits the 1분 설문 answers; returns the first submission time.
+pub async fn booth_survey(issue_id: i64, answers: &serde_json::Value, token: &str) -> Result<i64, String> {
+  let payload = serde_json::json!({ "answers": answers });
+  request::<BoothSurveyBody>("POST", &booth_path(issue_id, "survey"), Some(token), Some(&payload)).await.map(|body| body.submitted_at)
+}
+
+/// Behaviour events (best effort; failures are dropped by the caller).
+pub async fn booth_events(issue_id: i64, events: &[BoothEvent], token: &str) -> Result<(), String> {
+  let payload = serde_json::json!({ "events": events });
+  request::<serde_json::Value>("POST", &booth_path(issue_id, "events"), Some(token), Some(&payload)).await.map(|_| ())
+}
+
 #[derive(serde::Deserialize)]
 struct LatestVersionBody {
   latest: Option<String>,
