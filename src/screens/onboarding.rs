@@ -230,9 +230,9 @@ fn illustration(step: u8) -> AnyView {
     // Several different reasons, not an O/X split: the opinion map groups
     // comments by reason, so the art must not read as pro versus con.
     2 => view! {
-        {talk("효과부터 확인해요", "message-circle", 24, 126)}
-        {talk("비용이 걱정돼요", "message-circle-question-mark", 196, 92)}
-        {talk("누가 영향받을까요?", "users-round", 112, 38)}
+        {talk("효과부터 확인해요", "message-circle", 20, 176)}
+        {talk("비용이 걱정돼요", "message-circle-question-mark", 204, 140)}
+        {talk("누가 영향받을까요?", "users-round", 104, 84)}
         {character("confident", (101, 236), (190.0, 237.5), "")}
     }
     .into_any(),

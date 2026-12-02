@@ -313,6 +313,23 @@ pub struct ThoughtDraftRequest {
   pub answers: ThoughtFlowAnswers,
 }
 
+/// `POST /v1/ai/thought-why`: one question and three hint words for "왜냐하면".
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct ThoughtWhyResponse {
+  pub question: String,
+  pub hints:    Vec<String>,
+  #[serde(default)]
+  pub fallback: bool,
+}
+
+/// `POST /v1/ai/thought-polish`: spelling/connectives only; `changed` is false
+/// when the server kept the original.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct ThoughtPolishResponse {
+  pub text:    String,
+  pub changed: bool,
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct ThoughtDraftResponse {
   pub draft:    String,
