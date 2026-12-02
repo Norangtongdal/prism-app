@@ -664,6 +664,7 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                 // MVP F: the centre bubble is the issue itself.
                 let issue_title = data.header.title.clone();
                 let data_groups = data.groups.clone();
+                let common_ground = data.common_ground.clone();
                 view! { <>
                     <div class="map-title-row"><h2>{format!("이 이슈 댓글 {}개를 이유별로 묶었어요", count)}</h2>
                         <button type="button" class="map-help-button" aria-label="지도 읽는 법" on:click=move |_| help_open.set(true)>"ⓘ"</button></div>
@@ -695,6 +696,18 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                             center:Some(ISSUE_CENTER) } on_select=Callback::new(|()| {})/>
                     </div>
                     <p class="map-caption">"버블 크기는 댓글 비중이에요. 눌러서 왜 그렇게 생각하는지 살펴보세요."</p>
+                    // DEC-261202-common-ground: shared points across groups, always with their evidence.
+                    <section class="map-common-ground" aria-labelledby="map-common-ground-title">
+                        <h3 id="map-common-ground-title">"여러 묶음이 함께 동의하는 점"</h3>
+                        {if common_ground.is_empty() {
+                            view! { <p class="map-common-ground-empty">"아직 묶음을 넘어 함께 동의하는 점을 찾지 못했어요."</p> }.into_any()
+                        } else {
+                            view! { <ul>{common_ground.into_iter().map(|item| view! {
+                                <li><p class="map-common-ground-point">{item.point}</p>
+                                    <p class="map-common-ground-evidence">{format!("근거 댓글 {}개 · 묶음 {}개", item.comment_count, item.group_count)}</p></li>
+                            }).collect_view()}</ul> }.into_any()
+                        }}
+                    </section>
                     {move || if common.get() && pair_a.get().is_some() && pair_b.get().is_some() {
                         // Figma 8010:5497: the 교차점 result is a bottom sheet over the map (handle, title, ✕).
                         view! { <section class="map-intersection-sheet" role="dialog" aria-label="공통 교차점">

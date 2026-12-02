@@ -90,3 +90,11 @@
 
 /* 6-4 toggle row is shown only once a bubble is selected or 6-4 mode is on (Figma 8010:977, 8010:5443). */
 .map-common-toggle-row.is-hidden { display: none; }
+
+/* DEC-261202-common-ground */
+.map-common-ground { margin: 16px 0 0; padding: 16px; border-radius: 16px; background: var(--prism-color-brand-subtle, #dcebff); }
+.map-common-ground h3 { margin: 0 0 8px; font-size: 15px; font-weight: 700; }
+.map-common-ground ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.map-common-ground-point { margin: 0; font-size: 15px; line-height: 1.5; font-weight: 600; }
+.map-common-ground-evidence { margin: 2px 0 0; font-size: 12px; color: var(--prism-color-text-secondary, #73717c); }
+.map-common-ground-empty { margin: 0; font-size: 14px; color: var(--prism-color-text-secondary, #73717c); }
