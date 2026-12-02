@@ -6,6 +6,19 @@ updated: 2026-11-28
 
 # Progress
 
+## 2026-12-02 — 내 활동 목록 수정 배포
+
+### Completed
+
+- 저장한 이슈와 내 댓글 탭이 로딩 스켈레톤에서 멈추던 문제를 고쳤다. `33e7c71`의 `ActivityScrollPane`이 목록 클로저 대신 한 번 호출한 결과를 받고 있었다(`f75a296`).
+- `/v1/me/comments`의 `reacted`가 SQLite `0/1`로 나가 앱 파싱이 실패하던 문제를 고쳤다. API는 boolean으로 보내고(prism-api `a461a76`), 앱은 `0/1`도 받는다.
+- 두 fix 브랜치를 각 `develop`에 fast-forward했다. prism-api Worker `8fa9a23f-2609-42df-8881-a4ab88140af2`와 prism-web Worker `63bbc27a-7571-4774-9017-f0f36e8d9d71`를 배포했다.
+- 로컬에서는 세 탭의 목록과 저장 해제, 댓글 수정, 생각 기록 상세를 확인했다. 운영 smoke는 API health 200, `/v1/me/comments` 무인증 401, 웹 200(새 wasm)이다. 운영 계정으로는 확인하지 않았다.
+
+### Blockers
+
+- None.
+
 ## 2026-12-02 — 부스 모드 배포 (DEC-261202-booth-mode)
 
 ### Completed
