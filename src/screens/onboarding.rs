@@ -13,6 +13,9 @@ use {
 
 /// Local storage key shared with `app.rs`, which reads it at startup.
 pub const ONBOARDED_KEY: &str = "prism-onboarded";
+/// Brand tagline (splash, booth splash). "올바른 관점" implied one correct view,
+/// which contradicts the multi-perspective, neutral principle (DEC-261202-feedback).
+pub const TAGLINE: &str = "여러 관점으로, 내 생각을 정리해요";
 /// Number of onboarding pages (A-OB01..A-OB03).
 pub const STEP_COUNT: u8 = 3;
 /// Handoff note: X (skip) and the last page's "시작하기" both continue to the
@@ -47,7 +50,7 @@ fn copy(step: u8) -> StepCopy {
     1 => StepCopy {
       title:             "관심 분야 이슈를 한눈에",
       body:              [
-        "정치, 사회, 환경 등 관심 있는 분야의",
+        "사회, 과학·기술, 교육 분야 이슈의",
         "핵심만 짧고 중립적으로 정리해 드려요",
       ],
       subtle_background: false,
@@ -89,7 +92,7 @@ pub fn Splash() -> impl IntoView {
   view! {
       <section class="splash" role="status" aria-label="Prism 시작 중">
           <img class="splash-wordmark" src=format!("{BRAND}/prism-wordmark.png") alt="Prism"/>
-          <p class="splash-slogan">"나만의 올바른 관점을 찾아서"</p>
+          <p class="splash-slogan">{TAGLINE}</p>
       </section>
   }
 }
@@ -177,6 +180,15 @@ fn PageIndicator(step: u8) -> impl IntoView {
 /// frame.
 fn place(left: u16, top: u16, size: u16) -> String { format!("left:{left}px;top:{top}px;width:{size}px") }
 
+/// A decorative speech bubble with a short, neutral reason.
+fn talk(text: &'static str, icon: &'static str, left: u16, top: u16) -> impl IntoView {
+  view! {
+      <span class="onboard-talk" style=format!("left:{left}px;top:{top}px")>
+          <img src=format!("{ICONS}/{icon}.svg") alt=""/>{text}
+      </span>
+  }
+}
+
 fn bubble(icon: &'static str, left: u16, top: u16, size: u16) -> impl IntoView {
   view! {
       <span class="onboard-bubble" style=format!("{};height:{size}px", place(left, top, size))>
@@ -206,20 +218,22 @@ fn illustration(step: u8) -> AnyView {
         {character("confident", (153, 162), (210.0, 262.5), "")}
         {dot(135, 248, 10)}
         {dot(107, 218, 16)}
-        {bubble("globe", 102, 106, 68)}
-        {bubble("leaf", 58, 156, 56)}
+        {bubble("graduation-cap", 102, 106, 68)}
+        {bubble("cpu", 58, 156, 56)}
         <div class="onboard-chips is-decorative" style="left:46px;top:448px">
-            <span class="select-chip is-decorative is-highlighted"><img src=format!("{ICONS}/check.svg") alt=""/>"환경"</span>
-            <span class="select-chip is-decorative is-highlighted"><img src=format!("{ICONS}/check.svg") alt=""/>"정치"</span>
-            <span class="select-chip is-decorative">"사회"</span>
-            <span class="select-chip is-decorative">"경제"</span>
+            <span class="select-chip is-decorative is-highlighted"><img src=format!("{ICONS}/check.svg") alt=""/>"교육"</span>
+            <span class="select-chip is-decorative is-highlighted"><img src=format!("{ICONS}/check.svg") alt=""/>"사회"</span>
+            <span class="select-chip is-decorative">"과학·기술"</span>
         </div>
     }
     .into_any(),
+    // Several different reasons, not an O/X split: the opinion map groups
+    // comments by reason, so the art must not read as pro versus con.
     2 => view! {
-        {character("stand", (5, 167), (170.0, 212.5), "is-faded")}
-        {character("stand", (223, 167), (170.0, 212.5), "is-faded")}
-        {character("ox", (88, 273), (210.0, 210.0), "")}
+        {talk("효과부터 확인해요", "message-circle", 24, 126)}
+        {talk("비용이 걱정돼요", "message-circle-question-mark", 196, 92)}
+        {talk("누가 영향받을까요?", "users-round", 112, 38)}
+        {character("confident", (101, 236), (190.0, 237.5), "")}
     }
     .into_any(),
     _ => view! {

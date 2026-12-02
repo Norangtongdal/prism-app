@@ -21,7 +21,7 @@ pub fn Splash() -> impl IntoView {
   view! {
       <section class="bt-splash" role="status" aria-label="Prism 시작 중" on:click=move |_| next()>
           <img class="splash-wordmark" src=format!("{BRAND}/prism-wordmark.png") alt="Prism"/>
-          <p class="splash-slogan">"나만의 올바른 관점을 찾아서"</p>
+          <p class="splash-slogan">{crate::screens::onboarding::TAGLINE}</p>
           <div class="bt-booth-pill">"PRISM: 시사 이슈도 노잼필패"</div>
       </section>
   }
