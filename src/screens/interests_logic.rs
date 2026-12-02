@@ -29,13 +29,20 @@ pub(super) struct InterestContext {
   pub save_epoch: RwSignal<crate::core::RequestEpoch>,
 }
 
+/// Stored interests outside the shown categories (e.g. 정치 saved before
+/// DEC-261202-active-categories) are dropped, so the count, the hint and the
+/// next save all match the chips the user can see.
+pub(crate) fn active_interests(items: Vec<String>) -> Vec<String> {
+  items.into_iter().filter(|item| CATEGORIES.contains(&item.as_str())).collect()
+}
+
 pub(super) fn debug_choices() -> Option<Vec<String>> {
   #[cfg(debug_assertions)]
   {
     use crate::debug::DebugFrame;
     match crate::debug::frame_from_query() {
       Some(DebugFrame::InterestsNone) => Some(Vec::new()),
-      Some(DebugFrame::InterestsSome) => Some(vec!["정치".into(), "사회".into(), "환경".into()]),
+      Some(DebugFrame::InterestsSome) => Some(vec!["사회".into(), "교육".into()]),
       Some(DebugFrame::InterestsAll) => Some(
         CATEGORIES
           .iter()
@@ -151,7 +158,7 @@ fn next_save(context: InterestContext) -> u64 {
 fn apply_loaded(result: Result<Items<String>, String>, context: InterestContext) {
   match result {
     Ok(data) => {
-      context.choices.set(data.items);
+      context.choices.set(active_interests(data.items));
       context.load.set(Load::Ready);
     },
     Err(message) => {
@@ -178,4 +185,14 @@ pub(super) fn set_all(choices: RwSignal<Vec<String>>, all_selected: bool) {
       .map(|category| (*category).to_owned())
       .collect()
   });
+}
+
+#[cfg(test)]
+mod active_interest_tests {
+  #[test]
+  fn stored_interests_in_removed_categories_are_dropped() {
+    let loaded = vec!["정치".to_owned(), "사회".to_owned(), "환경".to_owned(), "교육".to_owned()];
+    assert_eq!(super::active_interests(loaded), vec!["사회".to_owned(), "교육".to_owned()]);
+    assert!(super::active_interests(vec!["정치".to_owned()]).is_empty());
+  }
 }

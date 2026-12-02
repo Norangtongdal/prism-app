@@ -82,5 +82,6 @@ export async function thoughtToComplete(page: Page, text = "E2E 이유 입력") 
   await expect(sheet.getByRole("button", { name: "필요한 기준", exact: true })).toBeVisible({ timeout: 15_000 });
   await sheet.getByRole("button", { name: "필요한 기준", exact: true }).click();
   await sheet.getByRole("button", { name: "정리 보기", exact: true }).click();
-  await expect(sheet.getByRole("heading", { name: "내 생각 정리 초안" })).toBeVisible({ timeout: 15_000 });
+  // DEC-261202-own-words-draft: the completion step is the skeleton plus the "왜냐하면" line.
+  await expect(sheet.locator(".thought-own-field")).toBeVisible({ timeout: 15_000 });
 }

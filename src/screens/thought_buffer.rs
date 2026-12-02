@@ -211,10 +211,20 @@ pub(crate) fn compose(skeleton: &str, because: &str) -> String {
     skeleton.to_owned()
   } else {
     let ended = if because.ends_with(['.', '!', '?', '…', '요', '다']) { because.to_owned() } else { format!("{because}.") };
-    format!("{skeleton} 왜냐하면 {ended}").trim().to_owned()
+    format!("{skeleton}{BECAUSE_JOIN}{ended}").trim().to_owned()
   };
   text.chars().take(MAX_TEXT).collect()
 }
+
+const BECAUSE_JOIN: &str = " 왜냐하면 ";
+
+/// Characters left for the user's own line so skeleton + " 왜냐하면 " + line
+/// (+ a closing period) fits the 500-character draft without silent cutting.
+pub(crate) fn line_budget(skeleton: &str) -> usize {
+  MAX_TEXT.saturating_sub(skeleton.chars().count() + BECAUSE_JOIN.chars().count() + 1)
+}
+
+pub(crate) fn fit_line(line: &str, budget: usize) -> String { line.chars().take(budget).collect() }
 
 /// Free text the user already typed in steps 2–3 seeds the "왜냐하면" blank.
 pub(crate) fn because_prefill(step2_text: &str, step3_text: &str) -> String {
@@ -551,7 +561,8 @@ pub fn ThoughtBuffer(
     flow.error.set(String::new());
     flow.polished.set(None);
     flow.polish_note.set(String::new());
-    flow.draft.set(because_prefill(&flow.step2_text.get_untracked(), &flow.step3_text.get_untracked()));
+    let budget = line_budget(&skeleton(&answers));
+    flow.draft.set(fit_line(&because_prefill(&flow.step2_text.get_untracked(), &flow.step3_text.get_untracked()), budget));
     flow.why_question.set(WHY_FALLBACK_QUESTION.to_owned());
     flow.why_hints.set(why_fallback_hints());
     flow.step.set(4);
@@ -582,7 +593,12 @@ pub fn ThoughtBuffer(
         return;
       }
       flow.loading.set(false);
+      // The user kept typing: this proposal no longer matches their line.
+      if flow.draft.get_untracked().trim() != line {
+        return;
+      }
       match result {
+        Ok(response) if response.fallback => flow.polish_note.set("지금은 다듬을 수 없어요. 지금 문장 그대로 써도 괜찮아요.".into()),
         Ok(response) if response.changed && response.text.trim() != line => flow.polished.set(Some(response.text)),
         Ok(_) => flow.polish_note.set("고칠 곳이 없어요. 지금 문장 그대로 좋아요.".into()),
         Err(_) => flow.polish_note.set("지금은 다듬을 수 없어요. 지금 문장 그대로 써도 괜찮아요.".into()),
@@ -964,8 +980,10 @@ fn step_complete(flow: Flow, hand_off: Callback<()>, save_private: Callback<()>,
     let _ = (flow.step1.get(), flow.step2_keywords.get(), flow.step3_keywords.get());
     flow.answers().map(|answers| skeleton(&answers)).unwrap_or_default()
   };
+  let budget = Memo::new(move |_| line_budget(&frame()));
   let input_ref = NodeRef::<leptos::html::Textarea>::new();
   let set_line = move |value: String| {
+    let value = fit_line(&value, budget.get_untracked());
     flow.draft.set(value.clone());
     flow.polished.set(None);
     flow.polish_note.set(String::new());
@@ -976,7 +994,7 @@ fn step_complete(flow: Flow, hand_off: Callback<()>, save_private: Callback<()>,
   let add_hint = move |hint: String| {
     let current = flow.draft.get_untracked();
     let joined = if current.trim().is_empty() { hint } else { format!("{} {hint}", current.trim_end()) };
-    set_line(joined.chars().take(MAX_TEXT).collect());
+    set_line(joined);
   };
   let empty = move || frame().trim().is_empty() && flow.draft.with(|text| text.trim().is_empty());
   view! { <div class="thought-buffer-body">
@@ -997,9 +1015,16 @@ fn step_complete(flow: Flow, hand_off: Callback<()>, save_private: Callback<()>,
           <label class="thought-buffer-field thought-own-field">
               <span class="thought-own-question">{move || flow.why_question.get()}</span>
               <span class="thought-own-prefix">"왜냐하면"</span>
-              <textarea node_ref=input_ref maxlength="300" placeholder="____" prop:value=flow.draft.get_untracked()
-                  on:input=move |event| { flow.draft.set(event_target_value(&event)); flow.polished.set(None); flow.polish_note.set(String::new()); }></textarea>
-              <small class="thought-buffer-count-text">"한 단어도 괜찮아요. 비워 둬도 올릴 수 있어요."</small>
+              <textarea node_ref=input_ref maxlength=move || budget.get().to_string() placeholder="____" prop:value=flow.draft.get_untracked()
+                  on:input=move |event| {
+                      let typed = event_target_value(&event);
+                      let fitted = fit_line(&typed, budget.get_untracked());
+                      if fitted != typed { if let Some(el) = input_ref.get_untracked() { el.set_value(&fitted); } }
+                      flow.draft.set(fitted);
+                      flow.polished.set(None);
+                      flow.polish_note.set(String::new());
+                  }></textarea>
+              <small class="thought-buffer-count-text">{move || format!("한 단어도 괜찮아요. 비워 둬도 올릴 수 있어요. · {} / {}", flow.draft.get().chars().count(), budget.get())}</small>
           </label>
           <div class="thought-own-hints" role="group" aria-label="생각을 여는 단어">
               {move || flow.why_hints.get().into_iter().map(|hint| {
@@ -1130,7 +1155,7 @@ fn apply_fixture(
 mod tests {
   use {
     super::{
-      MAX_KEYWORDS, UNSURE, UNSURE_STEP1, IssueLookupTarget, build_answers_with_clues, because_prefill, compose, polish_marks, skeleton,
+      MAX_KEYWORDS, MAX_TEXT, UNSURE, UNSURE_STEP1, IssueLookupTarget, build_answers_with_clues, because_prefill, compose, fit_line, line_budget, polish_marks, skeleton,
       issue_lookup_target, step2_summary, toggle_keyword,
     },
     crate::types::ThoughtAnswer,
@@ -1199,6 +1224,16 @@ mod tests {
     assert_eq!(compose(&"가".repeat(400), &"나".repeat(300)).chars().count(), 500);
     assert_eq!(because_prefill(" 과정도 봐야 해요 ", ""), "과정도 봐야 해요");
     assert_eq!(because_prefill("하나", "둘"), "하나 둘");
+  }
+
+  #[test]
+  fn the_users_line_is_capped_so_nothing_is_cut_silently() {
+    let frame = "가".repeat(300);
+    let budget = line_budget(&frame);
+    let line = fit_line(&"나".repeat(400), budget);
+    let posted = compose(&frame, &line);
+    assert!(posted.chars().count() <= MAX_TEXT);
+    assert!(posted.ends_with(&format!("{line}.")), "the whole line is kept");
   }
 
   #[test]
