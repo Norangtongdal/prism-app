@@ -145,6 +145,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .onboard-character.is-faded { opacity: .25; }
 .onboard-bubble, .onboard-bubble-dot { display: grid; place-items: center; border-radius: 50%; background: white; box-shadow: 0 0 5px rgba(0, 0, 0, 0.25); }
 .onboard-bubble img { width: 48%; height: 48%; }
+.onboard-talk { position: absolute; display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; border-radius: 18px; background: white; box-shadow: 0 0 5px rgba(0, 0, 0, 0.25); font-size: 14px; font-weight: 600; color: var(--prism-ink, #262626); white-space: nowrap; }
+.onboard-talk::after { content: ""; position: absolute; left: 22px; bottom: -7px; width: 14px; height: 14px; background: white; transform: rotate(45deg); box-shadow: 3px 3px 4px rgba(0, 0, 0, 0.12); }
+.onboard-talk img { width: 18px; height: 18px; }
 .onboard-chips { display: flex; gap: 10px; }
 /* Figma SelectChip (8010:49 etc.): label Prism/Body/14-Medium for every state; unselected stroke 1px, selected 1.5px. */
 .select-chip { display: inline-flex; gap: 3px; padding: 6px 8px; border-radius: 999px; background: white; border: 1px solid var(--prism-color-border-subtle); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); }
