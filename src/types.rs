@@ -585,16 +585,9 @@ pub struct Auth {
   pub token: String,
 }
 
-pub const CATEGORIES: [&str; 8] = [
-  "정치",
-  "사회",
-  "경제",
-  "국제",
-  "환경",
-  "과학·기술",
-  "교육",
-  "문화",
-];
+/// Categories the app shows (DEC-261202-active-categories); the API keeps the
+/// full eight-category taxonomy only for stored data.
+pub const CATEGORIES: [&str; 3] = ["사회", "과학·기술", "교육"];
 
 #[cfg(test)]
 mod tests {
@@ -613,21 +606,10 @@ mod tests {
   }
 
   #[test]
-  fn categories_match_the_shared_eight_category_contract() {
-    assert_eq!(
-      CATEGORIES,
-      [
-        "정치",
-        "사회",
-        "경제",
-        "국제",
-        "환경",
-        "과학·기술",
-        "교육",
-        "문화"
-      ]
-    );
+  fn categories_match_the_active_category_contract() {
+    assert_eq!(CATEGORIES, ["사회", "과학·기술", "교육"]);
   }
+
 
   #[test]
   fn summary_is_visible_only_when_present_and_marked_generated() {
