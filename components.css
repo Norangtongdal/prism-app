@@ -111,4 +111,4 @@
 .page.settings .settings-item--plain { min-height: 56px; }
 .settings-item:hover { transform: none; filter: none; }
 /* SectionGap 4059:513 spans the full 393px frame, past the 20px page gutter. */
-.page.settings .settings-section-gap { margin: 0 -20px; }
+.page.settings .settings-section-gap { margin: 0; } /* container has no side padding; -20px overflowed */

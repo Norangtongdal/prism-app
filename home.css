@@ -34,7 +34,7 @@
 .home-source-count { display: inline; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .home-reason-trigger { display: grid; width: 24px; height: 24px; min-width: 24px; min-height: 24px; place-items: center; padding: 0; border-radius: 50%; background: transparent; }
 .home-reason-trigger img { width: 16px; height: 16px; filter: none; }
-.home-issue-open { display: grid; width: 100%; min-height: 0; justify-items: stretch; gap: 4px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--prism-color-text-strong); text-align: left; }
+.home-issue-open { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; width: 100%; min-height: 0; justify-items: stretch; gap: 4px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--prism-color-text-strong); text-align: left; }
 .home-issue-open:hover { transform: none; filter: none; }
 .home-issue-title { color: var(--prism-color-text-strong); font-size: var(--prism-font-title-14); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-14); }
 .home-issue-summary { display: grid; gap: 2px; }

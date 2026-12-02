@@ -208,7 +208,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .field-error, .form-error { color: #b4232c; }
 .divider { text-align: center; margin: 24px 0; color: var(--prism-muted); }
 .agreement-list { display: grid; gap: 8px; margin: 16px 0; }
-.interest-grid { flex-wrap: wrap; }
+
 .interest-chip.active { background: var(--prism-brand); color: white; }
 .record-form { display: grid; gap: 10px; margin: 16px 0; }
 .record-context, .counter, .record-preview { color: var(--prism-muted); font-size: 13px; }
