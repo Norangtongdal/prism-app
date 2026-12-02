@@ -135,15 +135,15 @@ test.describe("D 생각 버퍼", () => {
     await expect(page.getByText(edited)).toBeVisible({ timeout: 15_000 });
   });
 
-  test("D-12 AI 초안 실패 → 내 답변을 이어 붙인 초안이 열림, 오류 없이 계속", async ({ page }) => {
-    // Adjusted per DEC-261124-thought-v2-3f8a: a failed draft falls back to the user's own answers (the
-    // old comment-draft failure toast no longer applies to this sheet).
+  test("D-12 '왜냐하면' 질문 실패 → 기본 질문, 뼈대는 내 답변, 직접 쓴 글은 그대로, 오류 없이 계속", async ({ page }) => {
+    // Adjusted per DEC-261202-own-words-draft: no AI draft; only the "왜냐하면" prompt uses AI.
     await signUp(page);
-    await page.route("**/v1/ai/thought-draft", (route: Route) => route.fulfill({ status: 500, json: { error: "provider" } }));
+    await page.route("**/v1/ai/thought-why", (route: Route) => route.fulfill({ status: 500, json: { error: "provider" } }));
     await openBufferFromBriefing(page);
     await thoughtToComplete(page, "D12 폴백 이유");
-    await expect(buffer(page).getByRole("textbox").nth(0)).toHaveValue(/생활 방식 변화/);
-    await expect(buffer(page).getByRole("textbox").nth(0)).toHaveValue(/D12 폴백 이유/);
+    await expect(buffer(page).locator(".thought-own-preview")).toContainText("「생활 방식 변화」");
+    await expect(buffer(page).locator(".thought-own-field textarea")).toHaveValue("D12 폴백 이유");
+    await expect(buffer(page).getByText("왜 그렇게 생각하게 됐나요?")).toBeVisible();
     await expect(buffer(page).getByRole("alert")).toHaveCount(0);
   });
 

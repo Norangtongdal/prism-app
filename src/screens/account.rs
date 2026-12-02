@@ -45,7 +45,8 @@ pub async fn persist_session(token: &str) -> Result<bool, String> {
 
 pub async fn route_after_login(key: String, screen: RwSignal<Screen>, error: RwSignal<String>) {
   match api::request::<Items<String>>("GET", "/v1/me/interests", Some(&key), None::<&()>).await {
-    Ok(data) if data.items.is_empty() => screen.set(Screen::Interests),
+    // Only removed categories left (DEC-261202-active-categories): ask again.
+    Ok(data) if super::interests_logic::active_interests(data.items.clone()).is_empty() => screen.set(Screen::Interests),
     Ok(_) => screen.set(Screen::Home),
     Err(message) => error.set(format!(
       "로그인은 완료됐지만 관심 분야를 불러오지 못했어요. {message}"

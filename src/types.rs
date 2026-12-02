@@ -326,8 +326,11 @@ pub struct ThoughtWhyResponse {
 /// when the server kept the original.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct ThoughtPolishResponse {
-  pub text:    String,
-  pub changed: bool,
+  pub text:     String,
+  pub changed:  bool,
+  /// True when the server could not polish (budget, provider, rejected output).
+  #[serde(default)]
+  pub fallback: bool,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
