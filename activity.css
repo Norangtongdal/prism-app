@@ -81,3 +81,17 @@
 .thought-buffer-trail li span { color:var(--prism-color-brand); font-weight:var(--prism-font-weight-medium); }
 .thought-buffer-trail li strong { font-weight:var(--prism-font-weight-regular); color:var(--prism-color-text-secondary); }
 .thought-saved-toast { position:fixed; z-index:70; left:20px; right:20px; bottom:calc(110px + env(safe-area-inset-bottom)); display:flex; justify-content:space-between; padding:14px 16px; border-radius:var(--prism-radius-lg); background:var(--prism-color-surface); box-shadow:var(--prism-shadow-sheet); }
+
+/* 자기 언어 초안 (DEC-261202-own-words-draft): skeleton light, own words bold. */
+.thought-own-preview { padding:14px 16px; border-radius:12px; background:var(--prism-color-brand-subtle); font-size:var(--prism-font-body-15, 15px); line-height:1.6; }
+.thought-own-frame { color:var(--prism-color-text-secondary); }
+.thought-own-words { color:var(--prism-color-text-primary); font-weight:700; }
+.thought-own-field .thought-own-question { display:block; font-weight:700; color:var(--prism-color-text-primary); margin-bottom:6px; }
+.thought-own-field .thought-own-prefix { display:block; font-size:var(--prism-font-caption-12); color:var(--prism-color-brand); font-weight:var(--prism-font-weight-medium); }
+.thought-own-field textarea { min-height:72px; }
+.thought-own-hints { display:flex; flex-wrap:wrap; gap:8px; }
+.thought-own-polish { display:flex; flex-direction:column; gap:8px; align-items:flex-start; }
+.thought-own-proposal { width:100%; padding:12px 14px; border:1px solid #dadada; border-radius:12px; }
+.thought-own-proposal p { margin:0; line-height:1.6; }
+.thought-own-proposal mark { background:#fff4c2; border-radius:4px; padding:0 2px; }
+.thought-own-proposal-actions { display:flex; gap:12px; margin-top:6px; }

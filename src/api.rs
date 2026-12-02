@@ -167,6 +167,19 @@ pub async fn thought_draft(
   request("POST", "/v1/ai/thought-draft", Some(token), Some(payload)).await
 }
 
+/// The "왜냐하면" question and hint words (`POST /v1/ai/thought-why`).
+pub async fn thought_why(
+  payload: &crate::types::ThoughtDraftRequest,
+  token: &str,
+) -> Result<crate::types::ThoughtWhyResponse, String> {
+  request("POST", "/v1/ai/thought-why", Some(token), Some(payload)).await
+}
+
+/// Optional 다듬기 of the user's own line (`POST /v1/ai/thought-polish`).
+pub async fn thought_polish(text: &str, token: &str) -> Result<crate::types::ThoughtPolishResponse, String> {
+  request("POST", "/v1/ai/thought-polish", Some(token), Some(&serde_json::json!({ "text": text }))).await
+}
+
 /// Saves a v2 thought privately (`POST /v1/me/thoughts`).
 pub async fn create_thought_v2(
   payload: &crate::types::ThoughtV2Payload,

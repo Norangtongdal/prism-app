@@ -50,9 +50,10 @@ fn fallback_step2() -> Options {
 
 fn fallback_step3() -> Options {
   Options {
-    question: "앞선 답변을 바탕으로 무엇을 더 고려해야 할까요?".into(),
-    keywords: vec!["필요한 기준".into(), "영향받는 사람".into(), "남은 우려".into()],
-    clues: vec!["공정성 기준".into(), "실행 가능성".into(), "남은 우려".into()],
+    // Distinct from the step-2 defaults so step 3 never repeats them (prism-api fallbackThoughtNext).
+    question: "그 점을 판단하려면 무엇이 더 필요할까요?".into(),
+    keywords: vec!["판단할 기준".into(), "확인하고 싶은 자료".into(), "더 들어볼 목소리".into()],
+    clues: vec!["실제 사례와 통계".into(), "당사자들의 이야기".into(), "다른 나라의 사례".into()],
   }
 }
 
@@ -171,24 +172,64 @@ pub(crate) fn build_answers_with_clues(
   })
 }
 
-/// The local draft used when the AI draft is unavailable: the user's own answers
-/// joined in order, as prism-api's fallback does (never empty for valid answers).
-fn fallback_draft(answers: &ThoughtFlowAnswers) -> String {
-  let mut parts: Vec<&str> = vec![answers.step1.value.as_str()];
-  parts.extend(answers.step2.keywords.iter().filter(|item| item.as_str() != UNSURE).map(String::as_str));
-  parts.push(answers.step2.clue.as_deref().unwrap_or(""));
-  parts.push(answers.step2.text.as_str());
-  parts.extend(answers.step3.keywords.iter().filter(|item| item.as_str() != UNSURE).map(String::as_str));
-  parts.push(answers.step3.clue.as_deref().unwrap_or(""));
-  parts.push(answers.step3.text.as_str());
-  let joined = parts
-    .into_iter()
-    .map(str::trim)
-    .filter(|item| !item.is_empty())
-    .collect::<Vec<_>>()
-    .join(" ");
-  joined.chars().take(MAX_TEXT).collect()
+/// The frame sentence built from the chosen answers only (no AI,
+/// DEC-261202-own-words-draft). The user's own reason follows "왜냐하면".
+pub(crate) fn skeleton(answers: &ThoughtFlowAnswers) -> String {
+  let quote = |items: &[&str]| items.iter().map(|item| format!("「{item}」")).collect::<Vec<_>>().join(", ");
+  let mut out: Vec<String> = Vec::new();
+  let first = answers.step1.value.trim();
+  if answers.step1.kind == "choice" && first == UNSURE_STEP1 {
+    out.push("저는 아직 무엇이 가장 신경 쓰이는지 정하지 못했어요.".into());
+  } else if !first.is_empty() {
+    out.push(format!("저는 「{first}」 부분이 가장 신경 쓰였어요."));
+  }
+  let picked2: Vec<&str> = answers.step2.keywords.iter().map(String::as_str).filter(|item| *item != UNSURE).collect();
+  if !picked2.is_empty() {
+    out.push(format!("{}부터 생각해 봐야 한다고 봐요.", quote(&picked2)));
+  } else if answers.step2.keywords.iter().any(|item| item == UNSURE) {
+    match answers.step2.clue.as_deref().filter(|clue| !clue.trim().is_empty()) {
+      Some(clue) => out.push(format!("「{clue}」에 대해 더 알고 싶어요.")),
+      None => out.push("어떤 쪽이 먼저인지는 아직 모르겠어요.".into()),
+    }
+  }
+  let picked3: Vec<&str> = answers.step3.keywords.iter().map(String::as_str).filter(|item| *item != UNSURE).collect();
+  if !picked3.is_empty() {
+    out.push(format!("특히 {} 쪽을 중요하게 봐요.", quote(&picked3)));
+  } else if answers.step3.keywords.iter().any(|item| item == UNSURE) {
+    match answers.step3.clue.as_deref().filter(|clue| !clue.trim().is_empty()) {
+      Some(clue) => out.push(format!("판단하려면 「{clue}」부터 살펴보고 싶어요.")),
+      None => out.push("어떤 점을 중요하게 볼지는 아직 모르겠어요.".into()),
+    }
+  }
+  out.join(" ")
 }
+
+/// Skeleton plus the user's own reason; an empty reason posts the skeleton alone.
+pub(crate) fn compose(skeleton: &str, because: &str) -> String {
+  let because = because.trim();
+  let text = if because.is_empty() {
+    skeleton.to_owned()
+  } else {
+    let ended = if because.ends_with(['.', '!', '?', '…', '요', '다']) { because.to_owned() } else { format!("{because}.") };
+    format!("{skeleton} 왜냐하면 {ended}").trim().to_owned()
+  };
+  text.chars().take(MAX_TEXT).collect()
+}
+
+/// Free text the user already typed in steps 2–3 seeds the "왜냐하면" blank.
+pub(crate) fn because_prefill(step2_text: &str, step3_text: &str) -> String {
+  [step2_text.trim(), step3_text.trim()].into_iter().filter(|text| !text.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
+/// Words of the polished line, flagged when they were not in the user's line.
+pub(crate) fn polish_marks(original: &str, polished: &str) -> Vec<(String, bool)> {
+  let own: Vec<&str> = original.split_whitespace().collect();
+  polished.split_whitespace().map(|word| (word.to_owned(), !own.contains(&word))).collect()
+}
+
+const WHY_FALLBACK_QUESTION: &str = "왜 그렇게 생각하게 됐나요?";
+
+fn why_fallback_hints() -> Vec<String> { vec!["내 경험".into(), "걱정되는 점".into(), "기대하는 점".into()] }
 
 /// Step-2 answer as sent to the API and as used for the step-3 summary.
 fn step2_summary(keywords: &[String], clue: Option<&str>, text: &str) -> String {
@@ -212,12 +253,12 @@ async fn next_options(request: ThoughtNextRequest, token: Option<String>, fallba
   }
 }
 
-/// AI draft from the answers, or the local joined draft when unavailable.
-async fn draft_for(answers: ThoughtFlowAnswers, token: Option<String>) -> String {
-  let fallback = fallback_draft(&answers);
+/// The AI "왜냐하면" question and hints, or the local default.
+async fn why_for(answers: ThoughtFlowAnswers, token: Option<String>) -> (String, Vec<String>) {
+  let fallback = (WHY_FALLBACK_QUESTION.to_owned(), why_fallback_hints());
   let Some(token) = token else { return fallback };
-  match api::thought_draft(&ThoughtDraftRequest { answers }, &token).await {
-    Ok(response) if !response.draft.trim().is_empty() => response.draft,
+  match api::thought_why(&ThoughtDraftRequest { answers }, &token).await {
+    Ok(response) if response.hints.len() == 3 && !response.question.trim().is_empty() => (response.question, response.hints),
     _ => fallback,
   }
 }
@@ -248,7 +289,13 @@ struct Flow {
   step3_text:        RwSignal<String>,
   step3_clue:        RwSignal<Option<String>>,
   step3_options:     RwSignal<Option<Options>>,
+  /// The user's own "왜냐하면" line (the skeleton is derived from the answers).
   draft:             RwSignal<String>,
+  why_question:      RwSignal<String>,
+  why_hints:         RwSignal<Vec<String>>,
+  /// A 다듬기 proposal waiting for the user's choice.
+  polished:          RwSignal<Option<String>>,
+  polish_note:       RwSignal<String>,
   /// True while a question or the draft is being prepared; disables the advance buttons.
   loading:           RwSignal<bool>,
   error:             RwSignal<String>,
@@ -274,6 +321,10 @@ impl Flow {
       step3_clue:        RwSignal::new(None),
       step3_options:     RwSignal::new(None),
       draft:             RwSignal::new(String::new()),
+      why_question:      RwSignal::new(WHY_FALLBACK_QUESTION.to_owned()),
+      why_hints:         RwSignal::new(why_fallback_hints()),
+      polished:          RwSignal::new(None),
+      polish_note:       RwSignal::new(String::new()),
       loading:           RwSignal::new(false),
       error:             RwSignal::new(String::new()),
       generation:        RwSignal::new(0),
@@ -298,6 +349,10 @@ impl Flow {
     self.step3_clue.set(None);
     self.step3_options.set(None);
     self.draft.set(String::new());
+    self.why_question.set(WHY_FALLBACK_QUESTION.to_owned());
+    self.why_hints.set(why_fallback_hints());
+    self.polished.set(None);
+    self.polish_note.set(String::new());
     self.loading.set(false);
     self.error.set(String::new());
   }
@@ -325,6 +380,12 @@ impl Flow {
       &self.step3_text.get_untracked(),
       step3_clue.as_deref(),
     )
+  }
+
+  /// The text that is posted or saved: skeleton + the user's own reason.
+  fn composed(self) -> Option<String> {
+    let answers = self.answers()?;
+    Some(compose(&skeleton(&answers), &self.draft.get_untracked()))
   }
 
   fn has_step1_answer(self) -> bool {
@@ -483,29 +544,55 @@ pub fn ThoughtBuffer(
     });
   });
 
-  // 정리 보기: the AI draft from the answers, then the completion step.
+  // 정리 보기: the skeleton comes from the answers at once; the user writes the
+  // reason. Only the "왜냐하면" question and hint words are asked of the AI.
   let make_draft = Callback::new(move |()| {
     let Some(answers) = flow.answers() else { return };
-    flow.loading.set(true);
     flow.error.set(String::new());
+    flow.polished.set(None);
+    flow.polish_note.set(String::new());
+    flow.draft.set(because_prefill(&flow.step2_text.get_untracked(), &flow.step3_text.get_untracked()));
+    flow.why_question.set(WHY_FALLBACK_QUESTION.to_owned());
+    flow.why_hints.set(why_fallback_hints());
+    flow.step.set(4);
     let run = flow.generation.get_untracked();
     let auth = token.get_untracked();
     spawn_local(async move {
-      let draft = draft_for(answers, auth).await;
+      let (question, hints) = why_for(answers, auth).await;
       if flow.generation.get_untracked() == run {
-        flow.draft.set(draft);
-        flow.step.set(4);
-        flow.loading.set(false);
+        flow.why_question.set(question);
+        flow.why_hints.set(hints);
+      }
+    });
+  });
+
+  // 다듬기 (선택): spelling and connectives only; the user accepts or keeps their line.
+  let polish = Callback::new(move |()| {
+    let line = flow.draft.get_untracked().trim().to_owned();
+    let Some(auth) = token.get_untracked() else { return };
+    if line.is_empty() {
+      return;
+    }
+    flow.loading.set(true);
+    flow.polish_note.set(String::new());
+    let run = flow.generation.get_untracked();
+    spawn_local(async move {
+      let result = api::thought_polish(&line, &auth).await;
+      if flow.generation.get_untracked() != run {
+        return;
+      }
+      flow.loading.set(false);
+      match result {
+        Ok(response) if response.changed && response.text.trim() != line => flow.polished.set(Some(response.text)),
+        Ok(_) => flow.polish_note.set("고칠 곳이 없어요. 지금 문장 그대로 좋아요.".into()),
+        Err(_) => flow.polish_note.set("지금은 다듬을 수 없어요. 지금 문장 그대로 써도 괜찮아요.".into()),
       }
     });
   });
 
   // 이 정리로 댓글 초안 쓰기: the composer opens with the edited draft.
   let hand_off = Callback::new(move |()| {
-    let draft = flow.draft.get_untracked();
-    if draft.trim().is_empty() {
-      return;
-    }
+    let Some(draft) = flow.composed().filter(|text| !text.trim().is_empty()) else { return };
     comment_draft.set(Some(draft));
     open.set(false);
     screen.set(Screen::Comments);
@@ -519,7 +606,7 @@ pub fn ThoughtBuffer(
       return;
     };
     let Some(answers) = flow.answers() else { return };
-    let draft = flow.draft.get_untracked().trim().to_owned();
+    let draft = flow.composed().unwrap_or_default().trim().to_owned();
     if draft.is_empty() {
       return;
     }
@@ -585,7 +672,7 @@ pub fn ThoughtBuffer(
                                   1 => step_one(flow, setup.clone(), go_two, skip).into_any(),
                                   2 => step_two(flow, go_three).into_any(),
                                   3 => step_three(flow, make_draft).into_any(),
-                                  _ => step_complete(flow, hand_off, save_private).into_any(),
+                                  _ => step_complete(flow, hand_off, save_private, polish).into_any(),
                               }}
                           </> }.into_any(),
                       }
@@ -861,7 +948,7 @@ fn step_three(flow: Flow, next: Callback<()>) -> AnyView {
   .into_any()
 }
 
-fn step_complete(flow: Flow, hand_off: Callback<()>, save_private: Callback<()>) -> AnyView {
+fn step_complete(flow: Flow, hand_off: Callback<()>, save_private: Callback<()>, polish: Callback<()>) -> AnyView {
   let trail_one = move || flow.step1.with(|answer| answer.as_ref().map(|picked| picked.value.clone()).unwrap_or_default());
   let trail_two = move || {
     let clue = flow.step2_clue.get();
@@ -873,21 +960,70 @@ fn step_complete(flow: Flow, hand_off: Callback<()>, save_private: Callback<()>)
     let clue = flow.step3_clue.get();
     step2_summary(&keywords, clue.as_deref(), &text)
   };
+  let frame = move || {
+    let _ = (flow.step1.get(), flow.step2_keywords.get(), flow.step3_keywords.get());
+    flow.answers().map(|answers| skeleton(&answers)).unwrap_or_default()
+  };
+  let input_ref = NodeRef::<leptos::html::Textarea>::new();
+  let set_line = move |value: String| {
+    flow.draft.set(value.clone());
+    flow.polished.set(None);
+    flow.polish_note.set(String::new());
+    if let Some(el) = input_ref.get_untracked() {
+      el.set_value(&value);
+    }
+  };
+  let add_hint = move |hint: String| {
+    let current = flow.draft.get_untracked();
+    let joined = if current.trim().is_empty() { hint } else { format!("{} {hint}", current.trim_end()) };
+    set_line(joined.chars().take(MAX_TEXT).collect());
+  };
+  let empty = move || frame().trim().is_empty() && flow.draft.with(|text| text.trim().is_empty());
   view! { <div class="thought-buffer-body">
       <section class="thought-buffer-step thought-buffer-complete">
-          <h3>"내 생각 정리 초안"</h3>
-          <p class="thought-buffer-hint">"내가 답한 내용만 이어 붙였어요. 자유롭게 고친 뒤 쓸 곳을 골라 주세요."</p>
+          <h3>"내 생각 정리"</h3>
+          <p class="thought-buffer-hint">"고른 답으로 뼈대를 만들었어요. 왜 그렇게 생각하는지는 내 말로 한 줄만 써 주세요."</p>
           <ol class="thought-buffer-trail">
               <li><span>"1 쟁점"</span><strong>{trail_one}</strong></li>
               <li><span>"2 생각 확장"</span><strong>{trail_two}</strong></li>
               <li><span>"3 입장 구체화"</span><strong>{trail_three}</strong></li>
           </ol>
-          <label class="thought-buffer-field">
-              <span>"정리 초안 "<small>"눌러서 수정"</small></span>
-              <textarea maxlength="500" prop:value=move || flow.draft.get()
-                  on:input=move |event| flow.draft.set(event_target_value(&event))></textarea>
-              <small class="thought-buffer-count-text">{move || format!("{} / 500", flow.draft.get().chars().count())}</small>
+          <div class="thought-own-preview" aria-label="게시될 문장 미리보기">
+              <span class="thought-own-frame">{frame}</span>
+              {move || { let line = flow.draft.get(); (!line.trim().is_empty()).then(|| view! { <>
+                  <span class="thought-own-frame">" 왜냐하면 "</span><strong class="thought-own-words">{line.trim().to_owned()}</strong>
+              </> }) }}
+          </div>
+          <label class="thought-buffer-field thought-own-field">
+              <span class="thought-own-question">{move || flow.why_question.get()}</span>
+              <span class="thought-own-prefix">"왜냐하면"</span>
+              <textarea node_ref=input_ref maxlength="300" placeholder="____" prop:value=flow.draft.get_untracked()
+                  on:input=move |event| { flow.draft.set(event_target_value(&event)); flow.polished.set(None); flow.polish_note.set(String::new()); }></textarea>
+              <small class="thought-buffer-count-text">"한 단어도 괜찮아요. 비워 둬도 올릴 수 있어요."</small>
           </label>
+          <div class="thought-own-hints" role="group" aria-label="생각을 여는 단어">
+              {move || flow.why_hints.get().into_iter().map(|hint| {
+                  let label = hint.clone();
+                  view! { <button type="button" class="thought-chip" on:click=move |_| add_hint(hint.clone())>{label}</button> }
+              }).collect_view()}
+          </div>
+          <div class="thought-own-polish">
+              <button type="button" class="text-button" disabled=move || flow.loading.get() || flow.draft.with(|text| text.trim().is_empty())
+                  on:click=move |_| polish.run(())>{move || if flow.loading.get() { "다듬는 중…" } else { "다듬기 (선택) · 맞춤법과 연결만" }}</button>
+              {move || flow.polished.get().map(|proposal| {
+                  let original = flow.draft.get_untracked();
+                  let marks = polish_marks(&original, &proposal);
+                  let accept = proposal.clone();
+                  view! { <div class="thought-own-proposal" role="status">
+                      <p>{marks.into_iter().map(|(word, changed)| if changed { view! { <mark>{word}</mark>" " }.into_any() } else { view! { {word}" " }.into_any() }).collect_view()}</p>
+                      <div class="thought-own-proposal-actions">
+                          <button type="button" class="text-button" on:click=move |_| set_line(accept.clone())>"이대로 쓰기"</button>
+                          <button type="button" class="text-button" on:click=move |_| flow.polished.set(None)>"원래대로"</button>
+                      </div>
+                  </div> }
+              })}
+              {move || (!flow.polish_note.get().is_empty()).then(|| view! { <p class="thought-buffer-hint" role="status">{flow.polish_note.get()}</p> })}
+          </div>
           {private_note_public()}
           {move || (!flow.error.get().is_empty()).then(|| view! { <p class="form-error" role="alert">{flow.error.get()}</p> })}
       </section>
@@ -895,10 +1031,10 @@ fn step_complete(flow: Flow, hand_off: Callback<()>, save_private: Callback<()>)
       // MVP tier 3 (4-11): 기록만 저장하고 생각 버퍼를 닫아 현재 탭에 머문다(기록 보기 화면 없음).
       <footer class="thought-buffer-footer thought-buffer-footer-stack">
           <button type="button" class="prism-button prism-button--primary"
-              disabled=move || flow.draft.with(|text| text.trim().is_empty()) || flow.loading.get()
+              disabled=move || empty() || flow.loading.get()
               on:click=move |_| hand_off.run(())>"이 정리로 댓글 초안 쓰기"</button>
           <button type="button" class="prism-button prism-button--secondary"
-              disabled=move || flow.draft.with(|text| text.trim().is_empty()) || flow.loading.get()
+              disabled=move || empty() || flow.loading.get()
               on:click=move |_| save_private.run(())>"비공개로 기록하기"</button>
       </footer>
   }
@@ -994,7 +1130,7 @@ fn apply_fixture(
 mod tests {
   use {
     super::{
-      MAX_KEYWORDS, UNSURE, IssueLookupTarget, build_answers_with_clues, fallback_draft,
+      MAX_KEYWORDS, UNSURE, UNSURE_STEP1, IssueLookupTarget, build_answers_with_clues, because_prefill, compose, polish_marks, skeleton,
       issue_lookup_target, step2_summary, toggle_keyword,
     },
     crate::types::ThoughtAnswer,
@@ -1038,29 +1174,39 @@ mod tests {
   }
 
   #[test]
-  fn fallback_draft_joins_the_users_answers_in_order_and_skips_unsure() {
-    let step1 = ThoughtAnswer { kind: "choice".into(), value: "지식 시험의 의미".into() };
-    let answers = build_answers_with_clues(
-      &step1,
-      &strings(&["사고 과정", UNSURE]),
-      "이유를 설명해요.",
-      Some("관련 기술 살펴보기"),
-      &strings(&[UNSURE]),
-      "자기 말로 설명해요.",
-      Some("실행 가능성"),
-    )
-    .unwrap();
+  fn skeleton_uses_only_the_chosen_answers() {
+    let step1 = ThoughtAnswer { kind: "choice".into(), value: "시험의 공정성".into() };
+    let answers = build_answers_with_clues(&step1, &strings(&["평가 기준"]), "과정도 봐야 해요", None, &strings(&["설명 능력", "과제 평가"]), "", None).unwrap();
     assert_eq!(
-      fallback_draft(&answers),
-      "지식 시험의 의미 사고 과정 관련 기술 살펴보기 이유를 설명해요. 실행 가능성 자기 말로 설명해요."
+      skeleton(&answers),
+      "저는 「시험의 공정성」 부분이 가장 신경 쓰였어요. 「평가 기준」부터 생각해 봐야 한다고 봐요. 특히 「설명 능력」, 「과제 평가」 쪽을 중요하게 봐요."
+    );
+    // The typed text is the user's own words, so it never enters the skeleton.
+    assert!(!skeleton(&answers).contains("과정도"));
+    let unsure = ThoughtAnswer { kind: "choice".into(), value: UNSURE_STEP1.into() };
+    let answers = build_answers_with_clues(&unsure, &strings(&[UNSURE]), "", Some("다른 사례 찾아보기"), &strings(&[UNSURE]), "", None).unwrap();
+    assert_eq!(
+      skeleton(&answers),
+      "저는 아직 무엇이 가장 신경 쓰이는지 정하지 못했어요. 「다른 사례 찾아보기」에 대해 더 알고 싶어요. 어떤 점을 중요하게 볼지는 아직 모르겠어요."
     );
   }
 
   #[test]
-  fn fallback_draft_is_capped_at_500_characters() {
-    let step1 = ThoughtAnswer { kind: "custom".into(), value: "가".repeat(400) };
-    let answers = build_answers_with_clues(&step1, &strings(&["a"]), &"나".repeat(300), None, &strings(&["b"]), "", None).unwrap();
-    assert_eq!(fallback_draft(&answers).chars().count(), 500);
+  fn compose_adds_the_users_reason_or_posts_the_skeleton_alone() {
+    assert_eq!(compose("저는 A가 신경 쓰였어요.", ""), "저는 A가 신경 쓰였어요.");
+    assert_eq!(compose("저는 A가 신경 쓰였어요.", " 친구가 겪었어서 "), "저는 A가 신경 쓰였어요. 왜냐하면 친구가 겪었어서.");
+    assert_eq!(compose("저는 A가 신경 쓰였어요.", "공정해야 해요"), "저는 A가 신경 쓰였어요. 왜냐하면 공정해야 해요");
+    assert_eq!(compose(&"가".repeat(400), &"나".repeat(300)).chars().count(), 500);
+    assert_eq!(because_prefill(" 과정도 봐야 해요 ", ""), "과정도 봐야 해요");
+    assert_eq!(because_prefill("하나", "둘"), "하나 둘");
+  }
+
+  #[test]
+  fn polish_marks_only_words_the_user_did_not_write() {
+    assert_eq!(
+      polish_marks("감독관 이 너무 적어서", "감독관이 너무 적어서"),
+      vec![("감독관이".to_owned(), true), ("너무".to_owned(), false), ("적어서".to_owned(), false)]
+    );
   }
 
   #[test]
