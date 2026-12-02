@@ -361,7 +361,19 @@ pub struct ActivityComment {
   pub edited_at:      Option<i64>,
   pub reaction_count: u32,
   pub reply_count:    u32,
+  /// Older APIs send SQLite's `0`/`1` here instead of a boolean.
+  #[serde(deserialize_with = "bool_or_int")]
   pub reacted:        bool,
+}
+
+fn bool_or_int<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<bool, D::Error> {
+  #[derive(Deserialize)]
+  #[serde(untagged)]
+  enum Flag { Bool(bool), Int(i64) }
+  Ok(match Flag::deserialize(deserializer)? {
+    Flag::Bool(value) => value,
+    Flag::Int(value) => value != 0,
+  })
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
@@ -589,6 +601,16 @@ mod tests {
   use super::{
     ArticleDetail, BriefingData, CATEGORIES, Issue, visible_rewrite, visible_summary,
   };
+
+  #[test]
+  fn activity_comment_accepts_a_boolean_or_sqlite_flag() {
+    let row = |reacted: &str| format!(r#"{{"id":1,"issue_id":2,"article_id":3,"parent_id":null,"issue_title":"이슈","body":"댓글",
+      "created_at":10,"edited_at":null,"reaction_count":0,"reply_count":0,"reacted":{reacted}}}"#);
+    for (raw, expected) in [("0", false), ("1", true), ("false", false), ("true", true)] {
+      let parsed: super::ActivityComment = serde_json::from_str(&row(raw)).unwrap();
+      assert_eq!(parsed.reacted, expected, "{raw}");
+    }
+  }
 
   #[test]
   fn categories_match_the_shared_eight_category_contract() {

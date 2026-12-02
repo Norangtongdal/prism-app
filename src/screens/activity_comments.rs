@@ -265,7 +265,7 @@ pub fn ActivityComments(
             crate::records::empty_state("로그인하고 내 활동을 모아보세요", "저장한 이슈와 내 댓글, 생각 기록을 한곳에서 볼 수 있어요.", "로그인하기", screen, Screen::Login)
         } else { view! { <>
             {move || if error.get().is_empty() { view! { <span></span> }.into_any() } else { view! { <InlineAlert message=error.get()/> }.into_any() }}
-            <crate::records::ActivityScrollPane index=1 positions=positions>{list()}</crate::records::ActivityScrollPane>
+            <crate::records::ActivityScrollPane index=1 positions=positions>{list}</crate::records::ActivityScrollPane>
             {move || if toast.get().is_empty() { view! { <span></span> }.into_any() } else { view! { <div class="toast" role="status">{toast.get()}<button type="button" on:click=move |_| toast.set(String::new())>"닫기"</button></div> }.into_any() }}
         </> }.into_any() }}
         {move || delete_id.get().map(|_| view! { <ActionConfirm title="댓글을 삭제할까요?".into() message="삭제한 댓글은 되돌릴 수 없어요.".into() confirm_label="삭제".into() cancel_label="취소".into() tone="danger"
