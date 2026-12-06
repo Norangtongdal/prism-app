@@ -455,7 +455,7 @@ pub fn Booth(issue_id: i64) -> impl IntoView {
           <Show when=move || step.get() == Step::Thought>
               <thought::ThoughtSheet/>
           </Show>
-          {move || ctx.sheet.get().map(|sheet| ui::render_sheet(sheet))}
+          {move || ctx.sheet.get().map(ui::render_sheet)}
           <Show when=move || ctx.next_card.get()>
               <issue::NextCard/>
           </Show>
@@ -479,9 +479,7 @@ mod tests {
 
   #[test]
   fn saved_state_round_trips_and_tolerates_missing_fields() {
-    let mut saved = Saved::default();
-    saved.step = Some(Step::Map);
-    saved.max_step = 4;
+    let mut saved = Saved { step: Some(Step::Map), max_step: 4, ..Saved::default() };
     saved.th.answers.s1_key = Some('B');
     saved.sv.likert.insert("q1".into(), 5);
     let raw = serde_json::to_string(&saved).unwrap();
