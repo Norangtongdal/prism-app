@@ -107,7 +107,7 @@ button img { width: 18px; height: 18px; }
 .state { background: #f5f6ff; padding: 24px; margin: 20px 0; border-radius: 18px; line-height: 1.5; }
 .onboard { margin: auto 0; text-align: center; }
 .splash { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: var(--prism-brand); color: white; margin: -18px -20px -90px; }
-.splash img { width: 200px; max-width: 75%; }
+.splash img { max-width: 75%; }
 .onboard button { width: 100%; margin: 10px 0; }
 .hero-image { width: 160px; height: 160px; object-fit: contain; margin: 0 auto 25px; }
 .primary-link { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 12px; border-radius: 16px; background: var(--prism-brand); color: white; text-decoration: none; font-weight: 700; }
@@ -129,36 +129,53 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 
 /* The launch journey uses the entire viewport rather than the feed shell. */
 .container.immersive { padding: 0; max-width: 540px; overflow: hidden; }
-.immersive .splash { min-height: 100svh; margin: 0; padding: env(safe-area-inset-top) 20px env(safe-area-inset-bottom); }
+.immersive .splash { min-height: 100svh; margin: 0; padding: 0 20px 15px; }
 .splash-wordmark { width: 176.8px; height: 80.6px; filter: brightness(0) invert(1); }
 .splash-slogan { font-size: 15px; font-weight: 500; }
+.splash .splash-slogan { margin: 0; line-height: 20px; text-align: center; }
 .onboard-screen { display: flex; flex: 1; flex-direction: column; min-height: 100svh; background: white; padding-top: env(safe-area-inset-top); overflow: hidden; }
 .onboard-screen.is-subtle { background: var(--prism-brand-subtle); }
 .onboard-topbar { display: flex; justify-content: flex-end; padding: 4px 8px; }
 .icon-button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 10px; border-radius: 50%; background: transparent; }
 .icon-button img { width: 22px; height: 22px; }
-.onboard-copy { padding: 24px 20px 0; }
+.onboard-topbar .onboard-close { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 8px; }
+.onboard-topbar .icon-button img { width: 24px; height: 24px; }
+.onboard-copy { display: flex; flex-direction: column; gap: 12px; padding: 24px 20px 0; }
 .onboard-title { font-size: 24px; font-weight: var(--prism-font-weight-bold); line-height: 32px; color: #454342; letter-spacing: normal; }
-.onboard-body { color: var(--prism-muted); font-size: 15px; font-weight: var(--prism-font-weight-medium); line-height: 20px; }
+.onboard-body { margin: 0; color: var(--prism-muted); font-size: 15px; font-weight: var(--prism-font-weight-medium); line-height: 20px; }
 .onboard-illustration { position: relative; flex: 1; min-height: 280px; overflow: hidden; }
 .onboard-character, .onboard-bubble, .onboard-bubble-dot, .onboard-chips, .onboard-note { position: absolute; }
 .onboard-character.is-faded { opacity: .25; }
+.onboard-character.is-mirrored { transform: scaleX(-1); }
 .onboard-bubble, .onboard-bubble-dot { display: grid; place-items: center; border-radius: 50%; background: white; box-shadow: 0 0 5px rgba(0, 0, 0, 0.25); }
 .onboard-bubble img { width: 48%; height: 48%; }
-.onboard-talk { position: absolute; display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; border-radius: 18px; background: white; box-shadow: 0 0 5px rgba(0, 0, 0, 0.25); font-size: 14px; font-weight: 600; color: var(--prism-ink, #262626); white-space: nowrap; }
-.onboard-talk::after { content: ""; position: absolute; left: 22px; bottom: -7px; width: 14px; height: 14px; background: white; transform: rotate(45deg); box-shadow: 3px 3px 4px rgba(0, 0, 0, 0.12); }
-.onboard-talk img { width: 18px; height: 18px; }
-.onboard-chips { display: flex; gap: 10px; }
+/* Figma 1:256 bubble icons are brand #6478ff over shared #262626-free vectors;
+   `brightness(0)` forces black, then this chain resolves to #6478ff. */
+.onboard-step-1 .onboard-bubble img { filter: brightness(0) invert(41.6%) sepia(74.2%) saturate(447.6%) hue-rotate(194.9deg) brightness(102.2%) contrast(118.4%); }
+.onboard-step-1 .onboard-bubble.is-users-round img { width: 30px; height: 30px; }
+.onboard-step-1 .onboard-bubble.is-cpu img { width: 24px; height: 24px; }
+.onboard-step-3 .onboard-bubble.is-lightbulb img { width: 24px; height: 24px; filter: brightness(0) invert(41.6%) sepia(74.2%) saturate(447.6%) hue-rotate(194.9deg) brightness(102.2%) contrast(118.4%); }
+.onboard-reason { position: absolute; width: 92px; height: 77px; transform-origin: 50% 50%; }
+.onboard-reason-body { display: flex; flex-direction: column; gap: 6px; width: 92px; height: 64px; padding: 10px 12px; border-radius: 14px; background: #fff; box-shadow: 0 4px 20px rgba(0,0,0,.08); }
+.onboard-reason-body img { width: 18px; height: 18px; }
+.onboard-reason-line { height: 7px; border-radius: 3.5px; background: #f2f2f3; }
+.onboard-reason-tail { position: absolute; left: 38px; top: 63px; width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 12px solid #fff; }
+.onboard-chips { display: flex; gap: 8px; }
 /* Figma SelectChip (8010:49 etc.): label Prism/Body/14-Medium for every state; unselected stroke 1px, selected 1.5px. */
 .select-chip { display: inline-flex; gap: 3px; padding: 6px 8px; border-radius: 999px; background: white; border: 1px solid var(--prism-color-border-subtle); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); }
 .select-chip.is-decorative { pointer-events: none; opacity: .85; }
 .select-chip.is-selected, .select-chip.is-highlighted { background: var(--prism-brand-subtle); border: 1.5px solid var(--prism-brand); color: var(--prism-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); box-shadow: var(--prism-shadow-floating); }
 .select-chip.is-highlighted { background: var(--prism-brand-subtle); border: 1.5px solid var(--prism-brand); color: var(--prism-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); box-shadow: var(--prism-shadow-floating); }
 .select-chip img { width: 14px; height: 14px; }
-.onboard-note { display: grid; gap: 8px; padding: 12px 16px 16px; background: var(--prism-color-surface); border-radius: var(--prism-radius-lg); box-shadow: var(--prism-shadow-floating); }
-.onboard-note-head { display: flex; align-items: center; gap: 4px; font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
-.onboard-note-head img { width: 16px; }
-.onboard-note-line { height: 6px; border-radius: 3px; background: #dadada; }
+/* Figma 1:256 SelectChip: full-opacity onboarding chips only, so the shared
+   interests-screen .select-chip stays unchanged. */
+.onboard-chips .select-chip { gap: 4px; padding: 8px 16px; border: 1px solid #dadada; background: #fff; color: #262626; font-size: 14px; font-weight: var(--prism-font-weight-medium); line-height: 20px; box-shadow: 0 4px 20px rgba(0,0,0,.08); opacity: 1; }
+.onboard-chips .select-chip.is-selected, .onboard-chips .select-chip.is-highlighted { border: 1.5px solid var(--prism-brand); background: var(--prism-brand-subtle); color: var(--prism-brand); box-shadow: 0 4px 20px rgba(0,0,0,.08); }
+.onboard-chips .select-chip img { width: 16px; height: 16px; filter: brightness(0) invert(41.6%) sepia(74.2%) saturate(447.6%) hue-rotate(194.9deg) brightness(102.2%) contrast(118.4%); }
+.onboard-note { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 16px; background: #fff; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,.08); transform-origin: 50% 50%; }
+.onboard-note-head { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: var(--prism-font-weight-medium); line-height: 18px; color: var(--prism-brand); }
+.onboard-note-head img { width: 17.58px; height: 17.58px; filter: brightness(0) invert(41.6%) sepia(74.2%) saturate(447.6%) hue-rotate(194.9deg) brightness(102.2%) contrast(118.4%); }
+.onboard-note-line { height: 6px; border-radius: 3px; background: #f2f2f3; }
 .onboard-actions { display: grid; justify-items: center; gap: 24px; padding: 16px 20px calc(env(safe-area-inset-bottom) + 8px); }
 .page-indicator { display: flex; gap: 8px; align-items: center; }
 .page-dot { width: 8px; height: 8px; border-radius: 999px; background: #dadada; }
