@@ -1,12 +1,12 @@
-//! Phase 1 Figma section `4091:13913`: splash and onboarding frames `41:4348`,
-//! `41:4407`, `41:4445`, `41:4488`.
+//! Splash and onboarding in Figma file `quVtmWRccVBXIxNPf3fXrY`:
+//! `1:249`, `1:256`, `1:282`, and `1:323`.
 //!
 //! The 1.2-second splash timer and first-run routing stay in `app.rs`; this
 //! module only renders the screens and owns the onboarding completion write.
 use {
   crate::{
     components::{ButtonVariant, PrismButton},
-    types::Screen,
+    types::{CATEGORIES, Screen},
   },
   leptos::prelude::*,
 };
@@ -43,14 +43,13 @@ struct StepCopy {
   subtle_background: bool,
 }
 
-/// Copy follows the final Figma onboarding frames `41:4407`, `41:4445`, and
-/// `41:4488`.
+/// Frames `1:256`, `1:282`, and `1:323`, with the active app categories.
 fn copy(step: u8) -> StepCopy {
   match clamp_step(step) {
     1 => StepCopy {
       title:             "관심 분야 이슈를 한눈에",
       body:              [
-        "사회, 과학·기술, 교육 분야 이슈의",
+        "사회, 과학·기술, 교육 등 관심 있는 분야의",
         "핵심만 짧고 중립적으로 정리해 드려요",
       ],
       subtle_background: false,
@@ -86,7 +85,7 @@ fn finish(screen: RwSignal<Screen>) {
   screen.set(AFTER_ONBOARDING);
 }
 
-/// A-SP01: brand background, white wordmark and slogan (Figma 41:4348).
+/// A-SP01: brand background, white wordmark and slogan (Figma 1:249).
 #[component]
 pub fn Splash() -> impl IntoView {
   view! {
@@ -156,7 +155,7 @@ pub fn Onboarding(screen: RwSignal<Screen>, step: u8) -> impl IntoView {
   }
 }
 
-/// Figma PageIndicator 40:4404: active dot 20x8 brand, inactive 8x8, gap 8.
+/// Figma PageIndicator 1:153: active dot 20x8 brand, inactive 8x8, gap 8.
 #[component]
 fn PageIndicator(step: u8) -> impl IntoView {
   let dots = (1..=STEP_COUNT)
@@ -180,18 +179,29 @@ fn PageIndicator(step: u8) -> impl IntoView {
 /// frame.
 fn place(left: u16, top: u16, size: u16) -> String { format!("left:{left}px;top:{top}px;width:{size}px") }
 
-/// A decorative speech bubble with a short, neutral reason.
-fn talk(text: &'static str, icon: &'static str, left: u16, top: u16) -> impl IntoView {
+/// A Figma `speech bubble` reason card: an 18px icon over two grey placeholder
+/// lines, white body with a downward tail. The revised art carries no text.
+fn reason(icon: &'static str, left: f32, top: f32, rotation: f32) -> impl IntoView {
+  let style = if rotation == 0.0 {
+    format!("left:{left}px;top:{top}px")
+  } else {
+    format!("left:{left}px;top:{top}px;transform:rotate({rotation}deg)")
+  };
   view! {
-      <span class="onboard-talk" style=format!("left:{left}px;top:{top}px")>
-          <img src=format!("{ICONS}/{icon}.svg") alt=""/>{text}
+      <span class="onboard-reason" style=style>
+          <span class="onboard-reason-body">
+              <img src=format!("{ICONS}/{icon}.svg") alt=""/>
+              <span class="onboard-reason-line" style="width:64px"></span>
+              <span class="onboard-reason-line" style="width:44px"></span>
+          </span>
+          <span class="onboard-reason-tail"></span>
       </span>
   }
 }
 
 fn bubble(icon: &'static str, left: u16, top: u16, size: u16) -> impl IntoView {
   view! {
-      <span class="onboard-bubble" style=format!("{};height:{size}px", place(left, top, size))>
+      <span class=format!("onboard-bubble is-{icon}") style=format!("{};height:{size}px", place(left, top, size))>
           <img src=format!("{ICONS}/{icon}.svg") alt=""/>
       </span>
   }
@@ -215,30 +225,32 @@ fn character(name: &'static str, position: (u16, u16), size: (f32, f32), extra: 
 fn illustration(step: u8) -> AnyView {
   match clamp_step(step) {
     1 => view! {
-        {character("confident", (153, 162), (210.0, 262.5), "")}
+        {character("goggles-confident", (153, 162), (210.0, 262.5), "")}
         {dot(135, 248, 10)}
         {dot(107, 218, 16)}
-        {bubble("graduation-cap", 102, 106, 68)}
-        {bubble("cpu", 58, 156, 56)}
+        {bubble(super::interests_logic::icon_name(CATEGORIES[0]), 102, 106, 68)}
+        {bubble(super::interests_logic::icon_name(CATEGORIES[1]), 58, 156, 56)}
         <div class="onboard-chips is-decorative" style="left:46px;top:448px">
-            <span class="select-chip is-decorative is-highlighted"><img src=format!("{ICONS}/check.svg") alt=""/>"교육"</span>
-            <span class="select-chip is-decorative is-highlighted"><img src=format!("{ICONS}/check.svg") alt=""/>"사회"</span>
-            <span class="select-chip is-decorative">"과학·기술"</span>
+            <span class="select-chip is-decorative is-highlighted"><img src=format!("{ICONS}/check.svg") alt=""/>{CATEGORIES[0]}</span>
+            <span class="select-chip is-decorative is-highlighted"><img src=format!("{ICONS}/check.svg") alt=""/>{CATEGORIES[1]}</span>
+            <span class="select-chip is-decorative">{CATEGORIES[2]}</span>
         </div>
     }
     .into_any(),
-    // Several different reasons, not an O/X split: the opinion map groups
-    // comments by reason, so the art must not read as pro versus con.
+    // Several different reasons (사람/환경/경제) as icon-plus-placeholder cards,
+    // not an O/X split: the opinion map groups comments by reason.
     2 => view! {
-        {talk("효과부터 확인해요", "message-circle", 20, 176)}
-        {talk("비용이 걱정돼요", "message-circle-question-mark", 204, 140)}
-        {talk("누가 영향받을까요?", "users-round", 104, 84)}
-        {character("confident", (101, 236), (190.0, 237.5), "")}
+        {character("goggles-stand", (5, 167), (170.0, 212.5), "is-faded")}
+        {character("goggles-stand", (223, 167), (170.0, 212.5), "is-faded is-mirrored")}
+        {character("goggles-hug", (92, 273), (210.0, 210.0), "")}
+        {reason("users-round", 45.7723, 317.9804, -6.0)}
+        {reason("leaf", 151.0, 196.0, 0.0)}
+        {reason("chart-no-axes-combined", 251.7234, 317.5974, 6.0)}
     }
     .into_any(),
     _ => view! {
-        {character("thinking", (143, 264), (230.0, 230.0), "")}
-        <div class="onboard-note" style="left:32px;top:130px;width:158px">
+        {character("goggles-thinking", (143, 264), (230.0, 230.0), "")}
+        <div class="onboard-note" style="left:36.1885px;top:137.5985px;width:150px;height:88px;transform:rotate(-6deg)">
             <span class="onboard-note-head">
                 <img src=format!("{ICONS}/notebook-pen.svg") alt=""/>"내 생각"
             </span>
@@ -279,6 +291,13 @@ mod tests {
   #[test]
   fn onboarding_copy_matches_final_figma_frames() {
     assert_eq!(copy(1).title, "관심 분야 이슈를 한눈에");
+    assert_eq!(
+      copy(1).body,
+      [
+        "사회, 과학·기술, 교육 등 관심 있는 분야의",
+        "핵심만 짧고 중립적으로 정리해 드려요",
+      ]
+    );
     assert_eq!(copy(2).title, "하나의 이슈, 여러 개의 관점");
     assert_eq!(
       copy(3).body[0],
