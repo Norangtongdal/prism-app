@@ -25,6 +25,11 @@ def read(relative):
     return (ROOT / relative).read_text(encoding="utf-8")
 
 
+def unspaced(text):
+    """Source with all whitespace removed: rustfmt wraps the settings chains."""
+    return re.sub(r"\s+", "", text)
+
+
 def settings_module():
     """The whole Settings module: screen markup, state machine and requests."""
     return "\n".join(read(path) for path in SETTINGS_MODULE)
@@ -82,8 +87,10 @@ class SettingsScreenTest(unittest.TestCase):
         self.assertIn("pub fn begin(&mut self) -> Option<u64>", slots)
         self.assertIn("pub fn release(&mut self, ticket: u64)", slots)
         self.assertIn("pub fn reset(&mut self)", slots)
-        self.assertIn("state.recommendation_slot.update(|slot| claimed.set(slot.begin()));", actions)
-        self.assertIn("state.nickname_slot.update(|slot| claimed.set(slot.begin()));", actions)
+        self.assertIn("state.recommendation_slot.update(|slot|claimed.set(slot.begin()));", unspaced(actions))
+        # d554f62 split the nickname save into its own module.
+        self.assertIn("state.nickname_slot.update(|slot| claimed.set(slot.begin()));",
+                      read("src/screens/settings_nickname.rs"))
         # The UI switch mirrors the same session-owned slot.
         self.assertIn("disabled: state.recommendation_slot.with(|slot| slot.is_in_flight())", settings)
         self.assertIn("disabled=props.disabled", components)
@@ -98,8 +105,8 @@ class SettingsScreenTest(unittest.TestCase):
         self.assertIn("pub struct BlockPendingSet", slots)
         self.assertIn("pub fn begin(&mut self, user_id: i64) -> Option<u64>", slots)
         self.assertIn("pub fn settle(&mut self, user_id: i64, ticket: u64)", slots)
-        self.assertIn("state.pending.update(|pending| claimed.set(pending.begin(user.user_id)));", actions)
-        self.assertIn("state.pending.update(|pending| pending.settle(user.user_id, ticket));", actions)
+        self.assertIn("state.pending.update(|pending|claimed.set(pending.begin(user.user_id)));", unspaced(actions))
+        self.assertIn("state.pending.update(|pending|pending.settle(user.user_id,ticket));", unspaced(actions))
         self.assertIn("disabled=move || state.pending.with(|pending| pending.is_pending(user_id))", settings)
         # No single-slot row indicator remains.
         self.assertNotIn("Option<i64>", state)
@@ -154,8 +161,8 @@ class SettingsScreenTest(unittest.TestCase):
         self.assertIn("pub fn block_load_admits(", state)
         self.assertIn("let profile_load = state.nickname_slot.get_untracked().load_ticket();", actions)
         self.assertIn("let recommendation_load = state.recommendation_slot.get_untracked().load_ticket();", actions)
-        self.assertIn("!state.nickname_slot.get_untracked().admits_load(profile_load)", actions)
-        self.assertIn("!state.recommendation_slot.get_untracked().admits_load(recommendation_load)", actions)
+        self.assertIn("!state.nickname_slot.get_untracked().admits_load(profile_load)", unspaced(actions))
+        self.assertIn("!state.recommendation_slot.get_untracked().admits_load(recommendation_load)", unspaced(actions))
         self.assertIn("block_load_admits(revision,", actions)
         self.assertIn("state.blocks_revision.update(|revision| revision.settle());", actions)
         # The in-flight-only guard is gone (it admitted a settled write).
@@ -179,7 +186,7 @@ class SettingsScreenTest(unittest.TestCase):
         # refused on the monotonic session generation, never on the token alone.
         self.assertIn("pub fn completion_in_session(owner_generation: u32, current_generation: u32) -> bool", logic)
         self.assertIn("let owner_generation = crate::session::generation();", actions)
-        self.assertIn("if !completion_in_session(owner_generation, crate::session::generation()) { return; }", actions)
+        self.assertIn("if!completion_in_session(owner_generation,crate::session::generation()){return;}", unspaced(actions))
         # Ownership is (generation, per-row ticket): a stale ticket cannot settle
         # a newer release for the same row.
         self.assertIn("pending.settle(user.user_id, ticket)", actions)
