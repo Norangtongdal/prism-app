@@ -40,6 +40,12 @@ class IOSBuildNumberBumpTest(unittest.TestCase):
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / rel, dst)
 
+        # The bump is relative to the build number the repo currently ships, so
+        # the release bumps (f995477 aligned the manifests at build 30) must not
+        # break these assertions.
+        self.start = self.config_value()
+        self.bumped = str(int(self.start) + 1)
+
     def run_script(self) -> subprocess.CompletedProcess:
         return subprocess.run(
             [sys.executable, str(SCRIPT), "--root", str(self.root)],
@@ -86,18 +92,18 @@ class IOSBuildNumberBumpTest(unittest.TestCase):
         )
 
     def assert_all_unchanged(self) -> None:
-        self.assertEqual(self.config_value(), "1")
-        self.assertEqual(self.yml_version(), "1")
-        self.assertEqual(self.plist_value("CFBundleVersion"), "1")
+        self.assertEqual(self.config_value(), self.start)
+        self.assertEqual(self.yml_version(), self.start)
+        self.assertEqual(self.plist_value("CFBundleVersion"), self.start)
 
     def test_bump_increments_build_number_by_one(self):
         result = self.run_script()
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.config_value(), "2")
-        self.assertEqual(self.yml_version(), "2")
-        self.assertEqual(self.plist_value("CFBundleVersion"), "2")
-        self.assertIn("1 -> 2", result.stdout)
+        self.assertEqual(self.config_value(), self.bumped)
+        self.assertEqual(self.yml_version(), self.bumped)
+        self.assertEqual(self.plist_value("CFBundleVersion"), self.bumped)
+        self.assertIn(f"{self.start} -> {self.bumped}", result.stdout)
         self.assertEqual(list(self.root.rglob("*.bump-tmp")), [])
 
     def test_bump_keeps_marketing_version_and_syncs_generated_files(self):
@@ -109,14 +115,14 @@ class IOSBuildNumberBumpTest(unittest.TestCase):
         self.assertEqual(self.plist_value("CFBundleShortVersionString"), marketing)
         yml_text = (self.root / YML_REL).read_text(encoding="utf-8")
         self.assertIn(f"CFBundleShortVersionString: {marketing}", yml_text)
-        self.assertIn('CFBundleVersion: "2"', yml_text)
+        self.assertIn(f'CFBundleVersion: "{self.bumped}"', yml_text)
 
     def test_repeated_bumps_increment_stepwise(self):
         self.assertEqual(self.run_script().returncode, 0)
         self.assertEqual(self.run_script().returncode, 0)
 
-        self.assertEqual(self.config_value(), "3")
-        self.assertEqual(self.plist_value("CFBundleVersion"), "3")
+        self.assertEqual(self.config_value(), str(int(self.start) + 2))
+        self.assertEqual(self.plist_value("CFBundleVersion"), str(int(self.start) + 2))
 
     def test_rejects_non_numeric_current_value(self):
         self.set_config_value("0.2.0")
@@ -127,8 +133,8 @@ class IOSBuildNumberBumpTest(unittest.TestCase):
         self.assertIn("bundleVersion", result.stderr)
         # config keeps its own (invalid) value; generated files untouched.
         self.assertEqual(self.config_value(), "0.2.0")
-        self.assertEqual(self.yml_version(), "1")
-        self.assertEqual(self.plist_value("CFBundleVersion"), "1")
+        self.assertEqual(self.yml_version(), self.start)
+        self.assertEqual(self.plist_value("CFBundleVersion"), self.start)
 
     def test_rejects_non_string_value(self):
         self.set_config_value(1)
@@ -138,8 +144,8 @@ class IOSBuildNumberBumpTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         # config keeps its own (invalid) value; generated files untouched.
         self.assertEqual(self.config_value(), 1)
-        self.assertEqual(self.yml_version(), "1")
-        self.assertEqual(self.plist_value("CFBundleVersion"), "1")
+        self.assertEqual(self.yml_version(), self.start)
+        self.assertEqual(self.plist_value("CFBundleVersion"), self.start)
 
     def test_rejects_missing_key_without_touching_any_file(self):
         path = self.root / CONFIG_REL
@@ -151,8 +157,8 @@ class IOSBuildNumberBumpTest(unittest.TestCase):
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("bundleVersion", result.stderr)
-        self.assertEqual(self.yml_version(), "1")
-        self.assertEqual(self.plist_value("CFBundleVersion"), "1")
+        self.assertEqual(self.yml_version(), self.start)
+        self.assertEqual(self.plist_value("CFBundleVersion"), self.start)
 
     def test_failure_leaves_no_partial_writes(self):
         yml = self.root / YML_REL
@@ -163,8 +169,8 @@ class IOSBuildNumberBumpTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("CFBundleVersion", result.stderr)
         # yml deliberately lacks a CFBundleVersion line; check the others.
-        self.assertEqual(self.config_value(), "1")
-        self.assertEqual(self.plist_value("CFBundleVersion"), "1")
+        self.assertEqual(self.config_value(), self.start)
+        self.assertEqual(self.plist_value("CFBundleVersion"), self.start)
 
     def test_rejects_duplicate_cf_bundle_version_in_yml(self):
         yml = self.root / YML_REL
@@ -190,8 +196,8 @@ class IOSBuildNumberBumpTest(unittest.TestCase):
         self.assertIn("exactly one", result.stderr)
         # The injected duplicate makes plistlib read the last value, so only
         # the untouched files can be asserted here.
-        self.assertEqual(self.config_value(), "1")
-        self.assertEqual(self.yml_version(), "1")
+        self.assertEqual(self.config_value(), self.start)
+        self.assertEqual(self.yml_version(), self.start)
 
     def test_rejects_out_of_sync_generated_value(self):
         self.set_config_value("5")
@@ -202,8 +208,8 @@ class IOSBuildNumberBumpTest(unittest.TestCase):
         self.assertIn("out of sync", result.stderr)
         # config keeps its own (unbumped) value; generated files untouched.
         self.assertEqual(self.config_value(), "5")
-        self.assertEqual(self.yml_version(), "1")
-        self.assertEqual(self.plist_value("CFBundleVersion"), "1")
+        self.assertEqual(self.yml_version(), self.start)
+        self.assertEqual(self.plist_value("CFBundleVersion"), self.start)
 
     def test_rejects_symlinked_target(self):
         outside = self.root / "outside.plist"
@@ -217,7 +223,7 @@ class IOSBuildNumberBumpTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("symlink", result.stderr)
         self.assertEqual(outside.read_text(encoding="utf-8"), "keep me\n")
-        self.assertEqual(self.config_value(), "1")
+        self.assertEqual(self.config_value(), self.start)
 
     def test_rejects_build_number_over_limit(self):
         self.set_config_value("9999999999")
@@ -240,8 +246,8 @@ class IOSBuildNumberBumpTest(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
         self.assertNotIn("ValueError", result.stderr)
         # config keeps its own (invalid) value; generated files untouched.
-        self.assertEqual(self.yml_version(), "1")
-        self.assertEqual(self.plist_value("CFBundleVersion"), "1")
+        self.assertEqual(self.yml_version(), self.start)
+        self.assertEqual(self.plist_value("CFBundleVersion"), self.start)
 
     @unittest.skipUnless(sys.platform == "darwin", "fcntl.flock is POSIX-only")
     def test_overlapping_bumps_exactly_one_wins(self):
@@ -299,8 +305,8 @@ class IOSBuildNumberBumpTest(unittest.TestCase):
         self.assertEqual(codes.count(1), 1)
         self.assertEqual(codes, [0, 1], outputs)  # the lock holder wins
         self.assertIn("lock", outputs[codes.index(1)][1])
-        self.assertEqual(self.config_value(), "2")
-        self.assertEqual(self.plist_value("CFBundleVersion"), "2")
+        self.assertEqual(self.config_value(), self.bumped)
+        self.assertEqual(self.plist_value("CFBundleVersion"), self.bumped)
 
     def test_bump_at_the_limit_boundary_succeeds(self):
         self.set_config_value("9999999998")
@@ -369,7 +375,7 @@ class IOSBuildNumberBumpTest(unittest.TestCase):
 
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("lock", result.stderr)
-            self.assertEqual(self.plist_value("CFBundleVersion"), "1")
+            self.assertEqual(self.plist_value("CFBundleVersion"), self.start)
         finally:
             fcntl.flock(fd, fcntl.LOCK_UN)
             os.close(fd)
@@ -402,7 +408,7 @@ class IOSBuildNumberBumpTest(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(victim.read_text(encoding="utf-8"), "do not truncate\n")
-        self.assertEqual(self.plist_value("CFBundleVersion"), "2")
+        self.assertEqual(self.plist_value("CFBundleVersion"), self.bumped)
 
     def test_rejects_symlinked_parent_directory(self):
         real = self.root / "src-tauri/gen/apple/prism_iOS"
@@ -414,8 +420,8 @@ class IOSBuildNumberBumpTest(unittest.TestCase):
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("symlink", result.stderr)
-        self.assertEqual(self.config_value(), "1")
-        self.assertEqual(self.yml_version(), "1")
+        self.assertEqual(self.config_value(), self.start)
+        self.assertEqual(self.yml_version(), self.start)
 
     def test_keyboard_interrupt_rolls_back(self):
         sys.path.insert(0, str(SCRIPT.parent))
