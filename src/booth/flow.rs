@@ -138,6 +138,29 @@ pub fn s3_display(r: &Resolved) -> String {
   parts.join(" · ")
 }
 
+pub fn draft_lines(r: &Resolved) -> Vec<crate::types::DraftAnswerLine> {
+  use crate::types::DraftAnswerLine;
+  let line = |q: &str, label: &str, clue: Option<&str>, text: &str| {
+    let mut parts = Vec::new();
+    if !label.is_empty() { parts.push(label.to_owned()); }
+    if let Some(c) = clue { parts.push(format!("더 알고 싶은 정보: {c}")); }
+    if !text.is_empty() { parts.push(format!("직접 입력: \"{text}\"")); }
+    DraftAnswerLine { q: q.to_owned(), a: parts.join(" / ") }
+  };
+  let mut lines = vec![
+    line(content::STAGE1_QUESTION, r.s1_label.unwrap_or_default(), r.s1_clue_label, &r.s1_text),
+    line(r.p.question, r.s2_label.unwrap_or_default(), None, &r.s2_text),
+  ];
+  if let Some(c) = r.clue_label {
+    lines.push(line(&format!("{} (더 알고 싶은 정보)", content::CLUE_TITLE), c, None, ""));
+  }
+  if let Some(q) = r.s3_question {
+    let choice = if r.s3_unknown { API_UNSURE.to_owned() } else { r.s3_keywords.join(", ") };
+    lines.push(line(q, &choice, r.s3_clue_label, &r.s3_text));
+  }
+  lines
+}
+
 /// 예비 문장틀 ①~⑤: the draft used when the AI draft is late or fails.
 pub fn template_draft(a: &Answers) -> String {
   let Some(r) = resolve(a) else { return String::new() };
@@ -337,6 +360,13 @@ mod tests {
     let r = resolve(&a).unwrap();
     assert_eq!(r.s3_options, &["합격·불합격이 바뀐 사례", "점수 분포의 변화", "응시자들이 느낀 불안"]);
     assert_eq!(s2_display(&r), "아직 모르겠어요 · 다른 응시자의 피해");
+    a.s1_text = "공정성이 중요해요".into();
+    let lines = draft_lines(&resolve(&a).unwrap());
+    assert_eq!(lines[0].q, content::STAGE1_QUESTION);
+    assert!(lines[0].a.ends_with("직접 입력: \"공정성이 중요해요\""));
+    assert_eq!(lines[1].q, r.p.question);
+    assert_eq!(lines[2].a, "다른 응시자의 피해");
+    assert_eq!(Some(lines[3].q.as_str()), r.s3_question);
     // Keywords outside the current options are dropped.
     a.s3_keywords = vec!["점수 분포의 변화".into(), "의심 사례부터".into()];
     assert_eq!(resolve(&a).unwrap().s3_keywords, vec!["점수 분포의 변화".to_owned()]);

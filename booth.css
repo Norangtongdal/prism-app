@@ -125,7 +125,7 @@
 /* 코치 팁 */
 .bt-coach { position: absolute; z-index: 20; display: flex; flex-direction: column; align-items: flex-start; animation: bt-pop .25s ease-out; cursor: pointer; }
 .bt-coach .bt-bubble { position: relative; background: var(--bt-bg-inverse); color: #fff; border-radius: var(--bt-r-md); padding: 8px 12px; font-size: 13px; line-height: 18px; font-weight: 500; white-space: nowrap; margin-bottom: 7px; }
-.bt-coach .bt-bubble::after { content: ""; position: absolute; left: 20px; top: 100%; border: 7px solid transparent; border-top-color: var(--bt-bg-inverse); border-bottom: 0; }
+.bt-coach .bt-bubble::after { content: ""; position: absolute; left: 50%; transform: translateX(-50%); top: 100%; border: 7px solid transparent; border-top-color: var(--bt-bg-inverse); border-bottom: 0; }
 .bt-coach.up .bt-bubble { margin: 7px 0 0; }
 .bt-coach.up .bt-bubble::after { top: auto; bottom: 100%; border: 7px solid transparent; border-bottom-color: var(--bt-bg-inverse); border-top: 0; }
 @keyframes bt-pop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
@@ -181,7 +181,7 @@
 .bt-comment { padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid var(--bt-border-subtle); }
 .bt-comment .bt-head { display: flex; gap: 8px; align-items: center; }
 .bt-avatar { width: 32px; height: 32px; border-radius: 16px; background: var(--bt-bg-avatar); flex: none; display: flex; align-items: center; justify-content: center; color: #fff; }
-.bt-avatar .bt-ic { width: 20px; height: 20px; }
+.bt-avatar .bt-ic { width: 32px; height: 32px; color: #73717c; }
 .bt-comment .bt-meta { display: flex; gap: 5px; align-items: center; flex: 1; min-width: 0; }
 .bt-mine-badge { background: var(--bt-brand-subtle); color: var(--bt-brand); border-radius: var(--bt-r-full); padding: 2px 9px; font-size: 11px; line-height: 19px; }
 .bt-comment .bt-body { white-space: pre-line; }

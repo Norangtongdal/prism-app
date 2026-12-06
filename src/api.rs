@@ -161,7 +161,7 @@ pub async fn thought_next(
 
 /// AI draft of the v2 thought from the answers only (`POST /v1/ai/thought-draft`).
 pub async fn thought_draft(
-  payload: &crate::types::ThoughtDraftRequest,
+  payload: &crate::types::BoothDraftRequest,
   token: &str,
 ) -> Result<crate::types::ThoughtDraftResponse, String> {
   request("POST", "/v1/ai/thought-draft", Some(token), Some(payload)).await
