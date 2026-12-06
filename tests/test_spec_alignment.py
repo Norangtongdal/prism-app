@@ -23,7 +23,10 @@ class SpecAlignmentTest(unittest.TestCase):
     def test_thought_buffer_skip_records_nothing_and_goes_to_comments(self):
         # Spec 4-9 1/3 · QA D-05: 건너뛰기 leaves the buffer and opens the comment input.
         buffer = read("src/screens/thought_buffer.rs")
-        self.assertIn("skip_to_comments()", buffer)
+        # The v2 sheet (ff3e69e, DEC-261124-thought-v2-edit-7d1b) replaced the
+        # named helper with a local skip callback that still records nothing.
+        self.assertIn("let skip = Callback::new(move |()| {", buffer)
+        self.assertIn("flow.step1.set(None);", buffer)
         self.assertIn("screen.set(Screen::Comments);", buffer)
 
     def test_closing_a_thought_with_an_answer_asks_before_discarding(self):
@@ -77,7 +80,7 @@ class SpecAlignmentTest(unittest.TestCase):
         self.assertIn('Some("nickname_taken") => NICKNAME_TAKEN_MESSAGE', api)
         nickname = read("src/screens/nickname.rs")
         self.assertIn("core::nickname_rejected(", nickname)
-        sheet = read("src/screens/settings.rs")
+        sheet = read("src/screens/settings_nickname.rs")
         self.assertIn("nickname_candidate(&state.nickname_input.get()).is_none()", sheet)
         self.assertIn("nickname_sheet.set(false);", read("src/screens/settings_nickname.rs"))
 
