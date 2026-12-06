@@ -38,6 +38,11 @@ def rule(css, selector):
     return match.group(1) if match else None
 
 
+def unspaced(text):
+    """Source with all whitespace removed: rustfmt wraps long destructuring lists."""
+    return re.sub(r"\s+", "", text)
+
+
 def compact(block):
     """Whitespace-insensitive view: opinion-map.css writes `a:b`, the other
     files write `a: b`."""
@@ -60,9 +65,10 @@ class TypeScaleTest(unittest.TestCase):
             "button",
             ".briefing-tabs .tab, .activity-tab",
             ".state-title",
-            ".summary-box h2",
-            ".unconfirmed-text h2",
-            ".perspective-card h3",
+            ".briefing-question-text",
+            ".page.briefing .briefing-situation h2",
+            ".page.briefing .briefing-impact h2",
+            ".impact-box h3",
             ".briefing-sheet h2",
             ".briefing-unavailable h1",
         ):
@@ -99,62 +105,50 @@ class BriefingSurfaceTest(unittest.TestCase):
         self.styles = read("styles.css")
 
     def test_summary_box_matches_frame_18_1737(self):
-        box = rule(self.styles, ".summary-box")
-        self.assertIn("background: var(--prism-brand-subtle)", box)
-        self.assertIn("border-radius: var(--prism-radius-lg)", box)
-        head = rule(self.styles, ".summary-box h2")
-        self.assertIn("font-size: var(--prism-font-caption-12)", head)
-        self.assertIn("font-weight: var(--prism-font-weight-medium)", head)
-        self.assertIn("color: var(--prism-color-text-brand)", head)
-        body = rule(self.styles, ".summary-box p")
-        self.assertIn("font-size: var(--prism-font-body-15)", body)
-        self.assertIn("line-height: var(--prism-line-body-15-regular)", body)
-
+        # DEC-261124-briefing-redesign-4a1c (c50644e) replaced the 18:1737
+        # summary box with the 오늘의 질문 and 30초 상황 정리 sections, so the
+        # old container must not return and the narrative lives in the section.
+        self.assertIsNone(rule(self.styles, ".summary-box"), "removed 18:1737 summary box reappeared")
+        situation = rule(self.styles, ".briefing-situation")
+        self.assertIsNotNone(situation, ".briefing-situation rule missing")
+        self.assertIn("margin: 12px 20px", situation)
     def test_unconfirmed_box_matches_frame_18_1755(self):
-        box = rule(self.styles, ".unconfirmed")
-        self.assertIsNotNone(box, ".unconfirmed container rule missing")
-        self.assertIn("background: var(--prism-color-surface-subtle)", box)
-        self.assertIn("border-radius: var(--prism-radius-lg)", box)
-        head = rule(self.styles, ".unconfirmed-text h2")
-        self.assertIn("font-weight: var(--prism-font-weight-medium)", head)
-
+        # The redesign dropped the 18:1755 unconfirmed box (DEC-261128 removed
+        # its applies-to sibling); an unknown detail is now the per-group
+        # "아직 모르는 점" note.
+        self.assertIsNone(rule(self.styles, ".unconfirmed"), "removed 18:1755 unconfirmed box reappeared")
+        unknown = rule(self.styles, ".impact-unknown")
+        self.assertIsNotNone(unknown, ".impact-unknown rule missing")
+        self.assertIn("background: #f1f3f6", unknown)
     def test_perspectives_toggle_matches_frame_18_1765(self):
-        toggle = rule(self.styles, ".perspectives-toggle")
-        self.assertIn("padding: 12px 16px", toggle)
-        self.assertIn("background: var(--prism-color-surface-subtle)", toggle)
-        self.assertIn("border-radius: var(--prism-radius-lg)", toggle)
-        title = rule(self.styles, ".perspectives-title")
-        self.assertIn("font-size: var(--prism-font-title-16)", title)
-        self.assertIn("font-weight: var(--prism-font-weight-bold)", title)
-
+        # The collapsible 18:1765 perspectives toggle became the always-open
+        # impact section of DEC-261126 (영향 칩과 세 설명 상자).
+        self.assertIsNone(rule(self.styles, ".perspectives-toggle"), "removed 18:1765 toggle reappeared")
+        section = rule(self.styles, ".briefing-impact")
+        self.assertIsNotNone(section, ".briefing-impact rule missing")
+        self.assertIn("border-radius: var(--prism-radius-lg)", section)
     def test_perspective_card_matches_component_17_1643(self):
-        card = rule(self.styles, ".perspective-card")
-        self.assertIn("border: 1px solid var(--prism-color-border-default)", card)
-        self.assertIn("border-radius: var(--prism-radius-lg)", card)
-        self.assertIn("padding: 14px 16px", card)
-        head = rule(self.styles, ".perspective-card h3")
-        self.assertIn("font-size: var(--prism-font-body-15)", head)
-        self.assertIn("font-weight: var(--prism-font-weight-medium)", head)
-        body = rule(self.styles, ".perspective-card p")
-        self.assertIn("font-size: var(--prism-font-body-14)", body)
-        self.assertIn("line-height: var(--prism-line-body-14)", body)
-        link = rule(self.styles, ".source-link")
-        self.assertIn("font-size: var(--prism-font-caption-12)", link)
-        self.assertIn("font-weight: var(--prism-font-weight-medium)", link)
-
+        # 17:1643's perspective card became one impact chip with its three note
+        # boxes, so the old card class must stay gone.
+        self.assertIsNone(rule(self.styles, ".perspective-card"), "removed 17:1643 card reappeared")
+        chip = rule(self.styles, ".impact-chip")
+        self.assertIsNotNone(chip, ".impact-chip rule missing")
+        self.assertIn("min-height: 36px", chip)
+        self.assertIn("border-radius: var(--prism-radius-full)", chip)
     def test_related_card_matches_frame_18_1775(self):
         card = rule(self.styles, ".related-card")
         self.assertIn("border: 1px solid var(--prism-color-border-default)", card)
         self.assertIn("border-radius: var(--prism-radius-lg)", card)
-        kind = rule(self.styles, ".related-type")
-        self.assertIn("font-size: var(--prism-font-caption-12)", kind)
-        self.assertIn("font-weight: var(--prism-font-weight-medium)", kind)
-        self.assertIn("color: var(--prism-color-text-brand)", kind)
+        # The redesign renamed the 18:1775 type line (.related-type) to the
+        # provider meta line (.related-meta).
+        meta = rule(self.styles, ".related-meta")
+        self.assertIsNotNone(meta, ".related-meta rule missing")
+        self.assertIn("font-size: var(--prism-font-caption-12)", meta)
+        self.assertIn("color: var(--prism-color-text-tertiary)", meta)
         title = rule(self.styles, ".related-card strong")
         self.assertIsNotNone(title, ".related-card strong rule missing")
         self.assertIn("font-size: var(--prism-font-body-14)", title)
         self.assertIn("font-weight: var(--prism-font-weight-medium)", title)
-
     def test_sources_sheet_title_matches_sheet_header_10_260(self):
         head = rule(self.styles, ".briefing-sheet h2")
         self.assertIn("font-weight: var(--prism-font-weight-bold)", head)
@@ -298,19 +292,21 @@ class CommentCardFidelityTest(unittest.TestCase):
         self.assertIn("reaction-pill is-selected", source)
 
     def test_new_icons_keep_their_figma_ink_stroke(self):
-        # The global `button img { filter: brightness(0) }` must not blacken
-        # the new stroke icons; each reset restores the exported #262626 ink.
+        # The global `button img` rule must not blacken the stroke icons; each
+        # live reset restores the exported #262626 ink. The redesign removed the
+        # briefing chevron, so that third reset no longer has an element.
         self.assertIn("filter: none", rule(self.components, ".reaction-pill img"))
         self.assertIn("filter: none", rule(read("comments.css"), ".more-replies img"))
-        self.assertIn("filter: none", rule(read("styles.css"), ".perspectives-chevron"))
-
+        self.assertIsNone(rule(read("styles.css"), ".perspectives-chevron"))
     def test_source_link_is_a_44px_target_with_the_figma_icon(self):
+        # 18:1775's per-card .source-link became the related card's inline
+        # file-text icon, so the removed link's 44px target no longer applies.
         styles = read("styles.css")
-        link = rule(styles, ".source-link")
-        self.assertIn("min-height: var(--prism-touch-min)", link)
-        self.assertIn("filter: none", rule(styles, ".source-link img"))
+        self.assertIsNone(rule(styles, ".source-link"))
         self.assertIn("public/brand/icons/file-text.svg", read("src/screens/briefing_sections.rs"))
-
+        related = rule(styles, ".related-card a")
+        self.assertIsNotNone(related, ".related-card a rule missing")
+        self.assertIn("display: flex", related)
     def test_reaction_chip_announces_the_count(self):
         source = read("src/components/feedback.rs")
         self.assertIn('format!("생각이 생겼어요 {}개", count)', source)
@@ -417,14 +413,14 @@ class SheetCloseBehaviorTest(unittest.TestCase):
         # The review found the reply Composer lacked retryable/on_retry —
         # replies now follow the same failure contract as the main composer.
         source = read("src/screens/comments.rs")
-        self.assertIn("reply_error, reply_retryable, editing_id", source)
+        self.assertIn("reply_error,reply_retryable,editing_id", unspaced(source))
         self.assertIn("reply_retryable.set(false)", source)
         self.assertIn("reply_retryable.set(true)", source)
         state = read("src/screens/comments_state.rs")
-        self.assertIn("reply_retryable: leptos::prelude::RwSignal<bool>", state)
-        self.assertIn("reply_retryable: RwSignal::new(false)", state)
+        self.assertIn("reply_retryable:leptos::prelude::RwSignal<bool>", unspaced(state))
+        self.assertIn("reply_retryable:RwSignal::new(false)", unspaced(state))
         view = read("src/screens/comments_view.rs")
-        self.assertIn("reply_error, reply_retryable, editing_id", view)
+        self.assertIn("reply_error,reply_retryable,editing_id", unspaced(view))
         self.assertIn("retryable=Some(reply_retryable)", view)
         self.assertIn("on_retry=Some(Callback::new(move |()| on_submit_reply.run(())))", view)
 
@@ -706,35 +702,22 @@ class BriefingStructureTest(unittest.TestCase):
     """Figma 18:1755 unconfirmed box and 17:1643 perspective fields."""
 
     def test_unconfirmed_box_renders_icon_and_plain_paragraphs(self):
+        # The 18:1755 info-icon box was removed by the redesign; the story is
+        # plain paragraphs in the 30초 상황 정리 section, never a bullet list.
         source = read("src/screens/briefing_sections.rs")
-        self.assertIn('class="unconfirmed-icon"', source)
-        self.assertIn("public/brand/icons/info.svg", source)
-        self.assertIn('class="unconfirmed-text"', source)
+        self.assertNotIn('class="unconfirmed-icon"', source)
+        self.assertIn("<p>{line}</p>", source)
         self.assertNotIn("<ul>{items", source)
-        styles = read("styles.css")
-        self.assertIn("padding: 12px 16px 12px 12px", rule(styles, ".unconfirmed"))
-        self.assertIn("width: 20px", rule(styles, ".unconfirmed-icon"))
-
     def test_perspective_fields_use_separate_caption_labels(self):
+        # 17:1643's caption labels became the three impact box headings.
         source = read("src/screens/briefing_sections.rs")
-        self.assertIn('class="perspective-label"', source)
-        self.assertNotIn("<strong>\"주장\"</strong>", source)
-        styles = read("styles.css")
-        label = rule(styles, ".perspective-label")
-        self.assertIn("font-size: var(--prism-font-caption-12)", label)
-        self.assertIn("color: var(--prism-color-text-secondary)", label)
-
+        self.assertIn('class="impact-box impact-change"', source)
+        self.assertIn("<h3>\"달라질 수 있는 점\"</h3>", source)
+        self.assertNotIn('class="perspective-label"', source)
     def test_perspectives_header_uses_title_sub_and_chevron(self):
+        # 18:1765's title/sub/chevron header became the impact section's title
+        # and sub copy; the section is always open, so no chevron remains.
         source = read("src/screens/briefing_sections.rs")
-        self.assertIn('class="perspectives-title"', source)
-        self.assertIn('class="perspectives-sub"', source)
-        self.assertIn("chevron-down.svg", source)
-        self.assertIn("aria-expanded", source)
-        styles = read("styles.css")
-        toggle = rule(styles, ".perspectives-toggle")
-        self.assertIn("padding: 12px 16px", toggle)
-        self.assertIn("background: var(--prism-color-surface-subtle)", toggle)
-
-
-if __name__ == "__main__":
-    unittest.main()
+        self.assertIn('class="briefing-impact"', source)
+        self.assertIn('class="briefing-impact-sub"', source)
+        self.assertNotIn('class="perspectives-title"', source)
