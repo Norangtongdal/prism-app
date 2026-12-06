@@ -10,8 +10,8 @@ use {
     settings_actions::{connect, load_notices, set_personalization, unblock},
     settings_nickname::save_nickname,
     settings_logic::{
-      BlocksBody, NICKNAME_MAX, NICKNAME_MIN, SUPPORT_URL, SettingsView, blocked_on_label, blocks_body,
-      nickname_candidate, settings_title,
+      BlocksBody, NICKNAME_MAX, SUPPORT_URL, SettingsView, blocked_on_label, blocks_body,
+      settings_title,
     },
     settings_state::SettingsState,
     settings_version::version_label,
@@ -280,23 +280,6 @@ pub fn Settings(
     // While the 8-6 sheet is open its own input shows the error, so the page copy hides.
     {move || if state.error.get().is_empty() || nickname_sheet.get() { view! { <span></span> }.into_any() } else { view! { <InlineAlert message=state.error.get()/> }.into_any() }}
     {move || if state.toast.get().is_empty() { view! { <span></span> }.into_any() } else { view! { <div class="toast" role="status">{state.toast.get()}<button type="button" on:click=move |_| state.toast.set(String::new())>"닫기"</button></div> }.into_any() }}
-    <Show when=move || nickname_sheet.get()>
-      <super::sheets::SheetShell open=Signal::derive(move || nickname_sheet.get())
-        on_close=Callback::new(move |()| nickname_sheet.set(false))
-        title="닉네임 수정" overlay_class="settings-sheet-overlay" section_class="settings-sheet">
-        <label class="settings-field">
-          <span class="settings-label">"공개 닉네임"</span>
-          <input class="settings-nickname-input" type="text" maxlength=format!("{NICKNAME_MAX}")
-            autocomplete="nickname" aria-label="공개 닉네임"
-            prop:value=move || state.nickname_input.get()
-            on:input=move |event| { state.nickname_input.set(event_target_value(&event)); state.error.set(String::new()); }/>
-          <span class="settings-description">{format!("{NICKNAME_MIN}~{NICKNAME_MAX}자로 입력해 주세요. 계정 이메일은 자동으로 공개되지 않아요.")}</span>
-        </label>
-        {move || if state.error.get().is_empty() { view! { <span></span> }.into_any() } else { view! { <InlineAlert message=state.error.get()/> }.into_any() }}
-        <button type="button" class="prism-button prism-button--primary"
-          disabled=move || nickname_candidate(&state.nickname_input.get()).is_none()
-          on:click=move |_| save_nickname(state, nickname)>"저장"</button>
-      </super::sheets::SheetShell>
-    </Show>
+    {super::settings_nickname::nickname_sheet(state, nickname)}
   </section> }
 }

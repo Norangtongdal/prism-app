@@ -5,10 +5,40 @@ use {
   super::{
     settings_logic::{NICKNAME_MAX, NICKNAME_MIN, nickname_candidate},
     settings_state::SettingsState,
+    sheets::SheetShell,
+    states::InlineAlert,
   },
   crate::{api, records::Load},
   leptos::{prelude::*, task::spawn_local},
 };
+
+/// The 8-6 nickname sheet: prefilled input, inline error and 저장. It lives with
+/// the save request so the Settings screen file keeps one responsibility.
+pub fn nickname_sheet(state: SettingsState, shared_nickname: RwSignal<Option<String>>) -> impl IntoView {
+  view! {
+    <Show when=move || state.nickname_sheet.get()>
+      <SheetShell
+        open=Signal::derive(move || state.nickname_sheet.get())
+        on_close=Callback::new(move |()| state.nickname_sheet.set(false))
+        title="닉네임 수정"
+        overlay_class="settings-sheet-overlay"
+        section_class="settings-sheet">
+        <label class="settings-field">
+          <span class="settings-label">"공개 닉네임"</span>
+          <input class="settings-nickname-input" type="text" maxlength=format!("{NICKNAME_MAX}")
+            autocomplete="nickname" aria-label="공개 닉네임"
+            prop:value=move || state.nickname_input.get()
+            on:input=move |event| { state.nickname_input.set(event_target_value(&event)); state.error.set(String::new()); }/>
+          <span class="settings-description">{format!("{NICKNAME_MIN}~{NICKNAME_MAX}자로 입력해 주세요. 계정 이메일은 자동으로 공개되지 않아요.")}</span>
+        </label>
+        {move || if state.error.get().is_empty() { view! { <span></span> }.into_any() } else { view! { <InlineAlert message=state.error.get()/> }.into_any() }}
+        <button type="button" class="prism-button prism-button--primary"
+          disabled=move || nickname_candidate(&state.nickname_input.get()).is_none()
+          on:click=move |_| save_nickname(state, shared_nickname)>"저장"</button>
+      </SheetShell>
+    </Show>
+  }
+}
 
 /// Save the public nickname. The client trims and bounds the value first, and
 /// the server re-validates. Slot ownership matches the toggle, so a previous
