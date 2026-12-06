@@ -158,6 +158,7 @@ pub fn draft_lines(r: &Resolved) -> Vec<crate::types::DraftAnswerLine> {
     let choice = if r.s3_unknown { API_UNSURE.to_owned() } else { r.s3_keywords.join(", ") };
     lines.push(line(q, &choice, r.s3_clue_label, &r.s3_text));
   }
+  lines.retain(|line| !line.a.is_empty());
   lines
 }
 
@@ -350,6 +351,19 @@ mod tests {
   }
 
   #[test]
+  fn draft_lines_omit_unanswered_questions_in_partial_flows() {
+    let mut a = answers();
+    a.s1_text = "공정성이 중요해요".into();
+    let lines = draft_lines(&resolve(&a).unwrap());
+    assert_eq!(lines.len(), 1);
+    assert_eq!(lines[0].a, "직접 입력: \"공정성이 중요해요\"");
+    a.s2_index = Some(0);
+    let lines = draft_lines(&resolve(&a).unwrap());
+    assert_eq!(lines.len(), 2);
+    assert!(lines.iter().all(|line| !line.a.is_empty()));
+  }
+
+  #[test]
   fn stage3_follows_the_option_or_its_clue() {
     let mut a = answers();
     a.s1_key = Some('A');
@@ -361,6 +375,7 @@ mod tests {
     assert_eq!(r.s3_options, &["합격·불합격이 바뀐 사례", "점수 분포의 변화", "응시자들이 느낀 불안"]);
     assert_eq!(s2_display(&r), "아직 모르겠어요 · 다른 응시자의 피해");
     a.s1_text = "공정성이 중요해요".into();
+    a.s3_keywords = vec!["점수 분포의 변화".into()];
     let lines = draft_lines(&resolve(&a).unwrap());
     assert_eq!(lines[0].q, content::STAGE1_QUESTION);
     assert!(lines[0].a.ends_with("직접 입력: \"공정성이 중요해요\""));
