@@ -12,7 +12,7 @@ use {
   },
   crate::{
     api,
-    types::{ThoughtDraftRequest, ThoughtFlowV2, ThoughtV2Payload},
+    types::{BoothDraftRequest, ThoughtFlowV2, ThoughtV2Payload},
   },
   leptos::{prelude::*, task::spawn_local},
 };
@@ -94,9 +94,11 @@ pub fn ThoughtSheet() -> impl IntoView {
     let fallback = flow::template_draft(&a);
     let late = fallback.clone();
     later(DRAFT_TIMEOUT_MS, move || settle(late, "template"));
-    match (flow::api_answers(&a), ctx.token()) {
-      (Some(answers), Some(token)) => spawn_local(async move {
-        match api::thought_draft(&ThoughtDraftRequest { answers }, &token).await {
+    let issue_title = ctx.issue.with_untracked(|i| i.as_ref().and_then(|r| r.as_ref().ok()).map(|i| i.title.clone()));
+    match (flow::api_answers(&a), flow::resolve(&a), ctx.token()) {
+      (Some(answers), Some(r), Some(token)) => spawn_local(async move {
+        let request = BoothDraftRequest { answers, issue_id: ctx.issue_id, issue_title, lines: flow::draft_lines(&r) };
+        match api::thought_draft(&request, &token).await {
           Ok(r) if !r.fallback && !r.draft.trim().is_empty() => settle(r.draft, "ai"),
           _ => settle(fallback, "template"),
         }

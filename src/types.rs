@@ -157,6 +157,10 @@ pub struct BriefingData {
   /// it spread, then the response under way; `null` in older cached briefings.
   #[serde(default)]
   pub facts:        Option<Vec<String>>,
+  #[serde(default)]
+  pub fact_titles: Vec<String>,
+  #[serde(default)]
+  pub related_reasons: Vec<RelatedReason>,
   /// 영향 rows for 누구에게 어떤 영향이 있을까요?: each `situation` is a group of
   /// affected people and its three notes are that person's standpoint; `null` in
   /// older cached briefings.
@@ -165,6 +169,13 @@ pub struct BriefingData {
   /// 내 생각 정리 v2 step-1 options (prism-api `briefing.thought_start`); `null` in older cached briefings.
   #[serde(default)]
   pub thought_start: Option<BriefingThoughtStart>,
+}
+
+/// Why the related article with this ID is relevant.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct RelatedReason {
+  pub id: i64,
+  pub reason: String,
 }
 
 /// The pre-generated step-1 question and its four issue options.
@@ -311,6 +322,21 @@ pub struct ThoughtNextResponse {
 #[derive(Clone, Debug, Serialize)]
 pub struct ThoughtDraftRequest {
   pub answers: ThoughtFlowAnswers,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct BoothDraftRequest {
+  pub answers: ThoughtFlowAnswers,
+  pub issue_id: i64,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub issue_title: Option<String>,
+  pub lines: Vec<DraftAnswerLine>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct DraftAnswerLine {
+  pub q: String,
+  pub a: String,
 }
 
 /// `POST /v1/ai/thought-why`: one question and three hint words for "왜냐하면".

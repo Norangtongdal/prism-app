@@ -30,6 +30,8 @@ pub fn Briefing() -> impl IntoView {
       let facts = briefing.as_ref().and_then(|b| b.facts.clone()).unwrap_or_default();
       let impacts = briefing.as_ref().and_then(|b| b.impacts.clone()).unwrap_or_default();
       let related = briefing.as_ref().map(|b| b.related.clone()).unwrap_or_default();
+      let titles = briefing.as_ref().map(|b| b.fact_titles.clone()).unwrap_or_default();
+      let reasons = briefing.as_ref().map(|b| b.related_reasons.clone()).unwrap_or_default();
       let chip_count = impacts.len();
       let selected = Memo::new(move |_| ctx.st.with(|s| s.br_chip).min(chip_count.saturating_sub(1)));
       let detail_impacts = impacts.clone();
@@ -42,7 +44,10 @@ pub fn Briefing() -> impl IntoView {
               {question.map(|q| view! { <div class="bt-today-q"><p class="bt-t12m bt-c-brand">"오늘의 질문"</p><p class="bt-t16b bt-pre">{q}</p></div> })}
               {(!facts.is_empty()).then(|| view! {
                   <div class="bt-facts"><p class="bt-t16b">"30초 상황 정리"</p>
-                      {facts.into_iter().map(|f| view! { <p class="bt-t15">{f}</p> }).collect_view()}</div>
+                      {facts.into_iter().enumerate().map(|(i, f)| view! {
+                          {titles.get(i).cloned().map(|t| view! { <p class="bt-t15m">{t}</p> })}
+                          <p class="bt-t15">{f}</p>
+                      }).collect_view()}</div>
               })}
               {(!impacts.is_empty()).then(|| view! {
                   <div class="bt-divider"></div>
@@ -79,7 +84,10 @@ pub fn Briefing() -> impl IntoView {
               {(!related.is_empty()).then(|| view! {
                   <div class="bt-divider"></div>
                   <div class="bt-section"><p class="bt-t16b">"관련 기사·영상"</p>
-                      {related.into_iter().map(|article| related_card(article.title, article.provider, article.url)).collect_view()}</div>
+                      {related.into_iter().map(|a| {
+                          let reason = reasons.iter().find(|r| r.id == a.id).map(|r| r.reason.clone());
+                          related_card(a.title, a.provider, a.url, reason)
+                      }).collect_view()}</div>
               })}
           </div>
       }.into_any()
@@ -102,7 +110,7 @@ pub fn Briefing() -> impl IntoView {
   }
 }
 
-fn related_card(title: String, source: String, url: String) -> impl IntoView {
+fn related_card(title: String, source: String, url: String, reason: Option<String>) -> impl IntoView {
   let ctx = Ctx::get();
   let log_title = title.clone();
   safe_source(&url).map(|href| view! {
@@ -110,6 +118,7 @@ fn related_card(title: String, source: String, url: String) -> impl IntoView {
           <div class="bt-type-row"><p class="bt-t12m bt-c-brand">"기사"</p>{icon("external-link")}</div>
           <p class="bt-t14m">{title}</p>
           <p class="bt-t12 bt-c-sec">{source}</p>
+          {reason.map(|r| view! { <p class="bt-t12 bt-c-sec">{r}</p> })}
       </a>
   })
 }
@@ -117,7 +126,7 @@ fn related_card(title: String, source: String, url: String) -> impl IntoView {
 pub fn sources_sheet() -> AnyView {
   let ctx = Ctx::get();
   let articles = ctx.issue.with_untracked(|i| i.as_ref().and_then(|r| r.as_ref().ok()).map(|i| i.articles.clone()).unwrap_or_default());
-  let body = view! { <div class="bt-section">{articles.into_iter().map(|a| related_card(a.title, a.provider, a.url)).collect_view()}</div> }.into_any();
+  let body = view! { <div class="bt-section">{articles.into_iter().map(|a| related_card(a.title, a.provider, a.url, None)).collect_view()}</div> }.into_any();
   sheet_frame("출처".into(), None, false, Callback::new(move |()| ctx.sheet.set(None)), body)
 }
 
@@ -174,6 +183,10 @@ pub fn Comments() -> impl IntoView {
     let body = text.get_untracked().trim().to_owned();
     let (Some(anchor), Some(token)) = (ctx.anchor(), ctx.token()) else { return };
     if body.is_empty() || sending.get_untracked() {
+      return;
+    }
+    if body.encode_utf16().count() > 500 {
+      send_error.set("댓글은 500자까지 남길 수 있어요.".into());
       return;
     }
     let composer = ctx.st.with_untracked(|s| s.composer.clone());
@@ -234,7 +247,7 @@ pub fn Comments() -> impl IntoView {
               </Show>
               <div class="bt-composer">
                   <div class="bt-field-wrap" class:filled=move || !text.get().is_empty()>
-                      <textarea node_ref=input_ref rows="1" maxlength="1000" placeholder="내 생각을 댓글로 남겨 보세요" aria-label="댓글 입력"
+                      <textarea node_ref=input_ref rows="1" maxlength="500" placeholder="내 생각을 댓글로 남겨 보세요" aria-label="댓글 입력"
                           prop:value=text.get_untracked()
                           on:focus=move |_| typing.set(true) on:blur=move |_| typing.set(false)
                           on:input=move |ev| {
@@ -301,6 +314,10 @@ pub fn comment_edit(c: Comment) -> AnyView {
       error.set("댓글을 입력해 주세요.".into());
       return;
     }
+    if body.encode_utf16().count() > 500 {
+      error.set("댓글은 500자까지 남길 수 있어요.".into());
+      return;
+    }
     let Some(token) = ctx.token() else { return };
     saving.set(true);
     spawn_local(async move {
@@ -320,7 +337,7 @@ pub fn comment_edit(c: Comment) -> AnyView {
     });
   };
   let body = view! {
-      <TextArea value=c.body placeholder="댓글을 입력해 주세요" max=1000 brand=true rows=5
+      <TextArea value=c.body placeholder="댓글을 입력해 주세요" max=500 brand=true rows=5
           on_input=Callback::new(move |v: String| { text.set(v); error.set(String::new()); })/>
       <p class="bt-t12 bt-c-ter">"고친 댓글은 의견 지도에도 다시 반영돼요."</p>
       <Show when=move || !error.get().is_empty()><p class="bt-t13 bt-c-danger">{move || error.get()}</p></Show>
