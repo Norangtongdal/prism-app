@@ -17,6 +17,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
+      # Tauri v2 Linux prerequisites (https://v2.tauri.app/start/prerequisites/).
+      # src-tauri is a workspace member, so cargo test/clippy build the GTK/WebKitGTK bindings.
+      # rsync is read by scripts/release_ios.py (SYSTEM_RSYNC = /usr/bin/rsync) in the Python tests.
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev rsync
       - run: cargo test --workspace
       - run: cargo check --target wasm32-unknown-unknown
       - run: cargo clippy -p prism-ui --target wasm32-unknown-unknown --all-targets -- -D warnings
