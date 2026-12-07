@@ -1,5 +1,5 @@
-//! Briefing body for the 브리핑 tab: today's question, the 30초 상황 정리 lines,
-//! the 누구에게 어떤 영향이 있을까요? chips with their three notes, then
+//! Briefing body for the 브리핑 tab: today's question, the numbered 30초 상황 정리
+//! items, the 누구에게 어떤 영향이 있을까요? chips with their three notes, then
 //! related articles (DEC-261124-briefing-redesign-4a1c).
 //!
 //! Presentational only: the screen owns loading and the retry callback. Each
@@ -32,7 +32,9 @@ pub fn BriefingSections(content: BriefingContent, retry: Callback<()>) -> impl I
       {(!lines.is_empty()).then(|| view! {
           <section class="briefing-situation" aria-labelledby="briefing-situation-title">
               <h2 id="briefing-situation-title">"30초 상황 정리"</h2>
-              {lines.into_iter().map(|line| view! { <p>{line}</p> }).collect_view()}
+              <ol class="briefing-situation-list">
+                  {lines.into_iter().map(|line| view! { <li>{line}</li> }).collect_view()}
+              </ol>
           </section>
       })}
 

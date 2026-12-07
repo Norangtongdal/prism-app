@@ -1,10 +1,40 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # Decisions
+
+## DEC-261207-numbered-situation-96c6 — 30초 상황 정리를 번호 목록으로 보여 준다
+
+- **Date**: 2026-12-07
+- **Status**: Active. Supersedes the two-paragraph rendering of `DEC-261126-briefing-stakeholder-copy-7e2a` and the two-line `facts` rendering of `DEC-261124-briefing-redesign-4a1c`. The screen order, heading, question, impacts, and fallbacks stay as decided there.
+
+### Context (배경)
+
+[Fact] 사용자 요청(2026-12-07): "브리핑 30초 상황정리도," "1" "2" "3" "이런 번호 매긴 정리로 바꿔줘"
+
+[Fact] 사용자가 고른 항목은 "세 항목으로 새로 구성 (Recommended)"이다: "1 무슨 일이 있었나, 2 어디까지 번졌나, 3 지금 어떤 대응 중인가로 나눠요. API의 생성 형식과 읽기 규칙, 앱(일반 브리핑과 부스)을 같이 바꿔요. 8187은 지금 있는 두 문장을 사실을 더하지 않고 세 항목으로 나눈 뒤 운영 D1에 넣어야 해요. 이 작업은 준비를 마친 뒤 따로 승인받을게요."
+
+[Fact] prism-api `DEC-261207-numbered-situation-96c6`가 생성 형식(사건·확산 범위·현재 대응 세 항목)과 읽기 규칙(저장된 두 항목도 그대로 내보내고, 소제목 개수가 맞지 않으면 소제목만 뺀다)을 정했다.
+
+### Decision (결정사항)
+
+- 일반 브리핑의 "30초 상황 정리"는 항목을 `<ol>`/`<li>` 번호 목록으로 렌더한다. 제목 문구와 위치는 그대로 두고, 항목마다 역할 라벨 없이 번호만 보여 준다.
+- 새 브리핑은 세 항목(사건 → 확산 범위 → 현재 대응)을 1, 2, 3으로 보여 준다. 예전 캐시의 두 항목은 그대로 1, 2로 보여 준다. `facts`가 없으면 `body` 앞 두 항목을 같은 번호 목록으로 쓴다.
+- 부스 브리핑의 `facts`도 번호 목록이다. 항목에 `fact_titles`가 있으면 그 소제목을 같은 번호 항목 안, 본문 위에 둔다. 질문·facts·impacts가 모두 없을 때 쓰는 한 줄 요약 폴백은 번호 없는 문단으로 남긴다.
+- 나머지 브리핑 화면(순서, 제목, 질문, 영향 카드)은 바꾸지 않는다.
+
+### Consequences (영향)
+
+- E2E C-11은 시드의 세 항목 번호 목록을, C-14는 본문 두 항목 번호 목록을 확인한다. 부스 번호 목록은 X-08을 추가해 확인한다.
+- 디버그 샘플은 사실을 더하지 않고 첫 문장을 사건과 확산으로 나눠 세 항목으로 바꿨다.
+- 이미 저장된 두 항목 브리핑은 다시 생성하지 않는다. 8187은 prism-api의 운영 D1 패치로 세 항목이 됐다.
+
+### Alternatives (대안)
+
+- 두 문단에 번호만 붙이기: 사건과 확산을 따로 읽을 수 없어 사용자가 고른 세 항목 구성을 택했다.
 
 ## DEC-261206-booth-demo-gap-031a — 부스 초안과 브리핑을 시연 기준에 맞춘다
 
@@ -113,6 +143,7 @@ updated: 2026-12-06
 
 - **Date**: 2026-11-26
 - **Status**: Active. Supersedes the wording and chip semantics of `DEC-261124-briefing-redesign-4a1c` for the 오늘의 질문, 30초 상황 정리, and 영향 카드 copy only; the screen order, fallbacks, and hidden sections stay as decided there. The 나도 해당될까? portion is superseded by DEC-261128-remove-applies-to-ce2f.
+- 신규 `facts` 개수만 Superseded by DEC-261207-numbered-situation-96c6.
 
 ### Context (배경)
 
@@ -236,6 +267,7 @@ updated: 2026-12-06
 
 - **Date**: 2026-11-24
 - **Status**: Active except the 나도 해당될까? component, superseded by DEC-261128-remove-applies-to-ce2f. Otherwise supersedes, for the briefing screen only: (a) the MVP C hero photo on the briefing (Figma 8010:260, spec 4-2 photo area, as wired by `DEC-261119-article-image-change-note-6a4e`'s briefing use); (b) the MVP D2 memo that kept 핵심 요약, 뉴스 본문, 아직 확인되지 않은 내용, and 관점 비교 behind a flag (Figma 8010:305, previously `SHOW_SECONDARY_SECTIONS` in `briefing_sections.rs`). The home-card photo rule in `DEC-261119-article-image-change-note-6a4e` is unchanged.
+- 신규 `facts` 개수만 Superseded by DEC-261207-numbered-situation-96c6.
 
 ### Context (배경)
 

@@ -153,8 +153,8 @@ pub struct BriefingData {
   /// 오늘의 질문 (prism-api briefing screen schema). `null` in older cached briefings.
   #[serde(default)]
   pub question:     Option<String>,
-  /// 30초 상황 정리: two source-grounded paragraphs — what happened and how far
-  /// it spread, then the response under way; `null` in older cached briefings.
+  /// 30초 상황 정리: numbered items — what happened, how far it spread, then the
+  /// response under way; `null` in older cached briefings.
   #[serde(default)]
   pub facts:        Option<Vec<String>>,
   #[serde(default)]

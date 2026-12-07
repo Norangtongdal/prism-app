@@ -101,6 +101,25 @@ test.describe("X 부스 흐름", () => {
   test("X-07 문제 댓글: 운영 방법대로 숨김·삭제 → 앱 목록과 지도에서 빠짐", async () => {
     test.fixme(true, "Operator moderation is performed outside the app (no admin path in the E2E server); the procedure is a team decision.");
   });
+
+  test("X-08 부스 브리핑: 30초 상황 정리를 번호 목록 세 항목으로 보여 준다", async ({ page }) => {
+    // DEC-261207-numbered-situation-96c6: the booth's facts block is an ordered list.
+    await page.goto(`/?issue=${FIXTURE.photoIssue.id}&booth=1`);
+    await page.getByPlaceholder("닉네임 입력").fill(nickname("부스"));
+    await page.getByRole("button", { name: "시작하기" }).click();
+    await page.getByText("약관 전체 동의").click();
+    await page.getByRole("button", { name: "동의하고 시작하기" }).click();
+    await page.getByRole("button", { name: "시작하기" }).click();
+    const facts = page.locator(".bt-facts");
+    await expect(facts.getByText("30초 상황 정리")).toBeVisible();
+    const list = facts.getByRole("list");
+    await expect(list).toHaveCSS("list-style-type", "decimal");
+    await expect(list.getByRole("listitem")).toHaveText([
+      "지자체가 주말 도심 차량 통행 제한을 검토한다고 밝혔어요.",
+      "인근 지자체로도 논의가 번지고 있어요.",
+      "지자체는 적용 구간과 예외 차량을 다시 확인하고, 주민 의견을 받은 뒤 결정하기로 했어요.",
+    ]);
+  });
 });
 
 void nickname;

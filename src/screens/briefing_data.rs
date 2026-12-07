@@ -14,7 +14,8 @@ pub(super) struct BriefingContent {
   pub(super) comment_count:    Option<u32>,
   /// 오늘의 질문. `None` when the cached briefing predates the field.
   pub(super) question:         Option<String>,
-  /// 30초 상황 정리 lines from the API `facts`; empty means "use the body fallback".
+  /// 30초 상황 정리 numbered items from the API `facts` (event, spread, response);
+  /// empty means "use the body fallback".
   pub(super) facts:            Vec<String>,
   pub(super) body:             Vec<String>,
   /// 영향 rows; empty hides the 누구에게 어떤 영향이 있을까요? card.
@@ -60,8 +61,8 @@ impl Default for BriefingContent {
 }
 
 impl BriefingContent {
-  /// 30초 상황 정리 lines. Older cached briefings have no `facts`, so the first
-  /// two body items stand in (DEC-261124-briefing-redesign-4a1c).
+  /// 30초 상황 정리 numbered items. Older cached briefings have no `facts`, so the
+  /// first two body items stand in (DEC-261124-briefing-redesign-4a1c).
   pub(super) fn situation_lines(&self) -> Vec<String> {
     if self.facts.is_empty() {
       self.body.iter().take(2).cloned().collect()
@@ -85,7 +86,8 @@ fn sample_content() -> BriefingContent {
     comment_count:    Some(12),
     question:         Some("주말 통행 제한, 누구의 이동이 가장 먼저 달라질까요?".into()),
     facts:            vec![
-      "지자체가 주말 도심 차량 통행 제한을 검토한다고 밝혔고, 인근 지자체로도 논의가 번지고 있어요.".into(),
+      "지자체가 주말 도심 차량 통행 제한을 검토한다고 밝혔어요.".into(),
+      "인근 지자체로도 논의가 번지고 있어요.".into(),
       "지자체는 적용 구간과 예외 차량을 다시 확인하고, 주민 의견을 받은 뒤 결정하기로 했어요.".into(),
     ],
     body:             vec!["지자체는 주말 도심 차량 통행 제한을 검토하고 있다.".into()],

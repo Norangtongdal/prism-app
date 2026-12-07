@@ -108,6 +108,9 @@
 .bt-br-body { padding: 20px 20px 32px; display: flex; flex-direction: column; gap: 32px; }
 .bt-today-q { background: var(--bt-brand-subtle); border-radius: var(--bt-r-lg); padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 8px; }
 .bt-facts { display: flex; flex-direction: column; gap: 16px; }
+.bt-facts-list { margin: 0; padding-left: 22px; list-style: decimal; }
+.bt-facts-list li { margin: 0 0 16px; padding-left: 2px; }
+.bt-facts-list li:last-child { margin-bottom: 0; }
 .bt-divider { height: 1px; background: var(--bt-border-subtle); width: 100%; flex: none; }
 .bt-section { display: flex; flex-direction: column; gap: 12px; }
 .bt-impact-card { border: 1px solid var(--bt-border); border-radius: var(--bt-r-lg); padding: 16px; display: flex; flex-direction: column; gap: 16px; position: relative; }

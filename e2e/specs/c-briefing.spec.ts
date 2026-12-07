@@ -150,13 +150,16 @@ test.describe("C 브리핑", () => {
     await expect(page.locator(".briefing-question-text")).toHaveText("이 이슈에서 무엇을 먼저 살펴볼까요?");
   });
 
-  test("C-11 (DEC-261124-briefing-redesign-4a1c) 30초 상황 정리: 두 문단(무슨 일이 있었고 어디까지 번졌나 → 지금 어떤 대응 중인가)", async ({ page }) => {
+  test("C-11 (DEC-261207-numbered-situation-96c6) 30초 상황 정리: 번호 목록 세 항목(사건 → 확산 범위 → 현재 대응)", async ({ page }) => {
     await signUp(page);
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
     const section = page.locator(".briefing-situation");
     await expect(section.getByRole("heading", { name: "30초 상황 정리" })).toBeVisible();
-    await expect(section.locator("p")).toHaveText([
-      "지자체가 주말 도심 차량 통행 제한을 검토한다고 밝혔고, 인근 지자체로도 논의가 번지고 있어요.",
+    const list = section.getByRole("list");
+    await expect(list).toHaveCSS("list-style-type", "decimal");
+    await expect(list.getByRole("listitem")).toHaveText([
+      "지자체가 주말 도심 차량 통행 제한을 검토한다고 밝혔어요.",
+      "인근 지자체로도 논의가 번지고 있어요.",
       "지자체는 적용 구간과 예외 차량을 다시 확인하고, 주민 의견을 받은 뒤 결정하기로 했어요.",
     ]);
   });
@@ -214,13 +217,15 @@ test.describe("C 브리핑", () => {
     await expect(page.locator(".impact-box small")).toHaveCount(0);
   });
 
-  test("C-14 (DEC-261124-briefing-redesign-4a1c) 예전 캐시 브리핑: 새 필드 null → 질문·영향 숨김, 30초는 본문 앞 두 문단, 관련 기사 유지", async ({ page }) => {
+  test("C-14 (DEC-261124-briefing-redesign-4a1c) 예전 캐시 브리핑: 새 필드 null → 질문·영향 숨김, 30초는 본문 앞 두 항목 번호 목록, 관련 기사 유지", async ({ page }) => {
     await signUp(page);
     await page.route("**/v1/issues/91201", async (route: Route) => {
       const response = await route.fetch();
       const body = await response.json();
       if (body.briefing) {
         for (const key of ["question", "facts", "impacts"]) body.briefing[key] = null;
+        // Two body items so the fallback is exercised as the first two numbered items.
+        body.briefing.body = ["확인된 자료를 바탕으로 이슈를 정리했어요.", "자세한 내용은 출처를 확인해 주세요."];
         body.briefing.related = [{
           id: 77001, url: "https://news.example.com/related-sample", title: "관련 기사 샘플", provider: "샘플 매체",
           category: "사회", published_at: "2026-11-20T00:00:00Z", summary: null, ai_generated: false, summary_model: null,
@@ -231,7 +236,12 @@ test.describe("C 브리핑", () => {
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
     await expect(page.getByText("오늘의 질문", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "누구에게 어떤 영향이 있을까요?" })).toHaveCount(0);
-    await expect(page.locator(".briefing-situation p")).toHaveText(["확인된 자료를 바탕으로 이슈를 정리했어요."]);
+    const list = page.locator(".briefing-situation").getByRole("list");
+    await expect(list).toHaveCSS("list-style-type", "decimal");
+    await expect(list.getByRole("listitem")).toHaveText([
+      "확인된 자료를 바탕으로 이슈를 정리했어요.",
+      "자세한 내용은 출처를 확인해 주세요.",
+    ]);
     await expect(page.getByText("관련 기사 샘플")).toBeVisible();
   });
 
