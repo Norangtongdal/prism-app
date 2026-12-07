@@ -652,6 +652,16 @@ class MapBubbleFidelityTest(unittest.TestCase):
         self.assertIn("font-weight: var(--prism-font-weight-medium)", rule(components, ".map-bubble-label"))
         self.assertIn("font-weight: var(--prism-font-weight-bold)", rule(components, ".map-bubble-value"))
 
+    def test_group_sheet_emphasis_labels_use_the_brand_colour(self):
+        """Booth `bt-t12m bt-c-brand` (issue.rs:556·558): only the group sheet's labels are
+        brand-coloured; the 6-4, correction and how-to headings stay text-secondary."""
+        opinion = read("opinion-map.css")
+        detail = rule(opinion, ".map-detail-sheet h3")
+        self.assertIsNotNone(detail, ".map-detail-sheet h3 must set its own colour")
+        self.assertIn("color:var(--prism-color-brand)", compact(detail))
+        for selector in (".map-intersection-sheet h3", ".map-correction-sheet h3"):
+            self.assertIn("color:var(--prism-color-text-secondary)", compact(rule(opinion, selector)), selector)
+
     def test_group_sheet_dim_layering_keeps_the_toggle_row_reachable(self):
         """DEC-261207: dim under the sheet, sheet above the lifted toggle row."""
         opinion = read("opinion-map.css")
