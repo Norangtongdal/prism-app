@@ -751,12 +751,13 @@ class OnboardingAndSearchTest(unittest.TestCase):
 class BriefingStructureTest(unittest.TestCase):
     """Figma 18:1755 unconfirmed box and 17:1643 perspective fields."""
 
-    def test_unconfirmed_box_renders_icon_and_plain_paragraphs(self):
-        # The 18:1755 info-icon box was removed by the redesign; the story is
-        # plain paragraphs in the 30초 상황 정리 section, never a bullet list.
+    def test_unconfirmed_box_is_gone_and_situation_is_a_numbered_list(self):
+        # The 18:1755 info-icon box was removed by the redesign; the story is a
+        # numbered list in the 30초 상황 정리 section (DEC-261207-numbered-situation-96c6).
         source = read("src/screens/briefing_sections.rs")
         self.assertNotIn('class="unconfirmed-icon"', source)
-        self.assertIn("<p>{line}</p>", source)
+        self.assertIn('<ol class="briefing-situation-list">', source)
+        self.assertIn("<li>{line}</li>", source)
         self.assertNotIn("<ul>{items", source)
     def test_perspective_fields_use_separate_caption_labels(self):
         # 17:1643's caption labels became the three impact box headings.
