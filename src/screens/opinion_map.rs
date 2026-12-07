@@ -673,7 +673,7 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                     // or the 6-4 mode is on; the default map 8010:946 has no toggle row.
                     <div class=move || if selected_group.get().is_some() || common.get() { "map-common-toggle-row" } else { "map-common-toggle-row is-hidden" }><span>"공통 교차점 보기"</span>
                         <button type="button" role="switch" aria-checked=move || common.get().to_string() class="map-switch"
-                            on:click=move |_| { common.update(|value| *value = !*value); pair_a.set(None); pair_b.set(None); intersection.set(None); }>
+                            on:click=move |_| { common.update(|value| *value = !*value); if common.get_untracked() { selected_group.set(None); } pair_a.set(None); pair_b.set(None); intersection.set(None); }>
                             {move || if common.get() { "켜짐" } else { "꺼짐" }}</button></div>
                     <div class="map-bubbles is-ring" aria-label="댓글 의견 묶음">
                         {{

@@ -140,6 +140,11 @@ test.describe("H 2순위", () => {
     await expect(page.getByRole("dialog", { name: "공통 교차점" })).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText("함께 중요하게 보는 점")).toBeVisible();
     await expect(page.getByText("의견이 갈리는 지점")).toBeVisible();
+    // Turning comparison on closes the group detail sheet, so nothing covers the result sheet:
+    // a non-forced click on its ✕ must reach it (toBeVisible alone does not detect occlusion).
+    await page.getByRole("dialog", { name: "공통 교차점" }).getByRole("button", { name: "공통 교차점 닫기" }).click({ timeout: 5_000 });
+    await expect(page.getByRole("dialog", { name: "공통 교차점" })).toHaveCount(0);
+    await expect(page.locator("section.map-detail-sheet")).toHaveCount(0);
   });
 
   test("H-09 공통점 없는 두 묶음 → '공통점을 아직 찾지 못했어요'", async ({ page }) => {
