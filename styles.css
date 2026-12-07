@@ -94,7 +94,7 @@ button img { width: 18px; height: 18px; }
 .page { width: 100%; flex: 1; padding: 25px 0; }
 .page h1 { font-size: 28px; margin-bottom: 20px; }
 /* Figma IA19 31:2863: the activity title is Title/20-Bold. */
-.activity h1 { font-size: var(--prism-font-title-20); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-20); margin-bottom: 8px; }
+/* The activity page title comes from `.page.activity > h1`; this stale duplicate was unused. Removed in B9. */
 .page h2 { font-size: 19px; margin: 25px 0 12px; }
 .page label { display: block; margin: 14px 0 7px; font-weight: 600; }
 .page input, .page textarea { width: 100%; }
@@ -241,7 +241,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .record-detail { white-space: pre-wrap; }
 .notice-body { white-space: pre-wrap; overflow-wrap: anywhere; }
 .record-body { line-height: 1.6; overflow-wrap: anywhere; }
-.badge-private { font-size: 12px; color: var(--prism-color-text-secondary); }
+.badge-private { font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); color: var(--prism-color-text-secondary); }
 .saved-item { display: flex; gap: 8px; align-items: stretch; margin: 10px 0; }
 .saved-item .article-card { min-width: 0; }
 .saved-remove { flex: 0 0 auto; }
@@ -446,6 +446,8 @@ main.container:has(.page.activity, .page.settings) > .brand { display: none; }
   padding: 0 20px;
   border-bottom: 1px solid var(--prism-color-border-subtle);
 }
+/* Booth tab label `bt-tab` 14/20 500 (booth.css:93). */
+.page.activity .activity-tab { line-height: var(--prism-line-body-14); }
 .page.settings > .settings-header { min-height: 44px; padding: 8px 20px; }
 .issue-save-error { display: flex; align-items: center; gap: 8px; margin: 0; padding: 4px 20px; color: var(--prism-color-text-danger); font-size: var(--prism-font-caption-12); }
 .issue-save-error > span { min-width: 0; flex: 1; }
