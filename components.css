@@ -14,7 +14,7 @@
 .comment-cluster::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: var(--prism-radius-full); background: var(--prism-color-brand); }
 .comment-mine { padding: 2px 9px; border-radius: var(--prism-radius-full); background: var(--prism-color-brand-subtle); color: var(--prism-color-brand); font-size: var(--prism-font-caption-11); line-height: var(--prism-line-caption-11); }
 /* Booth comment meta: nickname `bt-t14m bt-c-strong` 14/20 500 (#454342), time `bt-t12` 12/18,
-   mine badge `bt-mine-badge` 11/19 (issue.rs:141-145, booth.css:186). */
+   mine badge `bt-mine-badge` 11/19 (issue.rs:141-145, booth.css:189). */
 .comment-header strong { font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); color: var(--prism-color-text-strong); }
 .comment-time { color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); white-space: nowrap; }
 .comment-more { margin-left: auto; width: 44px; min-width: 44px; min-height: var(--prism-touch-min); padding: 0; background: transparent; color: var(--prism-color-text-secondary); }

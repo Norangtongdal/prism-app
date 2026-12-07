@@ -142,7 +142,7 @@ updated: 2026-12-07
 
 [Fact] 사용자 요청(2026-12-07): "의견지도 에서 클릭하면 이렇게 dimm 이 추가되는데 현재 앱/웹 에서는 그게 구현안되어있음 구현좀" — 부스 STEP 4/5 의견 지도 캡처는 버블을 누르면 하단 시트가 열리고 화면 전체가 약 40% 검정 딤으로 덮이는 모습이다.
 
-[Fact] 부스 흐름은 `src/booth/ui.rs:126-144` `sheet_frame`이 `.bt-dim`(`booth.css:134`, `--bt-overlay`, `z-index:40`)을 깔고 시트를 그 위에 둔다. 앱·웹 의견 지도는 같은 묶음 상세 시트를 딤 없이 띄웠다(변경 전 `.map-detail-sheet`는 `z-index:35`). Leptos 코드베이스 하나가 Tauri 앱과 웹을 함께 서빙하므로 한 변경으로 둘 다 적용된다.
+[Fact] 부스 흐름은 `src/booth/ui.rs:126-144` `sheet_frame`이 `.bt-dim`(`booth.css:137`, `--bt-overlay`, `z-index:40`)을 깔고 시트를 그 위에 둔다. 앱·웹 의견 지도는 같은 묶음 상세 시트를 딤 없이 띄웠다(변경 전 `.map-detail-sheet`는 `z-index:35`). Leptos 코드베이스 하나가 Tauri 앱과 웹을 함께 서빙하므로 한 변경으로 둘 다 적용된다.
 
 [Fact] 6-4 토글 행은 버블을 선택했거나 6-4 모드가 켜져 있을 때만 보인다(`.agents/DECISION.md:558`, Figma 8010:977·946). 딤이 화면 전체를 덮으면 이 행을 누를 수 없어 6-4 비교로 들어갈 길이 막힌다.
 

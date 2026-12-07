@@ -234,7 +234,7 @@ class MenuAndSmallButtonTest(unittest.TestCase):
             self.assertIn("box-shadow: var(--prism-shadow-floating)", block, selector)
             self.assertIn("min-width: 176px", block, selector)
         self.assertIn("padding: 0 12px 0 16px", rule(comments, ".sort-option"))
-        # Booth menu item: 16/24 500 with 16px 20px padding (booth.css:233, issue.rs:300-301).
+        # Booth menu item: 16/24 500 with 16px 20px padding (booth.css:211, issue.rs:300-301).
         item = rule(comments, ".comment-menu-item")
         self.assertIn("padding: 16px 20px", item)
         self.assertIn("font-size: var(--prism-font-body-16)", item)
@@ -824,7 +824,7 @@ class BoothMapParityTest(unittest.TestCase):
 
 class BoothCommentsParityTest(unittest.TestCase):
     """TODO 067 batch 2: comment cards, composer and menu follow the booth (issue.rs:135-157,
-    292-301; booth.css:181-203)."""
+    292-301; booth.css:184-206)."""
 
     def setUp(self):
         self.components = read("components.css")
@@ -857,7 +857,7 @@ class BoothCommentEditorParityTest(unittest.TestCase):
 
 class BoothBriefingParityTest(unittest.TestCase):
     """TODO 067 batch 3 (part): the briefing question card and impact card follow the booth
-    (booth.css:120-124, issue.rs:44-45)."""
+    (booth.css:109-116, issue.rs:44-45)."""
 
     def setUp(self):
         self.styles = read("styles.css")

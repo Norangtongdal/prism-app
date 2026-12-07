@@ -333,11 +333,11 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .page.briefing .briefing-category { flex: none; padding: 4px 10px; border-radius: var(--prism-radius-full); background: var(--prism-color-surface-subtle); font-size: var(--prism-font-caption-12); color: var(--prism-color-text-secondary); }
 .page.briefing .briefing-title { flex: 1; min-width: 0; margin: 0; font-size: 20px; line-height: 1.3; font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); overflow-wrap: anywhere; }
 .page.briefing .briefing-sources-link { flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 36px; padding: 0; border: 0; background: none; font-size: var(--prism-font-caption-12); color: var(--prism-color-brand); }
-/* Booth question card `bt-today-q` (booth.css:120): brand-subtle, 16px 20px 20px. */
+/* Booth question card `bt-today-q` (booth.css:109): brand-subtle, 16px 20px 20px. */
 .briefing-question { margin: 12px 20px; padding: 16px 20px 20px; border-radius: var(--prism-radius-lg); background: var(--prism-color-brand-subtle); }
 /* Booth label `bt-t12m bt-c-brand`: 12/18 500 (issue.rs:44). */
 .briefing-question-label { margin: 0 0 6px; font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); font-weight: var(--prism-font-weight-medium); color: var(--prism-color-brand); }
-/* Booth question `bt-t16b`: 16/24 700 (issue.rs:45, booth.css:36). */
+/* Booth question `bt-t16b`: 16/24 700 (issue.rs:45, booth.css:37). */
 .briefing-question-text { margin: 0; font-size: var(--prism-font-body-16); line-height: var(--prism-line-body-16); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); }
 .briefing-situation { margin: 12px 20px; }
 .page.briefing .briefing-situation h2 { margin: 0 0 8px; font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-brand); }
