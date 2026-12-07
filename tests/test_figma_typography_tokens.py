@@ -1071,3 +1071,22 @@ class Batch11AuthDocParityTest(unittest.TestCase):
         self.assertIn("background:var(--prism-color-bg-input)", nick)
         self.assertIn("line-height:var(--prism-line-caption-12)", compact(rule(a, ".selection-count")))
         self.assertIn("line-height:var(--prism-line-caption-12)", compact(rule(a, ".nickname-count")))
+
+
+class Batch12StatesParityTest(unittest.TestCase):
+    """B12: shared states, dialog copy and the AI summary follow the booth roles."""
+
+    def test_states_and_ai(self):
+        s = read("styles.css")
+        view = compact(rule(s, ".state-view"))
+        self.assertIn("padding:40px20px", view)
+        self.assertIn("gap:10px", view)
+        self.assertIn("font-size:var(--prism-font-body-14)", compact(rule(s, ".state-message")))
+        self.assertIn("line-height:var(--prism-line-body-14)", compact(rule(s, ".dialog-message")))
+        card = compact(rule(s, ".ai-summary"))
+        self.assertIn("border:1pxsolidvar(--prism-color-brand-subtle)", card)
+        self.assertIn("background:var(--prism-color-surface)", card)
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", compact(rule(s, ".ai-label")))
+        self.assertIn("color:var(--prism-color-brand)", compact(rule(s, ".ai-summary a")))
+        self.assertIn("line-height:var(--prism-line-caption-12)", compact(rule(s, ".summary-unavailable")))
+        self.assertNotIn("#4056d8", s)
