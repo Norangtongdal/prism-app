@@ -978,3 +978,26 @@ class Round6ParityPinTest(unittest.TestCase):
         form = compact(rule(activity, ".thought-edit-form textarea,.thought-edit-form input"))
         self.assertIn("border:1pxsolidvar(--prism-color-border-default)", form)
         self.assertIn("color:var(--prism-color-text-tertiary)", compact(rule(activity, ".thought-edit-form textarea::placeholder")))
+
+
+class Batch8ExploreIssuesParityTest(unittest.TestCase):
+    """B8: explore/issue rows and the unrouted Issues screen follow the booth roles."""
+
+    def test_explore_and_issue_rows(self):
+        s = read("styles.css")
+        self.assertIn("font-size: var(--prism-font-title-20)", rule(s, ".page.explore h1, .issue-page-heading h1"))
+        self.assertIn("font-size: var(--prism-font-body-14)", rule(s, ".search-row input"))
+        row = compact(rule(s, ".recent-row"))
+        self.assertIn("min-height:56px", row)
+        self.assertIn("padding:16px0", row)
+        self.assertIn("font-size:var(--prism-font-body-16)", compact(rule(s, ".recent-keyword")))
+        self.assertIn("color:var(--prism-color-text-tertiary)", compact(rule(s, ".recent-empty")))
+        card = compact(rule(s, ".issue-card"))
+        self.assertIn("padding:16px", card)
+        self.assertIn("border:1pxsolidvar(--prism-color-border-default)", card)
+        self.assertIn("font-size:var(--prism-font-title-18)", compact(rule(s, ".issue-card h2")))
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", compact(rule(s, ".issue-card h3")))
+        self.assertIn("line-height:var(--prism-line-caption-12)", compact(rule(s, ".issue-member-meta")))
+        state = compact(rule(s, ".state"))
+        self.assertIn("background:var(--prism-color-surface-subtle)", state)
+        self.assertIn("padding:12px16px", state)
