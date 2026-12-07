@@ -1,10 +1,47 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # Decisions
+
+## DEC-261207-opinion-map-sheet-dim-048d — 의견 지도 묶음 시트에 부스와 같은 전체 딤을 깐다
+
+- **Date**: 2026-12-07
+- **Status**: Active. 바꾸는 것은 QA F 목록의 F-07·F-08 동작뿐이다. 토글 노출 규칙(Figma 8010:977·946, DEC-261119-mvp-tier2-4-7c2e)과 6-4 결과 시트(Figma 8010:5497)는 그대로 둔다.
+
+### Context (배경)
+
+[Fact] 사용자 요청(2026-12-07): "의견지도 에서 클릭하면 이렇게 dimm 이 추가되는데 현재 앱/웹 에서는 그게 구현안되어있음 구현좀" — 부스 STEP 4/5 의견 지도 캡처는 버블을 누르면 하단 시트가 열리고 화면 전체가 약 40% 검정 딤으로 덮이는 모습이다.
+
+[Fact] 부스 흐름은 `src/booth/ui.rs:126-144` `sheet_frame`이 `.bt-dim`(`booth.css:134`, `--bt-overlay`, `z-index:40`)을 깔고 시트를 그 위에 둔다. 앱·웹 의견 지도는 같은 묶음 상세 시트를 딤 없이 띄웠다(변경 전 `.map-detail-sheet`는 `z-index:35`). Leptos 코드베이스 하나가 Tauri 앱과 웹을 함께 서빙하므로 한 변경으로 둘 다 적용된다.
+
+[Fact] 6-4 토글 행은 버블을 선택했거나 6-4 모드가 켜져 있을 때만 보인다(`.agents/DECISION.md:558`, Figma 8010:977·946). 딤이 화면 전체를 덮으면 이 행을 누를 수 없어 6-4 비교로 들어갈 길이 막힌다.
+
+[Fact] 사용자가 "토글 행만 딤 위로 (Recommended)"를 골랐다: 딤은 헤더·탭·버블 등 나머지를 모두 덮고, '공통 교차점 보기' 행만 밝게 남겨 지금처럼 누를 수 있게 한다. 이때 딤을 누르면 시트가 닫힌다는 부스 동작도 함께 수용했다.
+
+### Decision (결정사항)
+
+1. 묶음 상세 시트가 열릴 때(`selected_group`이 `Some`) `GroupDetailSheet`가 전체 화면 딤 `.map-detail-dim`을 시트 앞에 함께 렌더한다. `position:fixed; inset:0; z-index:34; background:var(--prism-color-bg-overlay)` — 부스와 같은 40% 토큰(`design-system.css:15`)이다.
+2. `.map-detail-sheet`는 `z-index:37`. 토글 행의 lift(`position:relative; z-index:36`, 페이지와 같은 불투명 `--prism-color-surface` 전폭 배경)는 **묶음 시트가 열려 있을 때만** 붙는 `is-above-dim` 상태 클래스에 두고, 기본 `.map-common-toggle-row` 규칙은 develop 그대로 둔다. 그래야 시트가 열린 동안만 행이 딤 위에서 밝게 남고, 6-4 모드에서는 고정된 결과 시트(`z-index:30`)가 예전처럼 행을 덮는다. 딤은 앱 크롬·이슈 헤더·탭·타이틀·버블·캡션·공통 동의점·푸터를 모두 덮는다. 펼친 시트(92dvh)는 행 위에 남는다.
+3. 딤 탭은 ×와 똑같이 `selected_group.set(None)`으로 닫는다. 그래서 시트가 열린 채 다른 버블을 눌러 내용을 바꾸던 예전 F-08 동작은 사라진다. 토글을 켜면 예전대로 시트가 닫히고 6-4 모드가 시작된다(`e5c2c0a`).
+4. 분류 수정 시트 오버레이(`.map-sheet-overlay`, `z-index:50`), 지도 안내 시트, "분류 수정 요청을 보냈어요" 토스트(`z-index:55`)는 이 딤 위에 남는다. 6-4 교차점 결과 시트(`.map-intersection-sheet`, `z-index:30`)는 비모달 그대로이며 딤을 얻지 않는다.
+5. a11y: 묶음 시트는 `role="dialog"`을 유지하되 `aria-modal`·`inert`를 쓰지 않는다. 시트 밖의 토글이 의도적으로 조작 가능한 상태라, 화면 나머지를 모달로 선언하면 실제 조작과 어긋난다.
+
+### Consequences (영향)
+
+- F-07은 "딤 없는" 문구를 지우고 딤이 실제로 탭 위를 덮는지(`document.elementFromPoint`)와 토글 행이 딤 위에 있는지 확인한다. F-08은 딤 탭 닫기와 × 닫기를 확인한다.
+- H-08/H-09는 시트가 열린 채 스위치를 누른다. 비강제 클릭이 통과하는 것이 행이 딤 위에 있다는 결정적 증거다.
+- `tests/test_figma_typography_tokens.py`가 딤 토큰, 34/37 레이어, 그리고 lift가 기본 규칙이 아니라 `is-above-dim`에만 있음을 정적으로 고정한다.
+- H-08에 375×667 사례를 더한다. 6-4 결과 시트와 행이 겹치는 구간에서 `document.elementFromPoint`가 결과 시트를 가리켜야 한다(행이 결과 시트를 덮지 않는다는 증거).
+- 딤은 이 시트에만 붙는다. 다른 지도 시트(분류 수정·지도 읽는 법)는 이미 자체 오버레이를 갖고 있고, 6-4 결과 시트는 비모달로 남는다.
+
+### Alternatives (대안)
+
+- 토글 행을 시트 안으로 옮기기: Figma 8010:977의 위치와 6-4 진입 흐름을 바꿔야 해 제외한다.
+- 딤을 화면 일부에만 깔기: 부스 캡처와 다르고 "전체 딤" 요청을 충족하지 못해 제외한다.
+- 묶음 시트를 `SheetDialog` 계약(DEC-015)으로 전환: 이번 요청 범위 밖이고 별도 과제로 남긴다(DEC-015의 시트 계약 항목).
 
 ## DEC-261206-booth-demo-gap-031a — 부스 초안과 브리핑을 시연 기준에 맞춘다
 

@@ -10,6 +10,10 @@
 .map-title-row h2 { min-width:0; flex:1; margin:0; font-size:var(--prism-font-body-16); font-weight:var(--prism-font-weight-medium); line-height:var(--prism-line-body-16); }
 .map-help-button { width:44px; min-width:44px; height:44px; min-height:44px; flex:none; border:0; border-radius:50%; background:transparent; color:var(--prism-color-text-secondary); font-size:20px; }
 .map-common-toggle-row { display:flex; align-items:center; justify-content:space-between; min-height:44px; color:var(--prism-color-text-secondary); }
+/* Only while the group sheet (and its dim) is open: the row stays above the dim and
+   readable so 6-4 comparison is still reachable (Figma 8010:977, DEC-261207). 6-4 mode
+   without the sheet keeps the develop layering, where the fixed result sheet covers it. */
+.map-common-toggle-row.is-above-dim { position:relative; z-index:36; margin:0 -20px; padding:0 20px; background:var(--prism-color-surface); }
 .map-switch { position:relative; width:52px; min-width:52px; height:32px; min-height:32px; border:0; border-radius:var(--prism-radius-full); padding:0; background:var(--prism-color-border-default); color:transparent; font-size:0; }
 .map-switch::before { position:absolute; top:2px; left:2px; width:28px; height:28px; border-radius:50%; background:var(--prism-color-surface); box-shadow:0 1px 3px rgb(0 0 0 / 20%); content:""; transition:transform .15s ease; }
 .map-switch[aria-checked="true"] { background:var(--prism-color-brand); }
@@ -58,7 +62,10 @@
 .map-intersection-sheet h3,.map-detail-sheet h3,.map-correction-sheet h3 { margin:16px 0 6px; font-size:var(--prism-font-caption-12); color:var(--prism-color-text-secondary); }
 .map-pager { display:flex; justify-content:center; align-items:center; gap:20px; }
 .map-pager button { width:44px; height:44px; border:0; background:transparent; color:var(--prism-color-brand); font-size:22px; }
-.map-detail-sheet { position:fixed; z-index:35; inset:auto 0 0; max-height:52dvh; overflow:auto; padding:12px 20px calc(24px + env(safe-area-inset-bottom)); border-radius:24px 24px 0 0; background:var(--prism-color-surface); box-shadow:var(--prism-shadow-sheet); }
+/* Booth STEP 4/5 dim: a full-viewport layer under the group detail sheet only. */
+.map-detail-dim { position:fixed; z-index:34; inset:0; background:var(--prism-color-bg-overlay); }
+/* 37 keeps an expanded sheet above the lifted toggle row (36) as well as the dim. */
+.map-detail-sheet { position:fixed; z-index:37; inset:auto 0 0; max-height:52dvh; overflow:auto; padding:12px 20px calc(24px + env(safe-area-inset-bottom)); border-radius:24px 24px 0 0; background:var(--prism-color-surface); box-shadow:var(--prism-shadow-sheet); }
 .map-detail-sheet.is-expanded { max-height:92dvh; }
 .map-sheet-handle { display:block; width:56px; height:36px; margin:0 auto 10px; border:0; background:transparent; color:var(--prism-color-text-secondary); }
 .map-sheet-close { position:absolute; top:14px; right:20px; width:44px; height:44px; border:0; background:transparent; font-size:24px; }
