@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "prism",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "identifier": "com.norangtongdal.prism",
   "build": {
     "beforeDevCommand": "cd .. && trunk serve",
@@ -28,7 +28,7 @@
     "targets": "all",
     "iOS": {
       "developmentTeam": "SVRJUE76G4",
-      "bundleVersion": "33"
+      "bundleVersion": "34"
     },
     "icon": [
       "icons/32x32.png",
