@@ -989,7 +989,7 @@ class Batch8ExploreIssuesParityTest(unittest.TestCase):
         self.assertIn("font-size: var(--prism-font-body-14)", rule(s, ".search-row input"))
         row = compact(rule(s, ".recent-row"))
         self.assertIn("min-height:56px", row)
-        self.assertIn("padding:16px0", row)
+        self.assertIn("padding:0", row)
         self.assertIn("font-size:var(--prism-font-body-16)", compact(rule(s, ".recent-keyword")))
         self.assertIn("color:var(--prism-color-text-tertiary)", compact(rule(s, ".recent-empty")))
         card = compact(rule(s, ".issue-card"))
@@ -1001,6 +1001,7 @@ class Batch8ExploreIssuesParityTest(unittest.TestCase):
         state = compact(rule(s, ".state"))
         self.assertIn("background:var(--prism-color-surface-subtle)", state)
         self.assertIn("padding:12px16px", state)
+        self.assertIn("font-size:var(--prism-font-body-14)", state)
 
 
 class Batch9ActivityParityTest(unittest.TestCase):
