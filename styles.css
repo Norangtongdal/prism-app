@@ -51,7 +51,9 @@ html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 
 .brand-lockup { width: 112px; height: 34px; flex-shrink: 0; object-fit: contain; }
 .session-controls { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 0; max-width: calc(100% - 122px); }
-/* Booth secondary button `bt-btn-secondary`: surface, 1px border-default, text, 14/20 (booth.css:62). */
+/* Colours from booth `bt-btn-secondary` (surface, 1px border-default, text ink — booth.css:62).
+   The compact 44px / 14-20 / radius-12 size is an app-only header/account control (logout.rs:121
+   inside `.session-controls`, styles.css:53); booth `.bt-btn` is a full-width 52px CTA (booth.css:59). */
 .session-logout { min-height: 44px; padding: 0 12px; border: 1px solid var(--prism-color-border-default); border-radius: 12px; background: var(--prism-color-surface); color: var(--prism-color-text-primary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }
 /* Booth danger `bt-c-danger` #e5484d (booth.css:42). */
 .session-error { margin: 0; color: var(--prism-color-danger); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); text-align: right; }
@@ -292,12 +294,14 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .ai-rewrite { margin-top: 4px; }
 .ai-rewrite-toggle { display: inline-flex; min-height: 40px; align-items: center; padding: 0; border: 0; background: transparent; color: var(--prism-color-brand); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); }
 .ai-rewrite-toggle[aria-expanded="true"] { text-decoration: underline; }
-.ai-rewrite-panel { margin-top: 6px; padding-top: 10px; border-top: 1px solid #dce2ff; }
-.ai-rewrite-panel p { margin: 8px 0; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Booth AI card family: `bt-c-brand` subtle border (booth.css:41). */
+.ai-rewrite-panel { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--prism-color-brand-subtle); }
+/* Booth body `bt-t14` 14/20 (booth.css:33). */
+.ai-rewrite-panel p { margin: 8px 0; font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); white-space: pre-wrap; overflow-wrap: anywhere; }
 .ai-report { margin-top: 12px; }
 .ai-report summary { display: inline-flex; min-height: 40px; align-items: center; color: var(--prism-color-brand); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); cursor: pointer; }
 .ai-report ul { margin: 6px 0; padding-left: 18px; }
-.ai-report li { margin: 4px 0; line-height: 1.5; overflow-wrap: anywhere; }
+.ai-report li { margin: 4px 0; font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); overflow-wrap: anywhere; }
 .ai-report-unconfirmed { margin-top: 10px; color: var(--prism-muted); }
 .ai-report-unconfirmed strong { color: var(--prism-color-brand); font-size: var(--prism-font-caption-12); }
 /* Booth caption `bt-t12` 12/18 secondary (booth.css:30). */
