@@ -1090,3 +1090,21 @@ class Batch12StatesParityTest(unittest.TestCase):
         self.assertIn("color:var(--prism-color-brand)", compact(rule(s, ".ai-summary a")))
         self.assertIn("line-height:var(--prism-line-caption-12)", compact(rule(s, ".summary-unavailable")))
         self.assertNotIn("#4056d8", s)
+
+
+class FinalParityFixTest(unittest.TestCase):
+    """F1-F5: 44px agreement detail, logout comment, AI panel leftovers."""
+
+    def test_agreement_detail_keeps_44(self):
+        block = compact(rule(read("auth.css"), ".agreement-detail"))
+        self.assertIn("min-height:44px", block)
+
+    def test_ai_panel_leftovers(self):
+        s = read("styles.css")
+        panel = compact(rule(s, ".ai-rewrite-panel"))
+        self.assertIn("border-top:1pxsolidvar(--prism-color-brand-subtle)", panel)
+        body = compact(rule(s, ".ai-rewrite-panel p"))
+        self.assertIn("font-size:var(--prism-font-body-14)", body)
+        self.assertIn("line-height:var(--prism-line-body-14)", body)
+        li = compact(rule(s, ".ai-report li"))
+        self.assertIn("line-height:var(--prism-line-body-14)", li)
