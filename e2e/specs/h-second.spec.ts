@@ -147,6 +147,36 @@ test.describe("H 2순위", () => {
     await expect(page.locator("section.map-detail-sheet")).toHaveCount(0);
   });
 
+  test("H-08 교차점 공통점이 여러 쪽 → '›'로 다음 쪽, 페이지 버튼에 코드 글자 없음", async ({ page }) => {
+    await signUp(page);
+    // Same mock style as H-09: five common points, two per page, so the pair has three pages.
+    const requested: number[] = [];
+    await page.route(`${API}/v1/articles/*/opinion-map/intersection**`, (route: Route) => {
+      const url = new URL(route.request().url());
+      const current = Number(url.searchParams.get("page") ?? "1");
+      requested.push(current);
+      const points = ["공통 1", "공통 2", "공통 3", "공통 4", "공통 5"];
+      return route.fulfill({ json: { group_a: url.searchParams.get("group_a"), group_b: url.searchParams.get("group_b"),
+        common_points: points.slice((current - 1) * 2, current * 2), divergence: "갈리는 점", page: current, pages: 3, none: false } });
+    });
+    await openIssueFromHome(page, FIXTURE.mapIssue.title, "의견 지도");
+    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(0).click();
+    await page.getByRole("switch").click();
+    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(0).click();
+    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(1).click();
+    const sheet = page.getByRole("dialog", { name: "공통 교차점" });
+    const pager = sheet.locator(".map-pager");
+    await expect(sheet.getByText("공통 1", { exact: true })).toBeVisible({ timeout: 10_000 });
+    await expect(pager.locator("span")).toHaveText("1/3");
+    await expect(pager).not.toContainText("click");
+    await expect(pager.getByRole("button", { name: "‹" })).toBeDisabled();
+    await pager.getByRole("button", { name: "›" }).click({ timeout: 5_000 });
+    await expect(pager.locator("span")).toHaveText("2/3");
+    await expect(sheet.getByText("공통 3", { exact: true })).toBeVisible();
+    await expect(pager.getByRole("button", { name: "‹" })).toBeEnabled();
+    expect(requested).toEqual([1, 2]);
+  });
+
   test("H-09 공통점 없는 두 묶음 → '공통점을 아직 찾지 못했어요'", async ({ page }) => {
     await signUp(page);
     // Spec 6-4 empty result: the pair has no common point (intersection endpoint answers none: true).
