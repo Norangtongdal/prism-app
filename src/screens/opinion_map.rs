@@ -671,7 +671,9 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                     // MVP tier 2 (6-4): '공통 교차점 보기' → 버블 두 개 선택 → 비교 시트.
                     // Figma 8010:977 and 8010:5443 show the toggle once a bubble is selected (group detail)
                     // or the 6-4 mode is on; the default map 8010:946 has no toggle row.
-                    <div class=move || if selected_group.get().is_some() || common.get() { "map-common-toggle-row" } else { "map-common-toggle-row is-hidden" }><span>"공통 교차점 보기"</span>
+                    // `is-above-dim` lifts the row over the group sheet's dim only while that sheet
+                    // is open; plain 6-4 mode keeps the develop layering under the result sheet.
+                    <div class=move || if selected_group.get().is_some() { "map-common-toggle-row is-above-dim" } else if common.get() { "map-common-toggle-row" } else { "map-common-toggle-row is-hidden" }><span>"공통 교차점 보기"</span>
                         <button type="button" role="switch" aria-checked=move || common.get().to_string() class="map-switch"
                             on:click=move |_| { common.update(|value| *value = !*value); if common.get_untracked() { selected_group.set(None); } pair_a.set(None); pair_b.set(None); intersection.set(None); }>
                             {move || if common.get() { "켜짐" } else { "꺼짐" }}</button></div>
@@ -735,9 +737,8 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
         }}
         {move || if let Some(group_id) = selected_group.get() {
             groups().into_iter().find(|group| group.id == group_id).map(|group| {
-                let detail_group = group.clone();
                 view! { <crate::screens::opinion_map_detail::GroupDetailSheet group=group
-                    on_comments=Callback::new(move |()| show_comments.run(Some(detail_group.name.clone())))
+                    article=selected_article token=token
                     on_correct=Callback::new(move |()| { requested_group.set(String::new()); correction_open.set(true); })
                     on_close=Callback::new(move |()| selected_group.set(None))/> }.into_any()
             }).unwrap_or_else(|| view! { <span></span> }.into_any())
