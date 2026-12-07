@@ -1021,3 +1021,24 @@ class Batch9ActivityParityTest(unittest.TestCase):
         self.assertIn("font-weight:var(--prism-font-weight-medium)", compact(rule(a, ".thought-answer h3,.thought-edit-form h3")))
         self.assertIn("font-size:var(--prism-font-body-15)", compact(rule(a, ".thought-answer p")))
         self.assertIn("padding:12px", compact(rule(a, ".thought-linked-issue")))
+
+
+class Batch10SettingsParityTest(unittest.TestCase):
+    """B10: settings rows, logout and the error banner follow the booth roles."""
+
+    def test_settings_rows(self):
+        c = read("components.css"); s = read("styles.css")
+        self.assertIn("font-size: var(--prism-font-caption-12)", rule(c, ".settings-description, .settings-value"))
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", rule(c, ".settings-section-label"))
+        self.assertIn("line-height: var(--prism-line-caption-12)", rule(c, ".blocked-unblock"))
+        self.assertIn("font-size: var(--prism-font-caption-11)", rule(s, ".settings-version"))
+        logout = compact(rule(s, ".session-logout"))
+        self.assertIn("background:var(--prism-color-surface)", logout)
+        self.assertIn("border:1pxsolidvar(--prism-color-border-default)", logout)
+        self.assertIn("color:var(--prism-color-danger)", compact(rule(s, ".session-error")))
+        self.assertIn("color:var(--prism-color-danger)", compact(rule(s, ".field-error, .form-error")))
+        banner = compact(rule(s, ".section-error, .inline-alert"))
+        self.assertIn("background:var(--prism-color-error-surface)", banner)
+        self.assertIn("border:1pxsolidvar(--prism-color-danger)", banner)
+        self.assertIn("padding:12px14px", banner)
+        self.assertIn("font-size:var(--prism-font-body-13)", banner)
