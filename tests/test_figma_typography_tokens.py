@@ -144,7 +144,7 @@ class BriefingSurfaceTest(unittest.TestCase):
         meta = rule(self.styles, ".related-meta")
         self.assertIsNotNone(meta, ".related-meta rule missing")
         self.assertIn("font-size: var(--prism-font-caption-12)", meta)
-        self.assertIn("color: var(--prism-color-text-tertiary)", meta)
+        self.assertIn("color: var(--prism-color-text-secondary)", meta)  # booth related_card source bt-t12 bt-c-sec (issue.rs:121)
         title = rule(self.styles, ".related-card strong")
         self.assertIsNotNone(title, ".related-card strong rule missing")
         self.assertIn("font-size: var(--prism-font-body-14)", title)
