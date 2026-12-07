@@ -59,7 +59,12 @@
 .map-intersection-sheet::before { content:""; position:absolute; top:-28px; left:25%; right:25%; height:28px; border-top:2px dashed var(--prism-color-brand); border-left:2px dashed var(--prism-color-brand); border-right:2px dashed var(--prism-color-brand); border-radius:14px 14px 0 0; }
 .map-intersection-title { color:var(--prism-color-brand); font-weight:700; }
 .map-intersection-sheet h2,.map-none-title { font-size:var(--prism-font-title-18); }
-.map-intersection-sheet h3,.map-detail-sheet h3,.map-correction-sheet h3 { margin:16px 0 6px; font-size:var(--prism-font-caption-12); color:var(--prism-color-text-secondary); }
+.map-intersection-sheet h3,.map-detail-sheet h3,.map-correction-sheet h3 { margin:16px 0 6px; font-size:var(--prism-font-caption-12); }
+/* The group sheet's 핵심 주장·주요 이유 labels take the booth's brand colour
+   (booth `bt-t12m bt-c-brand`); the 6-4 and correction/how-to headings stay secondary. */
+.map-intersection-sheet h3 { color:var(--prism-color-text-secondary); }
+.map-correction-sheet h3 { color:var(--prism-color-text-secondary); }
+.map-detail-sheet h3 { color:var(--prism-color-brand); }
 .map-pager { display:flex; justify-content:center; align-items:center; gap:20px; }
 .map-pager button { width:44px; height:44px; border:0; background:transparent; color:var(--prism-color-brand); font-size:22px; }
 /* Booth STEP 4/5 dim: a full-viewport layer under the group detail sheet only. */
