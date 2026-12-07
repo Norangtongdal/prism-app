@@ -711,10 +711,12 @@ class MapBubbleFidelityTest(unittest.TestCase):
 class OnboardingAndSearchTest(unittest.TestCase):
     """Onboarding frame 41:4407, SearchField 14:598/14:609 and FilterTrigger."""
 
-    def test_onboard_copy_uses_display_and_body_medium(self):
+    def test_onboard_copy_uses_display_and_booth_body(self):
         styles = read("styles.css")
         self.assertIn("font-weight: var(--prism-font-weight-bold)", rule(styles, ".onboard-title"))
-        self.assertIn("font-weight: var(--prism-font-weight-medium)", rule(styles, ".onboard-body"))
+        body = rule(styles, ".onboard-body")
+        self.assertIn("font-weight: var(--prism-font-weight-regular)", body)
+        self.assertIn("line-height: var(--prism-line-body-15-regular)", body)
 
     def test_onboard_bubbles_use_the_figma_soft_shadow(self):
         self.assertIn("box-shadow: 0 0 5px rgba(0, 0, 0, 0.25)", read("styles.css"))
@@ -1042,3 +1044,30 @@ class Batch10SettingsParityTest(unittest.TestCase):
         self.assertIn("border:1pxsolidvar(--prism-color-danger)", banner)
         self.assertIn("padding:12px14px", banner)
         self.assertIn("font-size:var(--prism-font-body-13)", banner)
+
+
+class Batch11AuthDocParityTest(unittest.TestCase):
+    """B11: onboarding, auth inputs, counts and the document body follow the booth roles."""
+
+    def test_onboarding_and_document(self):
+        s = read("styles.css"); a = read("auth.css")
+        self.assertIn("color: var(--prism-color-text-primary)", rule(s, ".onboard-title"))
+        self.assertIn("gap: 8px", rule(s, ".onboard-actions"))
+        self.assertIn("width: 44px", rule(s, ".onboard-topbar .onboard-close"))
+        self.assertIn("line-height: var(--prism-line-title-16)", rule(s, ".document-topbar h1"))
+        self.assertIn("line-height: var(--prism-line-body-15-medium)", rule(s, ".document-body h2"))
+        self.assertIn("font-size: var(--prism-font-body-15)", rule(s, ".document-body p"))
+        self.assertIn("line-height: var(--prism-line-caption-12)", rule(s, ".document-pending"))
+        self.assertIn("line-height: var(--prism-line-caption-12)", rule(s, ".document-date"))
+
+    def test_auth_inputs_and_counts(self):
+        a = read("auth.css")
+        field = compact(rule(a, ".auth-form input[type=\"email\"], .auth-form input[type=\"password\"]"))
+        self.assertIn("background:var(--prism-color-bg-input)", field)
+        self.assertIn("border:1.5pxsolidtransparent", field)
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", field)
+        self.assertIn("width: 44px", rule(a, ".agreement-detail"))
+        nick = compact(rule(a, ".nickname-field input"))
+        self.assertIn("background:var(--prism-color-bg-input)", nick)
+        self.assertIn("line-height:var(--prism-line-caption-12)", compact(rule(a, ".selection-count")))
+        self.assertIn("line-height:var(--prism-line-caption-12)", compact(rule(a, ".nickname-count")))
