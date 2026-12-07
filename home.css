@@ -13,19 +13,22 @@
 .home-greeting-copy h1 { margin: 0; color: var(--prism-color-text-primary); font-size: var(--prism-font-title-20); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-20); letter-spacing: 0; }
 .home-greeting-copy p { margin: 0; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-regular); line-height: var(--prism-line-body-14); white-space: normal; }
 .home-banner { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 8px; margin: 0 20px; padding: 4px 12px 4px 16px; border-radius: var(--prism-radius-md); background: var(--prism-color-brand-subtle); }
-.home-banner p { margin: 0; color: var(--prism-color-text-primary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
-.home-attendance-button { width: auto; min-height: 36px; flex: none; padding: 4px 12px; border-radius: var(--prism-radius-full); background: var(--prism-color-brand); color: var(--prism-color-text-on-brand); font-size: var(--prism-font-button-12); font-weight: var(--prism-font-weight-regular); line-height: var(--prism-line-button-12); }
+/* Booth banner copy: `bt-t12m` (booth.css:31) with `bt-c-brand` ink (booth.css:41). */
+.home-banner p { margin: 0; color: var(--prism-color-brand); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); font-weight: var(--prism-font-weight-medium); }
+/* O2: booth interactive pill `bt-chip.sel` 14/20 500, brand-subtle fill, 1.5px brand border, 7.5px 15.5px (booth.css:103). */
+.home-attendance-button { width: auto; min-height: 36px; flex: none; padding: 7.5px 15.5px; border: 1.5px solid var(--prism-color-brand); border-radius: var(--prism-radius-full); background: var(--prism-color-brand-subtle); color: var(--prism-color-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-14); }
 .home-attendance-button[aria-disabled="true"] { cursor: default; }
 .home-banner-placeholder { height: 12px; }
-.home-filters { position: sticky; top: 0; z-index: 5; display: flex; width: 100%; min-height: 60px; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--prism-color-border-default); background: var(--prism-color-surface); }
+.home-filters { position: sticky; top: 0; z-index: 5; display: flex; width: 100%; min-height: 60px; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--prism-color-border-subtle); background: var(--prism-color-surface); }
 .filter-trigger { display: inline-flex; width: auto; min-height: 44px; align-items: center; justify-content: center; gap: 4px; padding: 0 12px; border: 0; border-radius: var(--prism-radius-full); background: transparent; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-13); font-weight: var(--prism-font-weight-regular); }
 .filter-trigger img { width: 16px; height: 16px; filter: none; }
-.filter-trigger.primary { justify-content: flex-start; color: var(--prism-color-text-primary); font-size: var(--prism-font-body-15); font-weight: var(--prism-font-weight-medium); }
-.filter-trigger.secondary { justify-content: flex-end; color: var(--prism-color-text-secondary); }
+/* Booth primary trigger `bt-chip` 14/20 500 (booth.css:102). */
+.filter-trigger.primary { justify-content: flex-start; color: var(--prism-color-text-primary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); }
+.filter-trigger.secondary { justify-content: flex-end; color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
 .home-sort-anchor { position: relative; display: flex; justify-content: flex-end; }
 .home-issue-list { display: grid; gap: 0; margin: 0; padding: 0 0 24px; list-style: none; background: var(--prism-color-surface); }
 .home-issue-list-item { min-width: 0; }
-.home-issue-card { display: flex; min-width: 0; flex-direction: column; gap: 8px; padding: 16px 20px 8px; border: 0; border-bottom: 1px solid var(--prism-color-border-default); border-radius: 0; background: var(--prism-color-surface); }
+.home-issue-card { display: flex; min-width: 0; flex-direction: column; gap: 8px; padding: 16px 20px 8px; border: 0; border-bottom: 1px solid var(--prism-color-border-subtle); border-radius: 0; background: var(--prism-color-surface); }
 .home-issue-meta { display: flex; min-height: 20px; align-items: center; justify-content: space-between; gap: 8px; }
 .home-issue-category { color: var(--prism-color-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-14); }
 .home-issue-meta-right { display: flex; align-items: center; gap: 4px; }
@@ -36,15 +39,18 @@
 .home-reason-trigger img { width: 16px; height: 16px; filter: none; }
 .home-issue-open { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; width: 100%; min-height: 0; justify-items: stretch; gap: 4px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--prism-color-text-strong); text-align: left; }
 .home-issue-open:hover { transform: none; filter: none; }
-.home-issue-title { color: var(--prism-color-text-strong); font-size: var(--prism-font-title-14); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-14); }
+/* Booth feed card title `bt-t16b`: 16/24 700 (issue.rs:43, booth.css:37). */
+.home-issue-title { color: var(--prism-color-text-strong); font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); }
 .home-issue-summary { display: grid; gap: 2px; }
-.home-summary-attribution { color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-11); line-height: var(--prism-line-caption-11); }
-.home-issue-summary p { display: -webkit-box; overflow: hidden; margin: 0; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-13); line-height: var(--prism-line-body-13-regular); -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+/* Booth attribution `bt-t11 bt-c-ter` (issue.rs:514). */
+.home-summary-attribution { color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-11); line-height: var(--prism-line-caption-11); }
+.home-issue-summary p { display: -webkit-box; overflow: hidden; margin: 0; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .home-issue-actions { display: flex; min-height: 36px; align-items: center; justify-content: flex-start; gap: 16px; }
-.home-issue-action { display: inline-flex; min-height: 36px; align-items: center; gap: 4px; padding: 0 4px 0 0; color: var(--prism-color-text-primary); font-size: var(--prism-font-caption-11); }
+/* Booth action label `bt-t12` 12/18 (booth.css:30). */
+.home-issue-action { display: inline-flex; min-height: 36px; align-items: center; gap: 4px; padding: 0 4px 0 0; color: var(--prism-color-text-primary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
 .home-issue-action img { width: 20px; height: 20px; filter: none; }
 .home-save-placeholder { margin-left: auto; }
-.home-new-issues-pill { position: fixed; z-index: 8; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 72px); left: 50%; display: inline-flex; width: auto; min-height: 40px; align-items: center; gap: 4px; padding: 8px 16px 8px 12px; transform: translateX(-50%); border-radius: var(--prism-radius-full); background: var(--prism-color-brand); box-shadow: var(--prism-shadow-floating); color: var(--prism-color-text-on-brand); font-size: var(--prism-font-body-13); font-weight: var(--prism-font-weight-medium); white-space: nowrap; }
+.home-new-issues-pill { position: fixed; z-index: 8; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 72px); left: 50%; display: inline-flex; width: auto; min-height: 40px; align-items: center; gap: 4px; padding: 8px 16px 8px 12px; transform: translateX(-50%); border-radius: var(--prism-radius-full); background: var(--prism-color-brand); box-shadow: var(--prism-shadow-floating); color: var(--prism-color-text-on-brand); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); white-space: nowrap; }
 .home-new-issues-pill:hover { transform: translateX(-50%); filter: none; }
 .home-new-issues-pill img { width: 16px; height: 16px; filter: brightness(0) invert(1); }
 .home-load-more { display: flex; min-height: 20px; align-items: center; justify-content: center; gap: 8px; padding: 16px 20px; color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); }
@@ -58,7 +64,8 @@
 .home-state-view p { margin: 0; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }
 .home-secondary-action { width: 160px; min-height: 44px; border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-full); background: var(--prism-color-surface); color: var(--prism-color-text-primary); font-size: var(--prism-font-button-16); }
 .home-bottom-nav { position: fixed; z-index: 10; bottom: max(8px, env(safe-area-inset-bottom)); left: 50%; display: flex; width: 350px; max-width: calc(100% - 32px); height: 64px; align-items: center; justify-content: space-between; gap: 4px; padding: 8px; transform: translateX(-50%); border-radius: var(--prism-radius-full); background: var(--prism-color-surface); box-shadow: var(--prism-shadow-floating); }
-.home-nav-item { display: flex; width: 66px; min-width: 48px; height: 48px; min-height: 48px; flex: 0 0 66px; flex-direction: row; align-items: center; justify-content: center; gap: 8px; padding: 0; border-radius: 24px; background: transparent; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); white-space: nowrap; }
+/* Booth tab label `bt-tab` 14/20 500 (booth.css:93). */
+.home-nav-item { display: flex; width: 66px; min-width: 48px; height: 48px; min-height: 48px; flex: 0 0 66px; flex-direction: row; align-items: center; justify-content: center; gap: 8px; padding: 0; border-radius: 24px; background: transparent; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); white-space: nowrap; }
 .home-nav-item:not(.is-selected) span { display: none; }
 .home-nav-item img { width: 24px; height: 24px; filter: none; }
 .home-nav-item.is-selected { width: 112px; min-width: 112px; flex: 0 0 112px; background: var(--prism-color-brand-subtle); color: var(--prism-color-brand); }
@@ -67,7 +74,7 @@
 .home-nav-notice { position: fixed; z-index: 9; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 72px); left: 50%; transform: translateX(-50%); margin: 0; padding: 6px 14px; border-radius: var(--prism-radius-full); background: var(--prism-color-surface); box-shadow: var(--prism-shadow-floating); color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); white-space: nowrap; }
 .home-sort-dismiss { position: fixed; z-index: 5; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border-radius: 0; background: transparent; }
 .home-sort-menu { position: absolute; z-index: 6; top: calc(100% + 4px); right: 0; display: grid; width: 132px; padding: 4px 0; border: 1px solid var(--prism-color-border-subtle); border-radius: var(--prism-radius-lg); background: var(--prism-color-surface); box-shadow: var(--prism-shadow-floating); }
-.home-sort-option { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; padding: 0 12px 0 16px; border-radius: 0; background: var(--prism-color-surface); color: var(--prism-color-text-primary); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); text-align: left; }
+.home-sort-option { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; padding: 0 12px 0 16px; border-radius: 0; background: var(--prism-color-surface); color: var(--prism-color-text-primary); font-size: var(--prism-font-body-16); line-height: var(--prism-line-body-16); font-weight: var(--prism-font-weight-medium); text-align: left; }
 .home-sort-option img { width: 20px; height: 20px; filter: none; }
 .home-sort-option.is-selected { color: var(--prism-color-brand); font-weight: var(--prism-font-weight-medium); }
 .home-sheet-overlay { position: fixed; z-index: 20; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: var(--prism-color-overlay); }
@@ -75,7 +82,8 @@
 /* The sheet chrome (handle, title row, 44px close) now comes from the shared
    `.prism-sheet-*` rules in components.css. */
 .home-category-options { display: grid; max-height: 45svh; overflow-y: auto; }
-.home-category-option { display: flex; width: 100%; min-height: 52px; align-items: center; justify-content: space-between; padding: 0 20px; border-radius: 0; background: var(--prism-color-surface); color: var(--prism-color-text-primary); font-size: var(--prism-font-body-15); font-weight: var(--prism-font-weight-medium); text-align: left; }
+/* Booth list row `bt-menu-item` 16/24 500, 16px 20px (booth.css:211). */
+.home-category-option { display: flex; width: 100%; min-height: 56px; align-items: center; justify-content: space-between; padding: 16px 20px; border-radius: 0; background: var(--prism-color-surface); color: var(--prism-color-text-primary); font-size: var(--prism-font-body-16); line-height: var(--prism-line-body-16); font-weight: var(--prism-font-weight-medium); text-align: left; }
 .home-category-option img { width: 20px; height: 20px; filter: none; }
 .home-category-option.is-selected { color: var(--prism-color-brand); font-weight: var(--prism-font-weight-medium); }
 .home-sheet-divider { height: 1px; margin: 8px 20px; background: var(--prism-color-disabled); }
@@ -87,7 +95,8 @@
 .home-reason-list { display: grid; gap: 12px; padding: 4px 20px 16px; }
 .home-reason-row { display: flex; min-height: 44px; align-items: center; gap: 12px; margin: 0; padding: 12px 16px; border-radius: var(--prism-radius-lg); background: var(--prism-color-bg-subtle); color: var(--prism-color-text-primary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }
 .home-reason-row img { width: 20px; height: 20px; flex: none; filter: none; }
-.home-recommendation-settings { display: flex; width: 100%; min-height: 52px; align-items: center; justify-content: space-between; padding: 12px 20px; border: 0; border-top: 1px solid var(--prism-color-disabled); border-radius: 0; background: var(--prism-color-surface); color: var(--prism-color-text-primary); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); text-align: left; }
+/* Booth list row `bt-menu-item` 16/24 500, 16px 20px (booth.css:211). */
+.home-recommendation-settings { display: flex; width: 100%; min-height: 56px; align-items: center; justify-content: space-between; padding: 16px 20px; border: 0; border-top: 1px solid var(--prism-color-border-subtle); border-radius: 0; background: var(--prism-color-surface); color: var(--prism-color-text-primary); font-size: var(--prism-font-body-16); line-height: var(--prism-line-body-16); font-weight: var(--prism-font-weight-medium); text-align: left; }
 .home-recommendation-settings img { width: 20px; height: 20px; filter: none; }
 .home-skeleton-list { display: grid; background: var(--prism-color-surface); }
 .home-skeleton-post { display: grid; gap: 12px; margin: 0; padding: 16px 20px 8px; border-bottom: 1px solid var(--prism-color-border-default); }

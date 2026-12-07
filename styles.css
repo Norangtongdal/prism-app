@@ -63,7 +63,8 @@ html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 }
 
 .welcome-character { display: block; width: 120px; height: 120px; object-fit: contain; margin: 0 auto 24px; }
-.eyebrow { margin: 0 0 8px; color: var(--prism-color-text-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); }
+/* Booth category label `bt-t14m` 14/20 (ui.rs:57, booth.css:34). Consumers: issue detail headers (briefing/comments/map), Issues rows, comments fixtures. */
+.eyebrow { margin: 0 0 8px; color: var(--prism-color-text-brand); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); }
 /* Booth issue header `bt-t14m` (ui.rs:57): 14/20 and a 4px stack gap, issue detail only
    (the Issues screen and fixtures keep the shared margin). */
 .opinion-issue-header .eyebrow { margin: 0; line-height: var(--prism-line-body-14); }
