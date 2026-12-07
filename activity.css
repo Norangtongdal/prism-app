@@ -51,7 +51,7 @@
 .thought-buffer-footer-stack { flex-direction:column; align-items:stretch; }
 .thought-buffer-step { display:flex; flex-direction:column; gap:16px; }
 .thought-buffer-step h3 { margin:0; font-size:var(--prism-font-title-18); font-weight:var(--prism-font-weight-bold); line-height:var(--prism-line-title-18); }
-/* Booth keyword label `bt-t12m bt-c-sec`: 12/18 500 (thought.rs:43, booth.css:31). */
+/* Booth keyword label `bt-t12m` 12/18 500 with `bt-c-sec` ink (thought.rs:43, booth.css:31, :41). */
 .thought-buffer-step h4 { display:flex; align-items:baseline; gap:6px; margin:4px 0 0; font-size:var(--prism-font-caption-12); line-height:var(--prism-line-caption-12); font-weight:var(--prism-font-weight-medium); color:var(--prism-color-text-secondary); }
 .thought-buffer-step h4 small { color:var(--prism-color-text-tertiary); font-size:var(--prism-font-caption-12); }
 .thought-buffer-hint { margin:-8px 0 0; color:var(--prism-color-text-secondary); font-size:var(--prism-font-caption-12); line-height:18px; }
