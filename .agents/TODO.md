@@ -12,8 +12,6 @@ TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `A
 
 ## 진행 대상
 
-- [ ] 067 앱 전체를 부스의 색·크기·굵기·간격에 맞춘다(사용자: "앱 전체를 역할별로") — 부스 대응 화면은 부스 값을, 대응 없는 화면은 역할이 같으면 부스 스타일을 쓴다. 배치 1~5는 대응 화면, 배치 6+는 역할 표를 받은 뒤 대응 없는 화면. 공통 토큰·Figma 기준 테스트·DEC도 함께 갱신 / spec: [067.todo.spec.md](067.todo.spec.md)
-
 ## Backlog
 
 - [ ] 001 Playwright E2E로 QA 테스트 케이스(A·B·C·D·E·F·G·K·X·H·N)를 구현한다. 다음 세션 범위. / DEC-261124-kept-excluded-features-c4f1.

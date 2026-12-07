@@ -39,6 +39,16 @@ updated: 2026-12-07
 - 전역 토큰을 부스 값으로 재정의: 사용자가 "앱 전체를 역할별로"로 승인했으므로 이제 허용한다. 대신 소비 화면 목록과 고정 테스트·DEC를 같이 갱신한다.
 - 시트 크롬·메뉴를 부스 구조로 재작성: 구조 변경이라 이번 범위(색·크기·굵기·간격)를 넘어 제외한다.
 
+
+### Role mapping (배치 6~12, 2026-12-08 갱신)
+
+- 부스 대응 화면은 부스 값을, 대응 없는 화면은 역할이 같은 부스 요소를 쓴다. 세부 표는 `.agents/067.todo.spec.md`의 배치 1~12 감사 표가 단일 기준이다.
+- counterpart-shared: 시작(스플래시), 닉네임, 동의/약관, 문서는 부스가 앱 화면을 그대로 렌더하므로 값이 앱과 같다. 닉네임·약관 스타일을 바꾸면 부스 데모도 함께 바뀐다(x-booth로 확인).
+- 토큰: `--prism-line-title-14` 26→20(홈 카드 제목이 같은 커밋에서 title-16으로 이동), `--prism-line-body-15-medium` 20→22(문서 절 제목), 신규 `--prism-color-error-surface` #fff5f5(오류 배너), `--prism-color-bg-input` #f6f6f8(인증·닉네임 입력). 소비 화면은 spec 표의 “영향” 열에 적었다.
+- kept-structural: 시트 손잡이 바(36×4 vs 56×36 버튼), 그룹 댓글 로드 버튼(primary vs 링크), 댓글 메뉴 팝업(시트 목록 vs 176px 팝업), 삭제 확인 다이얼로그, 아이콘 칩 카드(108×96 vs 라벨 필), related type-row/아이콘, 버블 배치. 모서리·그림자·문구·없는 아이콘은 부스와 다르게 유지한다.
+- a11y 갭(유지): `.home-attendance-button` 36, `.select-all` 36, `.summary-sources a` 36, AI 링크/토글 40, `.activity-thought-item`·`.activity-comment-body` 최소 높이 없음. 앱이 이미 만족하는 44px 타깃·포커스 링은 유지.
+- sub-AA(DEC-009, 새 승인 없음): brand `#6478ff`/white ≈3.7:1, white/brand ≈3.7:1, brand/brand-subtle ≈3.2:1, tertiary `#a9a7b1`/white ≈2.4:1, danger `#e5484d`/white ≈3.9:1, danger/#fff5f5 ≈3.6:1.
+
 ## DEC-261207-numbered-situation-96c6 — 30초 상황 정리를 번호 목록으로 보여 준다
 
 - **Date**: 2026-12-07

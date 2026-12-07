@@ -283,7 +283,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 /* Booth AI card: brand-subtle border on the surface (booth.css:41, :8). */
 .ai-summary { margin: 8px 0 14px; padding: 14px; border: 1px solid var(--prism-color-brand-subtle); border-radius: 14px; background: var(--prism-color-surface); }
 .ai-summary p { margin: 8px 0; font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); white-space: pre-wrap; overflow-wrap: anywhere; }
-/* Booth label `bt-t12m bt-c-brand` 12/18 500 (booth.css:31, :41). */
+/* Booth label `bt-t12m` (booth.css:31) 12/18 500 with `bt-c-brand` ink (booth.css:41). */
 .ai-label { display: inline-block; color: var(--prism-color-brand); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); font-weight: var(--prism-font-weight-medium); }
 /* Booth link `bt-link-btn` 14/20 500 brand (booth.css:206); 40px target kept (O3). */
 .ai-summary a { display: inline-flex; min-height: 40px; align-items: center; color: var(--prism-color-brand); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); }
