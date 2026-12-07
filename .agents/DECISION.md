@@ -6,6 +6,36 @@ updated: 2026-12-07
 
 # Decisions
 
+## DEC-261207-opinion-map-colour-audit-16c9 — 의견 지도 흐름의 빠진 강조 색을 부스 기준으로 채운다
+
+- **Date**: 2026-12-07
+- **Status**: Active. `DEC-261207-opinion-map-sheet-dim-048d`·`DEC-261207-opinion-map-inline-comments-38d8` 위에 얹는 시각 보정이다. 동작·레이아웃·문구는 바꾸지 않는다.
+
+### Context (배경)
+
+[Fact] 사용자 요청(2026-12-07): "다른곳에도 색상 처리안되어있는거 확인하고 적용" — 앞선 "일단 대부분 구현되어있는데, 강조 표시에 색상이 안들어가있네"와 e31c916(묶음 시트 라벨) 뒤에 의견 지도 흐름 전체를 보라는 요청이다.
+
+[Fact] 부스는 강조를 브랜드 색으로 칠한다: 선택 버블 이름·퍼센트는 흰색(`booth.css:220` `.bt-mbubble.sel .bt-n, .bt-mbubble.sel .bt-pct`), 묶음 시트 라벨은 `bt-c-brand`(`booth.css:41`, issue.rs:556·558), '내 댓글' 배지·링크 버튼도 브랜드 계열이다. 앱은 버블 라벨을 `--prism-color-text-primary`, 퍼센트를 브랜드로 덮어써서 보라 배경 위에 어두운 글자/같은 색 퍼센트가 남았고(`opinion-map.css:30-31`), 6-4·분류 수정·지도 읽기 시트의 h3는 회색이었다.
+
+### Decision (결정사항)
+
+1. 색 판정 규칙: (a) 부스가 같은 역할의 요소를 강조색(brand/on-brand/brand-subtle)으로 칠하면 앱은 같은 `--prism-color-*` 토큰을 쓴다. (b) 부스 대응이 없는 의견 지도 시트(6-4 결과·분류 수정·지도 읽기)는 e31c916의 라벨 규칙을 따라 작은 섹션 h3를 브랜드로 칠한다. (c) 색 규칙이 아예 없는 클래스는 기존 앱 안내 패턴의 색만 빌려 온다.
+2. 적용: 선택 버블 라벨·퍼센트 → `--prism-color-text-on-brand`(부스 흰색), `.map-intersection-sheet h3`·`.map-correction-sheet h3` → `--prism-color-brand`(규칙 b), `.comment-toned-banner` → `--prism-color-text-secondary`(바로 아래 `.comment-tone-controls` 색, comments.css:99).
+3. 유지(근거 있음): 6-4 결과 시트의 묶음 제목(`.map-intersection-sheet .map-intersection-title`, `opinion-map.css:108`)은 `78c22eb fix<app>: match Figma raster drift on the 5-16, 6-4, 5-7 and bottom-nav screens`가 Figma에 맞춰 text-primary로 둔 값이라 바꾸지 않는다. 버블 dim 상태(`--prism-color-text-tertiary`), 공통 동의점 패널, '내 댓글' 상자, 탭 색(부스 `.bt-tab`과 동일한 tertiary/primary)도 그대로 둔다.
+4. 중립 회색 차이는 손대지 않는다: 부스가 `bt-c-strong`/`bt-c-ter`를 쓰는 곳(지도 요약 줄, 묶음 댓글 닉네임, 푸터)은 앱이 primary/secondary를 쓰지만 강조색이 아니므로 이번 규칙 대상이 아니다.
+5. `.comment-toned-banner`는 댓글 탭과 묶음 시트가 함께 쓰는 공유 클래스다. 색만 추가하므로 댓글 탭의 톤 안내도 회색 안내문이 된다(크기·여백 변화 없음).
+
+### Consequences (영향)
+
+- Python 테스트가 세 시트 h3의 브랜드 색, 선택 버블의 on-brand, 톤 배너의 안내 색을 고정한다(`test_map_sheet_section_labels_use_the_brand_colour`, `test_selected_bubble_text_uses_the_on_brand_token`, `test_tone_banner_uses_the_notice_colour`).
+- 실측(390×844): 선택 버블 채움 `rgb(100, 120, 255)`, 라벨·퍼센트 `rgb(255, 255, 255)`; 세 시트 h3 `rgb(100, 120, 255)`; 톤 배너 `rgb(115, 113, 124)`.
+- 굵기·크기·간격·문구·아이콘은 그대로다. 부스의 500 굵기와 앱의 700 차이는 이번 범위 밖이다.
+
+### Alternatives (대안)
+
+- 부스의 중립 회색 토큰(strong/ter)까지 전부 맞추기: 사용자가 지적한 '강조 색'이 아니고 화면 전체 대비가 바뀌어 제외한다.
+- 6-4 시트 제목도 브랜드로: Figma 대조 커밋(78c22eb)이 정한 값을 뒤집게 되어 제외한다.
+
 ## DEC-261207-opinion-map-inline-comments-38d8 — 묶음 시트의 '이 묶음의 댓글 보기'는 같은 시트에서 댓글을 펼친다
 
 - **Date**: 2026-12-07

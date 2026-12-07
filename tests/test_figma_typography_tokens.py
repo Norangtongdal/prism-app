@@ -261,6 +261,11 @@ class CommentCardFidelityTest(unittest.TestCase):
         for name, needle in (("comments.css", "rgb(20 25 40"), ("opinion-map.css", "rgb(20 25 40"), ("styles.css", "#0008"), ("styles.css", "rgba(0,0,0,0.4)")):
             self.assertNotIn(needle, read(name), name)
 
+    def test_tone_banner_uses_the_notice_colour(self):
+        """The banner had no rule anywhere; it reuses the tone controls' notice colour."""
+        block = compact(rule(read("comments.css"), ".comment-toned-banner"))
+        self.assertIn("color:var(--prism-color-text-secondary)", block)
+
     def test_comment_time_uses_caption_12(self):
         self.assertIn("font-size: var(--prism-font-caption-12)", rule(self.components, ".comment-time"))
 
@@ -652,15 +657,26 @@ class MapBubbleFidelityTest(unittest.TestCase):
         self.assertIn("font-weight: var(--prism-font-weight-medium)", rule(components, ".map-bubble-label"))
         self.assertIn("font-weight: var(--prism-font-weight-bold)", rule(components, ".map-bubble-value"))
 
-    def test_group_sheet_emphasis_labels_use_the_brand_colour(self):
-        """Booth `bt-t12m bt-c-brand` (issue.rs:556·558): only the group sheet's labels are
-        brand-coloured; the 6-4, correction and how-to headings stay text-secondary."""
+    def test_map_sheet_section_labels_use_the_brand_colour(self):
+        """Booth `bt-t12m bt-c-brand` (issue.rs:556·558). The 6-4 result, correction and
+        how-to sheets have no booth counterpart, so they follow the same label rule."""
         opinion = read("opinion-map.css")
-        detail = rule(opinion, ".map-detail-sheet h3")
-        self.assertIsNotNone(detail, ".map-detail-sheet h3 must set its own colour")
-        self.assertIn("color:var(--prism-color-brand)", compact(detail))
-        for selector in (".map-intersection-sheet h3", ".map-correction-sheet h3"):
-            self.assertIn("color:var(--prism-color-text-secondary)", compact(rule(opinion, selector)), selector)
+        for selector in (".map-detail-sheet h3", ".map-intersection-sheet h3", ".map-correction-sheet h3"):
+            block = rule(opinion, selector)
+            self.assertIsNotNone(block, f"{selector} must set its own colour")
+            self.assertIn("color:var(--prism-color-brand)", compact(block), selector)
+
+    def test_selected_bubble_text_uses_the_on_brand_token(self):
+        """Booth `bt-mbubble.sel .bt-n, .bt-mbubble.sel .bt-pct` is white; the map label/value
+        overrides used to keep dark text on the selected bubble's brand fill."""
+        opinion = read("opinion-map.css")
+        for selector in (
+            ".map-bubbles .map-bubble.is-selected .map-bubble-label",
+            ".map-bubbles .map-bubble.is-selected .map-bubble-value",
+        ):
+            block = rule(opinion, selector)
+            self.assertIsNotNone(block, f"{selector} must set its own colour")
+            self.assertIn("color:var(--prism-color-text-on-brand)", compact(block), selector)
 
     def test_group_sheet_dim_layering_keeps_the_toggle_row_reachable(self):
         """DEC-261207: dim under the sheet, sheet above the lifted toggle row."""

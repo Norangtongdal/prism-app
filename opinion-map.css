@@ -29,6 +29,10 @@
 .map-bubbles .map-bubble.is-issue .map-bubble-label { font-size:var(--prism-font-body-13); font-weight:var(--prism-font-weight-bold); color:var(--prism-color-text-primary); }
 .map-bubbles .map-bubble-label { overflow-wrap:anywhere; font-size:var(--prism-font-body-13); line-height:var(--prism-line-body-13-regular); color:var(--prism-color-text-primary); }
 .map-bubbles .map-bubble-value { color:var(--prism-color-brand); font-size:var(--prism-font-title-18); font-weight:var(--prism-font-weight-bold); line-height:var(--prism-line-title-18); }
+/* Booth `bt-mbubble.sel .bt-n, .bt-mbubble.sel .bt-pct` paint the selected bubble white.
+   Without these the label/value overrides above keep dark text on the brand fill. */
+.map-bubbles .map-bubble.is-selected .map-bubble-label { color:var(--prism-color-text-on-brand); }
+.map-bubbles .map-bubble.is-selected .map-bubble-value { color:var(--prism-color-text-on-brand); }
 /* Figma IA16 `bubble-canvas` 4045:11974 is 380px; let extra groups expand. */
 .opinion-map-page .map-bubbles { min-height:380px; flex:none; overflow:visible; }
 .map-caption,.map-footer { color:var(--prism-color-text-secondary); font-size:var(--prism-font-caption-12); line-height:1.6; text-align:center; }
@@ -60,10 +64,11 @@
 .map-intersection-title { color:var(--prism-color-brand); font-weight:700; }
 .map-intersection-sheet h2,.map-none-title { font-size:var(--prism-font-title-18); }
 .map-intersection-sheet h3,.map-detail-sheet h3,.map-correction-sheet h3 { margin:16px 0 6px; font-size:var(--prism-font-caption-12); }
-/* The group sheet's 핵심 주장·주요 이유 labels take the booth's brand colour
-   (booth `bt-t12m bt-c-brand`); the 6-4 and correction/how-to headings stay secondary. */
-.map-intersection-sheet h3 { color:var(--prism-color-text-secondary); }
-.map-correction-sheet h3 { color:var(--prism-color-text-secondary); }
+/* Section labels inside the opinion-map sheets use the booth's brand accent
+   (`bt-t12m bt-c-brand` in the group sheet). The 6-4 result, correction and how-to
+   sheets have no booth counterpart, so they follow the same label rule (e31c916). */
+.map-intersection-sheet h3 { color:var(--prism-color-brand); }
+.map-correction-sheet h3 { color:var(--prism-color-brand); }
 .map-detail-sheet h3 { color:var(--prism-color-brand); }
 .map-pager { display:flex; justify-content:center; align-items:center; gap:20px; }
 .map-pager button { width:44px; height:44px; border:0; background:transparent; color:var(--prism-color-brand); font-size:22px; }
