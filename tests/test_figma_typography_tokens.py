@@ -234,7 +234,11 @@ class MenuAndSmallButtonTest(unittest.TestCase):
             self.assertIn("box-shadow: var(--prism-shadow-floating)", block, selector)
             self.assertIn("min-width: 176px", block, selector)
         self.assertIn("padding: 0 12px 0 16px", rule(comments, ".sort-option"))
-        self.assertIn("padding: 0 12px 0 16px", rule(comments, ".comment-menu-item"))
+        # Booth menu item: 16/24 500 with 16px 20px padding (booth.css:233, issue.rs:300-301).
+        item = rule(comments, ".comment-menu-item")
+        self.assertIn("padding: 16px 20px", item)
+        self.assertIn("font-size: var(--prism-font-body-16)", item)
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", item)
 
     def test_comment_sort_trigger_matches_filtertrigger(self):
         block = rule(read("comments.css"), ".sort-chip")
@@ -815,3 +819,26 @@ class BoothMapParityTest(unittest.TestCase):
         self.assertIn("line-height:var(--prism-line-body-14)", tab)
         meta = compact(rule(self.opinion, ".opinion-issue-meta"))
         self.assertIn("line-height:var(--prism-line-caption-12)", meta)
+
+
+class BoothCommentsParityTest(unittest.TestCase):
+    """TODO 067 batch 2: comment cards, composer and menu follow the booth (issue.rs:135-157,
+    292-301; booth.css:181-203)."""
+
+    def setUp(self):
+        self.components = read("components.css")
+        self.comments = read("comments.css")
+
+    def test_comment_meta_follows_the_booth(self):
+        nickname = compact(rule(self.components, ".comment-header strong"))
+        self.assertIn("font-size:var(--prism-font-body-14)", nickname)
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", nickname)
+        self.assertIn("color:var(--prism-color-text-strong)", nickname)
+        self.assertIn("line-height:var(--prism-line-caption-12)", compact(rule(self.components, ".comment-time")))
+        self.assertIn("line-height:var(--prism-line-caption-11)", compact(rule(self.components, ".comment-mine")))
+
+    def test_composer_field_follows_the_booth(self):
+        field = compact(rule(self.comments, ".comment-composer textarea"))
+        self.assertIn("font-size:var(--prism-font-body-14)", field)
+        self.assertIn("line-height:var(--prism-line-body-14)", field)
+        self.assertIn("color:var(--prism-color-text-tertiary)", compact(rule(self.comments, ".comment-composer textarea::placeholder")))
