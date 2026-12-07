@@ -256,12 +256,14 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .toast { padding: 14px 16px; border-radius: 12px; background: var(--prism-brand-subtle); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); }
 
 /* Reusable async states and modal controls. */
-.state-view { display: grid; justify-items: center; gap: 12px; padding: 40px 24px; text-align: center; }
+/* Booth empty `bt-empty`: 40px 20px, gap 10 (booth.css:126). */
+.state-view { display: grid; justify-items: center; gap: 10px; padding: 40px 20px; text-align: center; }
 /* Figma EmptyState illustration instance (14:633) is 110×130; keep character art intact. */
 .state-character { width: 110px; height: 130px; object-fit: contain; }
 .state-spinner { width: 32px; height: 32px; object-fit: contain; animation: prism-spin 1s linear infinite; }
 .state-title { margin: 0; font-size: 16px; font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); }
-.state-message { margin: 0; font-size: 14px; line-height: 1.5; color: var(--prism-muted); }
+/* Booth empty copy 14/20 tertiary (booth.css:126). */
+.state-message { margin: 0; font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); color: var(--prism-color-text-tertiary); }
 .state-action { min-height: 52px; border-radius: 999px; color: white; }
 .state-action.secondary { border: 1px solid var(--prism-brand); background: white; color: var(--prism-brand); }
 .skeleton-post { display: grid; gap: 12px; margin: 12px 0; padding: 20px; border-radius: 16px; background: #f2f2f3; }
@@ -273,29 +275,33 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 /* Figma Dialog 24:2196 / 4091:13965: centered title and body on a 313px card. */
 .dialog { width: min(313px, 100%); display: grid; gap: 8px; padding: 24px 20px 20px; border-radius: 24px; background: white; text-align: center; }
 .dialog-title { margin: 0; font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); }
-.dialog-message { color: var(--prism-muted); font-size: var(--prism-font-body-14); }
+.dialog-message { color: var(--prism-muted); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }
 .dialog-actions { display: grid; gap: 8px; }
 .dialog-confirm { color: white; }
 .dialog-confirm.danger { background: #e5484d; }
 .dialog-cancel { background: transparent; color: var(--prism-color-text-brand); }
-.ai-summary { margin: 8px 0 14px; padding: 14px; border: 1px solid #dce2ff; border-radius: 14px; background: #f7f8ff; }
-.ai-summary p { margin: 8px 0; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
-.ai-label { display: inline-block; color: #4056d8; font-size: 12px; }
-.ai-summary a { display: inline-flex; min-height: 40px; align-items: center; color: #4056d8; font-size: 13px; font-weight: 600; }
+/* Booth AI card: brand-subtle border on the surface (booth.css:41, :8). */
+.ai-summary { margin: 8px 0 14px; padding: 14px; border: 1px solid var(--prism-color-brand-subtle); border-radius: 14px; background: var(--prism-color-surface); }
+.ai-summary p { margin: 8px 0; font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Booth label `bt-t12m bt-c-brand` 12/18 500 (booth.css:31, :41). */
+.ai-label { display: inline-block; color: var(--prism-color-brand); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); font-weight: var(--prism-font-weight-medium); }
+/* Booth link `bt-link-btn` 14/20 500 brand (booth.css:206); 40px target kept (O3). */
+.ai-summary a { display: inline-flex; min-height: 40px; align-items: center; color: var(--prism-color-brand); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); }
 /* Derived AI rewrite (DEC-261116-article-rewrite-pipeline-4a7e): collapsed by
    default inside the existing summary card; reuses the .ai-summary tokens. */
 .ai-rewrite { margin-top: 4px; }
-.ai-rewrite-toggle { display: inline-flex; min-height: 40px; align-items: center; padding: 0; border: 0; background: transparent; color: #4056d8; font-size: 13px; font-weight: 600; }
+.ai-rewrite-toggle { display: inline-flex; min-height: 40px; align-items: center; padding: 0; border: 0; background: transparent; color: var(--prism-color-brand); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); }
 .ai-rewrite-toggle[aria-expanded="true"] { text-decoration: underline; }
 .ai-rewrite-panel { margin-top: 6px; padding-top: 10px; border-top: 1px solid #dce2ff; }
 .ai-rewrite-panel p { margin: 8px 0; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ai-report { margin-top: 12px; }
-.ai-report summary { display: inline-flex; min-height: 40px; align-items: center; color: #4056d8; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ai-report summary { display: inline-flex; min-height: 40px; align-items: center; color: var(--prism-color-brand); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); cursor: pointer; }
 .ai-report ul { margin: 6px 0; padding-left: 18px; }
 .ai-report li { margin: 4px 0; line-height: 1.5; overflow-wrap: anywhere; }
 .ai-report-unconfirmed { margin-top: 10px; color: var(--prism-muted); }
-.ai-report-unconfirmed strong { color: #4056d8; font-size: 12px; }
-.summary-unavailable { margin: 6px 2px 12px; color: var(--prism-muted); font-size: 13px; }
+.ai-report-unconfirmed strong { color: var(--prism-color-brand); font-size: var(--prism-font-caption-12); }
+/* Booth caption `bt-t12` 12/18 secondary (booth.css:30). */
+.summary-unavailable { margin: 6px 2px 12px; color: var(--prism-muted); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
 .issue-shortcut { border: 1px solid var(--prism-border); border-radius: 999px; }
 .load-more { width: 100%; margin: 14px 0 4px; color: white; }
 .end-of-feed, .page-loading { margin: 12px 0; color: var(--prism-muted); text-align: center; font-size: 13px; }
