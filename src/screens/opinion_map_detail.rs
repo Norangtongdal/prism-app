@@ -1,14 +1,145 @@
 //! Opinion Map detail, reading-guide, and correction sheets.
-use {crate::types::OpinionMapGroup, leptos::prelude::*};
+use {
+  crate::types::{Article, Comment, CommentSort, OpinionMapGroup},
+  leptos::{html, prelude::IsDisposed, prelude::*, task::spawn_local},
+  wasm_bindgen::{JsCast, JsValue},
+};
+
+/// `element.focus({ preventScroll: true })`: moving the keyboard into the freshly
+/// rendered list must not scroll the sheet past the group header (booth keeps it in view).
+fn focus_without_scroll(element: &web_sys::HtmlElement) {
+  let options = js_sys::Object::new();
+  let _ = js_sys::Reflect::set(&options, &JsValue::from_str("preventScroll"), &JsValue::TRUE);
+  if let Some(focus) = js_sys::Reflect::get(element.as_ref(), &JsValue::from_str("focus"))
+    .ok()
+    .and_then(|value| value.dyn_into::<js_sys::Function>().ok())
+  {
+    let _ = focus.call1(element.as_ref(), &options);
+  }
+}
+
+/// One read-only comment row inside the group sheet (booth `comment_card(c, false)`):
+/// avatar, nickname, "내 댓글", relative time, then the same body presentation the
+/// comments tab uses, including its tone banner and reveal toggle. No reactions, replies
+/// or menus.
+fn group_comment_row(comment: Comment) -> impl IntoView {
+  let Comment {
+    author,
+    body,
+    toned_body,
+    toned,
+    tone_flagged,
+    mine,
+    created_at,
+    edited_at,
+    ..
+  } = comment;
+  let meta = format!(
+    "{}{}",
+    crate::components::comments::format_time(created_at),
+    if edited_at.is_some() { " · 수정됨" } else { "" }
+  );
+  let revealed = RwSignal::new(false);
+  view! {
+      <article class="map-group-comment">
+          <header class="map-group-comment-head">
+              <span class="comment-avatar" aria-hidden="true"></span>
+              <strong>{author}</strong>
+              {mine.then(|| view! { <span class="comment-mine">"내 댓글"</span> })}
+              <time class="comment-time">{meta}</time>
+          </header>
+          {toned.then(|| view! {
+              <div class="comment-toned-banner"><span>"다른 시각을 고려해 톤다운된 댓글이에요"</span></div>
+          })}
+          // Mirrors `CommentCard` (components/comments.rs:176-198) with the tone filter on:
+          // the notice first, then the toned body once the reader opts in.
+          <p class="map-group-comment-body">{move || if tone_flagged && !revealed.get() {
+              "공격적인 표현이 포함되어 숨겨졌어요.".to_owned()
+          } else if tone_flagged {
+              toned_body.clone().unwrap_or_default()
+          } else {
+              body.clone()
+          }}</p>
+          {tone_flagged.then(|| view! {
+              <div class="comment-tone-controls">
+                  {move || if revealed.get() {
+                      view! { <><span>"AI가 표현을 다듬어 보여주고 있어요"</span>
+                          <button type="button" on:click=move |_| revealed.set(false)>"다시 숨기기"</button></> }.into_any()
+                  } else {
+                      view! { <button type="button" on:click=move |_| revealed.set(true)>"허용 범위 내 보기"</button> }.into_any()
+                  }}
+              </div>
+          })}
+      </article>
+  }
+}
 
 #[component]
 pub fn GroupDetailSheet(
   group: OpinionMapGroup,
-  on_comments: Callback<()>,
+  article: RwSignal<Option<Article>>,
+  token: RwSignal<Option<String>>,
   on_correct: Callback<()>,
   on_close: Callback<()>,
 ) -> impl IntoView {
   let expanded = RwSignal::new(false);
+  let comments = RwSignal::new(None::<Result<Vec<Comment>, ()>>);
+  let loading = RwSignal::new(false);
+  let list_ref = NodeRef::<html::Div>::new();
+  let empty_ref = NodeRef::<html::P>::new();
+  let group_name = group.name.clone();
+  let group_count = group.count;
+  // Booth parity: the button loads this group's comments into the same sheet instead of
+  // navigating. The query matches what the comments tab showed for the group before
+  // (diverse sort, AI tone filter on, cluster == group name).
+  let load = Callback::new(move |()| {
+    if loading.get_untracked() {
+      return;
+    }
+    let Some(article_id) = article.get_untracked().map(|item| item.id) else {
+      comments.set(Some(Err(())));
+      return;
+    };
+    let token = token.get_untracked();
+    let name = group_name.clone();
+    loading.set(true);
+    spawn_local(async move {
+      let result = crate::api::fetch_comments(article_id, token.as_deref(), &CommentSort::Diverse, true).await;
+      // ×, the dim, the 6-4 switch or a tab behind it can unmount this sheet while the
+      // request is in flight; touching a disposed signal panics (home.rs pins the trap).
+      if loading.is_disposed() {
+        return;
+      }
+      loading.set(false);
+      match result {
+        Ok(items) => {
+          comments.set(Some(Ok(
+            items
+              .items
+              .into_iter()
+              .filter(|item| !item.deleted && item.cluster.as_deref() == Some(name.as_str()))
+              .collect(),
+          )));
+          expanded.set(true);
+          // The list (or the empty notice) takes the keyboard the button had. The sheet can
+          // still close in the tick before this runs, so guard the refs again.
+          crate::components::toast::after(0, move || {
+            if comments.is_disposed() {
+              return;
+            }
+            let target = list_ref
+              .get_untracked()
+              .map(|list| list.unchecked_into::<web_sys::HtmlElement>())
+              .or_else(|| empty_ref.get_untracked().map(|empty| empty.unchecked_into::<web_sys::HtmlElement>()));
+            if let Some(target) = target {
+              focus_without_scroll(&target);
+            }
+          });
+        },
+        Err(_) => comments.set(Some(Err(()))),
+      }
+    });
+  });
   view! {
       // Booth parity: the whole screen dims under the group sheet, and a tap on the
       // dim closes the sheet exactly like ×. The common-toggle row stays above this
@@ -27,7 +158,32 @@ pub fn GroupDetailSheet(
           </div> })}
           <h3>"핵심 주장"</h3><p>{group.core_claim}</p>
           <h3>"주요 이유"</h3><ul>{group.reasons.into_iter().map(|reason| view! { <li>{reason}</li> }).collect_view()}</ul>
-          <button type="button" class="map-primary" on:click=move |_| on_comments.run(())>{format!("이 묶음의 댓글 {}개 보기", group.count)}</button>
+          // One stable button node: only the label reacts, so a focused button survives
+          // loading, failure and the empty result instead of dropping the keyboard to <body>.
+          // `aria-disabled` (not `disabled`) keeps that focus; `load` guards re-entry.
+          <button type="button"
+              class=move || if matches!(comments.get(), Some(Ok(_))) { "map-primary map-group-load is-hidden" } else { "map-primary map-group-load" }
+              aria-disabled=move || loading.get().to_string() on:click=move |_| load.run(())>
+              {move || if loading.get() {
+                  "불러오는 중…".to_owned()
+              } else if matches!(comments.get(), Some(Err(()))) {
+                  "다시 불러오기".to_owned()
+              } else {
+                  format!("이 묶음의 댓글 {group_count}개 보기")
+              }}
+          </button>
+          {move || match comments.get() {
+              Some(Ok(list)) if list.is_empty() => view! {
+                  <p class="map-group-empty" role="status" tabindex="-1" node_ref=empty_ref>"이 묶음의 댓글을 찾지 못했어요."</p>
+              }.into_any(),
+              Some(Ok(list)) => view! {
+                  // Focusable region so the replaced button never drops the keyboard to <body>.
+                  <div class="map-group-comments" role="region" aria-label="묶음 댓글" tabindex="-1" node_ref=list_ref>
+                      {list.into_iter().map(group_comment_row).collect_view()}
+                  </div>
+              }.into_any(),
+              _ => ().into_any(),
+          }}
       </section>
   }
 }

@@ -6,6 +6,40 @@ updated: 2026-12-07
 
 # Decisions
 
+## DEC-261207-opinion-map-inline-comments-38d8 — 묶음 시트의 '이 묶음의 댓글 보기'는 같은 시트에서 댓글을 펼친다
+
+- **Date**: 2026-12-07
+- **Status**: Active. `DEC-261207-opinion-map-sheet-dim-048d`(딤·행 lift) 위에 얹는다. 댓글 탭의 클러스터 필터 코드는 남겨 두되 지도에서 더 이상 설정하지 않는다.
+
+### Context (배경)
+
+[Fact] 사용자 요청(2026-12-07): "의견 지도 -> 버블 클릭 -> 이 묶음의 댓글 N개 보기 버튼 누를 경우에도 이렇게 바로 보여줬으면 좋겠음" — 첨부한 부스 STEP 4/5 캡처는 시트가 92%로 펼쳐지고, 헤더(묶음 이름·댓글 수·%·핵심 주장·주요 이유) 아래에 전체 폭 구분선과 읽기 전용 댓글 행(아바타·닉네임·상대 시간·본문)이 이어지는 모습이다. 버튼은 사라져 있다.
+
+[Fact] 부스는 `src/booth/issue.rs:534-578` `group_sheet`가 버튼을 누르면 `load_group_comments`로 그 묶음 댓글을 같은 시트에 채운다(`comment_card(c, false)`: 반응·답글·메뉴 없음, `:135-157`). 앱은 `GroupDetailSheet`의 `on_comments`가 `show_comments.run(Some(group.name))`을 불러 댓글 탭 클러스터 필터를 걸고 화면을 옮겼다(예전 F-09).
+
+### Decision (결정사항)
+
+1. `GroupDetailSheet`가 자기 상태로 댓글을 가져온다. 버튼 탭 → `api::fetch_comments(article_id, token, CommentSort::Diverse, true)` 한 번(API는 루트 댓글을 전부 돌려주고 페이지 나눔이 없다), 결과에서 `!deleted && cluster == group.name`만 남긴다. 버튼은 하나의 고정 노드로 두고 라벨만 바꾼다 — 로딩이면 "불러오는 중…", 실패면 "다시 불러오기", 그 밖에는 "이 묶음의 댓글 N개 보기". `disabled` 대신 `aria-disabled`를 쓰고 재진입은 `load`의 로딩 가드가 막아, 포커스가 `<body>`로 떨어지지 않는다. 성공하면 목록이 버튼 자리를 대신하고 시트가 `is-expanded`(92dvh)로 펼쳐진다. 빈 결과는 "이 묶음의 댓글을 찾지 못했어요." 한 줄이다.
+2. 응답이 오기 전에 시트가 닫히면(×·딤·6-4 스위치·뒤 탭) `is_disposed()`로 확인하고 신호를 건드리지 않고 돌아간다. 지연 포커스 콜백도 한 틱 뒤에 실행되므로 그 안에서 다시 확인한다 — 아니면 죽은 `NodeRef`를 읽어 wasm 트랩이 난다(`home.rs:544-556`이 고정한 실패 모드).
+3. 선택 규칙은 `Comment.cluster == group.name`(예전 앱 경로)이다. 예전 F-09가 댓글 탭의 클러스터 필터로 정확히 `group.count`개를 확인했고, 같은 조건이면 앱이 그 묶음에 대해 보여 주던 댓글과 같아진다. 부스의 `comment_ids`는 부스 지도 응답이 id만 들고 있어서 쓰는 방식이다.
+4. 데이터 의미는 댓글 탭 기본값을 유지한다: 정렬 Diverse(클러스터 필터가 강제하던 값), AI 톤 필터 ON, 루트 댓글만, 삭제 댓글 제외. 본문 표시도 탭과 같다(`components/comments.rs:176-198`): `toned`면 "다른 시각을 고려해 톤다운된 댓글이에요" 배너, 톤 플래그면 "공격적인 표현이 포함되어 숨겨졌어요." 안내와 '허용 범위 내 보기' 버튼을 두고, 펼치면 "AI가 표현을 다듬어 보여주고 있어요" + '다시 숨기기'와 함께 `toned_body`를 보여 준다. 나머지는 `body`를 `pre-line`으로 보여 준다. 이 토글은 내용 표시 전환이지 댓글 동작이 아니다.
+5. 행은 읽기 전용이다. 앱 토큰과 기존 헬퍼만 쓴다: 아바타는 `.comment-avatar`(components.css:11), 상대 시간은 `components::comments::format_time`, "내 댓글"은 `.comment-mine`, 시간은 `.comment-time`. 반응·답글·수정·신고 메뉴와 푸터는 넣지 않고(톤 표시 토글만 예외), 부스 마크업(`bt-*`)은 가져오지 않는다.
+6. 포커스: 목록 컨테이너를 `role="region" aria-label="묶음 댓글" tabindex="-1"`로 두고 성공 직후 포커스를 옮긴다. 포커스가 있던 버튼이 사라져 키보드가 `<body>`로 떨어지지 않게 하려는 것이다.
+7. 딤·레이어는 `DEC-261207-opinion-map-sheet-dim-048d` 그대로다(딤 z34, `is-above-dim` 행 z36은 시트가 열린 동안만, 시트 z37). "내 댓글" 상자와 "분류 수정 요청"도 그대로 남는다.
+
+### Consequences (영향)
+
+- F-09가 바뀐다. 예전에는 버튼 탭 뒤 댓글 탭이 `aria-current`이고 탭에 `count`개가 보이는지 확인했다. 이제 의견 지도 탭이 `aria-current`로 남고, 시트가 `is-expanded`이며, 시트 안 `article.map-group-comment`가 버튼 라벨의 N개이고, 버튼이 사라지고, 반응·답글·메뉴 컨트롤이 없고, "묶음 댓글" 영역이 포커스를 받는지 확인한다.
+- F-09에 두 사례를 더한다: 댓글 응답을 붙잡은 채 시트를 닫아도 `panicked|disposed|unreachable` 오류 없이 앱이 계속 동작하는지, 500 응답 뒤 포커스가 같은 버튼에 남고 라벨이 "다시 불러오기"인지.
+- 댓글 탭의 `cluster_filter`(`comments.rs`, `comments_view.rs`)는 남지만 지도에서 `Some(name)`을 설정하는 곳이 없어 사실상 쓰이지 않는 코드가 된다. 제거는 별도 과제다.
+- 디버그 fixture(`?prism-frame=map-group-detail`)는 선택 기사가 없어 버튼이 "다시 불러오기"로 끝난다. 프레임 렌더링은 그대로다.
+
+### Alternatives (대안)
+
+- 댓글 탭으로 이동 유지: 사용자가 "바로 보여줬으면"이라고 했고 부스와 다르므로 제외한다.
+- 기존 `CommentCard` 재사용: 반응·답글·메뉴 컨트롤이 함께 붙고 편집·신고 상태가 필요해 읽기 전용 요구와 어긋나 제외한다.
+- `group.comment_ids`로 선택: 앱의 댓글 탭이 보여 주던 집합과 다를 수 있어(클러스터 기준) 제외한다.
+
 ## DEC-261207-opinion-map-sheet-dim-048d — 의견 지도 묶음 시트에 부스와 같은 전체 딤을 깐다
 
 - **Date**: 2026-12-07
