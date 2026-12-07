@@ -12,8 +12,11 @@
 /* Figma ClusterTag 4044:502: 6px brand dot + Caption/11 label. */
 .comment-cluster { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; border-radius: var(--prism-radius-full); background: var(--prism-color-surface-subtle); color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-11); width: fit-content; }
 .comment-cluster::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: var(--prism-radius-full); background: var(--prism-color-brand); }
-.comment-mine { padding: 2px 9px; border-radius: var(--prism-radius-full); background: var(--prism-color-brand-subtle); color: var(--prism-color-brand); font-size: var(--prism-font-caption-11); }
-.comment-time { color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-12); white-space: nowrap; }
+.comment-mine { padding: 2px 9px; border-radius: var(--prism-radius-full); background: var(--prism-color-brand-subtle); color: var(--prism-color-brand); font-size: var(--prism-font-caption-11); line-height: var(--prism-line-caption-11); }
+/* Booth comment meta: nickname `bt-t14m bt-c-strong` 14/20 500 (#454342), time `bt-t12` 12/18,
+   mine badge `bt-mine-badge` 11/19 (issue.rs:150, booth.css:189). */
+.comment-header strong { font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); color: var(--prism-color-text-strong); }
+.comment-time { color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); white-space: nowrap; }
 .comment-more { margin-left: auto; width: 44px; min-width: 44px; min-height: var(--prism-touch-min); padding: 0; background: transparent; color: var(--prism-color-text-secondary); }
 .comment-body { margin: 0; color: var(--prism-color-text-primary); font-size: var(--prism-font-body-15); line-height: var(--prism-line-body-15-regular); white-space: pre-wrap; overflow-wrap: anywhere; }
 .comment-card.is-toned .comment-body { color: var(--prism-color-text-secondary); }
@@ -21,7 +24,8 @@
 .comment-footer .comment-reply { min-height: var(--prism-touch-min); padding: 0 8px; background: transparent; color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); }
 .reply-mention { color: var(--prism-color-brand); font-weight: 500; }
 .activity-header { min-height: 32px; }
-.activity-issue-link { width: auto; min-height: var(--prism-touch-min); padding: 0; background: transparent; color: var(--prism-color-text-primary); font-size: var(--prism-font-body-14); text-align: left; }
+/* Booth related-card title `bt-t14m` 14/20 500 (issue.rs:123). */
+.activity-issue-link { width: auto; min-height: var(--prism-touch-min); padding: 0; background: transparent; color: var(--prism-color-text-primary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); text-align: left; }
 
 /* Figma ReactionChip (4007:418) renders a 30px pill; the button keeps the
    44px minimum touch target around it. */
@@ -51,7 +55,8 @@
 .settings-chevron { width: 20px; height: 20px; }
 .settings-copy { display: grid; min-width: 0; flex: 1; gap: 4px; }
 .settings-label { font-size: var(--prism-font-body-16); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-16); }
-.settings-description, .settings-value { color: var(--prism-color-text-tertiary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }
+/* Booth row description `bt-t12` (booth.css:30) 12/18 with `bt-c-sec` ink (booth.css:41). */
+.settings-description, .settings-value { color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
 .settings-switch { position: relative; width: 51px; min-width: 51px; height: var(--prism-touch-min); min-height: var(--prism-touch-min); padding: 0; border-radius: var(--prism-radius-full); background: transparent; }
 .settings-switch::before { position: absolute; top: 6px; left: 0; width: 51px; height: 31px; border-radius: var(--prism-radius-full); background: var(--prism-color-border); content: ""; }
 
@@ -62,7 +67,8 @@
    the two stack. The chrome is full-bleed: the title row supplies the 20/8px
    insets, so sheets using it must not add horizontal padding of their own. */
 .prism-sheet-handle { width: 36px; height: 4px; margin: 0 auto; border-radius: 2px; background: var(--prism-color-border-default); }
-.prism-sheet-header { display: flex; min-height: 52px; align-items: center; gap: 6px; padding: 0 8px 0 20px; }
+/* Booth sheet title row `bt-title-row`: 8px 8px 8px 20px, gap 6 (booth.css:143). */
+.prism-sheet-header { display: flex; min-height: 52px; align-items: center; gap: 6px; padding: 8px 8px 8px 20px; }
 .prism-sheet-header h2 { margin: 0; min-width: 0; flex: 1; font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); color: var(--prism-color-text-primary); }
 .prism-sheet-close { display: grid; width: 44px; height: 44px; min-height: var(--prism-touch-min); flex: none; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--prism-color-text-primary); font-size: 20px; }
 /* Trailing spacer for the iOS home indicator (Figma System/HomeIndicator 7:60). */
@@ -80,8 +86,9 @@
 .blocked-avatar img { width: 22px; height: 22px; }
 .blocked-copy { display: grid; min-width: 0; flex: 1; gap: 4px; }
 .blocked-copy strong { font-size: var(--prism-font-body-16); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-16); }
-.blocked-date { color: var(--prism-color-text-tertiary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }
-.blocked-unblock { min-height: var(--prism-touch-min); padding: 4px 12px; border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-full); background: var(--prism-color-surface); color: var(--prism-color-text-primary); font-size: var(--prism-font-caption-12); }
+/* Booth caption `bt-t12` (booth.css:30) 12/18 with `bt-c-sec` ink (booth.css:41). */
+.blocked-date { color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
+.blocked-unblock { min-height: var(--prism-touch-min); padding: 4px 12px; border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-full); background: var(--prism-color-surface); color: var(--prism-color-text-primary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
 .blocked-unblock:disabled { color: var(--prism-color-text-tertiary); }
 /* Sub-view bodies for the recommendation settings, nickname editor and account
    controls. Inputs inherit the shared `.page input` control styling. */
@@ -106,7 +113,8 @@
 .settings-profile .settings-description { font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
 .settings-avatar { width: 56px; height: 56px; flex: none; border-radius: 28px; background: var(--prism-color-border-default) url("public/brand/icons/user-round.svg") center / 28px no-repeat; }
 .settings-section-gap { height: 10px; background: var(--prism-color-bg-subtle); }
-.settings-section-label { padding: 24px 20px 4px; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }
+/* Booth section label `bt-t12m` 12/18 500 (booth.css:31). */
+.settings-section-label { padding: 24px 20px 4px; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); font-weight: var(--prism-font-weight-medium); }
 .page.settings .settings-item { min-height: 56px; padding: 16px 20px; }
 .page.settings .settings-item--plain { min-height: 56px; }
 .settings-item:hover { transform: none; filter: none; }

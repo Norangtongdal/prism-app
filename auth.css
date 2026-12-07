@@ -44,7 +44,8 @@
 .auth-form { display: grid; width: 100%; align-content: start; gap: 12px; padding-top: 24px; }
 .auth-form.is-error { gap: 24px; }
 .auth-email-group { display: grid; gap: 0; }
-.auth-form input[type="email"], .auth-form input[type="password"] { width: 100%; height: 52px; min-height: 52px; margin: 0; padding: 0 16px; border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-lg); background: var(--prism-color-surface); color: var(--prism-color-text-primary); font-family: "Pretendard", sans-serif; font-size: var(--prism-font-body-15); line-height: var(--prism-line-body-15-regular); }
+/* Booth input `bt-input`: 52px, 0 16px, #f6f6f8, 1.5px transparent border, 16/24 500 text-strong (booth.css:241-242, :37). */
+.auth-form input[type="email"], .auth-form input[type="password"] { width: 100%; height: 52px; min-height: 52px; margin: 0; padding: 0 16px; border: 1.5px solid transparent; border-radius: var(--prism-radius-lg); background: var(--prism-color-bg-input); color: var(--prism-color-text-strong); font-family: "Pretendard", sans-serif; font-size: var(--prism-font-body-16); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-16); }
 .auth-form input::placeholder { color: var(--prism-color-text-tertiary); }
 .auth-form input:focus { border: 1.5px solid var(--prism-color-brand); box-shadow: none; }
 .auth-form input[aria-invalid="true"] { border: 1.5px solid var(--prism-color-danger); }
@@ -76,7 +77,9 @@
 .agreement-all input:checked + .agreement-check::before, .agreement-row input:checked + .agreement-check::before { border-color: var(--prism-color-brand); background: var(--prism-color-brand); }
 .agreement-all input:checked + .agreement-check img, .agreement-row input:checked + .agreement-check img { opacity: 1; }
 .agreement-label { min-width: 0; flex: 1; }
-.agreement-detail { display: grid; width: 32px; min-width: 32px; height: 32px; place-items: center; padding: 0; border: 0; background: transparent; }
+/* Booth icon button `bt-icon-btn` 44x44 (booth.css:146). */
+/* Booth icon button `bt-icon-btn` 44x44 (booth.css:146); min-height beats the global 52px button floor (styles.css:83). */
+.agreement-detail { display: grid; width: 44px; min-width: 44px; height: 44px; min-height: 44px; place-items: center; padding: 0; border: 0; background: transparent; }
 .agreement-detail img { width: 20px; height: 20px; object-fit: contain; filter: none; }
 .terms-pending { margin: 12px 0 0; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
 .terms-actions { display: grid; padding: 12px 20px calc(env(safe-area-inset-bottom) + 8px); }
@@ -91,17 +94,20 @@
 .nickname-description { margin: 0; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-15); font-weight: var(--prism-font-weight-regular); line-height: 24px; }
 .nickname-field { display: grid; width: 100%; gap: 8px; text-align: left; }
 .nickname-field label { display: block; }
-.nickname-field input { width: 100%; height: 52px; min-height: 52px; margin: 0; padding: 0 16px; border: 1px solid transparent; border-radius: var(--prism-radius-lg); background: #f6f6f8; color: #454342; font-family: "Pretendard", sans-serif; font-size: var(--prism-font-body-16); font-weight: var(--prism-font-weight-medium); }
+/* Booth input `bt-input`: bg token #f6f6f8 (booth.css:241), 1.5px transparent border. */
+.nickname-field input { width: 100%; height: 52px; min-height: 52px; margin: 0; padding: 0 16px; border: 1.5px solid transparent; border-radius: var(--prism-radius-lg); background: var(--prism-color-bg-input); color: var(--prism-color-text-strong); font-family: "Pretendard", sans-serif; font-size: var(--prism-font-body-16); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-16); }
 .nickname-field input::placeholder { color: var(--prism-color-text-tertiary); }
 .nickname-field input:focus { border: 1.5px solid var(--prism-color-brand); background: var(--prism-color-surface); box-shadow: none; }
-.nickname-count { margin: 0; padding-left: 2px; text-align: left; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-body-13); line-height: var(--prism-line-body-13-regular); }
+/* Booth caption `bt-t12` (booth.css:30) 12/18 with `bt-c-ter` ink (booth.css:41). */
+.nickname-count { margin: 0; padding-left: 2px; text-align: left; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
 .nickname-actions { display: grid; flex: none; padding: 12px 20px calc(env(safe-area-inset-bottom) + 8px); }
 
 .interests-body { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 8px 20px 0; }
 .interests-body h1 { color: var(--prism-color-text-primary); }
 .interests-description { margin: 0; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-15); line-height: var(--prism-line-body-15-regular); }
 .interest-selection-row { display: flex; min-height: 36px; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 24px 0 4px; }
-.selection-count { margin: 0; color: var(--prism-color-brand); font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); }
+/* Booth label `bt-t12m` 12/18 500 (booth.css:31). */
+.selection-count { margin: 0; color: var(--prism-color-brand); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); font-weight: var(--prism-font-weight-medium); }
 .selection-count.is-empty { color: var(--prism-color-text-tertiary); }
 .select-all { width: auto; min-height: 36px; padding: 8px 0 8px 8px; background: transparent; color: var(--prism-color-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); }
 .interest-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-content: start; margin: 0; padding: 0; }

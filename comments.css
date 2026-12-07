@@ -30,7 +30,8 @@
 .comment-profile-link { display: inline-flex; align-items: center; gap: var(--prism-space-8); border: 0; padding: 0; color: inherit; background: none; }
 .comment-menu-overlay, .confirm-overlay, .report-sheet-overlay, .comments-sheet-overlay { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: transparent; }
 .comment-menu { justify-self: end; align-self: start; margin: 120px 20px 0 0; min-width: 176px; padding: 4px 0; border-radius: var(--prism-radius-lg); background: var(--prism-color-surface); box-shadow: var(--prism-shadow-floating); }
-.comment-menu-item { display: block; width: 100%; min-height: 44px; border: 0; padding: 0 12px 0 16px; text-align: left; background: transparent; }
+/* Booth menu item `bt-menu-item`: 16/24 500, 16px 20px padding, 56px tall (booth.css:211). */
+.comment-menu-item { display: block; width: 100%; min-height: 44px; border: 0; padding: 16px 20px; text-align: left; background: transparent; font-size: var(--prism-font-body-16); line-height: var(--prism-line-body-16); font-weight: var(--prism-font-weight-medium); }
 .comment-menu-item.danger, .danger-text { color: #e5484d; }
 .bottom-sheet { align-self: end; width: 100%; max-height: 80dvh; overflow: auto; padding: 24px 20px calc(24px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: var(--prism-color-surface); box-shadow: var(--prism-shadow-sheet); }
 /* Comment sheets use the shared chrome, which supplies the 20/8px insets and the
@@ -44,10 +45,14 @@
 .comments-sheet button, .bottom-sheet button { min-height: 44px; }
 .profile-stats { display: flex; justify-content: space-between; gap: 8px; margin-top: 24px; }
 .profile-stats p { display: flex; flex-direction: column; color: var(--prism-color-text-secondary); }
-.comment-composer { position: relative; z-index: 10; display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--prism-color-border-subtle); background: var(--prism-color-surface); }
-.comment-composer textarea { width: 100%; min-height: 40px; max-height: 120px; border: 0; border-radius: 999px; padding: 10px 14px; font: inherit; background: var(--prism-color-surface-subtle); }
+.comment-composer { position: relative; z-index: 10; display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-top: 1px solid var(--prism-color-border-subtle); background: var(--prism-color-surface); }
+/* Booth composer field `bt-field-wrap` + `bt-t14`: 14/20 text, 9px 14px inset, tertiary placeholder
+   (`bt-field-wrap` booth.css:197-201). */
+.comment-composer textarea { width: 100%; min-height: 40px; max-height: 120px; border: 0; border-radius: 999px; padding: 9px 14px; font: inherit; font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); background: var(--prism-color-surface-subtle); }
+.comment-composer textarea::placeholder { color: var(--prism-color-text-tertiary); }
 .comment-composer textarea:focus { outline: 2px solid var(--prism-color-brand); }
-.edit-inline-wrapper textarea { width: 100%; min-height: 40px; max-height: 120px; resize: vertical; border: 1px solid var(--prism-color-border-subtle); border-radius: 24px; padding: 10px 14px; font: inherit; }
+/* Booth edit field `bt-textarea` textarea 15/24 with 14px 16px inset (booth.css:164-166). */
+.edit-inline-wrapper textarea { width: 100%; min-height: 40px; max-height: 120px; resize: vertical; border: 1px solid var(--prism-color-border-subtle); border-radius: 24px; padding: 14px 16px; font: inherit; font-size: var(--prism-font-body-15); line-height: var(--prism-line-body-15-regular); }
 .composer-row { display: flex; align-items: flex-end; gap: 6px; }
 /* Figma CommentComposer 4009:539 buttons are 36px visuals inside the 44px
    touch targets — the approved .reaction-chip/.reaction-pill pattern. The
@@ -93,6 +98,9 @@
 .sort-option { width: 100%; min-height: 44px; border: 0; padding: 0 12px 0 16px; text-align: left; background: transparent; }
 .tone-filter-toggle, .blocked-users-row { width: 100%; min-height: 48px; border: 0; padding: 10px 0; text-align: left; background: transparent; }
 .blocked-users-row { display: flex; justify-content: space-between; border-top: 1px solid var(--prism-color-border-subtle); }
+/* The tone banner had no rule at all (inside the sheet it read as body text). Reuses the
+   notice colour of the tone controls line right below it; text only, no new box. */
+.comment-toned-banner { color: var(--prism-color-text-secondary); }
 .comment-tone-controls { display: flex; align-items: center; gap: 12px; color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); }
 .comment-tone-controls button { border: 0; padding: 6px 0; background: transparent; color: var(--prism-color-brand); }
 .comment-reported-hidden, .reply-reported-hidden { padding: 12px 0; color: var(--prism-color-text-secondary); }
@@ -100,7 +108,7 @@
 .comment-card.is-editing { border-radius: var(--prism-radius-lg); padding: 12px; background: var(--prism-color-brand-subtle); }
 .comment-card.is-editing .comment-time { color: var(--prism-color-brand); }
 @keyframes prism-comments-spin { to { transform: rotate(360deg); } }
-.composer-toast { position: fixed; left: 20px; right: 20px; bottom: calc(110px + env(safe-area-inset-bottom)); z-index: 20; padding: 12px 16px; border-radius: var(--prism-radius-lg); background: var(--prism-color-surface); box-shadow: var(--prism-shadow-sheet); color: var(--prism-color-text-primary); }
+.composer-toast { position: fixed; left: 20px; right: 20px; bottom: calc(110px + env(safe-area-inset-bottom)); z-index: 20; padding: 14px 16px; border-radius: var(--prism-radius-lg); background: var(--prism-color-surface); box-shadow: var(--prism-shadow-sheet); color: var(--prism-color-text-primary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); }
 
 /* MVP D / Figma 8010:558: 생각 정리 초안 안내. */
 .composer-draft-dismiss { margin-left: 8px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
@@ -121,7 +129,8 @@
 .confirm-overlay { background: rgba(17, 17, 17, 0.4); }
 .comments-error img { display: block; width: 120px; height: auto; margin: 0 auto 16px; }
 .confirm-dialog { display: grid; justify-items: center; gap: 12px; width: min(313px, calc(100% - 40px)); box-sizing: border-box; padding: 24px 20px 20px; border-radius: 24px; background: var(--prism-color-surface); text-align: center; }
-.confirm-dialog h2 { margin: 0; color: var(--prism-color-text-primary); font-size: var(--prism-font-title-18); font-weight: var(--prism-font-weight-bold); }
+/* Booth sheet/result title `bt-t16b`: 16/24 700 (ui.rs:136, booth.css:37). */
+.confirm-dialog h2 { margin: 0; color: var(--prism-color-text-primary); font-size: var(--prism-font-title-16); line-height: var(--prism-line-title-16); font-weight: var(--prism-font-weight-bold); }
 .confirm-dialog p { margin: 0; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-14); line-height: 1.5; }
 .confirm-actions { display: grid; gap: 8px; width: 100%; margin-top: 8px; }
 .confirm-actions .prism-button, .confirm-actions .prism-button--danger, .confirm-actions .prism-button--primary { width: 100%; }
@@ -129,7 +138,7 @@
 
 .comment-deleted-hint { display: flex; align-items: center; gap: 8px; margin: 0; padding: 14px 16px; border-radius: var(--prism-radius-lg); background: var(--prism-color-surface-subtle); color: var(--prism-color-text-tertiary); font-size: var(--prism-font-body-14); }
 
-.feedback-banner.toast { position: fixed; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 108px); z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 0; padding: 14px 16px; border-radius: 12px; background: var(--prism-color-text-primary); color: var(--prism-color-surface); font-size: var(--prism-font-body-14); }
+.feedback-banner.toast { position: fixed; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 108px); z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 0; padding: 14px 16px; border-radius: 12px; background: var(--prism-color-text-primary); color: var(--prism-color-surface); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); }
 .feedback-banner.toast .feedback-dismiss { flex: none; width: 24px; height: 24px; min-height: 0; padding: 0; border: 0; background: transparent; color: inherit; font-size: 18px; line-height: 1; }
 
 .briefing-unavailable img { display: block; width: 120px; height: auto; margin: 0 auto 16px; }

@@ -6,6 +6,49 @@ updated: 2026-12-07
 
 # Decisions
 
+## DEC-261207-booth-parity-493d — 부스 대응 화면은 부스의 색·크기·굵기·간격을 따른다
+
+- **Date**: 2026-12-07
+- **Status**: Active. `DEC-261207-opinion-map-colour-audit-16c9`를 대체한다(그 규칙 (a)(b)(c)와 적용 내역을 아래로 흡수). `DEC-261207-opinion-map-sheet-dim-048d`·`DEC-261207-opinion-map-inline-comments-38d8`의 동작 결정은 그대로 둔다.
+
+### Context (배경)
+
+[Fact] 사용자가 2026-12-07 세 번에 걸쳐 범위를 넓혔다: "다른곳에도 색상 처리안되어있는거 확인하고 적용" → "점검 범위를 전체로 확대" → "크기,굵기,간격도 부스에서 쓰인대로". 부스는 이 브랜치의 시각 기준이다.
+
+[Fact] 앱은 Figma에서 옮긴 타입 토큰(`--prism-font-*`, `--prism-line-*`)을 쓰고 부스는 자체 유틸리티(`bt-t11`…`bt-t22b`, `bt-c-*`)를 쓴다. 크기·굵기·줄높이·간격이 요소별로 어긋나 있었다(예: 지도 요약 줄 16→14, 버블 이름 13→12, 푸터 12→11, 묶음 시트 카운트 규칙 없음, 시트 라벨 700→500, 댓글 닉네임 16/700→14/500).
+
+[Fact] 사용자 답변(2026-12-08): 부스에 대응 화면이 없는 곳을 어떻게 할지 묻자 "앱 전체를 역할별로"라고 답했다. 선택지 설명은 "부스에 없는 화면도 제목·라벨·본문·버튼·목록 행처럼 역할이 같으면 부스 스타일로 바꿔요. 앱 전체가 부스처럼 보이지만 바뀌는 곳이 많아요. 공통 토큰과 기존 Figma 기준 테스트·결정 기록도 함께 고쳐요."였다. 역할 표는 다음 라운드에 반영한다.
+
+### Decision (결정사항)
+
+1. 부스 값이 이전 Figma 기반 앱 값보다 우선한다. 대상은 색(text/background/border), font-size, line-height, font-weight, margin/padding/gap, 컨트롤·아바타·요소 크기다. 모든 값에 booth.css·부스 마크업의 file:line을 붙인다(`.agents/067.todo.spec.md`의 배치별 감사 표).
+2. 부스 대응이 없는 시트(6-4 결과·분류 수정·지도 읽기)의 작은 섹션 h3는 e31c916 규칙을 따라 브랜드 색을 쓴다(이전 규칙 (b) 흡수). 색 규칙이 아예 없던 클래스는 기존 앱 안내 패턴의 색만 빌린다(규칙 (c), `.comment-toned-banner` ← `.comment-tone-controls`).
+3. 공유 클래스가 대응 없는 화면까지 바꾸면 부모 선택자로 대응 화면에만 스코프한다(`.issue-detail-head .briefing-tabs .tab`, `.opinion-issue-header .eyebrow`). 역할이 같은 전역 토큰은 부스 값으로 바꿀 수 있고, 그때 소비 화면 목록과 고정 테스트·DEC를 함께 갱신한다. 부스 값과 같은 토큰이 이미 있으면 그것을 쓴다. 대응 없는 화면의 개별 선택자는 역할 표가 나온 뒤 다음 라운드에 바꾼다.
+4. 44px 터치 타깃·포커스 링은 부스가 더 작아도 유지한다(예: `.comment-menu-item` min-height 44, 부스 실효 56).
+5. 진행은 배치 1~5(이슈 헤더·탭·의견 지도 / 댓글 / 브리핑 / 생각 기록 / 공유 조각)로 나눠 각각 커밋하고, 대응 없는 화면은 역할 표를 받은 다음 라운드에 배치 6+로 처리한다. 배치 1(3edf65b), 배치 2(c307c55) 완료.
+6. 구조·모서리·그림자·문구·없는 아이콘·목록 마커·버블 배치 알고리즘은 이번 범위가 아니다. 시트 손잡이(56×36 버튼 vs 부스 36×4 바), 로드 버튼(primary vs 링크), 메뉴 컨테이너(플로팅 팝업 vs 시트 목록)는 kept-structural로 남긴다.
+
+### Consequences (영향)
+
+- Python `BoothMapParityTest`·`BoothCommentsParityTest`가 배치 1·2의 부스 값을 고정하고, `test_comment_menus_use_the_floating_elevation`은 부스 패딩·타입을 고정하도록 바뀌었다.
+- 실측(390×844): 헤더 카테고리 14/20/500·제목 18/26/700·출처줄 12/18, 탭 14/20/500, 지도 요약 14/20/500, 버블 12/18/500, 푸터 11/19/tertiary, 묶음 시트 패딩 4/20/16·카운트 12/18·라벨 12/18/500·본문 14/20, 댓글 닉네임 14/20/500 #454342·시간 12/18·배지 11/19·입력창 14/20/9-14.
+- 배치 3~5(브리핑·생각 기록·공유 조각)와 수정/삭제 시트 본문 타입이 남아 있다. 대응 없는 화면은 역할 표를 받은 다음 라운드에서 역할별 부스 스타일로 바꾼다.
+
+### Alternatives (대안)
+
+- 전역 토큰을 부스 값으로 재정의: 사용자가 "앱 전체를 역할별로"로 승인했으므로 이제 허용한다. 대신 소비 화면 목록과 고정 테스트·DEC를 같이 갱신한다.
+- 시트 크롬·메뉴를 부스 구조로 재작성: 구조 변경이라 이번 범위(색·크기·굵기·간격)를 넘어 제외한다.
+
+
+### Role mapping (배치 6~12, 2026-12-08 갱신)
+
+- 부스 대응 화면은 부스 값을, 대응 없는 화면은 역할이 같은 부스 요소를 쓴다. 세부 표는 `.agents/067.todo.spec.md`의 배치 1~12 감사 표가 단일 기준이다.
+- counterpart-shared(부스가 앱 화면을 그대로 렌더): 닉네임(부스 NicknameStep이 앱 `Nickname` 컴포넌트를 렌더), 동의·약관과 문서(ConsentStep `bt-consent-doc`, `screens.rs:132`). 이 화면들의 스타일을 바꾸면 부스 데모도 함께 바뀐다(x-booth로 확인). 스플래시는 **부분 공유**다: 부스는 자체 `bt-splash` 섹션(`screens.rs:22`)을 그리고 `.splash-wordmark`/`.splash-slogan`만 앱과 공유한다.
+- 토큰: `--prism-line-title-14` 26→20(홈 카드 제목이 같은 커밋에서 title-16으로 이동), `--prism-line-body-15-medium` 20→22(문서 절 제목), 신규 `--prism-color-error-surface` #fff5f5(오류 배너), `--prism-color-bg-input` #f6f6f8(인증·닉네임 입력). 소비 화면은 spec 표의 “영향” 열에 적었다.
+- kept-structural: 로그아웃 버튼(앱 전용 44px·14/20·radius 12 컴팩트 컨트롤, 부스 `bt-btn`은 전폭 52px CTA), 시트 손잡이 바(36×4 vs 56×36 버튼), 그룹 댓글 로드 버튼(primary vs 링크), 댓글 메뉴 팝업(시트 목록 vs 176px 팝업), 삭제 확인 다이얼로그, 아이콘 칩 카드(108×96 vs 라벨 필), related type-row/아이콘, 버블 배치. 모서리·그림자·문구·없는 아이콘은 부스와 다르게 유지한다.
+- a11y 갭(유지): `.home-attendance-button` 36, `.select-all` 36, `.summary-sources a` 36, AI 링크/토글 40, `.activity-thought-item`·`.activity-comment-body` 최소 높이 없음. 앱이 이미 만족하는 44px 타깃·포커스 링은 유지.
+- sub-AA(DEC-009, 새 승인 없음): brand `#6478ff`/white ≈3.7:1, white/brand ≈3.7:1, brand/brand-subtle ≈3.2:1, tertiary `#a9a7b1`/white ≈2.4:1, danger `#e5484d`/white ≈3.9:1, danger/#fff5f5 ≈3.6:1.
+
 ## DEC-261207-numbered-situation-96c6 — 30초 상황 정리를 번호 목록으로 보여 준다
 
 - **Date**: 2026-12-07
@@ -36,6 +79,106 @@ updated: 2026-12-07
 
 - 두 문단에 번호만 붙이기: 사건과 확산을 따로 읽을 수 없어 사용자가 고른 세 항목 구성을 택했다.
 
+## DEC-261207-opinion-map-colour-audit-16c9 — 의견 지도 흐름의 빠진 강조 색을 부스 기준으로 채운다
+
+- **Date**: 2026-12-07
+- **Status**: Superseded by DEC-261207-booth-parity-493d. (부스 값 우선·색 규칙 (a)(b)(c)·중립 회색/굵기/간격 범위 밖 조항은 새 결정이 흡수했다.)
+
+### Context (배경)
+
+[Fact] 사용자 요청(2026-12-07): "다른곳에도 색상 처리안되어있는거 확인하고 적용" — 앞선 "일단 대부분 구현되어있는데, 강조 표시에 색상이 안들어가있네"와 e31c916(묶음 시트 라벨) 뒤에 의견 지도 흐름 전체를 보라는 요청이다.
+
+[Fact] 부스는 강조를 브랜드 색으로 칠한다: 선택 버블 이름·퍼센트는 흰색(`booth.css:220` `.bt-mbubble.sel .bt-n, .bt-mbubble.sel .bt-pct`), 묶음 시트 라벨은 `bt-c-brand`(`booth.css:41`, issue.rs:560·562), '내 댓글' 배지·링크 버튼도 브랜드 계열이다. 앱은 버블 라벨을 `--prism-color-text-primary`, 퍼센트를 브랜드로 덮어써서 보라 배경 위에 어두운 글자/같은 색 퍼센트가 남았고(`opinion-map.css:30-31`), 6-4·분류 수정·지도 읽기 시트의 h3는 회색이었다.
+
+### Decision (결정사항)
+
+1. 색 판정 규칙: (a) 부스가 같은 역할의 요소를 강조색(brand/on-brand/brand-subtle)으로 칠하면 앱은 같은 `--prism-color-*` 토큰을 쓴다. (b) 부스 대응이 없는 의견 지도 시트(6-4 결과·분류 수정·지도 읽기)는 e31c916의 라벨 규칙을 따라 작은 섹션 h3를 브랜드로 칠한다. (c) 색 규칙이 아예 없는 클래스는 기존 앱 안내 패턴의 색만 빌려 온다.
+2. 적용: 선택 버블 라벨·퍼센트 → `--prism-color-text-on-brand`(부스 흰색), `.map-intersection-sheet h3`·`.map-correction-sheet h3` → `--prism-color-brand`(규칙 b), `.comment-toned-banner` → `--prism-color-text-secondary`(바로 아래 `.comment-tone-controls` 색, comments.css:99).
+3. 유지(근거 있음): 6-4 결과 시트의 묶음 제목(`.map-intersection-sheet .map-intersection-title`, `opinion-map.css:108`)은 `78c22eb fix<app>: match Figma raster drift on the 5-16, 6-4, 5-7 and bottom-nav screens`가 Figma에 맞춰 text-primary로 둔 값이라 바꾸지 않는다. 버블 dim 상태(`--prism-color-text-tertiary`), 공통 동의점 패널, '내 댓글' 상자, 탭 색(부스 `.bt-tab`과 동일한 tertiary/primary)도 그대로 둔다.
+4. 중립 회색 차이는 손대지 않는다: 부스가 `bt-c-strong`/`bt-c-ter`를 쓰는 곳(지도 요약 줄, 묶음 댓글 닉네임, 푸터)은 앱이 primary/secondary를 쓰지만 강조색이 아니므로 이번 규칙 대상이 아니다.
+5. `.comment-toned-banner`는 댓글 탭과 묶음 시트가 함께 쓰는 공유 클래스다. 색만 추가하므로 댓글 탭의 톤 안내도 회색 안내문이 된다(크기·여백 변화 없음).
+
+### Consequences (영향)
+
+- Python 테스트가 세 시트 h3의 브랜드 색, 선택 버블의 on-brand, 톤 배너의 안내 색을 고정한다(`test_map_sheet_section_labels_use_the_brand_colour`, `test_selected_bubble_text_uses_the_on_brand_token`, `test_tone_banner_uses_the_notice_colour`).
+- 실측(390×844): 선택 버블 채움 `rgb(100, 120, 255)`, 라벨·퍼센트 `rgb(255, 255, 255)`; 세 시트 h3 `rgb(100, 120, 255)`; 톤 배너 `rgb(115, 113, 124)`.
+- 굵기·크기·간격·문구·아이콘은 그대로다. 부스의 500 굵기와 앱의 700 차이는 이번 범위 밖이다.
+
+### Alternatives (대안)
+
+- 부스의 중립 회색 토큰(strong/ter)까지 전부 맞추기: 사용자가 지적한 '강조 색'이 아니고 화면 전체 대비가 바뀌어 제외한다.
+- 6-4 시트 제목도 브랜드로: Figma 대조 커밋(78c22eb)이 정한 값을 뒤집게 되어 제외한다.
+
+## DEC-261207-opinion-map-inline-comments-38d8 — 묶음 시트의 '이 묶음의 댓글 보기'는 같은 시트에서 댓글을 펼친다
+
+- **Date**: 2026-12-07
+- **Status**: Active. `DEC-261207-opinion-map-sheet-dim-048d`(딤·행 lift) 위에 얹는다. 댓글 탭의 클러스터 필터 코드는 남겨 두되 지도에서 더 이상 설정하지 않는다.
+
+### Context (배경)
+
+[Fact] 사용자 요청(2026-12-07): "의견 지도 -> 버블 클릭 -> 이 묶음의 댓글 N개 보기 버튼 누를 경우에도 이렇게 바로 보여줬으면 좋겠음" — 첨부한 부스 STEP 4/5 캡처는 시트가 92%로 펼쳐지고, 헤더(묶음 이름·댓글 수·%·핵심 주장·주요 이유) 아래에 전체 폭 구분선과 읽기 전용 댓글 행(아바타·닉네임·상대 시간·본문)이 이어지는 모습이다. 버튼은 사라져 있다.
+
+[Fact] 부스는 `src/booth/issue.rs:567` (`bt-group-comments`) `group_sheet`가 버튼을 누르면 `load_group_comments`로 그 묶음 댓글을 같은 시트에 채운다(`comment_card(c, false)`: 반응·답글·메뉴 없음, `:135-157`). 앱은 `GroupDetailSheet`의 `on_comments`가 `show_comments.run(Some(group.name))`을 불러 댓글 탭 클러스터 필터를 걸고 화면을 옮겼다(예전 F-09).
+
+### Decision (결정사항)
+
+1. `GroupDetailSheet`가 자기 상태로 댓글을 가져온다. 버튼 탭 → `api::fetch_comments(article_id, token, CommentSort::Diverse, true)` 한 번(API는 루트 댓글을 전부 돌려주고 페이지 나눔이 없다), 결과에서 `!deleted && cluster == group.name`만 남긴다. 버튼은 하나의 고정 노드로 두고 라벨만 바꾼다 — 로딩이면 "불러오는 중…", 실패면 "다시 불러오기", 그 밖에는 "이 묶음의 댓글 N개 보기". `disabled` 대신 `aria-disabled`를 쓰고 재진입은 `load`의 로딩 가드가 막아, 포커스가 `<body>`로 떨어지지 않는다. 성공하면 목록이 버튼 자리를 대신하고 시트가 `is-expanded`(92dvh)로 펼쳐진다. 빈 결과는 "이 묶음의 댓글을 찾지 못했어요." 한 줄이다.
+2. 응답이 오기 전에 시트가 닫히면(×·딤·6-4 스위치·뒤 탭) `is_disposed()`로 확인하고 신호를 건드리지 않고 돌아간다. 지연 포커스 콜백도 한 틱 뒤에 실행되므로 그 안에서 다시 확인한다 — 아니면 죽은 `NodeRef`를 읽어 wasm 트랩이 난다(`home.rs:544-556`이 고정한 실패 모드).
+3. 선택 규칙은 `Comment.cluster == group.name`(예전 앱 경로)이다. 예전 F-09가 댓글 탭의 클러스터 필터로 정확히 `group.count`개를 확인했고, 같은 조건이면 앱이 그 묶음에 대해 보여 주던 댓글과 같아진다. 부스의 `comment_ids`는 부스 지도 응답이 id만 들고 있어서 쓰는 방식이다.
+4. 데이터 의미는 댓글 탭 기본값을 유지한다: 정렬 Diverse(클러스터 필터가 강제하던 값), AI 톤 필터 ON, 루트 댓글만, 삭제 댓글 제외. 본문 표시도 탭과 같다(`components/comments.rs:176-198`): `toned`면 "다른 시각을 고려해 톤다운된 댓글이에요" 배너, 톤 플래그면 "공격적인 표현이 포함되어 숨겨졌어요." 안내와 '허용 범위 내 보기' 버튼을 두고, 펼치면 "AI가 표현을 다듬어 보여주고 있어요" + '다시 숨기기'와 함께 `toned_body`를 보여 준다. 나머지는 `body`를 `pre-line`으로 보여 준다. 이 토글은 내용 표시 전환이지 댓글 동작이 아니다.
+5. 행은 읽기 전용이다. 앱 토큰과 기존 헬퍼만 쓴다: 아바타는 `.comment-avatar`(components.css:11), 상대 시간은 `components::comments::format_time`, "내 댓글"은 `.comment-mine`, 시간은 `.comment-time`. 반응·답글·수정·신고 메뉴와 푸터는 넣지 않고(톤 표시 토글만 예외), 부스 마크업(`bt-*`)은 가져오지 않는다.
+6. 포커스: 목록 컨테이너를 `role="region" aria-label="묶음 댓글" tabindex="-1"`로 두고 성공 직후 포커스를 옮긴다. 포커스가 있던 버튼이 사라져 키보드가 `<body>`로 떨어지지 않게 하려는 것이다.
+7. 딤·레이어는 `DEC-261207-opinion-map-sheet-dim-048d` 그대로다(딤 z34, `is-above-dim` 행 z36은 시트가 열린 동안만, 시트 z37). "내 댓글" 상자와 "분류 수정 요청"도 그대로 남는다.
+
+### Consequences (영향)
+
+- F-09가 바뀐다. 예전에는 버튼 탭 뒤 댓글 탭이 `aria-current`이고 탭에 `count`개가 보이는지 확인했다. 이제 의견 지도 탭이 `aria-current`로 남고, 시트가 `is-expanded`이며, 시트 안 `article.map-group-comment`가 버튼 라벨의 N개이고, 버튼이 사라지고, 반응·답글·메뉴 컨트롤이 없고, "묶음 댓글" 영역이 포커스를 받는지 확인한다.
+- F-09에 두 사례를 더한다: 댓글 응답을 붙잡은 채 시트를 닫아도 `panicked|disposed|unreachable` 오류 없이 앱이 계속 동작하는지, 500 응답 뒤 포커스가 같은 버튼에 남고 라벨이 "다시 불러오기"인지.
+- 댓글 탭의 `cluster_filter`(`comments.rs`, `comments_view.rs`)는 남지만 지도에서 `Some(name)`을 설정하는 곳이 없어 사실상 쓰이지 않는 코드가 된다. 제거는 별도 과제다.
+- 디버그 fixture(`?prism-frame=map-group-detail`)는 선택 기사가 없어 버튼이 "다시 불러오기"로 끝난다. 프레임 렌더링은 그대로다.
+
+### Alternatives (대안)
+
+- 댓글 탭으로 이동 유지: 사용자가 "바로 보여줬으면"이라고 했고 부스와 다르므로 제외한다.
+- 기존 `CommentCard` 재사용: 반응·답글·메뉴 컨트롤이 함께 붙고 편집·신고 상태가 필요해 읽기 전용 요구와 어긋나 제외한다.
+- `group.comment_ids`로 선택: 앱의 댓글 탭이 보여 주던 집합과 다를 수 있어(클러스터 기준) 제외한다.
+
+## DEC-261207-opinion-map-sheet-dim-048d — 의견 지도 묶음 시트에 부스와 같은 전체 딤을 깐다
+
+- **Date**: 2026-12-07
+- **Status**: Active. 바꾸는 것은 QA F 목록의 F-07·F-08 동작뿐이다. 토글 노출 규칙(Figma 8010:977·946, DEC-261119-mvp-tier2-4-7c2e)과 6-4 결과 시트(Figma 8010:5497)는 그대로 둔다.
+
+### Context (배경)
+
+[Fact] 사용자 요청(2026-12-07): "의견지도 에서 클릭하면 이렇게 dimm 이 추가되는데 현재 앱/웹 에서는 그게 구현안되어있음 구현좀" — 부스 STEP 4/5 의견 지도 캡처는 버블을 누르면 하단 시트가 열리고 화면 전체가 약 40% 검정 딤으로 덮이는 모습이다.
+
+[Fact] 부스 흐름은 `src/booth/ui.rs:130` · `ui.rs:130` `sheet_frame`이 `.bt-dim`(`booth.css:137`, `--bt-overlay`, `z-index:40`)을 깔고 시트를 그 위에 둔다. 앱·웹 의견 지도는 같은 묶음 상세 시트를 딤 없이 띄웠다(변경 전 `.map-detail-sheet`는 `z-index:35`). Leptos 코드베이스 하나가 Tauri 앱과 웹을 함께 서빙하므로 한 변경으로 둘 다 적용된다.
+
+[Fact] 6-4 토글 행은 버블을 선택했거나 6-4 모드가 켜져 있을 때만 보인다(`.agents/DECISION.md:558`, Figma 8010:977·946). 딤이 화면 전체를 덮으면 이 행을 누를 수 없어 6-4 비교로 들어갈 길이 막힌다.
+
+[Fact] 사용자가 "토글 행만 딤 위로 (Recommended)"를 골랐다: 딤은 헤더·탭·버블 등 나머지를 모두 덮고, '공통 교차점 보기' 행만 밝게 남겨 지금처럼 누를 수 있게 한다. 이때 딤을 누르면 시트가 닫힌다는 부스 동작도 함께 수용했다.
+
+### Decision (결정사항)
+
+1. 묶음 상세 시트가 열릴 때(`selected_group`이 `Some`) `GroupDetailSheet`가 전체 화면 딤 `.map-detail-dim`을 시트 앞에 함께 렌더한다. `position:fixed; inset:0; z-index:34; background:var(--prism-color-bg-overlay)` — 부스와 같은 40% 토큰(`design-system.css:15`)이다.
+2. `.map-detail-sheet`는 `z-index:37`. 토글 행의 lift(`position:relative; z-index:36`, 페이지와 같은 불투명 `--prism-color-surface` 전폭 배경)는 **묶음 시트가 열려 있을 때만** 붙는 `is-above-dim` 상태 클래스에 두고, 기본 `.map-common-toggle-row` 규칙은 develop 그대로 둔다. 그래야 시트가 열린 동안만 행이 딤 위에서 밝게 남고, 6-4 모드에서는 고정된 결과 시트(`z-index:30`)가 예전처럼 행을 덮는다. 딤은 앱 크롬·이슈 헤더·탭·타이틀·버블·캡션·공통 동의점·푸터를 모두 덮는다. 펼친 시트(92dvh)는 행 위에 남는다.
+3. 딤 탭은 ×와 똑같이 `selected_group.set(None)`으로 닫는다. 그래서 시트가 열린 채 다른 버블을 눌러 내용을 바꾸던 예전 F-08 동작은 사라진다. 토글을 켜면 예전대로 시트가 닫히고 6-4 모드가 시작된다(`e5c2c0a`).
+4. 분류 수정 시트 오버레이(`.map-sheet-overlay`, `z-index:50`), 지도 안내 시트, "분류 수정 요청을 보냈어요" 토스트(`z-index:55`)는 이 딤 위에 남는다. 6-4 교차점 결과 시트(`.map-intersection-sheet`, `z-index:30`)는 비모달 그대로이며 딤을 얻지 않는다.
+5. a11y: 묶음 시트는 `role="dialog"`을 유지하되 `aria-modal`·`inert`를 쓰지 않는다. 시트 밖의 토글이 의도적으로 조작 가능한 상태라, 화면 나머지를 모달로 선언하면 실제 조작과 어긋난다.
+
+### Consequences (영향)
+
+- F-07은 "딤 없는" 문구를 지우고 딤이 실제로 탭 위를 덮는지(`document.elementFromPoint`)와 토글 행이 딤 위에 있는지 확인한다. F-08은 딤 탭 닫기와 × 닫기를 확인한다.
+- H-08/H-09는 시트가 열린 채 스위치를 누른다. 비강제 클릭이 통과하는 것이 행이 딤 위에 있다는 결정적 증거다.
+- `tests/test_figma_typography_tokens.py`가 딤 토큰, 34/37 레이어, 그리고 lift가 기본 규칙이 아니라 `is-above-dim`에만 있음을 정적으로 고정한다.
+- H-08에 375×667 사례를 더한다. 6-4 결과 시트와 행이 겹치는 구간에서 `document.elementFromPoint`가 결과 시트를 가리켜야 한다(행이 결과 시트를 덮지 않는다는 증거).
+- 딤은 이 시트에만 붙는다. 다른 지도 시트(분류 수정·지도 읽는 법)는 이미 자체 오버레이를 갖고 있고, 6-4 결과 시트는 비모달로 남는다.
+
+### Alternatives (대안)
+
+- 토글 행을 시트 안으로 옮기기: Figma 8010:977의 위치와 6-4 진입 흐름을 바꿔야 해 제외한다.
+- 딤을 화면 일부에만 깔기: 부스 캡처와 다르고 "전체 딤" 요청을 충족하지 못해 제외한다.
+- 묶음 시트를 `SheetDialog` 계약(DEC-015)으로 전환: 이번 요청 범위 밖이고 별도 과제로 남긴다(DEC-015의 시트 계약 항목).
 ## DEC-261206-booth-demo-gap-031a — 부스 초안과 브리핑을 시연 기준에 맞춘다
 
 - **Date**: 2026-12-06

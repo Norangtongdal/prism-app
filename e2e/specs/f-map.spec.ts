@@ -7,6 +7,9 @@ const tabs = (page: Page) => page.getByRole("navigation", { name: "이슈 메뉴
 const mapTab = (page: Page) => page.getByRole("navigation", { name: "이슈 메뉴" }).getByRole("button", { name: "의견 지도" });
 const bubbles = (page: Page) => page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button");
 const sheet = (page: Page) => page.getByRole("dialog", { name: "의견 묶음" });
+// What the user would actually hit at this viewport point (occlusion check).
+const hit = (page: Page, x: number, y: number, selector: string) =>
+  page.evaluate(({ x, y, selector }) => !!document.elementFromPoint(x, y)?.closest(selector), { x, y, selector });
 
 async function openMap(page: Page) {
   await openIssueFromHome(page, FIXTURE.mapIssue.title, "의견 지도");
@@ -122,36 +125,107 @@ test.describe("F 의견 지도", () => {
     await expect(bubbles(page).first()).toBeVisible();
   });
 
-  test("F-07 버블 탭 → 딤 없는 반 높이 시트: 댓글 수·%·핵심 주장·주요 이유·'댓글 N개 보기', 분류 수정 요청 없음", async ({ page }) => {
+  test("F-07 버블 탭 → 반 높이 시트: 딤이 헤더·탭을 덮고 '공통 교차점 보기' 행만 위에 남는다", async ({ page }) => {
     await signUp(page);
     await openMap(page);
     await bubbles(page).first().click();
     await expect(sheet(page)).toBeVisible();
+    // Booth STEP 4/5 parity (DEC-261207): the dim spans the viewport under the sheet.
+    await expect(page.locator(".map-detail-dim")).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const tab = await mapTab(page).boundingBox();
+    expect(tab).not.toBeNull();
+    expect(tab!.y).toBeGreaterThanOrEqual(0);
+    // The tab bar really sits under the dim, not just visually nearby.
+    expect(await hit(page, tab!.x + tab!.width / 2, tab!.y + tab!.height / 2, ".map-detail-dim")).toBe(true);
+    const toggle = await page.getByRole("switch").boundingBox();
+    expect(toggle).not.toBeNull();
+    // The toggle row is lifted above the dim, so it stays bright and tappable.
+    expect(await hit(page, toggle!.x + toggle!.width / 2, toggle!.y + toggle!.height / 2, ".map-common-toggle-row")).toBe(true);
     await expect(sheet(page).getByText("핵심 주장")).toBeVisible();
     await expect(sheet(page).getByText("주요 이유")).toBeVisible();
     await expect(sheet(page).getByRole("button", { name: "분류 수정 요청" })).toHaveCount(0);
   });
 
-  test("F-08 다른 버블 탭 → 시트 내용이 그 묶음으로 바뀜, X → 닫힘", async ({ page }) => {
+  test("F-08 딤 탭 → 시트 닫힘, X → 닫힘", async ({ page }) => {
     await signUp(page);
     await openMap(page);
     await bubbles(page).nth(0).click();
-    const first = await sheet(page).innerText();
+    await expect(sheet(page)).toBeVisible();
+    // Booth parity: the dim closes the sheet like ×, so another bubble stays unreachable
+    // while it is open (the old F-08 content swap is replaced by this behavior).
+    await page.locator(".map-detail-dim").click({ position: { x: 195, y: 80 } });
+    await expect(sheet(page)).toHaveCount(0);
+    await expect(page.locator(".map-detail-dim")).toHaveCount(0);
     await bubbles(page).nth(1).click();
-    await expect.poll(async () => sheet(page).innerText()).not.toBe(first);
+    await expect(sheet(page)).toBeVisible();
     await sheet(page).getByRole("button", { name: "닫기" }).click();
     await expect(sheet(page)).toHaveCount(0);
   });
 
-  test("F-09 '이 묶음의 댓글 N개 보기' → 댓글 탭, 그 묶음 댓글만 N개", async ({ page }) => {
+  test("F-09 '이 묶음의 댓글 N개 보기' → 같은 시트에서 묶음 댓글 N개, 의견 지도 탭 유지", async ({ page }) => {
     await signUp(page);
     await openMap(page);
     await bubbles(page).first().click();
-    const label = await sheet(page).getByRole("button", { name: /이 묶음의 댓글 \d+개 보기/ }).innerText();
+    const button = sheet(page).getByRole("button", { name: /이 묶음의 댓글 \d+개 보기/ });
+    const label = await button.innerText();
     const count = Number((label.match(/(\d+)개/) ?? [])[1]);
+    await button.click();
+    // The tap loads the group's comments into the same sheet instead of leaving the tab.
+    await expect(mapTab(page)).toHaveAttribute("aria-current", "page");
+    await expect(sheet(page)).toHaveClass(/is-expanded/);
+    await expect(sheet(page).locator("article.map-group-comment")).toHaveCount(count, { timeout: 15_000 });
+    await expect(sheet(page).getByRole("button", { name: /이 묶음의 댓글 \d+개 보기/ })).toHaveCount(0);
+    // Rows are read-only: no reaction, reply or menu controls in the sheet.
+    await expect(sheet(page).locator(".comment-footer, .comment-reply, .comment-more")).toHaveCount(0);
+    // The replaced button hands the keyboard to the list instead of dropping it to <body>.
+    await expect(sheet(page).getByRole("region", { name: "묶음 댓글" })).toBeFocused();
+  });
+
+  test("F-09 댓글 응답을 기다리는 중 시트를 닫아도 앱이 죽지 않는다", async ({ page }) => {
+    await signUp(page);
+    await openMap(page);
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(String(error)));
+    page.on("console", message => {
+      if (message.type() === "error") errors.push(message.text());
+    });
+    // Hold the comments response so the sheet can close while the fetch is pending.
+    let release = () => {};
+    const held = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    await page.route("**/v1/articles/*/comments*", async route => {
+      await held;
+      await route.continue();
+    });
+    await bubbles(page).first().click();
     await sheet(page).getByRole("button", { name: /이 묶음의 댓글 \d+개 보기/ }).click();
-    await expect(page.getByRole("navigation", { name: "이슈 메뉴" }).getByRole("button", { name: "댓글" })).toHaveAttribute("aria-current", "page");
-    await expect(page.locator("article.comment-card, article:has(.comment-body)")).toHaveCount(count, { timeout: 15_000 });
+    await expect(sheet(page).getByRole("button", { name: "불러오는 중…" })).toBeVisible();
+    await sheet(page).getByRole("button", { name: "닫기" }).click();
+    await expect(sheet(page)).toHaveCount(0);
+    release();
+    await page.waitForTimeout(500);
+    // A late response must not touch the unmounted sheet's signals.
+    expect(errors.filter(message => /panicked|disposed|unreachable/.test(message))).toEqual([]);
+    // The app still works: reopen a bubble and load its comments.
+    await bubbles(page).first().click();
+    await expect(sheet(page)).toBeVisible();
+    await sheet(page).getByRole("button", { name: /이 묶음의 댓글 \d+개 보기/ }).click();
+    await expect(sheet(page).locator("article.map-group-comment").first()).toBeVisible({ timeout: 15_000 });
+  });
+
+  test("F-09 댓글 불러오기가 실패해도 포커스는 버튼에 남고 라벨이 '다시 불러오기'다", async ({ page }) => {
+    await signUp(page);
+    await openMap(page);
+    await page.route("**/v1/articles/*/comments*", route => route.fulfill({ status: 500, json: { error: "internal" } }));
+    await bubbles(page).first().click();
+    const button = sheet(page).getByRole("button", { name: /이 묶음의 댓글 \d+개 보기/ });
+    await button.focus();
+    await page.keyboard.press("Enter");
+    await expect(sheet(page).getByRole("button", { name: "다시 불러오기" })).toBeVisible({ timeout: 15_000 });
+    const focused = await page.evaluate(() => document.activeElement?.textContent ?? "");
+    expect(focused).toBe("다시 불러오기");
   });
 
   test("F-10 느린 네트워크 → 회색 버블 로딩 후 지도", async ({ page }) => {

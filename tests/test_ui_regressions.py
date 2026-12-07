@@ -240,7 +240,7 @@ class ArticleRewriteDisplayTest(unittest.TestCase):
         for selector in (".ai-rewrite-toggle", ".ai-rewrite-panel", ".ai-report"):
             with self.subTest(selector=selector):
                 self.assertIn(selector, styles)
-        self.assertIn("#4056d8", styles)
+        self.assertIn("var(--prism-color-brand)", styles)  # O4: the AI accent is the brand token
         self.assertIn("min-height: 40px", styles)
 
     def test_readme_documents_the_rewrite_display(self):

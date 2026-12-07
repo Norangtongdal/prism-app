@@ -191,4 +191,42 @@ test.describe("H 2순위", () => {
     await expect(page.getByText("공통점을 아직 찾지 못했어요")).toBeVisible({ timeout: 10_000 });
   });
 
+  test("H-08 짧은 화면의 6-4 결과 시트는 '공통 교차점 보기' 행을 덮는다", async ({ page }) => {
+    // The dim lift is scoped to the group-sheet state, so 6-4 mode keeps the develop layering:
+    // the fixed result sheet (z-index 30) paints over the static toggle row.
+    await page.setViewportSize({ width: 375, height: 667 });
+    // A tall result (like the three-page pair at :150) so the sheet reaches its 48dvh cap
+    // instead of measuring the header-only placeholder.
+    await page.route(`${API}/v1/articles/*/opinion-map/intersection**`, (route: Route) =>
+      route.fulfill({ json: {
+        group_a: "공공성", group_b: "실행성",
+        common_points: ["주민의 건강과 이동을 함께 고려해야 해요.", "시행 전 충분한 근거가 필요해요.",
+          "대안과 시행 시기를 함께 검토해야 해요.", "예산과 일정을 함께 공개해야 해요."],
+        divergence: "대기질 개선을 먼저 볼지, 교통 흐름을 먼저 볼지 의견이 달라요. 두 기준의 우선순위를 두고도 시민이 다르게 판단하고 있어요.",
+        page: 1, pages: 1, none: false } }),
+    );
+    await signUp(page);
+    await openIssueFromHome(page, FIXTURE.mapIssue.title, "의견 지도");
+    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(0).click();
+    await page.getByRole("switch").click();
+    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(0).click();
+    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(1).click();
+    const sheet = page.getByRole("dialog", { name: "공통 교차점" });
+    await expect(sheet).toBeVisible({ timeout: 10_000 });
+    // Wait for the mocked body, not just the header shell, before measuring.
+    await expect(sheet.getByText("함께 중요하게 보는 점")).toBeVisible({ timeout: 10_000 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const row = await page.locator(".map-common-toggle-row").boundingBox();
+    const box = await sheet.boundingBox();
+    expect(row).not.toBeNull();
+    expect(box).not.toBeNull();
+    const top = Math.max(box!.y, row!.y);
+    const bottom = Math.min(box!.y + box!.height, row!.y + row!.height);
+    expect(bottom - top, "375x667 must place the result sheet over the toggle row").toBeGreaterThan(0);
+    // What the user hits inside the overlap is the result sheet, not the toggle row.
+    const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest(".map-intersection-sheet") !== null,
+      { x: row!.x + row!.width / 2, y: (top + bottom) / 2 });
+    expect(hit).toBe(true);
+  });
+
 });

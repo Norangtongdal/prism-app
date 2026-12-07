@@ -51,9 +51,13 @@ html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 
 .brand-lockup { width: 112px; height: 34px; flex-shrink: 0; object-fit: contain; }
 .session-controls { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 0; max-width: calc(100% - 122px); }
-.session-logout { min-height: 44px; padding: 0 12px; border-radius: 12px; background: #f2f3f9; color: var(--prism-ink); font-size: 13px; }
-.session-error { margin: 0; color: #ac2632; font-size: 12px; text-align: right; }
-.session-local-exit { min-height: 44px; height: auto; padding: 6px; background: transparent; color: #ac2632; font-size: 12px; text-align: right; white-space: normal; }
+/* Colours from booth `bt-btn-secondary` (surface, 1px border-default, text ink — booth.css:62).
+   The compact 44px / 14-20 / radius-12 size is an app-only header/account control (logout.rs:121
+   inside `.session-controls`, styles.css:53); booth `.bt-btn` is a full-width 52px CTA (booth.css:59). */
+.session-logout { min-height: 44px; padding: 0 12px; border: 1px solid var(--prism-color-border-default); border-radius: 12px; background: var(--prism-color-surface); color: var(--prism-color-text-primary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }
+/* Booth danger `bt-c-danger` #e5484d (booth.css:42). */
+.session-error { margin: 0; color: var(--prism-color-danger); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); text-align: right; }
+.session-local-exit { min-height: 44px; height: auto; padding: 6px; background: transparent; color: var(--prism-color-danger); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); text-align: right; white-space: normal; }
 
 .welcome-card {
   width: min(100%, 440px);
@@ -63,7 +67,11 @@ html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 }
 
 .welcome-character { display: block; width: 120px; height: 120px; object-fit: contain; margin: 0 auto 24px; }
-.eyebrow { margin: 0 0 8px; color: var(--prism-color-text-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); }
+/* Booth category label `bt-t14m` 14/20 (ui.rs:58, booth.css:34). Consumers: issue detail headers (briefing/comments/map), Issues rows, comments fixtures. */
+.eyebrow { margin: 0 0 8px; color: var(--prism-color-text-brand); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); }
+/* Booth issue header `bt-t14m` (ui.rs:58): 14/20 and a 4px stack gap, issue detail only
+   (the Issues screen and fixtures keep the shared margin). */
+.opinion-issue-header .eyebrow { margin: 0; line-height: var(--prism-line-body-14); }
 h1 { margin: 0; font-size: 32px; line-height: 1.3; font-weight: 700; letter-spacing: -.045em; }
 .description { margin: 10px 0 30px; color: var(--prism-muted); font-size: 15px; }
 
@@ -90,7 +98,7 @@ button img { width: 18px; height: 18px; }
 .page { width: 100%; flex: 1; padding: 25px 0; }
 .page h1 { font-size: 28px; margin-bottom: 20px; }
 /* Figma IA19 31:2863: the activity title is Title/20-Bold. */
-.activity h1 { font-size: var(--prism-font-title-20); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-20); margin-bottom: 8px; }
+/* The activity page title comes from `.page.activity > h1`; this stale duplicate was unused. Removed in B9. */
 .page h2 { font-size: 19px; margin: 25px 0 12px; }
 .page label { display: block; margin: 14px 0 7px; font-weight: 600; }
 .page input, .page textarea { width: 100%; }
@@ -104,7 +112,8 @@ button img { width: 18px; height: 18px; }
 .article-card { display: flex; align-items: flex-start; flex-direction: column; text-align: left; gap: 8px; padding: 18px; min-height: 88px; width: 100%; border: 1px solid var(--prism-border); border-radius: 18px; background: #fff; color: var(--prism-ink); text-decoration: none; }
 .article-card small, .article-card span { color: var(--prism-muted); }
 .article-card strong { font-size: 17px; line-height: 1.4; }
-.state { background: #f5f6ff; padding: 24px; margin: 20px 0; border-radius: 18px; line-height: 1.5; }
+/* Booth notice `bt-ibox.unknown`: surface-subtle, 12px 16px, 14/20 (booth.css:118, :34). */
+.state { background: var(--prism-color-surface-subtle); padding: 12px 16px; margin: 20px 0; border-radius: 18px; font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }
 .onboard { margin: auto 0; text-align: center; }
 .splash { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: var(--prism-brand); color: white; margin: -18px -20px -90px; }
 .splash img { max-width: 75%; }
@@ -138,11 +147,14 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .onboard-topbar { display: flex; justify-content: flex-end; padding: 4px 8px; }
 .icon-button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 10px; border-radius: 50%; background: transparent; }
 .icon-button img { width: 22px; height: 22px; }
-.onboard-topbar .onboard-close { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 8px; }
+/* Booth icon button `bt-icon-btn` 44x44 (booth.css:146). */
+.onboard-topbar .onboard-close { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 8px; }
 .onboard-topbar .icon-button img { width: 24px; height: 24px; }
 .onboard-copy { display: flex; flex-direction: column; gap: 12px; padding: 24px 20px 0; }
-.onboard-title { font-size: 24px; font-weight: var(--prism-font-weight-bold); line-height: 32px; color: #454342; letter-spacing: normal; }
-.onboard-body { margin: 0; color: var(--prism-muted); font-size: 15px; font-weight: var(--prism-font-weight-medium); line-height: 20px; }
+/* O1: booth renders this screen, so 24/32/700 stays; ink matches the app nickname heading. */
+.onboard-title { font-size: 24px; font-weight: var(--prism-font-weight-bold); line-height: 32px; color: var(--prism-color-text-primary); letter-spacing: normal; }
+/* Booth body `bt-t15`: 15/24 regular (booth.css:35). */
+.onboard-body { margin: 0; color: var(--prism-muted); font-size: var(--prism-font-body-15); font-weight: var(--prism-font-weight-regular); line-height: var(--prism-line-body-15-regular); }
 .onboard-illustration { position: relative; flex: 1; min-height: 280px; overflow: hidden; }
 .onboard-character, .onboard-bubble, .onboard-bubble-dot, .onboard-chips, .onboard-note { position: absolute; }
 .onboard-character.is-faded { opacity: .25; }
@@ -162,21 +174,24 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .onboard-reason-tail { position: absolute; left: 38px; top: 63px; width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 12px solid #fff; }
 .onboard-chips { display: flex; gap: 8px; }
 /* Figma SelectChip (8010:49 etc.): label Prism/Body/14-Medium for every state; unselected stroke 1px, selected 1.5px. */
-.select-chip { display: inline-flex; gap: 3px; padding: 6px 8px; border-radius: 999px; background: white; border: 1px solid var(--prism-color-border-subtle); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); }
+/* Booth pill chip `bt-chip`: 14/20 500, 8px 16px, 1px border (booth.css:102). */
+.select-chip { display: inline-flex; gap: 3px; padding: 8px 16px; border-radius: 999px; background: white; border: 1px solid var(--prism-color-border-default); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); }
 .select-chip.is-decorative { pointer-events: none; opacity: .85; }
-.select-chip.is-selected, .select-chip.is-highlighted { background: var(--prism-brand-subtle); border: 1.5px solid var(--prism-brand); color: var(--prism-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); box-shadow: var(--prism-shadow-floating); }
+/* Booth selected chip shrinks padding to 7.5px 15.5px so the 1.5px border keeps the size (`bt-chip` booth.css:103). */
+.select-chip.is-selected, .select-chip.is-highlighted { padding: 7.5px 15.5px; background: var(--prism-brand-subtle); border: 1.5px solid var(--prism-brand); color: var(--prism-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); box-shadow: var(--prism-shadow-floating); }
 .select-chip.is-highlighted { background: var(--prism-brand-subtle); border: 1.5px solid var(--prism-brand); color: var(--prism-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); box-shadow: var(--prism-shadow-floating); }
 .select-chip img { width: 14px; height: 14px; }
 /* Figma 1:256 SelectChip: full-opacity onboarding chips only, so the shared
    interests-screen .select-chip stays unchanged. */
 .onboard-chips .select-chip { gap: 4px; padding: 8px 16px; border: 1px solid #dadada; background: #fff; color: #262626; font-size: 14px; font-weight: var(--prism-font-weight-medium); line-height: 20px; box-shadow: 0 4px 20px rgba(0,0,0,.08); opacity: 1; }
-.onboard-chips .select-chip.is-selected, .onboard-chips .select-chip.is-highlighted { border: 1.5px solid var(--prism-brand); background: var(--prism-brand-subtle); color: var(--prism-brand); box-shadow: 0 4px 20px rgba(0,0,0,.08); }
+.onboard-chips .select-chip.is-selected, .onboard-chips .select-chip.is-highlighted { padding: 7.5px 15.5px; border: 1.5px solid var(--prism-brand); background: var(--prism-brand-subtle); color: var(--prism-brand); box-shadow: 0 4px 20px rgba(0,0,0,.08); }
 .onboard-chips .select-chip img { width: 16px; height: 16px; filter: brightness(0) invert(41.6%) sepia(74.2%) saturate(447.6%) hue-rotate(194.9deg) brightness(102.2%) contrast(118.4%); }
 .onboard-note { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 16px; background: #fff; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,.08); transform-origin: 50% 50%; }
 .onboard-note-head { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: var(--prism-font-weight-medium); line-height: 18px; color: var(--prism-brand); }
 .onboard-note-head img { width: 17.58px; height: 17.58px; filter: brightness(0) invert(41.6%) sepia(74.2%) saturate(447.6%) hue-rotate(194.9deg) brightness(102.2%) contrast(118.4%); }
 .onboard-note-line { height: 6px; border-radius: 3px; background: #f2f2f3; }
-.onboard-actions { display: grid; justify-items: center; gap: 24px; padding: 16px 20px calc(env(safe-area-inset-bottom) + 8px); }
+/* Booth bottom CTA `bt-bottom-cta`: gap 8, 12px 20px (booth.css:67). */
+.onboard-actions { display: grid; justify-items: center; gap: 8px; padding: 12px 20px calc(env(safe-area-inset-bottom) + 8px); }
 .page-indicator { display: flex; gap: 8px; align-items: center; }
 .page-dot { width: 8px; height: 8px; border-radius: 999px; background: #dadada; }
 .page-dot.is-active { width: 20px; background: var(--prism-brand); }
@@ -199,14 +214,17 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .search-row { display: flex; gap: 8px; align-items: center; margin: 16px 0; }
 /* Figma SearchField (14:598/14:609): 44px pill on bg/subtle, brand border
    only while typing. */
-.search-row input { min-width: 0; min-height: 44px; border: 1px solid transparent; border-radius: 999px; background: var(--prism-color-surface-subtle); }
+/* Booth search field text `bt-t14`: 14/20 (booth.css:33). */
+.search-row input { min-width: 0; min-height: 44px; border: 1px solid transparent; border-radius: 999px; background: var(--prism-color-surface-subtle); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }
 .search-row input:focus { border-width: 1.5px; box-shadow: none; }
 .explore-controls { flex-wrap: wrap; }
 .menu { position: relative; }
 .menu-list { position: absolute; top: 100%; left: 0; z-index: 4; display: grid; min-width: 180px; max-height: 55svh; overflow-y: auto; padding: 6px; background: white; border: 1px solid var(--prism-border); border-radius: 12px; box-shadow: 0 8px 25px #0002; }
 .menu-list button { justify-content: flex-start; background: white; color: var(--prism-ink); }
-.recent-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; border-bottom: 1px solid var(--prism-border); }
-.result-count { font-size: 12px; color: var(--prism-muted); }
+/* Booth list row `bt-menu-item` 16/24 500, 56 tall, 16px 0 (booth.css:211). */
+/* Booth row `bt-menu-item` is 56px tall (booth.css:211); the 44px inner buttons stay (a11y). */
+.recent-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; padding: 0; border-bottom: 1px solid var(--prism-color-border-subtle); }
+.result-count { font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); color: var(--prism-color-text-secondary); }
 .empty-state, .error-state { text-align: center; padding: 30px 14px; }
 /* Figma EmptyState illustration instance (14:633) is 110×130; keep character art intact. */
 .empty-character { width: 110px; height: 130px; object-fit: contain; }
@@ -222,7 +240,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .source-card.disabled { opacity: .5; }
 .primary.cta { color: white; width: 100%; }
 .account-symbol { display: block; width: 88px; height: 88px; object-fit: contain; margin: 20px auto; }
-.field-error, .form-error { color: #b4232c; }
+/* Booth danger `bt-c-danger` (booth.css:42). */
+.field-error, .form-error { color: var(--prism-color-danger); font-size: var(--prism-font-body-13); line-height: var(--prism-line-body-13-regular); }
 .divider { text-align: center; margin: 24px 0; color: var(--prism-muted); }
 .agreement-list { display: grid; gap: 8px; margin: 16px 0; }
 
@@ -232,74 +251,89 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .record-detail { white-space: pre-wrap; }
 .notice-body { white-space: pre-wrap; overflow-wrap: anywhere; }
 .record-body { line-height: 1.6; overflow-wrap: anywhere; }
-.badge-private { font-size: 12px; color: var(--prism-color-text-secondary); }
+.badge-private { font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); color: var(--prism-color-text-secondary); }
 .saved-item { display: flex; gap: 8px; align-items: stretch; margin: 10px 0; }
 .saved-item .article-card { min-width: 0; }
 .saved-remove { flex: 0 0 auto; }
-.toast { padding: 10px; border-radius: 12px; background: var(--prism-brand-subtle); }
+.toast { padding: 14px 16px; border-radius: 12px; background: var(--prism-brand-subtle); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); }
 
 /* Reusable async states and modal controls. */
-.state-view { display: grid; justify-items: center; gap: 12px; padding: 40px 24px; text-align: center; }
+/* Booth empty `bt-empty`: 40px 20px, gap 10 (booth.css:126). */
+.state-view { display: grid; justify-items: center; gap: 10px; padding: 40px 20px; text-align: center; }
 /* Figma EmptyState illustration instance (14:633) is 110×130; keep character art intact. */
 .state-character { width: 110px; height: 130px; object-fit: contain; }
 .state-spinner { width: 32px; height: 32px; object-fit: contain; animation: prism-spin 1s linear infinite; }
 .state-title { margin: 0; font-size: 16px; font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); }
-.state-message { margin: 0; font-size: 14px; line-height: 1.5; color: var(--prism-muted); }
+/* Booth empty copy `bt-empty` 14/20 tertiary (booth.css:126). */
+.state-message { margin: 0; font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); color: var(--prism-color-text-tertiary); }
 .state-action { min-height: 52px; border-radius: 999px; color: white; }
 .state-action.secondary { border: 1px solid var(--prism-brand); background: white; color: var(--prism-brand); }
 .skeleton-post { display: grid; gap: 12px; margin: 12px 0; padding: 20px; border-radius: 16px; background: #f2f2f3; }
 .skeleton-line { height: 12px; border-radius: 8px; background: #dadada; }
 .skeleton-line.short { width: 40%; }
-.section-error, .inline-alert { padding: 14px; margin: 12px 0; border-radius: 12px; background: #ffeded; color: #b4232c; }
+/* Booth error banner `bt-err-banner`: 1px danger, #fff5f5, 12px 14px, gap 8, 13/19 (booth.css:243, :32). */
+.section-error, .inline-alert { display: flex; align-items: flex-start; gap: 8px; padding: 12px 14px; margin: 12px 0; border: 1px solid var(--prism-color-danger); border-radius: 12px; background: var(--prism-color-error-surface); color: var(--prism-color-danger); font-size: var(--prism-font-body-13); line-height: var(--prism-line-body-13-regular); }
 .dialog-overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: var(--prism-color-bg-overlay); }
 /* Figma Dialog 24:2196 / 4091:13965: centered title and body on a 313px card. */
 .dialog { width: min(313px, 100%); display: grid; gap: 8px; padding: 24px 20px 20px; border-radius: 24px; background: white; text-align: center; }
 .dialog-title { margin: 0; font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); }
-.dialog-message { color: var(--prism-muted); font-size: var(--prism-font-body-14); }
+.dialog-message { color: var(--prism-muted); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }
 .dialog-actions { display: grid; gap: 8px; }
 .dialog-confirm { color: white; }
 .dialog-confirm.danger { background: #e5484d; }
 .dialog-cancel { background: transparent; color: var(--prism-color-text-brand); }
-.ai-summary { margin: 8px 0 14px; padding: 14px; border: 1px solid #dce2ff; border-radius: 14px; background: #f7f8ff; }
-.ai-summary p { margin: 8px 0; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
-.ai-label { display: inline-block; color: #4056d8; font-size: 12px; }
-.ai-summary a { display: inline-flex; min-height: 40px; align-items: center; color: #4056d8; font-size: 13px; font-weight: 600; }
+/* Booth AI card: `bt-c-brand` family border on the surface (booth.css:41). */
+.ai-summary { margin: 8px 0 14px; padding: 14px; border: 1px solid var(--prism-color-brand-subtle); border-radius: 14px; background: var(--prism-color-surface); }
+.ai-summary p { margin: 8px 0; font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Booth label `bt-t12m` (booth.css:31) 12/18 500 with `bt-c-brand` ink (booth.css:41). */
+.ai-label { display: inline-block; color: var(--prism-color-brand); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); font-weight: var(--prism-font-weight-medium); }
+/* Booth link `bt-link-btn` 14/20 500 brand (booth.css:206); 40px target kept (O3). */
+.ai-summary a { display: inline-flex; min-height: 40px; align-items: center; color: var(--prism-color-brand); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); }
 /* Derived AI rewrite (DEC-261116-article-rewrite-pipeline-4a7e): collapsed by
    default inside the existing summary card; reuses the .ai-summary tokens. */
 .ai-rewrite { margin-top: 4px; }
-.ai-rewrite-toggle { display: inline-flex; min-height: 40px; align-items: center; padding: 0; border: 0; background: transparent; color: #4056d8; font-size: 13px; font-weight: 600; }
+.ai-rewrite-toggle { display: inline-flex; min-height: 40px; align-items: center; padding: 0; border: 0; background: transparent; color: var(--prism-color-brand); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); }
 .ai-rewrite-toggle[aria-expanded="true"] { text-decoration: underline; }
-.ai-rewrite-panel { margin-top: 6px; padding-top: 10px; border-top: 1px solid #dce2ff; }
-.ai-rewrite-panel p { margin: 8px 0; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Booth AI card family: `bt-c-brand` subtle border (booth.css:41). */
+.ai-rewrite-panel { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--prism-color-brand-subtle); }
+/* Booth body `bt-t14` 14/20 (booth.css:33). */
+.ai-rewrite-panel p { margin: 8px 0; font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); white-space: pre-wrap; overflow-wrap: anywhere; }
 .ai-report { margin-top: 12px; }
-.ai-report summary { display: inline-flex; min-height: 40px; align-items: center; color: #4056d8; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ai-report summary { display: inline-flex; min-height: 40px; align-items: center; color: var(--prism-color-brand); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); cursor: pointer; }
 .ai-report ul { margin: 6px 0; padding-left: 18px; }
-.ai-report li { margin: 4px 0; line-height: 1.5; overflow-wrap: anywhere; }
+.ai-report li { margin: 4px 0; font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); overflow-wrap: anywhere; }
 .ai-report-unconfirmed { margin-top: 10px; color: var(--prism-muted); }
-.ai-report-unconfirmed strong { color: #4056d8; font-size: 12px; }
-.summary-unavailable { margin: 6px 2px 12px; color: var(--prism-muted); font-size: 13px; }
+.ai-report-unconfirmed strong { color: var(--prism-color-brand); font-size: var(--prism-font-caption-12); }
+/* Booth caption `bt-t12` 12/18 secondary (booth.css:30). */
+.summary-unavailable { margin: 6px 2px 12px; color: var(--prism-muted); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
 .issue-shortcut { border: 1px solid var(--prism-border); border-radius: 999px; }
 .load-more { width: 100%; margin: 14px 0 4px; color: white; }
 .end-of-feed, .page-loading { margin: 12px 0; color: var(--prism-muted); text-align: center; font-size: 13px; }
 .issue-page-heading { display: flex; align-items: center; gap: 8px; }
+/* Booth page title `bt-t20b` 20/28 700 (booth.css:39). */
+.page.explore h1, .issue-page-heading h1 { font-size: var(--prism-font-title-20); line-height: var(--prism-line-title-20); font-weight: var(--prism-font-weight-bold); margin: 0 0 12px; }
 .issue-page-heading h1 { flex: 1; }
 .issue-cards { display: grid; gap: 18px; list-style: none; padding: 0; }
-.issue-card { padding: 18px; border: 1px solid var(--prism-border); border-radius: 18px; }
-.issue-card h2 { margin: 4px 0 12px; font-size: 20px; }
-.issue-card h3 { margin: 20px 0 8px; font-size: 15px; }
-.issue-card h4 { margin: 4px 0 8px; font-size: 15px; }
+/* Booth card `bt-impact-card` padding 16, 1px border-default (booth.css:116). */
+.issue-card { padding: 16px; border: 1px solid var(--prism-color-border-default); border-radius: 18px; }
+/* Booth `bt-t18b` 18/26 700 (booth.css:38). */
+.issue-card h2 { margin: 4px 0 12px; font-size: var(--prism-font-title-18); line-height: var(--prism-line-title-18); font-weight: var(--prism-font-weight-bold); }
+/* Booth `bt-t14m` 14/20 500 (booth.css:34). */
+.issue-card h3 { margin: 20px 0 8px; font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); }
+.issue-card h4 { margin: 4px 0 8px; font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); }
 .issue-members { display: grid; gap: 10px; padding-left: 18px; }
 .issue-members > li { padding-top: 12px; border-top: 1px solid var(--prism-border); }
-.issue-member-meta { margin: 0; color: var(--prism-muted); font-size: 12px; }
+.issue-member-meta { margin: 0; color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
 .summary-sources { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .summary-sources a { min-height: 36px; }
 .explore-result { display: grid; }
 @keyframes prism-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .state-spinner { animation-duration: 3s; } button { transition: none; } }
 
-.recent-empty { padding: 40px 20px; font-size: 14px; color: var(--prism-muted); text-align: center; }
+/* Booth empty `bt-empty` 14/20 tertiary, 40px 20px (booth.css:126). */
+.recent-empty { padding: 40px 20px; font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); color: var(--prism-color-text-tertiary); text-align: center; }
 .search-cancel { font-size: 15px; font-weight: 500; color: #73717C; }
-.recent-keyword { font-size: 15px; }
+.recent-keyword { font-size: var(--prism-font-body-16); line-height: var(--prism-line-body-16); font-weight: var(--prism-font-weight-medium); }
 
 /* Figma TopBar/Detail 10:228: 52px row, 4px side inset, 44px icon targets. */
 .detail-topbar { display: flex; height: 52px; min-height: 52px; align-items: center; justify-content: space-between; gap: 0; padding: 0 4px; background: var(--prism-color-surface); }
@@ -314,11 +348,16 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .briefing .primary.cta { width: 100%; min-height: 52px; margin: 0; border-radius: var(--prism-radius-full); background: var(--prism-color-brand); color: var(--prism-color-text-on-brand); font-size: var(--prism-font-button-16); }
 /* Figma bottom-space (CTA) 18:1802 reserves the bar so content never hides. */
 .page.briefing { padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important; }
+/* Booth issue tabs `bt-tab`: 14/20 500 (booth.css:93). Scoped to the issue-detail tabs so the
+   activity tabs (no booth counterpart) keep their line box. */
+.issue-detail-head .briefing-tabs .tab { line-height: var(--prism-line-body-14); }
 .briefing-tabs .tab:hover, .activity-tab:hover { transform: none; filter: none; }
 /* Figma 18:1755: info icon + text column, no bullet list. */
 /* Figma 17:1643: caption label above each field value. */
-.related-list { list-style: none; padding: 0; }
-.related-card { border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-lg); padding: 12px; margin: 8px 0; }
+/* No UA ul margin: the heading→card and card→card gaps come from the 12px section rhythm (`bt-section` booth.css:115). */
+.related-list { margin: 0; list-style: none; padding: 0; }
+/* Booth related cards stack with the section gap 12 (`bt-section` booth.css:115). */
+.related-card { border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-lg); padding: 12px; margin: 12px 0; }
 .related-card strong { font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-14); }
 /* Briefing tab (DEC-261124-briefing-redesign-4a1c): header, tabs, question, 30초 상황 정리, impact card, related, CTA. */
 .briefing-bar-title { flex: 1; margin: 0; text-align: center; font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); }
@@ -327,14 +366,21 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .page.briefing .briefing-category { flex: none; padding: 4px 10px; border-radius: var(--prism-radius-full); background: var(--prism-color-surface-subtle); font-size: var(--prism-font-caption-12); color: var(--prism-color-text-secondary); }
 .page.briefing .briefing-title { flex: 1; min-width: 0; margin: 0; font-size: 20px; line-height: 1.3; font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); overflow-wrap: anywhere; }
 .page.briefing .briefing-sources-link { flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 36px; padding: 0; border: 0; background: none; font-size: var(--prism-font-caption-12); color: var(--prism-color-brand); }
-.briefing-question { margin: 12px 20px; padding: 18px 20px; border-radius: var(--prism-radius-lg); background: #eef0ff; }
-.briefing-question-label { margin: 0 0 6px; font-size: var(--prism-font-caption-12); color: var(--prism-color-brand); }
-.briefing-question-text { margin: 0; font-size: 18px; line-height: 1.45; font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); }
+/* Booth question card `bt-today-q` (booth.css:109): brand-subtle, 16px 20px 20px. */
+.briefing-question { margin: 12px 20px; padding: 16px 20px 20px; border-radius: var(--prism-radius-lg); background: var(--prism-color-brand-subtle); }
+/* Booth label `bt-t12m bt-c-brand`: 12/18 500 (issue.rs:44). */
+.briefing-question-label { margin: 0 0 6px; font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); font-weight: var(--prism-font-weight-medium); color: var(--prism-color-brand); }
+/* Booth question `bt-t16b`: 16/24 700 (issue.rs:44, booth.css:37). */
+.briefing-question-text { margin: 0; font-size: var(--prism-font-body-16); line-height: var(--prism-line-body-16); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); }
 .briefing-situation { margin: 12px 20px; }
 .page.briefing .briefing-situation h2 { margin: 0 0 8px; font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-brand); }
-.briefing-situation-list { margin: 0; padding-left: 20px; list-style: decimal; }
-.briefing-situation-list li { margin: 0 0 6px; padding-left: 2px; font-size: 15px; line-height: 1.6; color: var(--prism-color-text-primary); }
-.briefing-impact { margin: 12px 20px; padding: 18px 16px; border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-lg); }
+/* Booth numbered situation list `bt-facts-list`: 22px indent, 16px item gap, `bt-t15` 15/24
+   (`bt-facts-list` booth.css:111-113, issue.rs:47-49). */
+.briefing-situation-list { margin: 0; padding-left: 22px; list-style: decimal; }
+.briefing-situation-list li { margin: 0 0 16px; padding-left: 2px; font-size: var(--prism-font-body-15); line-height: var(--prism-line-body-15-regular); color: var(--prism-color-text-primary); }
+.briefing-situation-list li:last-child { margin-bottom: 0; }
+/* Booth impact card `bt-impact-card`: 16px padding (booth.css:116). */
+.briefing-impact { margin: 12px 20px; padding: 16px; border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-lg); }
 .page.briefing .briefing-impact h2 { margin: 0; font-size: 17px; font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); }
 .briefing-impact-sub { margin: 4px 0 12px; font-size: var(--prism-font-caption-12); color: var(--prism-color-text-secondary); }
 .impact-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -349,11 +395,14 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .impact-worry { background: #fff1e6; color: #a4511a; }
 .impact-unknown { background: #f1f3f6; color: #4b5563; }
 .related { margin: 12px 20px; }
-.page.briefing .related h2 { margin: 0 0 8px; font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-brand); }
+/* Booth related section heading `bt-t16b`: 16/24 700 (issue.rs:90, booth.css:37). */
+.page.briefing .related h2 { margin: 0 0 8px; font-size: var(--prism-font-title-16); line-height: var(--prism-line-title-16); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); }
 .related-card a { display: flex; align-items: center; gap: 10px; color: var(--prism-color-text-primary); text-decoration: none; }
 .related-icon, .related-open { width: 18px; height: 18px; flex: none; }
-.related-body { display: grid; gap: 2px; min-width: 0; flex: 1; }
-.related-meta { font-size: var(--prism-font-caption-12); color: var(--prism-color-text-tertiary); }
+/* Booth related_card text column gap 4 (`bt-related-card` booth.css:124). */
+.related-body { display: grid; gap: 4px; min-width: 0; flex: 1; }
+/* Booth related_card source `bt-t12 bt-c-sec` (issue.rs:124). */
+.related-meta { font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); color: var(--prism-color-text-secondary); }
 .briefing-cta-caption { margin: 0 0 8px; text-align: center; font-size: 13px; color: var(--prism-color-text-secondary); }
 .briefing-cta-bar .primary.cta img { width: 18px; height: 18px; margin-right: 6px; vertical-align: -4px; filter: brightness(0) invert(1); }
 .briefing-sheet-overlay { position: fixed; inset: 0; background: var(--prism-color-bg-overlay); display: flex; align-items: flex-end; z-index: 50; }
@@ -365,9 +414,10 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 /* MVP 4-6 (Figma 8010:5292): each source row is 매체 label, title, then its time; the update history lists plain rows. */
 .briefing-source-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 0; }
 .briefing-source-list li { display: grid; gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--prism-color-border-subtle); }
-.briefing-source-list li > strong { font-size: var(--prism-font-caption-12); color: var(--prism-color-brand); font-weight: var(--prism-font-weight-medium); }
-.briefing-source-list li > span { font-size: var(--prism-font-body-15); color: var(--prism-color-text-primary); }
-.briefing-source-list li > time, .briefing-source-list li > a { font-size: var(--prism-font-caption-12); color: var(--prism-color-text-secondary); }
+.briefing-source-list li > strong { font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); color: var(--prism-color-brand); font-weight: var(--prism-font-weight-medium); }
+/* Booth related_card title `bt-t14m` 14/20 500 (issue.rs:123). */
+.briefing-source-list li > span { font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); color: var(--prism-color-text-primary); }
+.briefing-source-list li > time, .briefing-source-list li > a { font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); color: var(--prism-color-text-secondary); }
 .briefing-update-title { margin: 20px 0 4px; font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); }
 .briefing-update-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .briefing-update-list li { display: flex; justify-content: space-between; gap: 12px; font-size: var(--prism-font-body-15); }
@@ -415,6 +465,8 @@ main.container:has(.page.activity, .page.settings) > .brand { display: none; }
   padding: 0 20px;
   border-bottom: 1px solid var(--prism-color-border-subtle);
 }
+/* Booth tab label `bt-tab` 14/20 500 (booth.css:93). */
+.page.activity .activity-tab { line-height: var(--prism-line-body-14); }
 .page.settings > .settings-header { min-height: 44px; padding: 8px 20px; }
 .issue-save-error { display: flex; align-items: center; gap: 8px; margin: 0; padding: 4px 20px; color: var(--prism-color-text-danger); font-size: var(--prism-font-caption-12); }
 .issue-save-error > span { min-width: 0; flex: 1; }
@@ -425,13 +477,17 @@ main.container:has(.page.activity, .page.settings) > .brand { display: none; }
    title, pending-review notice, effective date, headed clauses. */
 .document-topbar { position: relative; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 8px 0; }
 .document-topbar .auth-back { position: absolute; left: 4px; top: 8px; }
-.document-topbar h1 { margin: 0; color: var(--prism-color-text-primary); font-size: var(--prism-font-body-16, 16px); font-weight: var(--prism-font-weight-medium); line-height: 1.3; }
-.document-pending { margin: 12px 20px 0; padding: 12px 14px; border-radius: var(--prism-radius-lg); background: var(--prism-color-surface-subtle); color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); line-height: 1.5; }
-.document-date { margin: 8px 20px 0; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-12); }
+/* Booth sheet title `bt-t16b` 16/24 700 (booth.css:37). */
+.document-topbar h1 { margin: 0; color: var(--prism-color-text-primary); font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); }
+.document-pending { margin: 12px 20px 0; padding: 12px 14px; border-radius: var(--prism-radius-lg); background: var(--prism-color-surface-subtle); color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
+.document-date { margin: 8px 20px 0; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
 .document-body { display: grid; gap: 18px; padding: 18px 20px calc(env(safe-area-inset-bottom) + 24px); }
-.document-body h2 { margin: 0 0 6px; color: var(--prism-color-text-primary); font-size: var(--prism-font-body-15); font-weight: var(--prism-font-weight-medium); }
-.document-body p { margin: 0 0 6px; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-14); line-height: 1.6; overflow-wrap: anywhere; }
-.settings-version { margin-left: auto; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-body-14); }
+/* Booth clause heading `bt-t15m`: 15/22 500 (booth.css:36). */
+.document-body h2 { margin: 0 0 6px; color: var(--prism-color-text-primary); font-size: var(--prism-font-body-15); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-15-medium); }
+/* Booth clause body `bt-t15` 15/24 (booth.css:35). */
+.document-body p { margin: 0 0 6px; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-15); line-height: var(--prism-line-body-15-regular); overflow-wrap: anywhere; }
+/* Booth caption `bt-t11` (booth.css:29) 11/19 with `bt-c-ter` ink (booth.css:41). */
+.settings-version { margin-left: auto; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-11); line-height: var(--prism-line-caption-11); }
 
 /* MVP C / Figma 8010:260: 대표 사진 섹션 오류. 다른 섹션(핵심 요약·본문)은
    계속 렌더링한다. */

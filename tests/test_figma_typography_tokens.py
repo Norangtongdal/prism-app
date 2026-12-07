@@ -144,7 +144,7 @@ class BriefingSurfaceTest(unittest.TestCase):
         meta = rule(self.styles, ".related-meta")
         self.assertIsNotNone(meta, ".related-meta rule missing")
         self.assertIn("font-size: var(--prism-font-caption-12)", meta)
-        self.assertIn("color: var(--prism-color-text-tertiary)", meta)
+        self.assertIn("color: var(--prism-color-text-secondary)", meta)  # booth related_card source bt-t12 bt-c-sec (issue.rs:124)
         title = rule(self.styles, ".related-card strong")
         self.assertIsNotNone(title, ".related-card strong rule missing")
         self.assertIn("font-size: var(--prism-font-body-14)", title)
@@ -222,9 +222,14 @@ class MenuAndSmallButtonTest(unittest.TestCase):
         category = rule(home, ".home-category-option")
         self.assertIn("font-weight: var(--prism-font-weight-medium)", category)
 
-    def test_small_button_uses_the_figma_regular_label(self):
-        block = rule(read("home.css"), ".home-attendance-button")
-        self.assertIn("font-weight: var(--prism-font-weight-regular)", block)
+    def test_attendance_button_uses_the_booth_selected_chip(self):
+        # O2: booth interactive pill `bt-chip.sel` (booth.css:103), min-height kept.
+        block = compact(rule(read("home.css"), ".home-attendance-button"))
+        self.assertIn("font-size:var(--prism-font-body-14)", block)
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", block)
+        self.assertIn("background:var(--prism-color-brand-subtle)", block)
+        self.assertIn("border:1.5pxsolidvar(--prism-color-brand)", block)
+        self.assertIn("padding:7.5px15.5px", block)
 
     def test_comment_menus_use_the_floating_elevation(self):
         comments = read("comments.css")
@@ -234,7 +239,11 @@ class MenuAndSmallButtonTest(unittest.TestCase):
             self.assertIn("box-shadow: var(--prism-shadow-floating)", block, selector)
             self.assertIn("min-width: 176px", block, selector)
         self.assertIn("padding: 0 12px 0 16px", rule(comments, ".sort-option"))
-        self.assertIn("padding: 0 12px 0 16px", rule(comments, ".comment-menu-item"))
+        # Booth menu item: 16/24 500 with 16px 20px padding (`bt-menu-item` booth.css:211, issue.rs:300-301).
+        item = rule(comments, ".comment-menu-item")
+        self.assertIn("padding: 16px 20px", item)
+        self.assertIn("font-size: var(--prism-font-body-16)", item)
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", item)
 
     def test_comment_sort_trigger_matches_filtertrigger(self):
         block = rule(read("comments.css"), ".sort-chip")
@@ -260,6 +269,11 @@ class CommentCardFidelityTest(unittest.TestCase):
         self.assertIn("background: var(--prism-color-bg-overlay)", rule(read("styles.css"), ".briefing-sheet-overlay"))
         for name, needle in (("comments.css", "rgb(20 25 40"), ("opinion-map.css", "rgb(20 25 40"), ("styles.css", "#0008"), ("styles.css", "rgba(0,0,0,0.4)")):
             self.assertNotIn(needle, read(name), name)
+
+    def test_tone_banner_uses_the_notice_colour(self):
+        """The banner had no rule anywhere; it reuses the tone controls' notice colour."""
+        block = compact(rule(read("comments.css"), ".comment-toned-banner"))
+        self.assertIn("color:var(--prism-color-text-secondary)", block)
 
     def test_comment_time_uses_caption_12(self):
         self.assertIn("font-size: var(--prism-font-caption-12)", rule(self.components, ".comment-time"))
@@ -472,7 +486,7 @@ class PopupAndSettingsTest(unittest.TestCase):
 
     def test_private_badge_uses_the_figma_muted_caption(self):
         block = rule(self.styles, ".badge-private")
-        self.assertIn("font-size: 12px", block)
+        self.assertIn("font-size: var(--prism-font-caption-12)", block)  # booth `bt-t12` line box (booth.css:30)
         self.assertIn("color: var(--prism-color-text-secondary)", block)
 
     def test_settings_icon_is_22px_like_the_figma_node(self):
@@ -652,14 +666,57 @@ class MapBubbleFidelityTest(unittest.TestCase):
         self.assertIn("font-weight: var(--prism-font-weight-medium)", rule(components, ".map-bubble-label"))
         self.assertIn("font-weight: var(--prism-font-weight-bold)", rule(components, ".map-bubble-value"))
 
+    def test_map_sheet_section_labels_use_the_brand_colour(self):
+        """Booth `bt-t12m bt-c-brand` (issue.rs:560·558). The 6-4 result, correction and
+        how-to sheets have no booth counterpart, so they follow the same label rule."""
+        opinion = read("opinion-map.css")
+        for selector in (".map-detail-sheet h3", ".map-intersection-sheet h3", ".map-correction-sheet h3"):
+            block = rule(opinion, selector)
+            self.assertIsNotNone(block, f"{selector} must set its own colour")
+            self.assertIn("color:var(--prism-color-brand)", compact(block), selector)
+
+    def test_selected_bubble_text_uses_the_on_brand_token(self):
+        """Booth `bt-mbubble.sel .bt-n, .bt-mbubble.sel .bt-pct` is white; the map label/value
+        overrides used to keep dark text on the selected bubble's brand fill."""
+        opinion = read("opinion-map.css")
+        for selector in (
+            ".map-bubbles .map-bubble.is-selected .map-bubble-label",
+            ".map-bubbles .map-bubble.is-selected .map-bubble-value",
+        ):
+            block = rule(opinion, selector)
+            self.assertIsNotNone(block, f"{selector} must set its own colour")
+            self.assertIn("color:var(--prism-color-text-on-brand)", compact(block), selector)
+
+    def test_group_sheet_dim_layering_keeps_the_toggle_row_reachable(self):
+        """DEC-261207: dim under the sheet, sheet above the lifted toggle row."""
+        opinion = read("opinion-map.css")
+        dim = compact(rule(opinion, ".map-detail-dim"))
+        self.assertIn("position:fixed", dim)
+        self.assertIn("inset:0", dim)
+        self.assertIn("z-index:34", dim)
+        self.assertIn("background:var(--prism-color-bg-overlay)", dim)
+        self.assertIn("z-index:37", compact(rule(opinion, ".map-detail-sheet")))
+        # The lift belongs to the sheet-open state only: 6-4 mode without the sheet keeps
+        # the develop layering, where the fixed intersection sheet covers the row.
+        base = compact(rule(opinion, ".map-common-toggle-row"))
+        for needle in ("position:", "z-index:", "background:"):
+            self.assertNotIn(needle, base, needle)
+        lift = compact(rule(opinion, ".map-common-toggle-row.is-above-dim"))
+        self.assertIn("position:relative", lift)
+        self.assertIn("z-index:36", lift)
+        self.assertIn("background:var(--prism-color-surface)", lift)
+        self.assertIn("is-above-dim", read("src/screens/opinion_map.rs"))
+
 
 class OnboardingAndSearchTest(unittest.TestCase):
     """Onboarding frame 41:4407, SearchField 14:598/14:609 and FilterTrigger."""
 
-    def test_onboard_copy_uses_display_and_body_medium(self):
+    def test_onboard_copy_uses_display_and_booth_body(self):
         styles = read("styles.css")
         self.assertIn("font-weight: var(--prism-font-weight-bold)", rule(styles, ".onboard-title"))
-        self.assertIn("font-weight: var(--prism-font-weight-medium)", rule(styles, ".onboard-body"))
+        body = rule(styles, ".onboard-body")
+        self.assertIn("font-weight: var(--prism-font-weight-regular)", body)
+        self.assertIn("line-height: var(--prism-line-body-15-regular)", body)
 
     def test_onboard_bubbles_use_the_figma_soft_shadow(self):
         self.assertIn("box-shadow: 0 0 5px rgba(0, 0, 0, 0.25)", read("styles.css"))
@@ -686,12 +743,13 @@ class OnboardingAndSearchTest(unittest.TestCase):
         base = rule(styles, ".filter-trigger")
         self.assertIn("border: 0", base)
         self.assertIn("background: transparent", base)
-        primary = rule(styles, ".filter-trigger.primary")
-        self.assertIn("font-size: var(--prism-font-body-15)", primary)
+        # Home-scoped triggers follow the booth chip roles: primary bt-chip 14/20 500, secondary bt-t12 12/18.
+        primary = rule(read("home.css"), ".filter-trigger.primary")
+        self.assertIn("font-size: var(--prism-font-body-14)", primary)
         self.assertIn("font-weight: var(--prism-font-weight-medium)", primary)
         self.assertIn("color: var(--prism-color-text-primary)", primary)
-        secondary = rule(styles, ".filter-trigger.secondary")
-        self.assertIn("font-size: var(--prism-font-body-13)", secondary)
+        secondary = rule(read("home.css"), ".filter-trigger.secondary")
+        self.assertIn("font-size: var(--prism-font-caption-12)", secondary)
         self.assertIn("color: var(--prism-color-text-secondary)", secondary)
         home = read("home.css")
         self.assertNotIn("brand-subtle", rule(home, ".filter-trigger.primary"))
@@ -722,3 +780,331 @@ class BriefingStructureTest(unittest.TestCase):
         self.assertIn('class="briefing-impact"', source)
         self.assertIn('class="briefing-impact-sub"', source)
         self.assertNotIn('class="perspectives-title"', source)
+
+class BoothMapParityTest(unittest.TestCase):
+    """TODO 067 batch 1: the issue header and the opinion map follow the booth's type
+    (`bt-t11`…`bt-t22b` booth.css:28-40, `bt-tabs`/`bt-issue-header` booth.css:92-96, `bt-mbubble` issue.rs:482)."""
+
+    def setUp(self):
+        self.opinion = read("opinion-map.css")
+        self.styles = read("styles.css")
+
+    def test_map_intro_uses_the_booth_14_medium(self):
+        block = compact(rule(self.opinion, ".map-title-row h2"))
+        self.assertIn("font-size:var(--prism-font-body-14)", block)
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", block)
+        self.assertIn("line-height:var(--prism-line-body-14)", block)
+
+    def test_bubble_name_uses_the_booth_12_caption(self):
+        block = compact(rule(self.opinion, ".map-bubbles .map-bubble-label"))
+        self.assertIn("font-size:var(--prism-font-caption-12)", block)
+        self.assertIn("line-height:var(--prism-line-caption-12)", block)
+        issue = compact(rule(self.opinion, ".map-bubbles .map-bubble.is-issue .map-bubble-label"))
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", issue)
+        self.assertIn("color:var(--prism-color-text-secondary)", issue)
+
+    def test_map_footer_uses_the_booth_11_tertiary(self):
+        block = compact(rule(self.opinion, ".map-footer"))
+        self.assertIn("font-size:var(--prism-font-caption-11)", block)
+        self.assertIn("line-height:var(--prism-line-caption-11)", block)
+        self.assertIn("color:var(--prism-color-text-tertiary)", block)
+
+    def test_group_sheet_labels_and_comment_rows_follow_the_booth(self):
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", compact(rule(self.opinion, ".map-detail-sheet h3")))
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", compact(rule(self.opinion, ".map-group-comment-head strong")))
+        count = compact(rule(self.opinion, ".map-sheet-count"))
+        self.assertIn("font-size:var(--prism-font-caption-12)", count)
+        self.assertIn("color:var(--prism-color-text-secondary)", count)
+        claim = compact(rule(self.opinion, ".map-detail-sheet h3 + p"))
+        self.assertIn("font-size:var(--prism-font-body-14)", claim)
+        shared = compact(rule(self.opinion, ".map-intersection-sheet h3,.map-detail-sheet h3,.map-correction-sheet h3"))
+        self.assertIn("line-height:var(--prism-line-caption-12)", shared)
+
+    def test_issue_header_category_and_tabs_use_the_booth_type(self):
+        eyebrow = compact(rule(self.styles, ".opinion-issue-header .eyebrow"))
+        self.assertIn("margin:0", eyebrow)
+        self.assertIn("line-height:var(--prism-line-body-14)", eyebrow)
+        tab = compact(rule(self.styles, ".issue-detail-head .briefing-tabs .tab"))
+        self.assertIn("line-height:var(--prism-line-body-14)", tab)
+        meta = compact(rule(self.opinion, ".opinion-issue-meta"))
+        self.assertIn("line-height:var(--prism-line-caption-12)", meta)
+
+
+class BoothCommentsParityTest(unittest.TestCase):
+    """TODO 067 batch 2: comment cards, composer and menu follow the booth (`bt-comment` issue.rs:136-157,
+    292-301; `bt-comment`–`bt-link-btn` booth.css:184-206)."""
+
+    def setUp(self):
+        self.components = read("components.css")
+        self.comments = read("comments.css")
+
+    def test_comment_meta_follows_the_booth(self):
+        nickname = compact(rule(self.components, ".comment-header strong"))
+        self.assertIn("font-size:var(--prism-font-body-14)", nickname)
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", nickname)
+        self.assertIn("color:var(--prism-color-text-strong)", nickname)
+        self.assertIn("line-height:var(--prism-line-caption-12)", compact(rule(self.components, ".comment-time")))
+        self.assertIn("line-height:var(--prism-line-caption-11)", compact(rule(self.components, ".comment-mine")))
+
+    def test_composer_field_follows_the_booth(self):
+        field = compact(rule(self.comments, ".comment-composer textarea"))
+        self.assertIn("font-size:var(--prism-font-body-14)", field)
+        self.assertIn("line-height:var(--prism-line-body-14)", field)
+        self.assertIn("color:var(--prism-color-text-tertiary)", compact(rule(self.comments, ".comment-composer textarea::placeholder")))
+
+
+class BoothCommentEditorParityTest(unittest.TestCase):
+    """TODO 067 batch 2 remainder: the inline editor body follows the booth `bt-textarea`."""
+
+    def test_edit_field_uses_the_booth_15_24_text(self):
+        block = compact(rule(read("comments.css"), ".edit-inline-wrapper textarea"))
+        self.assertIn("font-size:var(--prism-font-body-15)", block)
+        self.assertIn("line-height:var(--prism-line-body-15-regular)", block)
+        self.assertIn("padding:14px16px", block)
+
+
+class BoothBriefingParityTest(unittest.TestCase):
+    """TODO 067 batch 3 (part): the briefing question card and impact card follow the booth
+    (`bt-today-q`–`bt-impact-card` booth.css:109-116, `bt-t12m` issue.rs:44)."""
+
+    def setUp(self):
+        self.styles = read("styles.css")
+
+    def test_question_card_matches_bt_today_q(self):
+        card = compact(rule(self.styles, ".briefing-question"))
+        self.assertIn("background:var(--prism-color-brand-subtle)", card)
+        self.assertIn("padding:16px20px20px", card)
+
+    def test_question_label_and_text_match_the_booth_utilities(self):
+        label = compact(rule(self.styles, ".briefing-question-label"))
+        self.assertIn("line-height:var(--prism-line-caption-12)", label)
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", label)
+        text = compact(rule(self.styles, ".briefing-question-text"))
+        self.assertIn("font-size:var(--prism-font-body-16)", text)
+        self.assertIn("line-height:var(--prism-line-body-16)", text)
+
+    def test_impact_card_uses_the_booth_padding(self):
+        self.assertIn("padding:16px", compact(rule(self.styles, ".briefing-impact")))
+
+
+class BoothBriefingListParityTest(unittest.TestCase):
+    """TODO 067 batch 3 remainder: the numbered situation list follows `bt-facts-list`."""
+
+    def test_numbered_situation_list_matches_the_booth(self):
+        styles = read("styles.css")
+        self.assertIn("padding-left: 22px", rule(styles, ".briefing-situation-list"))
+        item = compact(rule(styles, ".briefing-situation-list li"))
+        self.assertIn("margin:0016px", item)
+        self.assertIn("font-size:var(--prism-font-body-15)", item)
+        self.assertIn("line-height:var(--prism-line-body-15-regular)", item)
+
+
+class BoothSharedChromeParityTest(unittest.TestCase):
+    """TODO 067 batch 5: chips, sheet title row, toast and link buttons follow the booth."""
+
+    def test_chip_pill_matches_bt_chip(self):
+        chip = compact(rule(read("styles.css"), ".select-chip"))
+        self.assertIn("padding:8px16px", chip)
+        self.assertIn("line-height:var(--prism-line-body-14)", chip)
+        self.assertIn("border:1pxsolidvar(--prism-color-border-default)", chip)
+
+    def test_sheet_title_row_and_toast_follow_the_booth(self):
+        header = compact(rule(read("components.css"), ".prism-sheet-header"))
+        self.assertIn("padding:8px8px8px20px", header)
+        toast = compact(rule(read("comments.css"), ".feedback-banner.toast"))
+        self.assertIn("line-height:var(--prism-line-body-14)", toast)
+
+    def test_map_link_button_uses_the_booth_link_type(self):
+        link = compact(rule(read("opinion-map.css"), ".map-unavailable button,.map-link-button"))
+        self.assertIn("font-size:var(--prism-font-body-14)", link)
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", link)
+
+
+class Round4ParityPinTest(unittest.TestCase):
+    """1967f4d pins: sheet/dialog titles 16/24/700, toasts 14/20/500 at 14px 16px,
+    selected chips 7.5px 15.5px (booth bt-t16b booth.css:37, bt-toast :208, bt-chip.sel :103)."""
+
+    def test_sheet_and_dialog_titles_use_title_16(self):
+        for selector, css in (
+            (".map-detail-sheet h2", read("opinion-map.css")),
+            (".map-correction-sheet h2", read("opinion-map.css")),
+            (".confirm-dialog h2", read("comments.css")),
+        ):
+            block = compact(rule(css, selector))
+            self.assertIn("font-size:var(--prism-font-title-16)", block, selector)
+            self.assertIn("line-height:var(--prism-line-title-16)", block, selector)
+            self.assertIn("font-weight:var(--prism-font-weight-bold)", block, selector)
+        pair = compact(rule(read("opinion-map.css"), ".map-intersection-sheet h2,.map-none-title"))
+        self.assertIn("font-size:var(--prism-font-title-16)", pair)
+        self.assertIn("line-height:var(--prism-line-title-16)", pair)
+
+    def test_toasts_use_the_booth_toast_type(self):
+        for selector, css in (
+            (".thought-saved-toast", read("activity.css")),
+            (".composer-toast", read("comments.css")),
+            (".feedback-banner.toast", read("comments.css")),
+            (".map-correction-toast,.map-feedback", read("opinion-map.css")),
+            (".toast", read("styles.css")),
+        ):
+            block = compact(rule(css, selector))
+            self.assertIn("padding:14px16px", block, selector)
+            self.assertIn("font-size:var(--prism-font-body-14)", block, selector)
+            self.assertIn("line-height:var(--prism-line-body-14)", block, selector)
+            self.assertIn("font-weight:var(--prism-font-weight-medium)", block, selector)
+
+    def test_selected_chips_compensate_the_border(self):
+        styles = read("styles.css")
+        for selector in (
+            ".select-chip.is-selected, .select-chip.is-highlighted",
+            ".onboard-chips .select-chip.is-selected, .onboard-chips .select-chip.is-highlighted",
+        ):
+            self.assertIn("padding:7.5px15.5px", compact(rule(styles, selector)), selector)
+
+
+class Round6ParityPinTest(unittest.TestCase):
+    """Round-6 leftovers: related card rhythm (bt-section/related_card), source rows, thought editor."""
+
+    def test_related_rhythm_and_sources_rows(self):
+        styles = read("styles.css")
+        self.assertIn("margin: 0", rule(styles, ".related-list"))
+        self.assertIn("margin: 12px 0", rule(styles, ".related-card"))
+        self.assertIn("gap: 4px", rule(styles, ".related-body"))
+        meta = rule(styles, ".related-meta")
+        self.assertIn("line-height: var(--prism-line-caption-12)", meta)
+        self.assertIn("color: var(--prism-color-text-secondary)", meta)
+        span = rule(styles, ".briefing-source-list li > span")
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", span)
+
+    def test_thought_editor_matches_the_booth_textarea(self):
+        activity = read("activity.css")
+        form = compact(rule(activity, ".thought-edit-form textarea,.thought-edit-form input"))
+        self.assertIn("border:1pxsolidvar(--prism-color-border-default)", form)
+        self.assertIn("color:var(--prism-color-text-tertiary)", compact(rule(activity, ".thought-edit-form textarea::placeholder")))
+
+
+class Batch8ExploreIssuesParityTest(unittest.TestCase):
+    """B8: explore/issue rows and the unrouted Issues screen follow the booth roles."""
+
+    def test_explore_and_issue_rows(self):
+        s = read("styles.css")
+        self.assertIn("font-size: var(--prism-font-title-20)", rule(s, ".page.explore h1, .issue-page-heading h1"))
+        self.assertIn("font-size: var(--prism-font-body-14)", rule(s, ".search-row input"))
+        row = compact(rule(s, ".recent-row"))
+        self.assertIn("min-height:56px", row)
+        self.assertIn("padding:0", row)
+        self.assertIn("font-size:var(--prism-font-body-16)", compact(rule(s, ".recent-keyword")))
+        self.assertIn("color:var(--prism-color-text-tertiary)", compact(rule(s, ".recent-empty")))
+        card = compact(rule(s, ".issue-card"))
+        self.assertIn("padding:16px", card)
+        self.assertIn("border:1pxsolidvar(--prism-color-border-default)", card)
+        self.assertIn("font-size:var(--prism-font-title-18)", compact(rule(s, ".issue-card h2")))
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", compact(rule(s, ".issue-card h3")))
+        self.assertIn("line-height:var(--prism-line-caption-12)", compact(rule(s, ".issue-member-meta")))
+        state = compact(rule(s, ".state"))
+        self.assertIn("background:var(--prism-color-surface-subtle)", state)
+        self.assertIn("padding:12px16px", state)
+        self.assertIn("font-size:var(--prism-font-body-14)", state)
+
+
+class Batch9ActivityParityTest(unittest.TestCase):
+    """B9: saved/activity rows and the thought detail follow the booth roles."""
+
+    def test_activity_rows(self):
+        s = read("styles.css"); a = read("activity.css"); c = read("components.css")
+        self.assertIn("line-height: var(--prism-line-body-14)", rule(s, ".page.activity .activity-tab"))
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", rule(c, ".activity-issue-link"))
+        item = compact(rule(a, ".activity-thought-item"))
+        self.assertIn("padding:12px", item); self.assertIn("gap:4px", item)
+        self.assertIn("border:1pxsolidvar(--prism-color-border-default)", item)
+        self.assertIn("font-size:var(--prism-font-title-16)", compact(rule(a, ".activity-thought-item strong")))
+        self.assertIn("font-size:var(--prism-font-body-14)", compact(rule(a, ".activity-thought-item p")))
+        self.assertIn("line-height:var(--prism-line-caption-12)", compact(rule(s, ".badge-private")))
+        self.assertIn("margin:0", compact(rule(a, ".thought-record-detail > header h2")))
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", compact(rule(a, ".thought-answer h3,.thought-edit-form h3")))
+        self.assertIn("font-size:var(--prism-font-body-15)", compact(rule(a, ".thought-answer p")))
+        self.assertIn("padding:12px", compact(rule(a, ".thought-linked-issue")))
+
+
+class Batch10SettingsParityTest(unittest.TestCase):
+    """B10: settings rows, logout and the error banner follow the booth roles."""
+
+    def test_settings_rows(self):
+        c = read("components.css"); s = read("styles.css")
+        self.assertIn("font-size: var(--prism-font-caption-12)", rule(c, ".settings-description, .settings-value"))
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", rule(c, ".settings-section-label"))
+        self.assertIn("line-height: var(--prism-line-caption-12)", rule(c, ".blocked-unblock"))
+        self.assertIn("font-size: var(--prism-font-caption-11)", rule(s, ".settings-version"))
+        logout = compact(rule(s, ".session-logout"))
+        self.assertIn("background:var(--prism-color-surface)", logout)
+        self.assertIn("border:1pxsolidvar(--prism-color-border-default)", logout)
+        self.assertIn("color:var(--prism-color-danger)", compact(rule(s, ".session-error")))
+        self.assertIn("color:var(--prism-color-danger)", compact(rule(s, ".field-error, .form-error")))
+        banner = compact(rule(s, ".section-error, .inline-alert"))
+        self.assertIn("background:var(--prism-color-error-surface)", banner)
+        self.assertIn("border:1pxsolidvar(--prism-color-danger)", banner)
+        self.assertIn("padding:12px14px", banner)
+        self.assertIn("font-size:var(--prism-font-body-13)", banner)
+
+
+class Batch11AuthDocParityTest(unittest.TestCase):
+    """B11: onboarding, auth inputs, counts and the document body follow the booth roles."""
+
+    def test_onboarding_and_document(self):
+        s = read("styles.css"); a = read("auth.css")
+        self.assertIn("color: var(--prism-color-text-primary)", rule(s, ".onboard-title"))
+        self.assertIn("gap: 8px", rule(s, ".onboard-actions"))
+        self.assertIn("width: 44px", rule(s, ".onboard-topbar .onboard-close"))
+        self.assertIn("line-height: var(--prism-line-title-16)", rule(s, ".document-topbar h1"))
+        self.assertIn("line-height: var(--prism-line-body-15-medium)", rule(s, ".document-body h2"))
+        self.assertIn("font-size: var(--prism-font-body-15)", rule(s, ".document-body p"))
+        self.assertIn("line-height: var(--prism-line-caption-12)", rule(s, ".document-pending"))
+        self.assertIn("line-height: var(--prism-line-caption-12)", rule(s, ".document-date"))
+
+    def test_auth_inputs_and_counts(self):
+        a = read("auth.css")
+        field = compact(rule(a, ".auth-form input[type=\"email\"], .auth-form input[type=\"password\"]"))
+        self.assertIn("background:var(--prism-color-bg-input)", field)
+        self.assertIn("border:1.5pxsolidtransparent", field)
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", field)
+        self.assertIn("width: 44px", rule(a, ".agreement-detail"))
+        nick = compact(rule(a, ".nickname-field input"))
+        self.assertIn("background:var(--prism-color-bg-input)", nick)
+        self.assertIn("line-height:var(--prism-line-caption-12)", compact(rule(a, ".selection-count")))
+        self.assertIn("line-height:var(--prism-line-caption-12)", compact(rule(a, ".nickname-count")))
+
+
+class Batch12StatesParityTest(unittest.TestCase):
+    """B12: shared states, dialog copy and the AI summary follow the booth roles."""
+
+    def test_states_and_ai(self):
+        s = read("styles.css")
+        view = compact(rule(s, ".state-view"))
+        self.assertIn("padding:40px20px", view)
+        self.assertIn("gap:10px", view)
+        self.assertIn("font-size:var(--prism-font-body-14)", compact(rule(s, ".state-message")))
+        self.assertIn("line-height:var(--prism-line-body-14)", compact(rule(s, ".dialog-message")))
+        card = compact(rule(s, ".ai-summary"))
+        self.assertIn("border:1pxsolidvar(--prism-color-brand-subtle)", card)
+        self.assertIn("background:var(--prism-color-surface)", card)
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", compact(rule(s, ".ai-label")))
+        self.assertIn("color:var(--prism-color-brand)", compact(rule(s, ".ai-summary a")))
+        self.assertIn("line-height:var(--prism-line-caption-12)", compact(rule(s, ".summary-unavailable")))
+        self.assertNotIn("#4056d8", s)
+
+
+class FinalParityFixTest(unittest.TestCase):
+    """F1-F5: 44px agreement detail, logout comment, AI panel leftovers."""
+
+    def test_agreement_detail_keeps_44(self):
+        block = compact(rule(read("auth.css"), ".agreement-detail"))
+        self.assertIn("min-height:44px", block)
+
+    def test_ai_panel_leftovers(self):
+        s = read("styles.css")
+        panel = compact(rule(s, ".ai-rewrite-panel"))
+        self.assertIn("border-top:1pxsolidvar(--prism-color-brand-subtle)", panel)
+        body = compact(rule(s, ".ai-rewrite-panel p"))
+        self.assertIn("font-size:var(--prism-font-body-14)", body)
+        self.assertIn("line-height:var(--prism-line-body-14)", body)
+        li = compact(rule(s, ".ai-report li"))
+        self.assertIn("line-height:var(--prism-line-body-14)", li)

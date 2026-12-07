@@ -1,17 +1,16 @@
 ---
 project: prism-ui
 created: 2026-10-08
-updated: 2026-12-06
+updated: 2026-12-08
 ---
 
 # TODO
 
-> 다음 번호: 063
+> 다음 번호: 068
 
 TODO↔Issue 모드: `balanced` (사용자가 지정, 아직 저장소 루트 `AGENTS.md`에는 기록하지 않음). 새 이슈 생성은 승인받고, 여기에는 기존 이슈 번호를 추측해 붙이지 않는다. 2026-10-29 신규 TODO 9건(아래 High Priority)은 `/ticket` 연동이 아직 이뤄지지 않았다 — balanced 모드에서는 신규 TODO가 티켓 절차를 거쳐야 하므로, 승인 후 `/ticket`로 연동하기 전까지 이 항목들은 미연결 상태임을 명시한다.
 
 ## 진행 대상
-
 
 ## Backlog
 
