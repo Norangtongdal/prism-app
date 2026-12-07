@@ -889,3 +889,24 @@ class BoothBriefingListParityTest(unittest.TestCase):
         self.assertIn("margin:0016px", item)
         self.assertIn("font-size:var(--prism-font-body-15)", item)
         self.assertIn("line-height:var(--prism-line-body-15-regular)", item)
+
+
+class BoothSharedChromeParityTest(unittest.TestCase):
+    """TODO 067 batch 5: chips, sheet title row, toast and link buttons follow the booth."""
+
+    def test_chip_pill_matches_bt_chip(self):
+        chip = compact(rule(read("styles.css"), ".select-chip"))
+        self.assertIn("padding:8px16px", chip)
+        self.assertIn("line-height:var(--prism-line-body-14)", chip)
+        self.assertIn("border:1pxsolidvar(--prism-color-border-default)", chip)
+
+    def test_sheet_title_row_and_toast_follow_the_booth(self):
+        header = compact(rule(read("components.css"), ".prism-sheet-header"))
+        self.assertIn("padding:8px8px8px20px", header)
+        toast = compact(rule(read("comments.css"), ".feedback-banner.toast"))
+        self.assertIn("line-height:var(--prism-line-body-14)", toast)
+
+    def test_map_link_button_uses_the_booth_link_type(self):
+        link = compact(rule(read("opinion-map.css"), ".map-unavailable button,.map-link-button"))
+        self.assertIn("font-size:var(--prism-font-body-14)", link)
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", link)
