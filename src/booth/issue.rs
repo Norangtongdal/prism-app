@@ -44,10 +44,14 @@ pub fn Briefing() -> impl IntoView {
               {question.map(|q| view! { <div class="bt-today-q"><p class="bt-t12m bt-c-brand">"오늘의 질문"</p><p class="bt-t16b bt-pre">{q}</p></div> })}
               {(!facts.is_empty()).then(|| view! {
                   <div class="bt-facts"><p class="bt-t16b">"30초 상황 정리"</p>
-                      {facts.into_iter().enumerate().map(|(i, f)| view! {
-                          {titles.get(i).cloned().map(|t| view! { <p class="bt-t15m">{t}</p> })}
-                          <p class="bt-t15">{f}</p>
-                      }).collect_view()}</div>
+                      <ol class="bt-facts-list">
+                          {facts.into_iter().enumerate().map(|(i, f)| view! {
+                              <li>
+                                  {titles.get(i).cloned().map(|t| view! { <p class="bt-t15m">{t}</p> })}
+                                  <p class="bt-t15">{f}</p>
+                              </li>
+                          }).collect_view()}
+                      </ol></div>
               })}
               {(!impacts.is_empty()).then(|| view! {
                   <div class="bt-divider"></div>
