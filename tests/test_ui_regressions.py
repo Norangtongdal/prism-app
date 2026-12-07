@@ -21,16 +21,17 @@ class BottomNavTest(unittest.TestCase):
         self.assertNotIn("class=\"tab-bar\"", app)
         self.assertNotIn("HomeBottomNav", home)
 
-    def test_shared_nav_keeps_the_mvp_two_item_composition(self):
+    def test_shared_nav_keeps_the_mvp_three_item_composition(self):
         nav = read("src/components/bottom_nav.rs")
-        # MVP: 하단 메뉴는 홈·설정 2개.
-        # Figma 8010:156 labels the first item 피드 (MVP bottom nav: 피드 · 설정).
-        for label in ("피드", "설정"):
+        # DEC-261124 bottom-nav decision (2026-11-24, user decision): 피드 ·
+        # 내 활동 · 설정; 내 활동 opens 저장한 이슈.
+        for label in ("피드", "내 활동", "설정"):
             with self.subTest(label=label):
                 self.assertIn(label, nav)
-        for removed in ("검색", "내 활동"):
+        for removed in ("검색",):
             with self.subTest(removed=removed):
                 self.assertNotIn(removed, nav)
+        self.assertIn("Screen::Saved", nav)
         # The account gate is gone: no MVP destination needs a login.
         self.assertNotIn("require_account", nav)
         self.assertIn("Screen::Settings", nav)
@@ -298,10 +299,14 @@ class MvpAnonymousIdentityTest(unittest.TestCase):
 
     def test_ai_comment_draft_failure_keeps_the_composer_usable(self):
         api = read("src/api.rs")
-        self.assertIn("\"/v1/ai/comment-draft\"", api)
-        # A null draft is a normal response, not an error the composer must handle.
-        self.assertIn("draft: Option<String>", api)
-        self.assertIn("response.draft.filter(|draft| !draft.trim().is_empty())", api)
+        # DEC-261124-thought-v2-edit-7d1b (ff3e69e) replaced the standalone AI
+        # comment-draft request with the thought sheet's "이 정리로 댓글 초안
+        # 쓰기" hand-off, so the composer no longer calls that endpoint.
+        self.assertNotIn("\"/v1/ai/comment-draft\"", api)
+        buffer = read("src/screens/thought_buffer.rs")
+        self.assertIn("comment_draft.set(Some(draft));", buffer)
+        comments = read("src/screens/comments.rs")
+        self.assertIn("pending_comment_draft", comments)
 
 
 class MvpHiddenEntryPointTest(unittest.TestCase):

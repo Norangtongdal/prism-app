@@ -673,7 +673,7 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                     // or the 6-4 mode is on; the default map 8010:946 has no toggle row.
                     <div class=move || if selected_group.get().is_some() || common.get() { "map-common-toggle-row" } else { "map-common-toggle-row is-hidden" }><span>"공통 교차점 보기"</span>
                         <button type="button" role="switch" aria-checked=move || common.get().to_string() class="map-switch"
-                            on:click=move |_| { common.update(|value| *value = !*value); pair_a.set(None); pair_b.set(None); intersection.set(None); }>
+                            on:click=move |_| { common.update(|value| *value = !*value); if common.get_untracked() { selected_group.set(None); } pair_a.set(None); pair_b.set(None); intersection.set(None); }>
                             {move || if common.get() { "켜짐" } else { "꺼짐" }}</button></div>
                     <div class="map-bubbles is-ring" aria-label="댓글 의견 묶음">
                         {{
@@ -722,8 +722,8 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                             {intersection.get().map(|item| view! { <>
                                 {if item.none { view! { <p class="map-none-title">"공통점을 아직 찾지 못했어요"</p><p>"이 두 묶음 사이에서는 겹치는 이유가 보이지 않아요. 다른 묶음을 눌러 보세요."</p> }.into_any() }
                                  else { view! { <><h3>"함께 중요하게 보는 점"</h3>{item.common_points.into_iter().map(|point| view! { <p>{point}</p> }).collect_view()}
-                                    <div class="map-pager"><button type="button" disabled=item.page <= 1 on:click=move |_| update_intersection(item.group_a.clone(), item.group_b.clone(), item.page.saturating_sub(1))>"‹"</button>
-                                    <span>{format!("{}/{}", item.page, item.pages)}</span><button type="button" disabled=item.page >= item.pages on:click=move |_| update_intersection(item.group_a.clone(), item.group_b.clone(), item.page + 1)>"›"</button></div>
+                                    <div class="map-pager"><button type="button" disabled={item.page <= 1} on:click={let (a, b, page) = (item.group_a.clone(), item.group_b.clone(), item.page); move |_| update_intersection(a.clone(), b.clone(), page.saturating_sub(1))}>"‹"</button>
+                                    <span>{format!("{}/{}", item.page, item.pages)}</span><button type="button" disabled={item.page >= item.pages} on:click=move |_| update_intersection(item.group_a.clone(), item.group_b.clone(), item.page + 1)>"›"</button></div>
                                     <h3>"의견이 갈리는 지점"</h3><p>{item.divergence}</p></> }.into_any()}}
                             </> })}
                             {move || intersection.get().filter(|item| !item.none).map(|_| view! { <p>"다른 버블을 누르면 비교할 묶음이 바뀌어요"</p> })}

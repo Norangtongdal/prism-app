@@ -53,7 +53,8 @@ class BrandAssetsTest(unittest.TestCase):
         for icon in icons:
             with self.subTest(icon=icon.name):
                 validate_svg(icon.read_text(encoding="utf-8"))
-        self.assertEqual(len(list(BRAND.glob("character-*.png"))), 11)
+        # 5211ba1 added the four goggles onboarding frames (11 -> 15).
+        self.assertEqual(len(list(BRAND.glob("character-*.png"))), 15)
         for name in ("prism-symbol", "prism-wordmark", "prism-lockup", "spinner"):
             self.assertTrue((BRAND / f"{name}.png").is_file())
 
