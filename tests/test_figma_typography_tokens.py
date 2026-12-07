@@ -222,9 +222,14 @@ class MenuAndSmallButtonTest(unittest.TestCase):
         category = rule(home, ".home-category-option")
         self.assertIn("font-weight: var(--prism-font-weight-medium)", category)
 
-    def test_small_button_uses_the_figma_regular_label(self):
-        block = rule(read("home.css"), ".home-attendance-button")
-        self.assertIn("font-weight: var(--prism-font-weight-regular)", block)
+    def test_attendance_button_uses_the_booth_selected_chip(self):
+        # O2: booth interactive pill `bt-chip.sel` (booth.css:103), min-height kept.
+        block = compact(rule(read("home.css"), ".home-attendance-button"))
+        self.assertIn("font-size:var(--prism-font-body-14)", block)
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", block)
+        self.assertIn("background:var(--prism-color-brand-subtle)", block)
+        self.assertIn("border:1.5pxsolidvar(--prism-color-brand)", block)
+        self.assertIn("padding:7.5px15.5px", block)
 
     def test_comment_menus_use_the_floating_elevation(self):
         comments = read("comments.css")
@@ -736,12 +741,13 @@ class OnboardingAndSearchTest(unittest.TestCase):
         base = rule(styles, ".filter-trigger")
         self.assertIn("border: 0", base)
         self.assertIn("background: transparent", base)
-        primary = rule(styles, ".filter-trigger.primary")
-        self.assertIn("font-size: var(--prism-font-body-15)", primary)
+        # Home-scoped triggers follow the booth chip roles: primary bt-chip 14/20 500, secondary bt-t12 12/18.
+        primary = rule(read("home.css"), ".filter-trigger.primary")
+        self.assertIn("font-size: var(--prism-font-body-14)", primary)
         self.assertIn("font-weight: var(--prism-font-weight-medium)", primary)
         self.assertIn("color: var(--prism-color-text-primary)", primary)
-        secondary = rule(styles, ".filter-trigger.secondary")
-        self.assertIn("font-size: var(--prism-font-body-13)", secondary)
+        secondary = rule(read("home.css"), ".filter-trigger.secondary")
+        self.assertIn("font-size: var(--prism-font-caption-12)", secondary)
         self.assertIn("color: var(--prism-color-text-secondary)", secondary)
         home = read("home.css")
         self.assertNotIn("brand-subtle", rule(home, ".filter-trigger.primary"))
