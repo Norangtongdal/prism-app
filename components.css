@@ -55,7 +55,8 @@
 .settings-chevron { width: 20px; height: 20px; }
 .settings-copy { display: grid; min-width: 0; flex: 1; gap: 4px; }
 .settings-label { font-size: var(--prism-font-body-16); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-16); }
-.settings-description, .settings-value { color: var(--prism-color-text-tertiary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }
+/* Booth row description `bt-t12` (booth.css:30) 12/18 with `bt-c-sec` ink (booth.css:41). */
+.settings-description, .settings-value { color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
 .settings-switch { position: relative; width: 51px; min-width: 51px; height: var(--prism-touch-min); min-height: var(--prism-touch-min); padding: 0; border-radius: var(--prism-radius-full); background: transparent; }
 .settings-switch::before { position: absolute; top: 6px; left: 0; width: 51px; height: 31px; border-radius: var(--prism-radius-full); background: var(--prism-color-border); content: ""; }
 
@@ -85,8 +86,9 @@
 .blocked-avatar img { width: 22px; height: 22px; }
 .blocked-copy { display: grid; min-width: 0; flex: 1; gap: 4px; }
 .blocked-copy strong { font-size: var(--prism-font-body-16); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-16); }
-.blocked-date { color: var(--prism-color-text-tertiary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }
-.blocked-unblock { min-height: var(--prism-touch-min); padding: 4px 12px; border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-full); background: var(--prism-color-surface); color: var(--prism-color-text-primary); font-size: var(--prism-font-caption-12); }
+/* Booth caption `bt-t12` (booth.css:30) 12/18 with `bt-c-sec` ink (booth.css:41). */
+.blocked-date { color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
+.blocked-unblock { min-height: var(--prism-touch-min); padding: 4px 12px; border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-full); background: var(--prism-color-surface); color: var(--prism-color-text-primary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
 .blocked-unblock:disabled { color: var(--prism-color-text-tertiary); }
 /* Sub-view bodies for the recommendation settings, nickname editor and account
    controls. Inputs inherit the shared `.page input` control styling. */
@@ -111,7 +113,8 @@
 .settings-profile .settings-description { font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
 .settings-avatar { width: 56px; height: 56px; flex: none; border-radius: 28px; background: var(--prism-color-border-default) url("public/brand/icons/user-round.svg") center / 28px no-repeat; }
 .settings-section-gap { height: 10px; background: var(--prism-color-bg-subtle); }
-.settings-section-label { padding: 24px 20px 4px; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }
+/* Booth section label `bt-t12m` 12/18 500 (booth.css:31). */
+.settings-section-label { padding: 24px 20px 4px; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); font-weight: var(--prism-font-weight-medium); }
 .page.settings .settings-item { min-height: 56px; padding: 16px 20px; }
 .page.settings .settings-item--plain { min-height: 56px; }
 .settings-item:hover { transform: none; filter: none; }

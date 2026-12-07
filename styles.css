@@ -51,9 +51,11 @@ html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 
 .brand-lockup { width: 112px; height: 34px; flex-shrink: 0; object-fit: contain; }
 .session-controls { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 0; max-width: calc(100% - 122px); }
-.session-logout { min-height: 44px; padding: 0 12px; border-radius: 12px; background: #f2f3f9; color: var(--prism-ink); font-size: 13px; }
-.session-error { margin: 0; color: #ac2632; font-size: 12px; text-align: right; }
-.session-local-exit { min-height: 44px; height: auto; padding: 6px; background: transparent; color: #ac2632; font-size: 12px; text-align: right; white-space: normal; }
+/* Booth secondary button `bt-btn-secondary`: surface, 1px border-default, text, 14/20 (booth.css:62). */
+.session-logout { min-height: 44px; padding: 0 12px; border: 1px solid var(--prism-color-border-default); border-radius: 12px; background: var(--prism-color-surface); color: var(--prism-color-text-primary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }
+/* Booth danger `bt-c-danger` #e5484d (booth.css:42). */
+.session-error { margin: 0; color: var(--prism-color-danger); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); text-align: right; }
+.session-local-exit { min-height: 44px; height: auto; padding: 6px; background: transparent; color: var(--prism-color-danger); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); text-align: right; white-space: normal; }
 
 .welcome-card {
   width: min(100%, 440px);
@@ -232,7 +234,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .source-card.disabled { opacity: .5; }
 .primary.cta { color: white; width: 100%; }
 .account-symbol { display: block; width: 88px; height: 88px; object-fit: contain; margin: 20px auto; }
-.field-error, .form-error { color: #b4232c; }
+/* Booth danger `bt-c-danger` (booth.css:42). */
+.field-error, .form-error { color: var(--prism-color-danger); font-size: var(--prism-font-body-13); line-height: var(--prism-line-body-13-regular); }
 .divider { text-align: center; margin: 24px 0; color: var(--prism-muted); }
 .agreement-list { display: grid; gap: 8px; margin: 16px 0; }
 
@@ -260,7 +263,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .skeleton-post { display: grid; gap: 12px; margin: 12px 0; padding: 20px; border-radius: 16px; background: #f2f2f3; }
 .skeleton-line { height: 12px; border-radius: 8px; background: #dadada; }
 .skeleton-line.short { width: 40%; }
-.section-error, .inline-alert { padding: 14px; margin: 12px 0; border-radius: 12px; background: #ffeded; color: #b4232c; }
+/* Booth error banner `bt-err-banner`: 1px danger, #fff5f5, 12px 14px, gap 8, 13/19 (booth.css:243, :32). */
+.section-error, .inline-alert { display: flex; align-items: flex-start; gap: 8px; padding: 12px 14px; margin: 12px 0; border: 1px solid var(--prism-color-danger); border-radius: 12px; background: var(--prism-color-error-surface); color: var(--prism-color-danger); font-size: var(--prism-font-body-13); line-height: var(--prism-line-body-13-regular); }
 .dialog-overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: var(--prism-color-bg-overlay); }
 /* Figma Dialog 24:2196 / 4091:13965: centered title and body on a 313px card. */
 .dialog { width: min(313px, 100%); display: grid; gap: 8px; padding: 24px 20px 20px; border-radius: 24px; background: white; text-align: center; }
@@ -465,7 +469,8 @@ main.container:has(.page.activity, .page.settings) > .brand { display: none; }
 .document-body { display: grid; gap: 18px; padding: 18px 20px calc(env(safe-area-inset-bottom) + 24px); }
 .document-body h2 { margin: 0 0 6px; color: var(--prism-color-text-primary); font-size: var(--prism-font-body-15); font-weight: var(--prism-font-weight-medium); }
 .document-body p { margin: 0 0 6px; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-14); line-height: 1.6; overflow-wrap: anywhere; }
-.settings-version { margin-left: auto; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-body-14); }
+/* Booth caption `bt-t11 bt-c-ter` 11/19 (booth.css:29). */
+.settings-version { margin-left: auto; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-11); line-height: var(--prism-line-caption-11); }
 
 /* MVP C / Figma 8010:260: 대표 사진 섹션 오류. 다른 섹션(핵심 요약·본문)은
    계속 렌더링한다. */
