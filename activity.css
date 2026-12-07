@@ -24,9 +24,9 @@
 .thought-record-detail footer { display:flex; gap:12px; position:sticky; bottom:0; padding:12px 0 calc(12px + env(safe-area-inset-bottom)); background:var(--prism-color-surface); }
 .thought-record-detail footer button { flex:1; min-height:52px; }
 .thought-edit-form { display:flex; flex-direction:column; gap:16px; padding-bottom:120px; }
-/* Booth textarea border-default (booth.css:164); `.thought-edit-form input` has no consumer. */
+/* Booth textarea border-default (`bt-textarea` booth.css:164); `.thought-edit-form input` has no consumer. */
 .thought-edit-form textarea,.thought-edit-form input { width:100%; min-height:48px; border:1px solid var(--prism-color-border-default); border-radius:var(--prism-radius-md); padding:12px; font:inherit; font-size:var(--prism-font-body-15); line-height:var(--prism-line-body-15-regular); }
-/* Booth textarea: 14px 16px inset, 120px floor (booth.css:164). */
+/* Booth textarea: 14px 16px inset, 120px floor (`bt-textarea` booth.css:164). */
 .thought-edit-form textarea { min-height:120px; padding:14px 16px; resize:vertical; }
 .thought-edit-form textarea::placeholder { color: var(--prism-color-text-tertiary); }
 .thought-edit-form > button { position:sticky; bottom:calc(8px + env(safe-area-inset-bottom)); min-height:52px; }
@@ -53,7 +53,7 @@
 .thought-buffer-footer-stack { flex-direction:column; align-items:stretch; }
 .thought-buffer-step { display:flex; flex-direction:column; gap:16px; }
 .thought-buffer-step h3 { margin:0; font-size:var(--prism-font-title-18); font-weight:var(--prism-font-weight-bold); line-height:var(--prism-line-title-18); }
-/* Booth keyword label: `bt-t12m` (booth.css:31) 12/18 500 with `bt-c-sec` ink (booth.css:41); thought.rs:43. */
+/* Booth keyword label: `bt-t12m` (booth.css:31) 12/18 500 with `bt-c-sec` ink (booth.css:41); thought.rs:44. */
 .thought-buffer-step h4 { display:flex; align-items:baseline; gap:6px; margin:4px 0 0; font-size:var(--prism-font-caption-12); line-height:var(--prism-line-caption-12); font-weight:var(--prism-font-weight-medium); color:var(--prism-color-text-secondary); }
 .thought-buffer-step h4 small { color:var(--prism-color-text-tertiary); font-size:var(--prism-font-caption-12); }
 .thought-buffer-hint { margin:-8px 0 0; color:var(--prism-color-text-secondary); font-size:var(--prism-font-caption-12); line-height:18px; }

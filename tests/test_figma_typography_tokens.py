@@ -144,7 +144,7 @@ class BriefingSurfaceTest(unittest.TestCase):
         meta = rule(self.styles, ".related-meta")
         self.assertIsNotNone(meta, ".related-meta rule missing")
         self.assertIn("font-size: var(--prism-font-caption-12)", meta)
-        self.assertIn("color: var(--prism-color-text-secondary)", meta)  # booth related_card source bt-t12 bt-c-sec (issue.rs:121)
+        self.assertIn("color: var(--prism-color-text-secondary)", meta)  # booth related_card source bt-t12 bt-c-sec (issue.rs:124)
         title = rule(self.styles, ".related-card strong")
         self.assertIsNotNone(title, ".related-card strong rule missing")
         self.assertIn("font-size: var(--prism-font-body-14)", title)
@@ -239,7 +239,7 @@ class MenuAndSmallButtonTest(unittest.TestCase):
             self.assertIn("box-shadow: var(--prism-shadow-floating)", block, selector)
             self.assertIn("min-width: 176px", block, selector)
         self.assertIn("padding: 0 12px 0 16px", rule(comments, ".sort-option"))
-        # Booth menu item: 16/24 500 with 16px 20px padding (booth.css:211, issue.rs:300-301).
+        # Booth menu item: 16/24 500 with 16px 20px padding (`bt-menu-item` booth.css:211, issue.rs:300-301).
         item = rule(comments, ".comment-menu-item")
         self.assertIn("padding: 16px 20px", item)
         self.assertIn("font-size: var(--prism-font-body-16)", item)
@@ -667,7 +667,7 @@ class MapBubbleFidelityTest(unittest.TestCase):
         self.assertIn("font-weight: var(--prism-font-weight-bold)", rule(components, ".map-bubble-value"))
 
     def test_map_sheet_section_labels_use_the_brand_colour(self):
-        """Booth `bt-t12m bt-c-brand` (issue.rs:556·558). The 6-4 result, correction and
+        """Booth `bt-t12m bt-c-brand` (issue.rs:560·558). The 6-4 result, correction and
         how-to sheets have no booth counterpart, so they follow the same label rule."""
         opinion = read("opinion-map.css")
         for selector in (".map-detail-sheet h3", ".map-intersection-sheet h3", ".map-correction-sheet h3"):
@@ -781,7 +781,7 @@ class BriefingStructureTest(unittest.TestCase):
 
 class BoothMapParityTest(unittest.TestCase):
     """TODO 067 batch 1: the issue header and the opinion map follow the booth's type
-    (booth.css:29-40 utilities, booth.css:92-105 header/tabs, issue.rs:465-578)."""
+    (`bt-t11`…`bt-t22b` booth.css:28-40, `bt-tabs`/`bt-issue-header` booth.css:92-96, `bt-mbubble` issue.rs:482)."""
 
     def setUp(self):
         self.opinion = read("opinion-map.css")
@@ -829,8 +829,8 @@ class BoothMapParityTest(unittest.TestCase):
 
 
 class BoothCommentsParityTest(unittest.TestCase):
-    """TODO 067 batch 2: comment cards, composer and menu follow the booth (issue.rs:135-157,
-    292-301; booth.css:184-206)."""
+    """TODO 067 batch 2: comment cards, composer and menu follow the booth (`bt-comment` issue.rs:136-157,
+    292-301; `bt-comment`–`bt-link-btn` booth.css:184-206)."""
 
     def setUp(self):
         self.components = read("components.css")
@@ -863,7 +863,7 @@ class BoothCommentEditorParityTest(unittest.TestCase):
 
 class BoothBriefingParityTest(unittest.TestCase):
     """TODO 067 batch 3 (part): the briefing question card and impact card follow the booth
-    (booth.css:109-116, issue.rs:44-45)."""
+    (`bt-today-q`–`bt-impact-card` booth.css:109-116, `bt-t12m` issue.rs:44)."""
 
     def setUp(self):
         self.styles = read("styles.css")
@@ -957,3 +957,24 @@ class Round4ParityPinTest(unittest.TestCase):
             ".onboard-chips .select-chip.is-selected, .onboard-chips .select-chip.is-highlighted",
         ):
             self.assertIn("padding:7.5px15.5px", compact(rule(styles, selector)), selector)
+
+
+class Round6ParityPinTest(unittest.TestCase):
+    """Round-6 leftovers: related card rhythm (bt-section/related_card), source rows, thought editor."""
+
+    def test_related_rhythm_and_sources_rows(self):
+        styles = read("styles.css")
+        self.assertIn("margin: 0", rule(styles, ".related-list"))
+        self.assertIn("margin: 12px 0", rule(styles, ".related-card"))
+        self.assertIn("gap: 4px", rule(styles, ".related-body"))
+        meta = rule(styles, ".related-meta")
+        self.assertIn("line-height: var(--prism-line-caption-12)", meta)
+        self.assertIn("color: var(--prism-color-text-secondary)", meta)
+        span = rule(styles, ".briefing-source-list li > span")
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", span)
+
+    def test_thought_editor_matches_the_booth_textarea(self):
+        activity = read("activity.css")
+        form = compact(rule(activity, ".thought-edit-form textarea,.thought-edit-form input"))
+        self.assertIn("border:1pxsolidvar(--prism-color-border-default)", form)
+        self.assertIn("color:var(--prism-color-text-tertiary)", compact(rule(activity, ".thought-edit-form textarea::placeholder")))
