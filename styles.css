@@ -364,7 +364,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .impact-worry { background: #fff1e6; color: #a4511a; }
 .impact-unknown { background: #f1f3f6; color: #4b5563; }
 .related { margin: 12px 20px; }
-.page.briefing .related h2 { margin: 0 0 8px; font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-brand); }
+/* Booth related section heading `bt-t16b`: 16/24 700 (issue.rs:90, booth.css:37). */
+.page.briefing .related h2 { margin: 0 0 8px; font-size: var(--prism-font-title-16); line-height: var(--prism-line-title-16); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); }
 .related-card a { display: flex; align-items: center; gap: 10px; color: var(--prism-color-text-primary); text-decoration: none; }
 .related-icon, .related-open { width: 18px; height: 18px; flex: none; }
 .related-body { display: grid; gap: 2px; min-width: 0; flex: 1; }
@@ -380,9 +381,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 /* MVP 4-6 (Figma 8010:5292): each source row is 매체 label, title, then its time; the update history lists plain rows. */
 .briefing-source-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 0; }
 .briefing-source-list li { display: grid; gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--prism-color-border-subtle); }
-.briefing-source-list li > strong { font-size: var(--prism-font-caption-12); color: var(--prism-color-brand); font-weight: var(--prism-font-weight-medium); }
-.briefing-source-list li > span { font-size: var(--prism-font-body-15); color: var(--prism-color-text-primary); }
-.briefing-source-list li > time, .briefing-source-list li > a { font-size: var(--prism-font-caption-12); color: var(--prism-color-text-secondary); }
+.briefing-source-list li > strong { font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); color: var(--prism-color-brand); font-weight: var(--prism-font-weight-medium); }
+.briefing-source-list li > span { font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); color: var(--prism-color-text-primary); }
+.briefing-source-list li > time, .briefing-source-list li > a { font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); color: var(--prism-color-text-secondary); }
 .briefing-update-title { margin: 20px 0 4px; font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); }
 .briefing-update-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .briefing-update-list li { display: flex; justify-content: space-between; gap: 12px; font-size: var(--prism-font-body-15); }
