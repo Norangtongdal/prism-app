@@ -910,3 +910,44 @@ class BoothSharedChromeParityTest(unittest.TestCase):
         link = compact(rule(read("opinion-map.css"), ".map-unavailable button,.map-link-button"))
         self.assertIn("font-size:var(--prism-font-body-14)", link)
         self.assertIn("font-weight:var(--prism-font-weight-medium)", link)
+
+
+class Round4ParityPinTest(unittest.TestCase):
+    """1967f4d pins: sheet/dialog titles 16/24/700, toasts 14/20/500 at 14px 16px,
+    selected chips 7.5px 15.5px (booth bt-t16b booth.css:37, bt-toast :208, bt-chip.sel :103)."""
+
+    def test_sheet_and_dialog_titles_use_title_16(self):
+        for selector, css in (
+            (".map-detail-sheet h2", read("opinion-map.css")),
+            (".map-correction-sheet h2", read("opinion-map.css")),
+            (".confirm-dialog h2", read("comments.css")),
+        ):
+            block = compact(rule(css, selector))
+            self.assertIn("font-size:var(--prism-font-title-16)", block, selector)
+            self.assertIn("line-height:var(--prism-line-title-16)", block, selector)
+            self.assertIn("font-weight:var(--prism-font-weight-bold)", block, selector)
+        pair = compact(rule(read("opinion-map.css"), ".map-intersection-sheet h2,.map-none-title"))
+        self.assertIn("font-size:var(--prism-font-title-16)", pair)
+        self.assertIn("line-height:var(--prism-line-title-16)", pair)
+
+    def test_toasts_use_the_booth_toast_type(self):
+        for selector, css in (
+            (".thought-saved-toast", read("activity.css")),
+            (".composer-toast", read("comments.css")),
+            (".feedback-banner.toast", read("comments.css")),
+            (".map-correction-toast,.map-feedback", read("opinion-map.css")),
+            (".toast", read("styles.css")),
+        ):
+            block = compact(rule(css, selector))
+            self.assertIn("padding:14px16px", block, selector)
+            self.assertIn("font-size:var(--prism-font-body-14)", block, selector)
+            self.assertIn("line-height:var(--prism-line-body-14)", block, selector)
+            self.assertIn("font-weight:var(--prism-font-weight-medium)", block, selector)
+
+    def test_selected_chips_compensate_the_border(self):
+        styles = read("styles.css")
+        for selector in (
+            ".select-chip.is-selected, .select-chip.is-highlighted",
+            ".onboard-chips .select-chip.is-selected, .onboard-chips .select-chip.is-highlighted",
+        ):
+            self.assertIn("padding:7.5px15.5px", compact(rule(styles, selector)), selector)
