@@ -486,7 +486,7 @@ class PopupAndSettingsTest(unittest.TestCase):
 
     def test_private_badge_uses_the_figma_muted_caption(self):
         block = rule(self.styles, ".badge-private")
-        self.assertIn("font-size: var(--prism-font-caption-12)", block)  # booth caption line box (booth.css:30)
+        self.assertIn("font-size: var(--prism-font-caption-12)", block)  # booth `bt-t12` line box (booth.css:30)
         self.assertIn("color: var(--prism-color-text-secondary)", block)
 
     def test_settings_icon_is_22px_like_the_figma_node(self):
