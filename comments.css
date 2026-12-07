@@ -93,6 +93,9 @@
 .sort-option { width: 100%; min-height: 44px; border: 0; padding: 0 12px 0 16px; text-align: left; background: transparent; }
 .tone-filter-toggle, .blocked-users-row { width: 100%; min-height: 48px; border: 0; padding: 10px 0; text-align: left; background: transparent; }
 .blocked-users-row { display: flex; justify-content: space-between; border-top: 1px solid var(--prism-color-border-subtle); }
+/* The tone banner had no rule at all (inside the sheet it read as body text). Reuses the
+   notice colour of the tone controls line right below it; text only, no new box. */
+.comment-toned-banner { color: var(--prism-color-text-secondary); }
 .comment-tone-controls { display: flex; align-items: center; gap: 12px; color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); }
 .comment-tone-controls button { border: 0; padding: 6px 0; background: transparent; color: var(--prism-color-brand); }
 .comment-reported-hidden, .reply-reported-hidden { padding: 12px 0; color: var(--prism-color-text-secondary); }
