@@ -1,7 +1,7 @@
 /* Figma Opinion Map section 4091:13946 — bubble map, states, and correction flow. */
 .opinion-map-page { display:flex; flex-direction:column; gap:var(--prism-space-16); padding:0 var(--prism-space-20) calc(160px + env(safe-area-inset-bottom)); }
 .opinion-issue-header { padding:var(--prism-space-16) 0 4px; border-bottom:1px solid var(--prism-color-border-subtle); }
-/* Booth issue header (booth.css:96, ui.rs:56-62): no extra margins. */
+/* Booth issue header (`bt-issue-header` booth.css:96, ui.rs:56-62): no extra margins. */
 .opinion-issue-header .opinion-issue-meta { margin:0; }
 .opinion-issue-header h1 { margin:4px 0; font-size:var(--prism-font-title-18); font-weight:var(--prism-font-weight-bold); line-height:var(--prism-line-title-18); }
 .opinion-issue-meta { display:inline-flex; align-items:center; gap:4px; border:0; padding:0; background:none; color:var(--prism-color-text-secondary); font:inherit; font-size:var(--prism-font-caption-12); line-height:var(--prism-line-caption-12); }
@@ -9,7 +9,7 @@
 .opinion-map-page > .opinion-issue-header { order:2; }
 .opinion-map-page > :not(.issue-detail-head):not(.opinion-issue-header) { order:3; }
 .map-title-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-/* Booth map intro `bt-t14m`: 14/20 500 (issue.rs:511, booth.css:34). */
+/* Booth map intro `bt-t14m`: 14/20 500 (issue.rs:517, booth.css:34). */
 .map-title-row h2 { min-width:0; flex:1; margin:0; font-size:var(--prism-font-body-14); font-weight:var(--prism-font-weight-medium); line-height:var(--prism-line-body-14); }
 .map-help-button { width:44px; min-width:44px; height:44px; min-height:44px; flex:none; border:0; border-radius:50%; background:transparent; color:var(--prism-color-text-secondary); font-size:20px; }
 .map-common-toggle-row { display:flex; align-items:center; justify-content:space-between; min-height:44px; color:var(--prism-color-text-secondary); }
@@ -29,7 +29,7 @@
 .map-bubbles .map-bubble:nth-child(5) { order:6; }
 .map-bubbles .map-bubble { max-width:44vw; max-height:44vw; padding:0 6px; }
 .map-bubbles .map-bubble.is-issue { order:3; width:120px!important; max-width:120px; height:120px!important; flex:0 0 auto; margin-inline:calc(50% - 60px); white-space:pre-line; background:var(--prism-color-surface); border:1px solid var(--prism-color-border-default); }
-/* Booth issue bubble label `bt-t12m bt-c-sec` (issue.rs:469): 12/18 500 secondary. */
+/* Booth issue bubble label `bt-t12m bt-c-sec` (issue.rs:473): 12/18 500 secondary. */
 .map-bubbles .map-bubble.is-issue .map-bubble-label { font-size:var(--prism-font-caption-12); font-weight:var(--prism-font-weight-medium); line-height:var(--prism-line-caption-12); color:var(--prism-color-text-secondary); }
 /* Booth bubble name `bt-n` 12/18 500 (booth.css:220); weight comes from components.css. */
 .map-bubbles .map-bubble-label { overflow-wrap:anywhere; font-size:var(--prism-font-caption-12); line-height:var(--prism-line-caption-12); color:var(--prism-color-text-primary); }
@@ -40,7 +40,7 @@
 .map-bubbles .map-bubble.is-selected .map-bubble-value { color:var(--prism-color-text-on-brand); }
 /* Figma IA16 `bubble-canvas` 4045:11974 is 380px; let extra groups expand. */
 .opinion-map-page .map-bubbles { min-height:380px; flex:none; overflow:visible; }
-/* Booth map caption `bt-t12 bt-c-sec` and footer `bt-t11 bt-c-ter` (issue.rs:513-514). */
+/* Booth map caption `bt-t12 bt-c-sec` and footer `bt-t11 bt-c-ter` (issue.rs:520). */
 .map-caption { color:var(--prism-color-text-secondary); font-size:var(--prism-font-caption-12); line-height:var(--prism-line-caption-12); text-align:center; }
 .map-footer { color:var(--prism-color-text-tertiary); font-size:var(--prism-font-caption-11); line-height:var(--prism-line-caption-11); text-align:center; }
 .map-footer { border-top:1px solid var(--prism-color-border-subtle); padding:14px 0; }
