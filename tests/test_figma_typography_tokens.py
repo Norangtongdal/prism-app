@@ -767,3 +767,51 @@ class BriefingStructureTest(unittest.TestCase):
         self.assertIn('class="briefing-impact"', source)
         self.assertIn('class="briefing-impact-sub"', source)
         self.assertNotIn('class="perspectives-title"', source)
+
+class BoothMapParityTest(unittest.TestCase):
+    """TODO 067 batch 1: the issue header and the opinion map follow the booth's type
+    (booth.css:29-40 utilities, booth.css:92-105 header/tabs, issue.rs:465-578)."""
+
+    def setUp(self):
+        self.opinion = read("opinion-map.css")
+        self.styles = read("styles.css")
+
+    def test_map_intro_uses_the_booth_14_medium(self):
+        block = compact(rule(self.opinion, ".map-title-row h2"))
+        self.assertIn("font-size:var(--prism-font-body-14)", block)
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", block)
+        self.assertIn("line-height:var(--prism-line-body-14)", block)
+
+    def test_bubble_name_uses_the_booth_12_caption(self):
+        block = compact(rule(self.opinion, ".map-bubbles .map-bubble-label"))
+        self.assertIn("font-size:var(--prism-font-caption-12)", block)
+        self.assertIn("line-height:var(--prism-line-caption-12)", block)
+        issue = compact(rule(self.opinion, ".map-bubbles .map-bubble.is-issue .map-bubble-label"))
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", issue)
+        self.assertIn("color:var(--prism-color-text-secondary)", issue)
+
+    def test_map_footer_uses_the_booth_11_tertiary(self):
+        block = compact(rule(self.opinion, ".map-footer"))
+        self.assertIn("font-size:var(--prism-font-caption-11)", block)
+        self.assertIn("line-height:var(--prism-line-caption-11)", block)
+        self.assertIn("color:var(--prism-color-text-tertiary)", block)
+
+    def test_group_sheet_labels_and_comment_rows_follow_the_booth(self):
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", compact(rule(self.opinion, ".map-detail-sheet h3")))
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", compact(rule(self.opinion, ".map-group-comment-head strong")))
+        count = compact(rule(self.opinion, ".map-sheet-count"))
+        self.assertIn("font-size:var(--prism-font-caption-12)", count)
+        self.assertIn("color:var(--prism-color-text-secondary)", count)
+        claim = compact(rule(self.opinion, ".map-detail-sheet h3 + p"))
+        self.assertIn("font-size:var(--prism-font-body-14)", claim)
+        shared = compact(rule(self.opinion, ".map-intersection-sheet h3,.map-detail-sheet h3,.map-correction-sheet h3"))
+        self.assertIn("line-height:var(--prism-line-caption-12)", shared)
+
+    def test_issue_header_category_and_tabs_use_the_booth_type(self):
+        eyebrow = compact(rule(self.styles, ".opinion-issue-header .eyebrow"))
+        self.assertIn("margin:0", eyebrow)
+        self.assertIn("line-height:var(--prism-line-body-14)", eyebrow)
+        tab = compact(rule(self.styles, ".issue-detail-head .briefing-tabs .tab"))
+        self.assertIn("line-height:var(--prism-line-body-14)", tab)
+        meta = compact(rule(self.opinion, ".opinion-issue-meta"))
+        self.assertIn("line-height:var(--prism-line-caption-12)", meta)
