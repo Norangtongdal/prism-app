@@ -327,7 +327,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 /* Figma 18:1755: info icon + text column, no bullet list. */
 /* Figma 17:1643: caption label above each field value. */
 .related-list { list-style: none; padding: 0; }
-.related-card { border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-lg); padding: 12px; margin: 8px 0; }
+/* Booth related cards stack with the section gap 12 (booth.css:115). */
+.related-card { border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-lg); padding: 12px; margin: 12px 0; }
 .related-card strong { font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-14); }
 /* Briefing tab (DEC-261124-briefing-redesign-4a1c): header, tabs, question, 30초 상황 정리, impact card, related, CTA. */
 .briefing-bar-title { flex: 1; margin: 0; text-align: center; font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); }
@@ -369,8 +370,10 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .page.briefing .related h2 { margin: 0 0 8px; font-size: var(--prism-font-title-16); line-height: var(--prism-line-title-16); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); }
 .related-card a { display: flex; align-items: center; gap: 10px; color: var(--prism-color-text-primary); text-decoration: none; }
 .related-icon, .related-open { width: 18px; height: 18px; flex: none; }
-.related-body { display: grid; gap: 2px; min-width: 0; flex: 1; }
-.related-meta { font-size: var(--prism-font-caption-12); color: var(--prism-color-text-tertiary); }
+/* Booth related_card text column gap 4 (booth.css:124). */
+.related-body { display: grid; gap: 4px; min-width: 0; flex: 1; }
+/* Booth related_card source `bt-t12 bt-c-sec` (issue.rs:121). */
+.related-meta { font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); color: var(--prism-color-text-secondary); }
 .briefing-cta-caption { margin: 0 0 8px; text-align: center; font-size: 13px; color: var(--prism-color-text-secondary); }
 .briefing-cta-bar .primary.cta img { width: 18px; height: 18px; margin-right: 6px; vertical-align: -4px; filter: brightness(0) invert(1); }
 .briefing-sheet-overlay { position: fixed; inset: 0; background: var(--prism-color-bg-overlay); display: flex; align-items: flex-end; z-index: 50; }
@@ -383,7 +386,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .briefing-source-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 0; }
 .briefing-source-list li { display: grid; gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--prism-color-border-subtle); }
 .briefing-source-list li > strong { font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); color: var(--prism-color-brand); font-weight: var(--prism-font-weight-medium); }
-.briefing-source-list li > span { font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); color: var(--prism-color-text-primary); }
+/* Booth related_card title `bt-t14m` 14/20 500 (issue.rs:120). */
+.briefing-source-list li > span { font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); color: var(--prism-color-text-primary); }
 .briefing-source-list li > time, .briefing-source-list li > a { font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); color: var(--prism-color-text-secondary); }
 .briefing-update-title { margin: 20px 0 4px; font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); }
 .briefing-update-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }

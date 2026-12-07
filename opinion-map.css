@@ -91,7 +91,7 @@
 .map-sheet-handle { display:block; width:56px; height:36px; margin:0 auto 10px; border:0; background:transparent; color:var(--prism-color-text-secondary); }
 .map-sheet-close { position:absolute; top:14px; right:20px; width:44px; height:44px; border:0; background:transparent; font-size:24px; }
 .map-detail-sheet h2 { margin:8px 40px 16px 0; font-size:var(--prism-font-title-16); line-height:var(--prism-line-title-16); font-weight:var(--prism-font-weight-bold); }
-/* Booth group sheet: count `bt-t12 bt-c-sec`, claim/reasons `bt-t14` 14/20 (issue.rs:553-560). */
+/* Booth group sheet: count `bt-t12 bt-c-sec`, claim/reasons `bt-t14` 14/20 (issue.rs:559-560). */
 .map-sheet-count { margin:0 0 4px; color:var(--prism-color-text-secondary); font-size:var(--prism-font-caption-12); line-height:var(--prism-line-caption-12); }
 .map-detail-sheet h3 + p { font-size:var(--prism-font-body-14); line-height:var(--prism-line-body-14); }
 .map-detail-sheet li { font-size:var(--prism-font-body-14); line-height:var(--prism-line-body-14); }
@@ -104,7 +104,7 @@
 .map-group-comment { padding:14px 0; border-bottom:1px solid var(--prism-color-border-subtle); }
 .map-group-comment:last-child { border-bottom:0; }
 .map-group-comment-head { display:flex; align-items:center; gap:8px; min-width:0; }
-/* Booth comment nickname `bt-t14m` 14/20 500 (issue.rs:141). */
+/* Booth comment nickname `bt-t14m` 14/20 500 (issue.rs:149). */
 .map-group-comment-head strong { min-width:0; overflow-wrap:anywhere; font-size:var(--prism-font-body-14); font-weight:var(--prism-font-weight-medium); color:var(--prism-color-text-primary); }
 .map-group-comment-body { margin:8px 0 0; white-space:pre-line; overflow-wrap:anywhere; font-size:var(--prism-font-body-15); line-height:var(--prism-line-body-15-regular); color:var(--prism-color-text-primary); }
 .map-group-empty { margin:16px 0 0; color:var(--prism-color-text-secondary); }

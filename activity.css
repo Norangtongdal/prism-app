@@ -24,9 +24,11 @@
 .thought-record-detail footer { display:flex; gap:12px; position:sticky; bottom:0; padding:12px 0 calc(12px + env(safe-area-inset-bottom)); background:var(--prism-color-surface); }
 .thought-record-detail footer button { flex:1; min-height:52px; }
 .thought-edit-form { display:flex; flex-direction:column; gap:16px; padding-bottom:120px; }
-.thought-edit-form textarea,.thought-edit-form input { width:100%; min-height:48px; border:1px solid var(--prism-color-border-subtle); border-radius:var(--prism-radius-md); padding:12px; font:inherit; font-size:var(--prism-font-body-15); line-height:var(--prism-line-body-15-regular); }
+/* Booth textarea border-default (booth.css:164); `.thought-edit-form input` has no consumer. */
+.thought-edit-form textarea,.thought-edit-form input { width:100%; min-height:48px; border:1px solid var(--prism-color-border-default); border-radius:var(--prism-radius-md); padding:12px; font:inherit; font-size:var(--prism-font-body-15); line-height:var(--prism-line-body-15-regular); }
 /* Booth textarea: 14px 16px inset, 120px floor (booth.css:164). */
 .thought-edit-form textarea { min-height:120px; padding:14px 16px; resize:vertical; }
+.thought-edit-form textarea::placeholder { color: var(--prism-color-text-tertiary); }
 .thought-edit-form > button { position:sticky; bottom:calc(8px + env(safe-area-inset-bottom)); min-height:52px; }
 .thought-leave-layer { position: relative; z-index: 70; }
 /* Booth dim `--bt-overlay` rgba(0,0,0,.4) (booth.css:9, booth.css:137). */

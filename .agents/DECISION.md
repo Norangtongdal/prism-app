@@ -78,7 +78,7 @@ updated: 2026-12-07
 
 [Fact] 사용자 요청(2026-12-07): "다른곳에도 색상 처리안되어있는거 확인하고 적용" — 앞선 "일단 대부분 구현되어있는데, 강조 표시에 색상이 안들어가있네"와 e31c916(묶음 시트 라벨) 뒤에 의견 지도 흐름 전체를 보라는 요청이다.
 
-[Fact] 부스는 강조를 브랜드 색으로 칠한다: 선택 버블 이름·퍼센트는 흰색(`booth.css:220` `.bt-mbubble.sel .bt-n, .bt-mbubble.sel .bt-pct`), 묶음 시트 라벨은 `bt-c-brand`(`booth.css:41`, issue.rs:556·558), '내 댓글' 배지·링크 버튼도 브랜드 계열이다. 앱은 버블 라벨을 `--prism-color-text-primary`, 퍼센트를 브랜드로 덮어써서 보라 배경 위에 어두운 글자/같은 색 퍼센트가 남았고(`opinion-map.css:30-31`), 6-4·분류 수정·지도 읽기 시트의 h3는 회색이었다.
+[Fact] 부스는 강조를 브랜드 색으로 칠한다: 선택 버블 이름·퍼센트는 흰색(`booth.css:220` `.bt-mbubble.sel .bt-n, .bt-mbubble.sel .bt-pct`), 묶음 시트 라벨은 `bt-c-brand`(`booth.css:41`, issue.rs:560·562), '내 댓글' 배지·링크 버튼도 브랜드 계열이다. 앱은 버블 라벨을 `--prism-color-text-primary`, 퍼센트를 브랜드로 덮어써서 보라 배경 위에 어두운 글자/같은 색 퍼센트가 남았고(`opinion-map.css:30-31`), 6-4·분류 수정·지도 읽기 시트의 h3는 회색이었다.
 
 ### Decision (결정사항)
 
@@ -108,7 +108,7 @@ updated: 2026-12-07
 
 [Fact] 사용자 요청(2026-12-07): "의견 지도 -> 버블 클릭 -> 이 묶음의 댓글 N개 보기 버튼 누를 경우에도 이렇게 바로 보여줬으면 좋겠음" — 첨부한 부스 STEP 4/5 캡처는 시트가 92%로 펼쳐지고, 헤더(묶음 이름·댓글 수·%·핵심 주장·주요 이유) 아래에 전체 폭 구분선과 읽기 전용 댓글 행(아바타·닉네임·상대 시간·본문)이 이어지는 모습이다. 버튼은 사라져 있다.
 
-[Fact] 부스는 `src/booth/issue.rs:534-578` `group_sheet`가 버튼을 누르면 `load_group_comments`로 그 묶음 댓글을 같은 시트에 채운다(`comment_card(c, false)`: 반응·답글·메뉴 없음, `:135-157`). 앱은 `GroupDetailSheet`의 `on_comments`가 `show_comments.run(Some(group.name))`을 불러 댓글 탭 클러스터 필터를 걸고 화면을 옮겼다(예전 F-09).
+[Fact] 부스는 `src/booth/issue.rs:567` `group_sheet`가 버튼을 누르면 `load_group_comments`로 그 묶음 댓글을 같은 시트에 채운다(`comment_card(c, false)`: 반응·답글·메뉴 없음, `:135-157`). 앱은 `GroupDetailSheet`의 `on_comments`가 `show_comments.run(Some(group.name))`을 불러 댓글 탭 클러스터 필터를 걸고 화면을 옮겼다(예전 F-09).
 
 ### Decision (결정사항)
 
@@ -142,7 +142,7 @@ updated: 2026-12-07
 
 [Fact] 사용자 요청(2026-12-07): "의견지도 에서 클릭하면 이렇게 dimm 이 추가되는데 현재 앱/웹 에서는 그게 구현안되어있음 구현좀" — 부스 STEP 4/5 의견 지도 캡처는 버블을 누르면 하단 시트가 열리고 화면 전체가 약 40% 검정 딤으로 덮이는 모습이다.
 
-[Fact] 부스 흐름은 `src/booth/ui.rs:126-144` `sheet_frame`이 `.bt-dim`(`booth.css:137`, `--bt-overlay`, `z-index:40`)을 깔고 시트를 그 위에 둔다. 앱·웹 의견 지도는 같은 묶음 상세 시트를 딤 없이 띄웠다(변경 전 `.map-detail-sheet`는 `z-index:35`). Leptos 코드베이스 하나가 Tauri 앱과 웹을 함께 서빙하므로 한 변경으로 둘 다 적용된다.
+[Fact] 부스 흐름은 `src/booth/ui.rs:127` · `ui.rs:130` `sheet_frame`이 `.bt-dim`(`booth.css:137`, `--bt-overlay`, `z-index:40`)을 깔고 시트를 그 위에 둔다. 앱·웹 의견 지도는 같은 묶음 상세 시트를 딤 없이 띄웠다(변경 전 `.map-detail-sheet`는 `z-index:35`). Leptos 코드베이스 하나가 Tauri 앱과 웹을 함께 서빙하므로 한 변경으로 둘 다 적용된다.
 
 [Fact] 6-4 토글 행은 버블을 선택했거나 6-4 모드가 켜져 있을 때만 보인다(`.agents/DECISION.md:558`, Figma 8010:977·946). 딤이 화면 전체를 덮으면 이 행을 누를 수 없어 6-4 비교로 들어갈 길이 막힌다.
 
