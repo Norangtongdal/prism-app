@@ -262,7 +262,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .state-character { width: 110px; height: 130px; object-fit: contain; }
 .state-spinner { width: 32px; height: 32px; object-fit: contain; animation: prism-spin 1s linear infinite; }
 .state-title { margin: 0; font-size: 16px; font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); }
-/* Booth empty copy 14/20 tertiary (booth.css:126). */
+/* Booth empty copy `bt-empty` 14/20 tertiary (booth.css:126). */
 .state-message { margin: 0; font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); color: var(--prism-color-text-tertiary); }
 .state-action { min-height: 52px; border-radius: 999px; color: white; }
 .state-action.secondary { border: 1px solid var(--prism-brand); background: white; color: var(--prism-brand); }
