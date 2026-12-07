@@ -1,13 +1,16 @@
 /* Figma Opinion Map section 4091:13946 — bubble map, states, and correction flow. */
 .opinion-map-page { display:flex; flex-direction:column; gap:var(--prism-space-16); padding:0 var(--prism-space-20) calc(160px + env(safe-area-inset-bottom)); }
-.opinion-issue-header { padding:var(--prism-space-16) 0; border-bottom:1px solid var(--prism-color-border-subtle); }
-.opinion-issue-header h1 { margin:var(--prism-space-8) 0 4px; font-size:var(--prism-font-title-18); font-weight:var(--prism-font-weight-bold); line-height:var(--prism-line-title-18); }
-.opinion-issue-meta { display:inline-flex; align-items:center; gap:4px; border:0; padding:0; background:none; color:var(--prism-color-text-secondary); font:inherit; font-size:var(--prism-font-caption-12); }
+.opinion-issue-header { padding:var(--prism-space-16) 0 4px; border-bottom:1px solid var(--prism-color-border-subtle); }
+/* Booth issue header (booth.css:99, ui.rs:56-62): no extra margins. */
+.opinion-issue-header .opinion-issue-meta { margin:0; }
+.opinion-issue-header h1 { margin:4px 0; font-size:var(--prism-font-title-18); font-weight:var(--prism-font-weight-bold); line-height:var(--prism-line-title-18); }
+.opinion-issue-meta { display:inline-flex; align-items:center; gap:4px; border:0; padding:0; background:none; color:var(--prism-color-text-secondary); font:inherit; font-size:var(--prism-font-caption-12); line-height:var(--prism-line-caption-12); }
 .opinion-issue-meta img { width:14px; height:14px; filter:none; }
 .opinion-map-page > .opinion-issue-header { order:2; }
 .opinion-map-page > :not(.issue-detail-head):not(.opinion-issue-header) { order:3; }
 .map-title-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.map-title-row h2 { min-width:0; flex:1; margin:0; font-size:var(--prism-font-body-16); font-weight:var(--prism-font-weight-medium); line-height:var(--prism-line-body-16); }
+/* Booth map intro `bt-t14m`: 14/20 500 (issue.rs:511, booth.css:33). */
+.map-title-row h2 { min-width:0; flex:1; margin:0; font-size:var(--prism-font-body-14); font-weight:var(--prism-font-weight-medium); line-height:var(--prism-line-body-14); }
 .map-help-button { width:44px; min-width:44px; height:44px; min-height:44px; flex:none; border:0; border-radius:50%; background:transparent; color:var(--prism-color-text-secondary); font-size:20px; }
 .map-common-toggle-row { display:flex; align-items:center; justify-content:space-between; min-height:44px; color:var(--prism-color-text-secondary); }
 /* Only while the group sheet (and its dim) is open: the row stays above the dim and
@@ -26,8 +29,10 @@
 .map-bubbles .map-bubble:nth-child(5) { order:6; }
 .map-bubbles .map-bubble { max-width:44vw; max-height:44vw; padding:0 6px; }
 .map-bubbles .map-bubble.is-issue { order:3; width:120px!important; max-width:120px; height:120px!important; flex:0 0 auto; margin-inline:calc(50% - 60px); white-space:pre-line; background:var(--prism-color-surface); border:1px solid var(--prism-color-border-default); }
-.map-bubbles .map-bubble.is-issue .map-bubble-label { font-size:var(--prism-font-body-13); font-weight:var(--prism-font-weight-bold); color:var(--prism-color-text-primary); }
-.map-bubbles .map-bubble-label { overflow-wrap:anywhere; font-size:var(--prism-font-body-13); line-height:var(--prism-line-body-13-regular); color:var(--prism-color-text-primary); }
+/* Booth issue bubble label `bt-t12m bt-c-sec` (issue.rs:469): 12/18 500 secondary. */
+.map-bubbles .map-bubble.is-issue .map-bubble-label { font-size:var(--prism-font-caption-12); font-weight:var(--prism-font-weight-medium); line-height:var(--prism-line-caption-12); color:var(--prism-color-text-secondary); }
+/* Booth bubble name `bt-n` 12/18 500 (booth.css:219); weight comes from components.css. */
+.map-bubbles .map-bubble-label { overflow-wrap:anywhere; font-size:var(--prism-font-caption-12); line-height:var(--prism-line-caption-12); color:var(--prism-color-text-primary); }
 .map-bubbles .map-bubble-value { color:var(--prism-color-brand); font-size:var(--prism-font-title-18); font-weight:var(--prism-font-weight-bold); line-height:var(--prism-line-title-18); }
 /* Booth `bt-mbubble.sel .bt-n, .bt-mbubble.sel .bt-pct` paint the selected bubble white.
    Without these the label/value overrides above keep dark text on the brand fill. */
@@ -35,7 +40,9 @@
 .map-bubbles .map-bubble.is-selected .map-bubble-value { color:var(--prism-color-text-on-brand); }
 /* Figma IA16 `bubble-canvas` 4045:11974 is 380px; let extra groups expand. */
 .opinion-map-page .map-bubbles { min-height:380px; flex:none; overflow:visible; }
-.map-caption,.map-footer { color:var(--prism-color-text-secondary); font-size:var(--prism-font-caption-12); line-height:1.6; text-align:center; }
+/* Booth map caption `bt-t12 bt-c-sec` and footer `bt-t11 bt-c-ter` (issue.rs:513-514). */
+.map-caption { color:var(--prism-color-text-secondary); font-size:var(--prism-font-caption-12); line-height:var(--prism-line-caption-12); text-align:center; }
+.map-footer { color:var(--prism-color-text-tertiary); font-size:var(--prism-font-caption-11); line-height:var(--prism-line-caption-11); text-align:center; }
 .map-footer { border-top:1px solid var(--prism-color-border-subtle); padding:14px 0; }
 /* MVP F / Figma 8010:946·1028: 중앙 이슈 버블 주위에 묶음 버블을 원형으로 배치한다.
    RING_RADIUS 112 + 최대 지름 118이 353×380 콘텐츠 박스 안에 들어와 겹치거나 잘리지 않는다. */
@@ -63,23 +70,29 @@
 .map-intersection-sheet::before { content:""; position:absolute; top:-28px; left:25%; right:25%; height:28px; border-top:2px dashed var(--prism-color-brand); border-left:2px dashed var(--prism-color-brand); border-right:2px dashed var(--prism-color-brand); border-radius:14px 14px 0 0; }
 .map-intersection-title { color:var(--prism-color-brand); font-weight:700; }
 .map-intersection-sheet h2,.map-none-title { font-size:var(--prism-font-title-18); }
-.map-intersection-sheet h3,.map-detail-sheet h3,.map-correction-sheet h3 { margin:16px 0 6px; font-size:var(--prism-font-caption-12); }
+/* Booth labels are `bt-t12m`: 12/18 (booth.css:31). */
+.map-intersection-sheet h3,.map-detail-sheet h3,.map-correction-sheet h3 { margin:16px 0 6px; font-size:var(--prism-font-caption-12); line-height:var(--prism-line-caption-12); }
 /* Section labels inside the opinion-map sheets use the booth's brand accent
    (`bt-t12m bt-c-brand` in the group sheet). The 6-4 result, correction and how-to
    sheets have no booth counterpart, so they follow the same label rule (e31c916). */
 .map-intersection-sheet h3 { color:var(--prism-color-brand); }
 .map-correction-sheet h3 { color:var(--prism-color-brand); }
-.map-detail-sheet h3 { color:var(--prism-color-brand); }
+/* Booth group label `bt-t12m`: 12/18 500; 14px block gap, 4px label gap (booth.css:150, .bt-group-block). */
+.map-detail-sheet h3 { margin:14px 0 4px; font-weight:var(--prism-font-weight-medium); color:var(--prism-color-brand); }
 .map-pager { display:flex; justify-content:center; align-items:center; gap:20px; }
 .map-pager button { width:44px; height:44px; border:0; background:transparent; color:var(--prism-color-brand); font-size:22px; }
 /* Booth STEP 4/5 dim: a full-viewport layer under the group detail sheet only. */
 .map-detail-dim { position:fixed; z-index:34; inset:0; background:var(--prism-color-bg-overlay); }
 /* 37 keeps an expanded sheet above the lifted toggle row (36) as well as the dim. */
-.map-detail-sheet { position:fixed; z-index:37; inset:auto 0 0; max-height:52dvh; overflow:auto; padding:12px 20px calc(24px + env(safe-area-inset-bottom)); border-radius:24px 24px 0 0; background:var(--prism-color-surface); box-shadow:var(--prism-shadow-sheet); }
+.map-detail-sheet { position:fixed; z-index:37; inset:auto 0 0; max-height:52dvh; overflow:auto; padding:4px 20px calc(16px + env(safe-area-inset-bottom)); border-radius:24px 24px 0 0; background:var(--prism-color-surface); box-shadow:var(--prism-shadow-sheet); }
 .map-detail-sheet.is-expanded { max-height:92dvh; }
 .map-sheet-handle { display:block; width:56px; height:36px; margin:0 auto 10px; border:0; background:transparent; color:var(--prism-color-text-secondary); }
 .map-sheet-close { position:absolute; top:14px; right:20px; width:44px; height:44px; border:0; background:transparent; font-size:24px; }
 .map-detail-sheet h2 { margin:8px 40px 16px 0; font-size:var(--prism-font-title-18); }
+/* Booth group sheet: count `bt-t12 bt-c-sec`, claim/reasons `bt-t14` 14/20 (issue.rs:553-560). */
+.map-sheet-count { margin:0 0 4px; color:var(--prism-color-text-secondary); font-size:var(--prism-font-caption-12); line-height:var(--prism-line-caption-12); }
+.map-detail-sheet h3 + p { font-size:var(--prism-font-body-14); line-height:var(--prism-line-body-14); }
+.map-detail-sheet li { font-size:var(--prism-font-body-14); line-height:var(--prism-line-body-14); }
 .map-own-comment { padding:12px; border-radius:var(--prism-radius-md); background:var(--prism-color-surface-subtle); }
 .map-detail-sheet ul { padding-left:22px; }
 .map-detail-sheet li { margin:8px 0; }
@@ -89,7 +102,8 @@
 .map-group-comment { padding:14px 0; border-bottom:1px solid var(--prism-color-border-subtle); }
 .map-group-comment:last-child { border-bottom:0; }
 .map-group-comment-head { display:flex; align-items:center; gap:8px; min-width:0; }
-.map-group-comment-head strong { min-width:0; overflow-wrap:anywhere; font-size:var(--prism-font-body-14); font-weight:var(--prism-font-weight-bold); color:var(--prism-color-text-primary); }
+/* Booth comment nickname `bt-t14m` 14/20 500 (issue.rs:141). */
+.map-group-comment-head strong { min-width:0; overflow-wrap:anywhere; font-size:var(--prism-font-body-14); font-weight:var(--prism-font-weight-medium); color:var(--prism-color-text-primary); }
 .map-group-comment-body { margin:8px 0 0; white-space:pre-line; overflow-wrap:anywhere; font-size:var(--prism-font-body-15); line-height:var(--prism-line-body-15-regular); color:var(--prism-color-text-primary); }
 .map-group-empty { margin:16px 0 0; color:var(--prism-color-text-secondary); }
 .map-group-load.is-hidden { display:none; }

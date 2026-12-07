@@ -64,6 +64,9 @@ html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 
 .welcome-character { display: block; width: 120px; height: 120px; object-fit: contain; margin: 0 auto 24px; }
 .eyebrow { margin: 0 0 8px; color: var(--prism-color-text-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); }
+/* Booth issue header `bt-t14m` (ui.rs:57): 14/20 and a 4px stack gap, issue detail only
+   (the Issues screen and fixtures keep the shared margin). */
+.opinion-issue-header .eyebrow { margin: 0; line-height: var(--prism-line-body-14); }
 h1 { margin: 0; font-size: 32px; line-height: 1.3; font-weight: 700; letter-spacing: -.045em; }
 .description { margin: 10px 0 30px; color: var(--prism-muted); font-size: 15px; }
 
@@ -314,6 +317,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .briefing .primary.cta { width: 100%; min-height: 52px; margin: 0; border-radius: var(--prism-radius-full); background: var(--prism-color-brand); color: var(--prism-color-text-on-brand); font-size: var(--prism-font-button-16); }
 /* Figma bottom-space (CTA) 18:1802 reserves the bar so content never hides. */
 .page.briefing { padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important; }
+/* Booth issue tabs `bt-tab`: 14/20 500 (booth.css:93). Scoped to the issue-detail tabs so the
+   activity tabs (no booth counterpart) keep their line box. */
+.issue-detail-head .briefing-tabs .tab { line-height: var(--prism-line-body-14); }
 .briefing-tabs .tab:hover, .activity-tab:hover { transform: none; filter: none; }
 /* Figma 18:1755: info icon + text column, no bullet list. */
 /* Figma 17:1643: caption label above each field value. */
