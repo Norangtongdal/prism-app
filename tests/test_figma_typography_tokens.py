@@ -652,6 +652,26 @@ class MapBubbleFidelityTest(unittest.TestCase):
         self.assertIn("font-weight: var(--prism-font-weight-medium)", rule(components, ".map-bubble-label"))
         self.assertIn("font-weight: var(--prism-font-weight-bold)", rule(components, ".map-bubble-value"))
 
+    def test_group_sheet_dim_layering_keeps_the_toggle_row_reachable(self):
+        """DEC-261207: dim under the sheet, sheet above the lifted toggle row."""
+        opinion = read("opinion-map.css")
+        dim = compact(rule(opinion, ".map-detail-dim"))
+        self.assertIn("position:fixed", dim)
+        self.assertIn("inset:0", dim)
+        self.assertIn("z-index:34", dim)
+        self.assertIn("background:var(--prism-color-bg-overlay)", dim)
+        self.assertIn("z-index:37", compact(rule(opinion, ".map-detail-sheet")))
+        # The lift belongs to the sheet-open state only: 6-4 mode without the sheet keeps
+        # the develop layering, where the fixed intersection sheet covers the row.
+        base = compact(rule(opinion, ".map-common-toggle-row"))
+        for needle in ("position:", "z-index:", "background:"):
+            self.assertNotIn(needle, base, needle)
+        lift = compact(rule(opinion, ".map-common-toggle-row.is-above-dim"))
+        self.assertIn("position:relative", lift)
+        self.assertIn("z-index:36", lift)
+        self.assertIn("background:var(--prism-color-surface)", lift)
+        self.assertIn("is-above-dim", read("src/screens/opinion_map.rs"))
+
 
 class OnboardingAndSearchTest(unittest.TestCase):
     """Onboarding frame 41:4407, SearchField 14:598/14:609 and FilterTrigger."""

@@ -10,6 +10,10 @@ pub fn GroupDetailSheet(
 ) -> impl IntoView {
   let expanded = RwSignal::new(false);
   view! {
+      // Booth parity: the whole screen dims under the group sheet, and a tap on the
+      // dim closes the sheet exactly like ×. The common-toggle row stays above this
+      // dim by its own stacking (opinion-map.css `.map-common-toggle-row`).
+      <div class="map-detail-dim" role="presentation" on:click=move |_| on_close.run(())></div>
       <section class=move || if expanded.get() { "map-detail-sheet is-expanded" } else { "map-detail-sheet" } role="dialog" aria-label="의견 묶음"
           on:touchstart=move |_| expanded.set(true)>
           <button class="map-sheet-handle" type="button" aria-label="시트 전체 화면" on:click=move |_| expanded.update(|value| *value = !*value)>{move || if expanded.get() { "⌄" } else { "⌃" }}</button>
