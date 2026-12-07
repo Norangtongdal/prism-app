@@ -842,3 +842,13 @@ class BoothCommentsParityTest(unittest.TestCase):
         self.assertIn("font-size:var(--prism-font-body-14)", field)
         self.assertIn("line-height:var(--prism-line-body-14)", field)
         self.assertIn("color:var(--prism-color-text-tertiary)", compact(rule(self.comments, ".comment-composer textarea::placeholder")))
+
+
+class BoothCommentEditorParityTest(unittest.TestCase):
+    """TODO 067 batch 2 remainder: the inline editor body follows the booth `bt-textarea`."""
+
+    def test_edit_field_uses_the_booth_15_24_text(self):
+        block = compact(rule(read("comments.css"), ".edit-inline-wrapper textarea"))
+        self.assertIn("font-size:var(--prism-font-body-15)", block)
+        self.assertIn("line-height:var(--prism-line-body-15-regular)", block)
+        self.assertIn("padding:14px16px", block)
