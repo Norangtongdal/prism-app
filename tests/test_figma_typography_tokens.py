@@ -877,3 +877,15 @@ class BoothBriefingParityTest(unittest.TestCase):
 
     def test_impact_card_uses_the_booth_padding(self):
         self.assertIn("padding:16px", compact(rule(self.styles, ".briefing-impact")))
+
+
+class BoothBriefingListParityTest(unittest.TestCase):
+    """TODO 067 batch 3 remainder: the numbered situation list follows `bt-facts-list`."""
+
+    def test_numbered_situation_list_matches_the_booth(self):
+        styles = read("styles.css")
+        self.assertIn("padding-left: 22px", rule(styles, ".briefing-situation-list"))
+        item = compact(rule(styles, ".briefing-situation-list li"))
+        self.assertIn("margin:0016px", item)
+        self.assertIn("font-size:var(--prism-font-body-15)", item)
+        self.assertIn("line-height:var(--prism-line-body-15-regular)", item)
