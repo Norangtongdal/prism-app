@@ -165,7 +165,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .onboard-reason-tail { position: absolute; left: 38px; top: 63px; width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 12px solid #fff; }
 .onboard-chips { display: flex; gap: 8px; }
 /* Figma SelectChip (8010:49 etc.): label Prism/Body/14-Medium for every state; unselected stroke 1px, selected 1.5px. */
-.select-chip { display: inline-flex; gap: 3px; padding: 6px 8px; border-radius: 999px; background: white; border: 1px solid var(--prism-color-border-subtle); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); }
+/* Booth pill chip `bt-chip`: 14/20 500, 8px 16px, 1px border (booth.css:102). */
+.select-chip { display: inline-flex; gap: 3px; padding: 8px 16px; border-radius: 999px; background: white; border: 1px solid var(--prism-color-border-default); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); }
 .select-chip.is-decorative { pointer-events: none; opacity: .85; }
 .select-chip.is-selected, .select-chip.is-highlighted { background: var(--prism-brand-subtle); border: 1.5px solid var(--prism-brand); color: var(--prism-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); box-shadow: var(--prism-shadow-floating); }
 .select-chip.is-highlighted { background: var(--prism-brand-subtle); border: 1.5px solid var(--prism-brand); color: var(--prism-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); box-shadow: var(--prism-shadow-floating); }

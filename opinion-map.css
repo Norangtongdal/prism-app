@@ -65,7 +65,8 @@
 .map-primary { width:100%; min-height:52px; border:0; border-radius:var(--prism-radius-full); background:var(--prism-color-brand); color:#fff; font:inherit; font-weight:var(--prism-font-weight-medium); }
 .map-primary:disabled { opacity:.45; }
 .map-unavailable { padding:32px 0; text-align:center; color:var(--prism-color-text-secondary); }
-.map-unavailable button,.map-link-button { min-height:44px; border:0; background:transparent; color:var(--prism-color-brand); font:inherit; }
+/* Booth link button `bt-link-btn`: 14/20 500 brand (booth.css:206). */
+.map-unavailable button,.map-link-button { min-height:44px; border:0; background:transparent; color:var(--prism-color-brand); font:inherit; font-size:var(--prism-font-body-14); line-height:var(--prism-line-body-14); font-weight:var(--prism-font-weight-medium); }
 .map-intersection-sheet { position:relative; border:1px solid var(--prism-color-border-subtle); border-radius:var(--prism-radius-lg); padding:18px; background:var(--prism-color-surface); }
 .map-intersection-sheet::before { content:""; position:absolute; top:-28px; left:25%; right:25%; height:28px; border-top:2px dashed var(--prism-color-brand); border-left:2px dashed var(--prism-color-brand); border-right:2px dashed var(--prism-color-brand); border-radius:14px 14px 0 0; }
 .map-intersection-title { color:var(--prism-color-brand); font-weight:700; }
