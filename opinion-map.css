@@ -70,7 +70,8 @@
 .map-intersection-sheet { position:relative; border:1px solid var(--prism-color-border-subtle); border-radius:var(--prism-radius-lg); padding:18px; background:var(--prism-color-surface); }
 .map-intersection-sheet::before { content:""; position:absolute; top:-28px; left:25%; right:25%; height:28px; border-top:2px dashed var(--prism-color-brand); border-left:2px dashed var(--prism-color-brand); border-right:2px dashed var(--prism-color-brand); border-radius:14px 14px 0 0; }
 .map-intersection-title { color:var(--prism-color-brand); font-weight:700; }
-.map-intersection-sheet h2,.map-none-title { font-size:var(--prism-font-title-18); }
+/* Booth sheet/result title `bt-t16b`: 16/24 700 (ui.rs:136, booth.css:37). */
+.map-intersection-sheet h2,.map-none-title { font-size:var(--prism-font-title-16); line-height:var(--prism-line-title-16); font-weight:var(--prism-font-weight-bold); }
 /* Booth labels are `bt-t12m`: 12/18 (booth.css:31). */
 .map-intersection-sheet h3,.map-detail-sheet h3,.map-correction-sheet h3 { margin:16px 0 6px; font-size:var(--prism-font-caption-12); line-height:var(--prism-line-caption-12); }
 /* Section labels inside the opinion-map sheets use the booth's brand accent
@@ -78,7 +79,7 @@
    sheets have no booth counterpart, so they follow the same label rule (e31c916). */
 .map-intersection-sheet h3 { color:var(--prism-color-brand); }
 .map-correction-sheet h3 { color:var(--prism-color-brand); }
-/* Booth group label `bt-t12m`: 12/18 500; 14px block gap, 4px label gap (booth.css:148, .bt-group-block). */
+/* Booth group label `bt-t12m`: 12/18 500; 14px body gap (`.bt-sheet-body.tight`, booth.css:149), 4px label gap (`.bt-group-block`, booth.css:229). */
 .map-detail-sheet h3 { margin:14px 0 4px; font-weight:var(--prism-font-weight-medium); color:var(--prism-color-brand); }
 .map-pager { display:flex; justify-content:center; align-items:center; gap:20px; }
 .map-pager button { width:44px; height:44px; border:0; background:transparent; color:var(--prism-color-brand); font-size:22px; }
@@ -89,7 +90,7 @@
 .map-detail-sheet.is-expanded { max-height:92dvh; }
 .map-sheet-handle { display:block; width:56px; height:36px; margin:0 auto 10px; border:0; background:transparent; color:var(--prism-color-text-secondary); }
 .map-sheet-close { position:absolute; top:14px; right:20px; width:44px; height:44px; border:0; background:transparent; font-size:24px; }
-.map-detail-sheet h2 { margin:8px 40px 16px 0; font-size:var(--prism-font-title-18); }
+.map-detail-sheet h2 { margin:8px 40px 16px 0; font-size:var(--prism-font-title-16); line-height:var(--prism-line-title-16); font-weight:var(--prism-font-weight-bold); }
 /* Booth group sheet: count `bt-t12 bt-c-sec`, claim/reasons `bt-t14` 14/20 (issue.rs:553-560). */
 .map-sheet-count { margin:0 0 4px; color:var(--prism-color-text-secondary); font-size:var(--prism-font-caption-12); line-height:var(--prism-line-caption-12); }
 .map-detail-sheet h3 + p { font-size:var(--prism-font-body-14); line-height:var(--prism-line-body-14); }
@@ -110,14 +111,15 @@
 .map-group-load.is-hidden { display:none; }
 .map-sheet-overlay { position:fixed; z-index:50; inset:0; display:grid; align-items:end; background:var(--prism-color-bg-overlay); }
 .map-correction-sheet { position:relative; width:100%; max-height:85dvh; overflow:auto; padding:24px 20px calc(24px + env(safe-area-inset-bottom)); border-radius:24px 24px 0 0; background:var(--prism-color-surface); }
-.map-correction-sheet h2 { margin:8px 48px 20px 0; font-size:var(--prism-font-title-18); }
+.map-correction-sheet h2 { margin:8px 48px 20px 0; font-size:var(--prism-font-title-16); line-height:var(--prism-line-title-16); font-weight:var(--prism-font-weight-bold); }
 .map-correction-options { display:grid; gap:8px; }
 .map-correction-option { min-height:44px; border:1px solid var(--prism-color-border-subtle); border-radius:var(--prism-radius-md); padding:8px 12px; background:var(--prism-color-surface); text-align:left; }
 .map-correction-option.is-selected { border-color:var(--prism-color-brand); background:var(--prism-color-brand-subtle); color:var(--prism-color-brand); }
 .map-correction-sheet > p { color:var(--prism-color-text-secondary); line-height:1.6; }
 .map-guide-footer { margin-top:20px; border-top:1px solid var(--prism-color-border-subtle); padding-top:14px; font-size:var(--prism-font-caption-12); }
 .map-ai-disclaimer { color:var(--prism-color-text-secondary); font-size:var(--prism-font-caption-12); }
-.map-correction-toast,.map-feedback { position:fixed; z-index:55; left:20px; right:20px; bottom:calc(110px + env(safe-area-inset-bottom)); padding:14px 16px; border-radius:var(--prism-radius-lg); background:var(--prism-color-surface); box-shadow:var(--prism-shadow-sheet); }
+/* Booth toast `bt-toast`: 14/20 500, 14px 16px (booth.css:208). */
+.map-correction-toast,.map-feedback { position:fixed; z-index:55; left:20px; right:20px; bottom:calc(110px + env(safe-area-inset-bottom)); padding:14px 16px; border-radius:var(--prism-radius-lg); background:var(--prism-color-surface); box-shadow:var(--prism-shadow-sheet); font-size:var(--prism-font-body-14); line-height:var(--prism-line-body-14); font-weight:var(--prism-font-weight-medium); }
 .map-correction-toast { display:flex; justify-content:space-between; }
 .map-correction-toast button { border:0; background:transparent; }
 

@@ -80,7 +80,8 @@
 .thought-buffer-trail li { display:grid; grid-template-columns:76px 1fr; gap:8px; align-items:baseline; }
 .thought-buffer-trail li span { color:var(--prism-color-brand); font-weight:var(--prism-font-weight-medium); }
 .thought-buffer-trail li strong { font-weight:var(--prism-font-weight-regular); color:var(--prism-color-text-secondary); }
-.thought-saved-toast { position:fixed; z-index:70; left:20px; right:20px; bottom:calc(110px + env(safe-area-inset-bottom)); display:flex; justify-content:space-between; padding:14px 16px; border-radius:var(--prism-radius-lg); background:var(--prism-color-surface); box-shadow:var(--prism-shadow-sheet); }
+/* Booth toast `bt-toast`: 14/20 500, 14px 16px (booth.css:208). */
+.thought-saved-toast { position:fixed; z-index:70; left:20px; right:20px; bottom:calc(110px + env(safe-area-inset-bottom)); display:flex; justify-content:space-between; padding:14px 16px; border-radius:var(--prism-radius-lg); background:var(--prism-color-surface); box-shadow:var(--prism-shadow-sheet); font-size:var(--prism-font-body-14); line-height:var(--prism-line-body-14); font-weight:var(--prism-font-weight-medium); }
 
 /* 자기 언어 초안 (DEC-261202-own-words-draft): skeleton light, own words bold. */
 .thought-own-preview { padding:14px 16px; border-radius:12px; background:var(--prism-color-brand-subtle); font-size:var(--prism-font-body-15, 15px); line-height:1.6; }
