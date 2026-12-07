@@ -145,11 +145,14 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .onboard-topbar { display: flex; justify-content: flex-end; padding: 4px 8px; }
 .icon-button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 10px; border-radius: 50%; background: transparent; }
 .icon-button img { width: 22px; height: 22px; }
-.onboard-topbar .onboard-close { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 8px; }
+/* Booth icon button `bt-icon-btn` 44x44 (booth.css:146). */
+.onboard-topbar .onboard-close { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 8px; }
 .onboard-topbar .icon-button img { width: 24px; height: 24px; }
 .onboard-copy { display: flex; flex-direction: column; gap: 12px; padding: 24px 20px 0; }
-.onboard-title { font-size: 24px; font-weight: var(--prism-font-weight-bold); line-height: 32px; color: #454342; letter-spacing: normal; }
-.onboard-body { margin: 0; color: var(--prism-muted); font-size: 15px; font-weight: var(--prism-font-weight-medium); line-height: 20px; }
+/* O1: booth renders this screen, so 24/32/700 stays; ink matches the app nickname heading. */
+.onboard-title { font-size: 24px; font-weight: var(--prism-font-weight-bold); line-height: 32px; color: var(--prism-color-text-primary); letter-spacing: normal; }
+/* Booth body `bt-t15`: 15/24 regular (booth.css:35). */
+.onboard-body { margin: 0; color: var(--prism-muted); font-size: var(--prism-font-body-15); font-weight: var(--prism-font-weight-regular); line-height: var(--prism-line-body-15-regular); }
 .onboard-illustration { position: relative; flex: 1; min-height: 280px; overflow: hidden; }
 .onboard-character, .onboard-bubble, .onboard-bubble-dot, .onboard-chips, .onboard-note { position: absolute; }
 .onboard-character.is-faded { opacity: .25; }
@@ -185,7 +188,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .onboard-note-head { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: var(--prism-font-weight-medium); line-height: 18px; color: var(--prism-brand); }
 .onboard-note-head img { width: 17.58px; height: 17.58px; filter: brightness(0) invert(41.6%) sepia(74.2%) saturate(447.6%) hue-rotate(194.9deg) brightness(102.2%) contrast(118.4%); }
 .onboard-note-line { height: 6px; border-radius: 3px; background: #f2f2f3; }
-.onboard-actions { display: grid; justify-items: center; gap: 24px; padding: 16px 20px calc(env(safe-area-inset-bottom) + 8px); }
+/* Booth bottom CTA `bt-bottom-cta`: gap 8, 12px 20px (booth.css:67). */
+.onboard-actions { display: grid; justify-items: center; gap: 8px; padding: 12px 20px calc(env(safe-area-inset-bottom) + 8px); }
 .page-indicator { display: flex; gap: 8px; align-items: center; }
 .page-dot { width: 8px; height: 8px; border-radius: 999px; background: #dadada; }
 .page-dot.is-active { width: 20px; background: var(--prism-brand); }
@@ -463,13 +467,16 @@ main.container:has(.page.activity, .page.settings) > .brand { display: none; }
    title, pending-review notice, effective date, headed clauses. */
 .document-topbar { position: relative; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 8px 0; }
 .document-topbar .auth-back { position: absolute; left: 4px; top: 8px; }
-.document-topbar h1 { margin: 0; color: var(--prism-color-text-primary); font-size: var(--prism-font-body-16, 16px); font-weight: var(--prism-font-weight-medium); line-height: 1.3; }
-.document-pending { margin: 12px 20px 0; padding: 12px 14px; border-radius: var(--prism-radius-lg); background: var(--prism-color-surface-subtle); color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); line-height: 1.5; }
-.document-date { margin: 8px 20px 0; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-12); }
+/* Booth sheet title `bt-t16b` 16/24 700 (booth.css:37). */
+.document-topbar h1 { margin: 0; color: var(--prism-color-text-primary); font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); }
+.document-pending { margin: 12px 20px 0; padding: 12px 14px; border-radius: var(--prism-radius-lg); background: var(--prism-color-surface-subtle); color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
+.document-date { margin: 8px 20px 0; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
 .document-body { display: grid; gap: 18px; padding: 18px 20px calc(env(safe-area-inset-bottom) + 24px); }
-.document-body h2 { margin: 0 0 6px; color: var(--prism-color-text-primary); font-size: var(--prism-font-body-15); font-weight: var(--prism-font-weight-medium); }
-.document-body p { margin: 0 0 6px; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-14); line-height: 1.6; overflow-wrap: anywhere; }
-/* Booth caption `bt-t11 bt-c-ter` 11/19 (booth.css:29). */
+/* Booth clause heading `bt-t15m`: 15/22 500 (booth.css:36). */
+.document-body h2 { margin: 0 0 6px; color: var(--prism-color-text-primary); font-size: var(--prism-font-body-15); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-15-medium); }
+/* Booth clause body `bt-t15` 15/24 (booth.css:35). */
+.document-body p { margin: 0 0 6px; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-15); line-height: var(--prism-line-body-15-regular); overflow-wrap: anywhere; }
+/* Booth caption `bt-t11` (booth.css:29) 11/19 with `bt-c-ter` ink (booth.css:41). */
 .settings-version { margin-left: auto; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-11); line-height: var(--prism-line-caption-11); }
 
 /* MVP C / Figma 8010:260: 대표 사진 섹션 오류. 다른 섹션(핵심 요약·본문)은
