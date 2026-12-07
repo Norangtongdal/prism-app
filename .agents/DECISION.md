@@ -6,10 +6,43 @@ updated: 2026-12-07
 
 # Decisions
 
+## DEC-261207-booth-parity-493d — 부스 대응 화면은 부스의 색·크기·굵기·간격을 따른다
+
+- **Date**: 2026-12-07
+- **Status**: Active. `DEC-261207-opinion-map-colour-audit-16c9`를 대체한다(그 규칙 (a)(b)(c)와 적용 내역을 아래로 흡수). `DEC-261207-opinion-map-sheet-dim-048d`·`DEC-261207-opinion-map-inline-comments-38d8`의 동작 결정은 그대로 둔다.
+
+### Context (배경)
+
+[Fact] 사용자가 2026-12-07 세 번에 걸쳐 범위를 넓혔다: "다른곳에도 색상 처리안되어있는거 확인하고 적용" → "점검 범위를 전체로 확대" → "크기,굵기,간격도 부스에서 쓰인대로". 부스는 이 브랜치의 시각 기준이다.
+
+[Fact] 앱은 2025년 Figma 타입 스케일(`--prism-font-*`, `--prism-line-*`)을 쓰고 부스는 자체 유틸리티(`bt-t11`…`bt-t22b`, `bt-c-*`)를 쓴다. 크기·굵기·줄높이·간격이 요소별로 어긋나 있었다(예: 지도 요약 줄 16→14, 버블 이름 13→12, 푸터 12→11, 묶음 시트 카운트 규칙 없음, 시트 라벨 700→500, 댓글 닉네임 16/700→14/500).
+
+[Fact] 부스 대응이 없는 화면(home·explore·issues·saved·activity·settings·onboarding·auth·interests·terms)을 어떻게 다룰지는 사용자 답변 대기다(TODO 067 "결정 필요").
+
+### Decision (결정사항)
+
+1. 부스 값이 이전 Figma 기반 앱 값보다 우선한다. 대상은 색(text/background/border), font-size, line-height, font-weight, margin/padding/gap, 컨트롤·아바타·요소 크기다. 모든 값에 booth.css·부스 마크업의 file:line을 붙인다(`.agents/067.todo.spec.md`의 배치별 감사 표).
+2. 부스 대응이 없는 시트(6-4 결과·분류 수정·지도 읽기)의 작은 섹션 h3는 e31c916 규칙을 따라 브랜드 색을 쓴다(이전 규칙 (b) 흡수). 색 규칙이 아예 없던 클래스는 기존 앱 안내 패턴의 색만 빌린다(규칙 (c), `.comment-toned-banner` ← `.comment-tone-controls`).
+3. 공유 클래스가 대응 없는 화면까지 바꾸면 부모 선택자로 대응 화면에만 스코프한다(`.issue-detail-head .briefing-tabs .tab`, `.opinion-issue-header .eyebrow`). 기존 토큰 값과 전역 토큰은 사용자 답변 전까지 바꾸지 않고, 부스 값과 같은 토큰이 있으면 그것을 쓴다.
+4. 44px 터치 타깃·포커스 링은 부스가 더 작아도 유지한다(예: `.comment-menu-item` min-height 44, 부스 실효 56).
+5. 진행은 배치 1~5(이슈 헤더·탭·의견 지도 / 댓글 / 브리핑 / 생각 기록 / 공유 조각)로 나눠 각각 커밋한다. 배치 1(3edf65b), 배치 2(c307c55) 완료.
+6. 구조·모서리·그림자·문구·없는 아이콘·목록 마커·버블 배치 알고리즘은 이번 범위가 아니다. 시트 손잡이(56×36 버튼 vs 부스 36×4 바), 로드 버튼(primary vs 링크), 메뉴 컨테이너(플로팅 팝업 vs 시트 목록)는 kept-structural로 남긴다.
+
+### Consequences (영향)
+
+- Python `BoothMapParityTest`·`BoothCommentsParityTest`가 배치 1·2의 부스 값을 고정하고, `test_comment_menus_use_the_floating_elevation`은 부스 패딩·타입을 고정하도록 바뀌었다.
+- 실측(390×844): 헤더 카테고리 14/20/500·제목 18/26/700·출처줄 12/18, 탭 14/20/500, 지도 요약 14/20/500, 버블 12/18/500, 푸터 11/19/tertiary, 묶음 시트 패딩 4/20/16·카운트 12/18·라벨 12/18/500·본문 14/20, 댓글 닉네임 14/20/500 #454342·시간 12/18·배지 11/19·입력창 14/20/9-14.
+- 배치 3~5(브리핑·생각 기록·공유 조각)와 수정/삭제 시트 본문 타입은 남아 있다. 사용자 답변 전까지 대응 없는 화면과 전역 토큰은 그대로다.
+
+### Alternatives (대안)
+
+- 전역 토큰을 부스 값으로 재정의: 대응 없는 화면까지 한 번에 바뀌어 사용자 답변 전에는 제외한다.
+- 시트 크롬·메뉴를 부스 구조로 재작성: 구조 변경이라 이번 범위(색·크기·굵기·간격)를 넘어 제외한다.
+
 ## DEC-261207-opinion-map-colour-audit-16c9 — 의견 지도 흐름의 빠진 강조 색을 부스 기준으로 채운다
 
 - **Date**: 2026-12-07
-- **Status**: Active. `DEC-261207-opinion-map-sheet-dim-048d`·`DEC-261207-opinion-map-inline-comments-38d8` 위에 얹는 시각 보정이다. 동작·레이아웃·문구는 바꾸지 않는다.
+- **Status**: Superseded by DEC-261207-booth-parity-493d. (부스 값 우선·색 규칙 (a)(b)(c)·중립 회색/굵기/간격 범위 밖 조항은 새 결정이 흡수했다.)
 
 ### Context (배경)
 
