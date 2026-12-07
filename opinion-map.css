@@ -73,6 +73,16 @@
 .map-own-comment { padding:12px; border-radius:var(--prism-radius-md); background:var(--prism-color-surface-subtle); }
 .map-detail-sheet ul { padding-left:22px; }
 .map-detail-sheet li { margin:8px 0; }
+/* In-sheet group comments (booth STEP 4/5 parity): read-only rows, full-width dividers. */
+.map-group-comments { margin-top:18px; border-top:1px solid var(--prism-color-border-subtle); }
+.map-group-comments:focus-visible { outline:2px solid var(--prism-color-brand); outline-offset:2px; }
+.map-group-comment { padding:14px 0; border-bottom:1px solid var(--prism-color-border-subtle); }
+.map-group-comment:last-child { border-bottom:0; }
+.map-group-comment-head { display:flex; align-items:center; gap:8px; min-width:0; }
+.map-group-comment-head strong { min-width:0; overflow-wrap:anywhere; font-size:var(--prism-font-body-14); font-weight:var(--prism-font-weight-bold); color:var(--prism-color-text-primary); }
+.map-group-comment-body { margin:8px 0 0; white-space:pre-line; overflow-wrap:anywhere; font-size:var(--prism-font-body-15); line-height:var(--prism-line-body-15-regular); color:var(--prism-color-text-primary); }
+.map-group-empty { margin:16px 0 0; color:var(--prism-color-text-secondary); }
+.map-group-load.is-hidden { display:none; }
 .map-sheet-overlay { position:fixed; z-index:50; inset:0; display:grid; align-items:end; background:var(--prism-color-bg-overlay); }
 .map-correction-sheet { position:relative; width:100%; max-height:85dvh; overflow:auto; padding:24px 20px calc(24px + env(safe-area-inset-bottom)); border-radius:24px 24px 0 0; background:var(--prism-color-surface); }
 .map-correction-sheet h2 { margin:8px 48px 20px 0; font-size:var(--prism-font-title-18); }

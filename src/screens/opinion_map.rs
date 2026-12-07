@@ -737,9 +737,8 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
         }}
         {move || if let Some(group_id) = selected_group.get() {
             groups().into_iter().find(|group| group.id == group_id).map(|group| {
-                let detail_group = group.clone();
                 view! { <crate::screens::opinion_map_detail::GroupDetailSheet group=group
-                    on_comments=Callback::new(move |()| show_comments.run(Some(detail_group.name.clone())))
+                    article=selected_article token=token
                     on_correct=Callback::new(move |()| { requested_group.set(String::new()); correction_open.set(true); })
                     on_close=Callback::new(move |()| selected_group.set(None))/> }.into_any()
             }).unwrap_or_else(|| view! { <span></span> }.into_any())
