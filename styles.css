@@ -168,13 +168,14 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 /* Booth pill chip `bt-chip`: 14/20 500, 8px 16px, 1px border (booth.css:102). */
 .select-chip { display: inline-flex; gap: 3px; padding: 8px 16px; border-radius: 999px; background: white; border: 1px solid var(--prism-color-border-default); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); }
 .select-chip.is-decorative { pointer-events: none; opacity: .85; }
-.select-chip.is-selected, .select-chip.is-highlighted { background: var(--prism-brand-subtle); border: 1.5px solid var(--prism-brand); color: var(--prism-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); box-shadow: var(--prism-shadow-floating); }
+/* Booth selected chip shrinks padding to 7.5px 15.5px so the 1.5px border keeps the size (booth.css:103). */
+.select-chip.is-selected, .select-chip.is-highlighted { padding: 7.5px 15.5px; background: var(--prism-brand-subtle); border: 1.5px solid var(--prism-brand); color: var(--prism-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); box-shadow: var(--prism-shadow-floating); }
 .select-chip.is-highlighted { background: var(--prism-brand-subtle); border: 1.5px solid var(--prism-brand); color: var(--prism-brand); font-size: var(--prism-font-body-14); font-weight: var(--prism-font-weight-medium); box-shadow: var(--prism-shadow-floating); }
 .select-chip img { width: 14px; height: 14px; }
 /* Figma 1:256 SelectChip: full-opacity onboarding chips only, so the shared
    interests-screen .select-chip stays unchanged. */
 .onboard-chips .select-chip { gap: 4px; padding: 8px 16px; border: 1px solid #dadada; background: #fff; color: #262626; font-size: 14px; font-weight: var(--prism-font-weight-medium); line-height: 20px; box-shadow: 0 4px 20px rgba(0,0,0,.08); opacity: 1; }
-.onboard-chips .select-chip.is-selected, .onboard-chips .select-chip.is-highlighted { border: 1.5px solid var(--prism-brand); background: var(--prism-brand-subtle); color: var(--prism-brand); box-shadow: 0 4px 20px rgba(0,0,0,.08); }
+.onboard-chips .select-chip.is-selected, .onboard-chips .select-chip.is-highlighted { padding: 7.5px 15.5px; border: 1.5px solid var(--prism-brand); background: var(--prism-brand-subtle); color: var(--prism-brand); box-shadow: 0 4px 20px rgba(0,0,0,.08); }
 .onboard-chips .select-chip img { width: 16px; height: 16px; filter: brightness(0) invert(41.6%) sepia(74.2%) saturate(447.6%) hue-rotate(194.9deg) brightness(102.2%) contrast(118.4%); }
 .onboard-note { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 16px; background: #fff; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,.08); transform-origin: 50% 50%; }
 .onboard-note-head { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: var(--prism-font-weight-medium); line-height: 18px; color: var(--prism-brand); }
@@ -240,7 +241,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .saved-item { display: flex; gap: 8px; align-items: stretch; margin: 10px 0; }
 .saved-item .article-card { min-width: 0; }
 .saved-remove { flex: 0 0 auto; }
-.toast { padding: 10px; border-radius: 12px; background: var(--prism-brand-subtle); }
+.toast { padding: 14px 16px; border-radius: 12px; background: var(--prism-brand-subtle); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); }
 
 /* Reusable async states and modal controls. */
 .state-view { display: grid; justify-items: center; gap: 12px; padding: 40px 24px; text-align: center; }
@@ -347,7 +348,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .briefing-situation-list { margin: 0; padding-left: 22px; list-style: decimal; }
 .briefing-situation-list li { margin: 0 0 16px; padding-left: 2px; font-size: var(--prism-font-body-15); line-height: var(--prism-line-body-15-regular); color: var(--prism-color-text-primary); }
 .briefing-situation-list li:last-child { margin-bottom: 0; }
-/* Booth impact card `bt-impact-card`: 16px padding (booth.css:113). */
+/* Booth impact card `bt-impact-card`: 16px padding (booth.css:116). */
 .briefing-impact { margin: 12px 20px; padding: 16px; border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-lg); }
 .page.briefing .briefing-impact h2 { margin: 0; font-size: 17px; font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); }
 .briefing-impact-sub { margin: 4px 0 12px; font-size: var(--prism-font-caption-12); color: var(--prism-color-text-secondary); }

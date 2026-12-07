@@ -108,7 +108,7 @@
 .comment-card.is-editing { border-radius: var(--prism-radius-lg); padding: 12px; background: var(--prism-color-brand-subtle); }
 .comment-card.is-editing .comment-time { color: var(--prism-color-brand); }
 @keyframes prism-comments-spin { to { transform: rotate(360deg); } }
-.composer-toast { position: fixed; left: 20px; right: 20px; bottom: calc(110px + env(safe-area-inset-bottom)); z-index: 20; padding: 12px 16px; border-radius: var(--prism-radius-lg); background: var(--prism-color-surface); box-shadow: var(--prism-shadow-sheet); color: var(--prism-color-text-primary); }
+.composer-toast { position: fixed; left: 20px; right: 20px; bottom: calc(110px + env(safe-area-inset-bottom)); z-index: 20; padding: 14px 16px; border-radius: var(--prism-radius-lg); background: var(--prism-color-surface); box-shadow: var(--prism-shadow-sheet); color: var(--prism-color-text-primary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); }
 
 /* MVP D / Figma 8010:558: 생각 정리 초안 안내. */
 .composer-draft-dismiss { margin-left: 8px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
@@ -129,7 +129,8 @@
 .confirm-overlay { background: rgba(17, 17, 17, 0.4); }
 .comments-error img { display: block; width: 120px; height: auto; margin: 0 auto 16px; }
 .confirm-dialog { display: grid; justify-items: center; gap: 12px; width: min(313px, calc(100% - 40px)); box-sizing: border-box; padding: 24px 20px 20px; border-radius: 24px; background: var(--prism-color-surface); text-align: center; }
-.confirm-dialog h2 { margin: 0; color: var(--prism-color-text-primary); font-size: var(--prism-font-title-18); font-weight: var(--prism-font-weight-bold); }
+/* Booth sheet/result title `bt-t16b`: 16/24 700 (ui.rs:136, booth.css:37). */
+.confirm-dialog h2 { margin: 0; color: var(--prism-color-text-primary); font-size: var(--prism-font-title-16); line-height: var(--prism-line-title-16); font-weight: var(--prism-font-weight-bold); }
 .confirm-dialog p { margin: 0; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-14); line-height: 1.5; }
 .confirm-actions { display: grid; gap: 8px; width: 100%; margin-top: 8px; }
 .confirm-actions .prism-button, .confirm-actions .prism-button--danger, .confirm-actions .prism-button--primary { width: 100%; }
@@ -137,7 +138,7 @@
 
 .comment-deleted-hint { display: flex; align-items: center; gap: 8px; margin: 0; padding: 14px 16px; border-radius: var(--prism-radius-lg); background: var(--prism-color-surface-subtle); color: var(--prism-color-text-tertiary); font-size: var(--prism-font-body-14); }
 
-.feedback-banner.toast { position: fixed; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 108px); z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 0; padding: 14px 16px; border-radius: 12px; background: var(--prism-color-text-primary); color: var(--prism-color-surface); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }
+.feedback-banner.toast { position: fixed; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 108px); z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 0; padding: 14px 16px; border-radius: 12px; background: var(--prism-color-text-primary); color: var(--prism-color-surface); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); }
 .feedback-banner.toast .feedback-dismiss { flex: none; width: 24px; height: 24px; min-height: 0; padding: 0; border: 0; background: transparent; color: inherit; font-size: 18px; line-height: 1; }
 
 .briefing-unavailable img { display: block; width: 120px; height: auto; margin: 0 auto 16px; }
