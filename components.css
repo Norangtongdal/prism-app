@@ -24,7 +24,8 @@
 .comment-footer .comment-reply { min-height: var(--prism-touch-min); padding: 0 8px; background: transparent; color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-medium); }
 .reply-mention { color: var(--prism-color-brand); font-weight: 500; }
 .activity-header { min-height: 32px; }
-.activity-issue-link { width: auto; min-height: var(--prism-touch-min); padding: 0; background: transparent; color: var(--prism-color-text-primary); font-size: var(--prism-font-body-14); text-align: left; }
+/* Booth related-card title `bt-t14m` 14/20 500 (issue.rs:123). */
+.activity-issue-link { width: auto; min-height: var(--prism-touch-min); padding: 0; background: transparent; color: var(--prism-color-text-primary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); text-align: left; }
 
 /* Figma ReactionChip (4007:418) renders a 30px pill; the button keeps the
    44px minimum touch target around it. */

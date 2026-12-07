@@ -486,7 +486,7 @@ class PopupAndSettingsTest(unittest.TestCase):
 
     def test_private_badge_uses_the_figma_muted_caption(self):
         block = rule(self.styles, ".badge-private")
-        self.assertIn("font-size: 12px", block)
+        self.assertIn("font-size: var(--prism-font-caption-12)", block)  # booth caption line box (booth.css:30)
         self.assertIn("color: var(--prism-color-text-secondary)", block)
 
     def test_settings_icon_is_22px_like_the_figma_node(self):
@@ -1001,3 +1001,22 @@ class Batch8ExploreIssuesParityTest(unittest.TestCase):
         state = compact(rule(s, ".state"))
         self.assertIn("background:var(--prism-color-surface-subtle)", state)
         self.assertIn("padding:12px16px", state)
+
+
+class Batch9ActivityParityTest(unittest.TestCase):
+    """B9: saved/activity rows and the thought detail follow the booth roles."""
+
+    def test_activity_rows(self):
+        s = read("styles.css"); a = read("activity.css"); c = read("components.css")
+        self.assertIn("line-height: var(--prism-line-body-14)", rule(s, ".page.activity .activity-tab"))
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", rule(c, ".activity-issue-link"))
+        item = compact(rule(a, ".activity-thought-item"))
+        self.assertIn("padding:12px", item); self.assertIn("gap:4px", item)
+        self.assertIn("border:1pxsolidvar(--prism-color-border-default)", item)
+        self.assertIn("font-size:var(--prism-font-title-16)", compact(rule(a, ".activity-thought-item strong")))
+        self.assertIn("font-size:var(--prism-font-body-14)", compact(rule(a, ".activity-thought-item p")))
+        self.assertIn("line-height:var(--prism-line-caption-12)", compact(rule(s, ".badge-private")))
+        self.assertIn("margin:0", compact(rule(a, ".thought-record-detail > header h2")))
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", compact(rule(a, ".thought-answer h3,.thought-edit-form h3")))
+        self.assertIn("font-size:var(--prism-font-body-15)", compact(rule(a, ".thought-answer p")))
+        self.assertIn("padding:12px", compact(rule(a, ".thought-linked-issue")))
