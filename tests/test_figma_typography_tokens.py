@@ -852,3 +852,27 @@ class BoothCommentEditorParityTest(unittest.TestCase):
         self.assertIn("font-size:var(--prism-font-body-15)", block)
         self.assertIn("line-height:var(--prism-line-body-15-regular)", block)
         self.assertIn("padding:14px16px", block)
+
+
+class BoothBriefingParityTest(unittest.TestCase):
+    """TODO 067 batch 3 (part): the briefing question card and impact card follow the booth
+    (booth.css:120-124, issue.rs:44-45)."""
+
+    def setUp(self):
+        self.styles = read("styles.css")
+
+    def test_question_card_matches_bt_today_q(self):
+        card = compact(rule(self.styles, ".briefing-question"))
+        self.assertIn("background:var(--prism-color-brand-subtle)", card)
+        self.assertIn("padding:16px20px20px", card)
+
+    def test_question_label_and_text_match_the_booth_utilities(self):
+        label = compact(rule(self.styles, ".briefing-question-label"))
+        self.assertIn("line-height:var(--prism-line-caption-12)", label)
+        self.assertIn("font-weight:var(--prism-font-weight-medium)", label)
+        text = compact(rule(self.styles, ".briefing-question-text"))
+        self.assertIn("font-size:var(--prism-font-body-16)", text)
+        self.assertIn("line-height:var(--prism-line-body-16)", text)
+
+    def test_impact_card_uses_the_booth_padding(self):
+        self.assertIn("padding:16px", compact(rule(self.styles, ".briefing-impact")))
