@@ -687,8 +687,9 @@ class MapBubbleFidelityTest(unittest.TestCase):
             self.assertIsNotNone(block, f"{selector} must set its own colour")
             self.assertIn("color:var(--prism-color-text-on-brand)", compact(block), selector)
 
-    def test_group_sheet_dim_layering_keeps_the_toggle_row_reachable(self):
-        """DEC-261207: dim under the sheet, sheet above the lifted toggle row."""
+    def test_group_sheet_dim_layering_keeps_the_sheet_above_the_dim(self):
+        """DEC-261207: dim under the sheet, sheet above the dim. The 6-4 switch moved
+        from the map top row into the bubble detail sheet and the comparison sheet."""
         opinion = read("opinion-map.css")
         dim = compact(rule(opinion, ".map-detail-dim"))
         self.assertIn("position:fixed", dim)
@@ -696,16 +697,14 @@ class MapBubbleFidelityTest(unittest.TestCase):
         self.assertIn("z-index:34", dim)
         self.assertIn("background:var(--prism-color-bg-overlay)", dim)
         self.assertIn("z-index:37", compact(rule(opinion, ".map-detail-sheet")))
-        # The lift belongs to the sheet-open state only: 6-4 mode without the sheet keeps
-        # the develop layering, where the fixed intersection sheet covers the row.
+        # The row keeps no stacking of its own and is no longer lifted over the dim.
         base = compact(rule(opinion, ".map-common-toggle-row"))
         for needle in ("position:", "z-index:", "background:"):
             self.assertNotIn(needle, base, needle)
-        lift = compact(rule(opinion, ".map-common-toggle-row.is-above-dim"))
-        self.assertIn("position:relative", lift)
-        self.assertIn("z-index:36", lift)
-        self.assertIn("background:var(--prism-color-surface)", lift)
-        self.assertIn("is-above-dim", read("src/screens/opinion_map.rs"))
+        self.assertNotIn("is-above-dim", opinion)
+        self.assertNotIn("is-above-dim", read("src/screens/opinion_map.rs"))
+        self.assertIn("map-common-toggle-row", read("src/screens/opinion_map_detail.rs"))
+        self.assertIn('class="map-common-toggle-row"', read("src/screens/opinion_map.rs"))
 
 
 class OnboardingAndSearchTest(unittest.TestCase):

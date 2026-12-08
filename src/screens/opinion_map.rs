@@ -606,6 +606,19 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
   };
   let groups = move || response().map(|data| data.groups).unwrap_or_default();
   let update_intersection = move |group_a: String, group_b: String, page: u32| load_pair.run((group_a, group_b, page));
+  // MVP tier 2 (6-4): the '공통 교차점 보기' switch lives inside the bubble detail
+  // sheet (Figma 8010:977) and repeats in the comparison result sheet (8010:5443), so
+  // the map keeps no toggle row of its own. Turning it on closes the sheet that asked
+  // for it, letting the reader pick the two bubbles on the map.
+  let toggle_common = Callback::new(move |()| {
+    common.update(|value| *value = !*value);
+    if common.get_untracked() {
+      selected_group.set(None);
+    }
+    pair_a.set(None);
+    pair_b.set(None);
+    intersection.set(None);
+  });
   view! { <section class="opinion-map-page" aria-label="의견 지도">
         {move || if let Some(data) = response() {
             view! { <crate::components::issue_header::IssueHeaderView header=data.header/> }.into_any()
@@ -678,14 +691,8 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                     <div class="map-title-row"><h2>{format!("이 이슈 댓글 {}개를 이유별로 묶었어요", count)}</h2>
                         <button type="button" class="map-help-button" aria-label="지도 읽는 법" on:click=move |_| help_open.set(true)>"ⓘ"</button></div>
                     // MVP tier 2 (6-4): '공통 교차점 보기' → 버블 두 개 선택 → 비교 시트.
-                    // Figma 8010:977 and 8010:5443 show the toggle once a bubble is selected (group detail)
-                    // or the 6-4 mode is on; the default map 8010:946 has no toggle row.
-                    // `is-above-dim` lifts the row over the group sheet's dim only while that sheet
-                    // is open; plain 6-4 mode keeps the develop layering under the result sheet.
-                    <div class=move || if selected_group.get().is_some() { "map-common-toggle-row is-above-dim" } else if common.get() { "map-common-toggle-row" } else { "map-common-toggle-row is-hidden" }><span>"공통 교차점 보기"</span>
-                        <button type="button" role="switch" aria-checked=move || common.get().to_string() class="map-switch"
-                            on:click=move |_| { common.update(|value| *value = !*value); if common.get_untracked() { selected_group.set(None); } pair_a.set(None); pair_b.set(None); intersection.set(None); }>
-                            {move || if common.get() { "켜짐" } else { "꺼짐" }}</button></div>
+                    // The switch now sits in the bubble detail sheet (and the comparison
+                    // result sheet), so the map keeps no row of its own.
                     <div class="map-bubbles is-ring" aria-label="댓글 의견 묶음">
                         {{
                             let total = data_groups.len();
@@ -737,6 +744,10 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                                 <button type="button" class="map-intersection-close" aria-label="공통 교차점 닫기"
                                     on:click=move |_| { pair_a.set(None); pair_b.set(None); intersection.set(None); }>"✕"</button>
                             </header>
+                            // The 6-4 switch repeats here so the reader can leave compare mode from the result sheet.
+                            <div class="map-common-toggle-row"><span>"공통 교차점 보기"</span>
+                                <button type="button" role="switch" aria-checked=move || common.get().to_string() class="map-switch"
+                                    on:click=move |_| toggle_common.run(())>{move || if common.get() { "켜짐" } else { "꺼짐" }}</button></div>
                             // Figma 8010:5443: the pair-state heading and helper line (absent in the empty state 8010:5497).
                             {move || intersection.get().filter(|item| !item.none).map(|_| view! { <h2>"두 묶음을 비교했어요"</h2> })}
                             {intersection.get().map(|item| view! { <>
@@ -756,7 +767,7 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
         {move || if let Some(group_id) = selected_group.get() {
             groups().into_iter().find(|group| group.id == group_id).map(|group| {
                 view! { <crate::screens::opinion_map_detail::GroupDetailSheet group=group
-                    article=selected_article token=token
+                    article=selected_article token=token common=common on_common_toggle=toggle_common
                     on_correct=Callback::new(move |()| { requested_group.set(String::new()); correction_open.set(true); })
                     on_close=Callback::new(move |()| selected_group.set(None))/> }.into_any()
             }).unwrap_or_else(|| view! { <span></span> }.into_any())

@@ -79,6 +79,8 @@ pub fn GroupDetailSheet(
   group: OpinionMapGroup,
   article: RwSignal<Option<Article>>,
   token: RwSignal<Option<String>>,
+  common: RwSignal<bool>,
+  on_common_toggle: Callback<()>,
   on_correct: Callback<()>,
   on_close: Callback<()>,
 ) -> impl IntoView {
@@ -142,8 +144,7 @@ pub fn GroupDetailSheet(
   });
   view! {
       // Booth parity: the whole screen dims under the group sheet, and a tap on the
-      // dim closes the sheet exactly like ×. The common-toggle row stays above this
-      // dim by its own stacking (opinion-map.css `.map-common-toggle-row`).
+      // dim closes the sheet exactly like ×.
       <div class="map-detail-dim" role="presentation" on:click=move |_| on_close.run(())></div>
       <section class=move || if expanded.get() { "map-detail-sheet is-expanded" } else { "map-detail-sheet" } role="dialog" aria-label="의견 묶음"
           on:touchstart=move |_| expanded.set(true)>
@@ -152,6 +153,12 @@ pub fn GroupDetailSheet(
           // Spec 6-3: the sheet names the cluster; the × above closes it.
           <h2 class="map-sheet-name">{group.name.clone()}</h2>
           <p class="map-sheet-count">{format!("댓글 {}개 · 이 이슈 댓글의 {}%", group.count, group.percent)}</p>
+          // 6-4 compare switch, moved here from the map top row (Figma 8010:977 shows it in
+          // the group sheet). Turning it on closes this sheet so two bubbles can be picked.
+          <div class="map-common-toggle-row map-sheet-common"><span>"공통 교차점 보기"</span>
+              <button type="button" role="switch" aria-checked=move || common.get().to_string() class="map-switch"
+                  on:click=move |_| on_common_toggle.run(())>{move || if common.get() { "켜짐" } else { "꺼짐" }}</button>
+          </div>
           {group.mine.then(|| view! { <div class="map-own-comment"><strong>"내 댓글도 이 묶음에 들어 있어요"</strong>
               {group.my_comment.clone().map(|comment| view! { <p>{comment.body}</p> })}
               <button type="button" class="map-link-button" on:click=move |_| on_correct.run(())>"분류 수정 요청"</button>
