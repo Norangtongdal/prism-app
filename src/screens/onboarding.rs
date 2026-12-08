@@ -146,7 +146,12 @@ pub fn Onboarding(screen: RwSignal<Screen>, step: u8) -> impl IntoView {
               <h1 class="onboard-title">{text.title}</h1>
               <p class="onboard-body">{text.body[0]}<br/>{text.body[1]}</p>
           </div>
-          <div class="onboard-illustration" aria-hidden="true">{illustration(step)}</div>
+          // The stage is the Figma Illustration frame (393x500). CSS scales it as
+          // one piece to fit the space left between the copy and the actions, so
+          // the art keeps its proportions and share of the screen on every device.
+          <div class="onboard-illustration" aria-hidden="true">
+              <div class="onboard-stage">{illustration(step)}</div>
+          </div>
           <div class="onboard-actions">
               <PageIndicator step=step/>
               <PrismButton label=label.to_owned() variant=ButtonVariant::Primary on_click=move |_| go_next()/>
@@ -175,8 +180,8 @@ fn PageIndicator(step: u8) -> impl IntoView {
   }
 }
 
-/// Inline coordinates are Figma px relative to the 393px-wide Illustration
-/// frame.
+/// Inline coordinates are Figma px inside the 393x500 Illustration frame
+/// (`.onboard-stage`), which CSS scales as a whole.
 fn place(left: u16, top: u16, size: u16) -> String { format!("left:{left}px;top:{top}px;width:{size}px") }
 
 /// A Figma `speech bubble` reason card: an 18px icon over two grey placeholder
@@ -230,7 +235,9 @@ fn illustration(step: u8) -> AnyView {
         {dot(107, 218, 16)}
         {bubble(super::interests_logic::icon_name(CATEGORIES[0]), 102, 106, 68)}
         {bubble(super::interests_logic::icon_name(CATEGORIES[1]), 58, 156, 56)}
-        <div class="onboard-chips is-decorative" style="left:46px;top:448px">
+        // Figma centers the chip row (left: 50%); the app's category count
+        // differs from the frame's four chips, so center instead of a fixed left.
+        <div class="onboard-chips is-decorative" style="top:448px">
             <span class="select-chip is-decorative is-highlighted"><img src=format!("{ICONS}/check.svg") alt=""/>{CATEGORIES[0]}</span>
             <span class="select-chip is-decorative is-highlighted"><img src=format!("{ICONS}/check.svg") alt=""/>{CATEGORIES[1]}</span>
             <span class="select-chip is-decorative">{CATEGORIES[2]}</span>
