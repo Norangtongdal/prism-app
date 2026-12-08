@@ -2,16 +2,19 @@
 //! sheet plus a completion step.
 //!
 //! Step 1 options come from the briefing's `thought_start`, so they need no
-//! request. Steps 2 and 3 ask `thought-next` as the user advances, and the
-//! draft comes from `thought-draft`. Every AI call has a local fallback, so the
-//! sheet never blocks on the network or the provider.
+//! request. Steps 2 and 3 ask `thought-next` as the user advances. The AI writes
+//! the completion draft from the answers (`thought-draft`), the user edits it,
+//! and 다듬기 rewrites it at once (DEC-261208-ai-draft-refine). Every AI call has
+//! a local fallback, so the sheet never blocks on the network or the provider:
+//! when the draft fails, the completion step keeps the skeleton tree and the
+//! user's own "왜냐하면" line.
 use {
   crate::{
     api,
     types::{
-      Article, Issue, Screen, ThoughtAnswer, ThoughtDraftRequest, ThoughtFlowAnswers, ThoughtFlowV2,
-      ThoughtNextAnswers, ThoughtNextRequest, ThoughtNextResponse, ThoughtStep2Answer, ThoughtStep3Answer,
-      ThoughtV2Payload,
+      Article, BoothDraftRequest, DraftAnswerLine, Issue, Screen, ThoughtAnswer, ThoughtDraftResponse,
+      ThoughtFlowAnswers, ThoughtFlowV2, ThoughtNextAnswers, ThoughtNextRequest, ThoughtNextResponse,
+      ThoughtStep2Answer, ThoughtStep3Answer, ThoughtV2Payload,
     },
   },
   leptos::{prelude::*, task::spawn_local},
@@ -24,6 +27,11 @@ const UNSURE: &str = "아직 모르겠어요";
 pub(crate) const UNSURE_STEP1: &str = "아직 잘 모르겠어요";
 const MAX_KEYWORDS: usize = 3;
 const MAX_TEXT: usize = 500;
+/// Shown when the first draft could not be written; the skeleton form stays.
+const DRAFT_FALLBACK_NOTE: &str =
+  "지금은 AI가 초안을 쓰지 못했어요. 고른 답으로 뼈대를 만들었으니 왜냐하면 뒤를 한 줄만 써 주세요.";
+/// Shown when 다듬기 could not rewrite the draft; the user's own text stays.
+const REFINE_FALLBACK_NOTE: &str = "지금은 AI가 초안을 다시 쓰지 못했어요. 지금 글 그대로 써도 괜찮아요.";
 /// Step-1 question for cached briefings without `thought_start` (the v1 copy).
 const LEGACY_STEP1_QUESTION: &str = "이 이슈에서 가장 중요하게 보는 점은 무엇인가요?";
 
@@ -231,15 +239,35 @@ pub(crate) fn because_prefill(step2_text: &str, step3_text: &str) -> String {
   [step2_text.trim(), step3_text.trim()].into_iter().filter(|text| !text.is_empty()).collect::<Vec<_>>().join(" ")
 }
 
-/// Words of the polished line, flagged when they were not in the user's line.
-pub(crate) fn polish_marks(original: &str, polished: &str) -> Vec<(String, bool)> {
-  let own: Vec<&str> = original.split_whitespace().collect();
-  polished.split_whitespace().map(|word| (word.to_owned(), !own.contains(&word))).collect()
+/// The answer lines the draft endpoint reads (`lines`, at most four), plus the
+/// user's current draft when 다듬기 rewrites it. Sending the answers as lines
+/// keeps every keyword, clue and free-text answer the user gave.
+pub(crate) fn draft_lines(answers: &ThoughtFlowAnswers, edited: Option<&str>) -> Vec<DraftAnswerLine> {
+  let mut lines = vec![
+    DraftAnswerLine { q: "1단계 쟁점".into(), a: answers.step1.value.trim().to_owned() },
+    DraftAnswerLine {
+      q: "2단계 생각".into(),
+      a: step2_summary(&answers.step2.keywords, answers.step2.clue.as_deref(), &answers.step2.text),
+    },
+    DraftAnswerLine {
+      q: "3단계 입장".into(),
+      a: step2_summary(&answers.step3.keywords, answers.step3.clue.as_deref(), &answers.step3.text),
+    },
+  ];
+  lines.retain(|line| !line.a.is_empty());
+  if let Some(edited) = edited.map(str::trim).filter(|text| !text.is_empty()) {
+    lines.push(DraftAnswerLine { q: "지난 초안(내가 고친 글)".into(), a: edited.to_owned() });
+  }
+  lines
 }
 
-const WHY_FALLBACK_QUESTION: &str = "왜 그렇게 생각하게 됐나요?";
-
-fn why_fallback_hints() -> Vec<String> { vec!["내 경험".into(), "걱정되는 점".into(), "기대하는 점".into()] }
+/// The draft to show, or `None` when the endpoint answered with its own
+/// fallback (budget cap, provider failure, rejected output) and the sheet must
+/// keep the text it already has.
+pub(crate) fn ai_draft(response: &ThoughtDraftResponse) -> Option<String> {
+  let text = response.draft.trim();
+  (!response.fallback && !text.is_empty()).then(|| text.chars().take(MAX_TEXT).collect())
+}
 
 /// Step-2 answer as sent to the API and as used for the step-3 summary.
 fn step2_summary(keywords: &[String], clue: Option<&str>, text: &str) -> String {
@@ -263,13 +291,25 @@ async fn next_options(request: ThoughtNextRequest, token: Option<String>, fallba
   }
 }
 
-/// The AI "왜냐하면" question and hints, or the local default.
-async fn why_for(answers: ThoughtFlowAnswers, token: Option<String>) -> (String, Vec<String>) {
-  let fallback = (WHY_FALLBACK_QUESTION.to_owned(), why_fallback_hints());
-  let Some(token) = token else { return fallback };
-  match api::thought_why(&ThoughtDraftRequest { answers }, &token).await {
-    Ok(response) if response.hints.len() == 3 && !response.question.trim().is_empty() => (response.question, response.hints),
-    _ => fallback,
+/// The AI draft for these answers, or `None` when signed out, the call fails,
+/// or the server answers with its fallback. `edited` is the user's current
+/// draft, sent along so 다듬기 rewrites their own words instead of ignoring them.
+async fn request_draft(
+  answers: &ThoughtFlowAnswers,
+  issue_id: i64,
+  edited: Option<&str>,
+  token: Option<String>,
+) -> Option<String> {
+  let token = token?;
+  let request = BoothDraftRequest {
+    answers: answers.clone(),
+    issue_id,
+    issue_title: None,
+    lines: draft_lines(answers, edited),
+  };
+  match api::thought_draft(&request, &token).await {
+    Ok(response) => ai_draft(&response),
+    Err(_) => None,
   }
 }
 
@@ -279,6 +319,14 @@ enum BufferState {
   Missing,
   Failed(String),
   Ready,
+}
+
+/// Which completion step is shown: the AI draft, or the skeleton form used
+/// when the draft could not be written (signed out, provider, budget, fallback).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum DraftMode {
+  Ai,
+  Skeleton,
 }
 
 /// Every signal the sheet reads or writes. `Copy`, so closures capture it freely.
@@ -299,13 +347,13 @@ struct Flow {
   step3_text:        RwSignal<String>,
   step3_clue:        RwSignal<Option<String>>,
   step3_options:     RwSignal<Option<Options>>,
-  /// The user's own "왜냐하면" line (the skeleton is derived from the answers).
+  /// The completion text: the AI draft the user edits, or the "왜냐하면" line
+  /// in the fallback form (the skeleton is derived from the answers).
   draft:             RwSignal<String>,
-  why_question:      RwSignal<String>,
-  why_hints:         RwSignal<Vec<String>>,
-  /// A 다듬기 proposal waiting for the user's choice.
-  polished:          RwSignal<Option<String>>,
-  polish_note:       RwSignal<String>,
+  /// The completion form the sheet shows; see [`DraftMode`].
+  draft_mode:        RwSignal<DraftMode>,
+  /// The 다듬기 or fallback message under the draft.
+  note:              RwSignal<String>,
   /// True while a question or the draft is being prepared; disables the advance buttons.
   loading:           RwSignal<bool>,
   error:             RwSignal<String>,
@@ -331,10 +379,8 @@ impl Flow {
       step3_clue:        RwSignal::new(None),
       step3_options:     RwSignal::new(None),
       draft:             RwSignal::new(String::new()),
-      why_question:      RwSignal::new(WHY_FALLBACK_QUESTION.to_owned()),
-      why_hints:         RwSignal::new(why_fallback_hints()),
-      polished:          RwSignal::new(None),
-      polish_note:       RwSignal::new(String::new()),
+      draft_mode:        RwSignal::new(DraftMode::Skeleton),
+      note:              RwSignal::new(String::new()),
       loading:           RwSignal::new(false),
       error:             RwSignal::new(String::new()),
       generation:        RwSignal::new(0),
@@ -359,10 +405,8 @@ impl Flow {
     self.step3_clue.set(None);
     self.step3_options.set(None);
     self.draft.set(String::new());
-    self.why_question.set(WHY_FALLBACK_QUESTION.to_owned());
-    self.why_hints.set(why_fallback_hints());
-    self.polished.set(None);
-    self.polish_note.set(String::new());
+    self.draft_mode.set(DraftMode::Skeleton);
+    self.note.set(String::new());
     self.loading.set(false);
     self.error.set(String::new());
   }
@@ -392,10 +436,14 @@ impl Flow {
     )
   }
 
-  /// The text that is posted or saved: skeleton + the user's own reason.
+  /// The text that is posted or saved: the AI draft as the user edited it, or
+  /// the skeleton plus the user's own reason in the fallback form.
   fn composed(self) -> Option<String> {
     let answers = self.answers()?;
-    Some(compose(&skeleton(&answers), &self.draft.get_untracked()))
+    Some(match self.draft_mode.get_untracked() {
+      DraftMode::Ai => self.draft.get_untracked().trim().chars().take(MAX_TEXT).collect(),
+      DraftMode::Skeleton => compose(&skeleton(&answers), &self.draft.get_untracked()),
+    })
   }
 
   fn has_step1_answer(self) -> bool {
@@ -554,54 +602,66 @@ pub fn ThoughtBuffer(
     });
   });
 
-  // 정리 보기: the skeleton comes from the answers at once; the user writes the
-  // reason. Only the "왜냐하면" question and hint words are asked of the AI.
+  // 정리 보기: the AI writes the whole draft from the answers
+  // (DEC-261208-ai-draft-refine). The skeleton form is shown at once, so a slow
+  // or failed draft never blocks the sheet; the AI text replaces it on arrival.
   let make_draft = Callback::new(move |()| {
+    let Some(setup) = flow.setup.get_untracked() else { return };
     let Some(answers) = flow.answers() else { return };
     flow.error.set(String::new());
-    flow.polished.set(None);
-    flow.polish_note.set(String::new());
+    flow.note.set(String::new());
+    flow.draft_mode.set(DraftMode::Skeleton);
     let budget = line_budget(&skeleton(&answers));
-    flow.draft.set(fit_line(&because_prefill(&flow.step2_text.get_untracked(), &flow.step3_text.get_untracked()), budget));
-    flow.why_question.set(WHY_FALLBACK_QUESTION.to_owned());
-    flow.why_hints.set(why_fallback_hints());
+    let initial = fit_line(&because_prefill(&flow.step2_text.get_untracked(), &flow.step3_text.get_untracked()), budget);
+    flow.draft.set(initial.clone());
     flow.step.set(4);
+    flow.loading.set(true);
     let run = flow.generation.get_untracked();
     let auth = token.get_untracked();
     spawn_local(async move {
-      let (question, hints) = why_for(answers, auth).await;
-      if flow.generation.get_untracked() == run {
-        flow.why_question.set(question);
-        flow.why_hints.set(hints);
-      }
-    });
-  });
-
-  // 다듬기 (선택): spelling and connectives only; the user accepts or keeps their line.
-  let polish = Callback::new(move |()| {
-    let line = flow.draft.get_untracked().trim().to_owned();
-    let Some(auth) = token.get_untracked() else { return };
-    if line.is_empty() {
-      return;
-    }
-    flow.loading.set(true);
-    flow.polish_note.set(String::new());
-    let run = flow.generation.get_untracked();
-    spawn_local(async move {
-      let result = api::thought_polish(&line, &auth).await;
+      let draft = request_draft(&answers, setup.issue_id, None, auth).await;
       if flow.generation.get_untracked() != run {
         return;
       }
       flow.loading.set(false);
-      // The user kept typing: this proposal no longer matches their line.
-      if flow.draft.get_untracked().trim() != line {
+      match draft {
+        // The user typed their own reason while the draft was in flight: that
+        // text is theirs, so the late AI draft never replaces it.
+        Some(_) if flow.draft.get_untracked() != initial => {},
+        Some(text) => {
+          flow.draft.set(text);
+          flow.draft_mode.set(DraftMode::Ai);
+        },
+        None => flow.note.set(DRAFT_FALLBACK_NOTE.into()),
+      }
+    });
+  });
+
+  // 다듬기: rewrite the whole draft at once from the answers and the current
+  // edits, and put the new AI draft in place. When the rewrite fails the user's
+  // text stays as it is.
+  let refine = Callback::new(move |()| {
+    let Some(setup) = flow.setup.get_untracked() else { return };
+    let Some(answers) = flow.answers() else { return };
+    let edited = (flow.draft_mode.get_untracked() == DraftMode::Ai)
+      .then(|| flow.draft.get_untracked().trim().to_owned())
+      .filter(|text| !text.is_empty());
+    flow.loading.set(true);
+    flow.note.set(String::new());
+    let run = flow.generation.get_untracked();
+    let auth = token.get_untracked();
+    spawn_local(async move {
+      let draft = request_draft(&answers, setup.issue_id, edited.as_deref(), auth).await;
+      if flow.generation.get_untracked() != run {
         return;
       }
-      match result {
-        Ok(response) if response.fallback => flow.polish_note.set("지금은 다듬을 수 없어요. 지금 문장 그대로 써도 괜찮아요.".into()),
-        Ok(response) if response.changed && response.text.trim() != line => flow.polished.set(Some(response.text)),
-        Ok(_) => flow.polish_note.set("고칠 곳이 없어요. 지금 문장 그대로 좋아요.".into()),
-        Err(_) => flow.polish_note.set("지금은 다듬을 수 없어요. 지금 문장 그대로 써도 괜찮아요.".into()),
+      flow.loading.set(false);
+      match draft {
+        Some(text) => {
+          flow.draft.set(text);
+          flow.draft_mode.set(DraftMode::Ai);
+        },
+        None => flow.note.set(REFINE_FALLBACK_NOTE.into()),
       }
     });
   });
@@ -688,7 +748,7 @@ pub fn ThoughtBuffer(
                                   1 => step_one(flow, setup.clone(), go_two, skip).into_any(),
                                   2 => step_two(flow, go_three).into_any(),
                                   3 => step_three(flow, make_draft).into_any(),
-                                  _ => step_complete(flow, hand_off, save_private, polish).into_any(),
+                                  _ => step_complete(flow, hand_off, save_private, refine).into_any(),
                               }}
                           </> }.into_any(),
                       }
@@ -964,7 +1024,7 @@ fn step_three(flow: Flow, next: Callback<()>) -> AnyView {
   .into_any()
 }
 
-fn step_complete(flow: Flow, hand_off: Callback<()>, save_private: Callback<()>, polish: Callback<()>) -> AnyView {
+fn step_complete(flow: Flow, hand_off: Callback<()>, save_private: Callback<()>, refine: Callback<()>) -> AnyView {
   let trail_one = move || flow.step1.with(|answer| answer.as_ref().map(|picked| picked.value.clone()).unwrap_or_default());
   let trail_two = move || {
     let clue = flow.step2_clue.get();
@@ -981,73 +1041,55 @@ fn step_complete(flow: Flow, hand_off: Callback<()>, save_private: Callback<()>,
     flow.answers().map(|answers| skeleton(&answers)).unwrap_or_default()
   };
   let budget = Memo::new(move |_| line_budget(&frame()));
-  let input_ref = NodeRef::<leptos::html::Textarea>::new();
-  let set_line = move |value: String| {
-    let value = fit_line(&value, budget.get_untracked());
-    flow.draft.set(value.clone());
-    flow.polished.set(None);
-    flow.polish_note.set(String::new());
-    if let Some(el) = input_ref.get_untracked() {
-      el.set_value(&value);
-    }
+  let ai_mode = move || flow.draft_mode.get() == DraftMode::Ai;
+  let empty = move || match flow.draft_mode.get() {
+    DraftMode::Ai => flow.draft.with(|text| text.trim().is_empty()),
+    DraftMode::Skeleton => frame().trim().is_empty() && flow.draft.with(|text| text.trim().is_empty()),
   };
-  let add_hint = move |hint: String| {
-    let current = flow.draft.get_untracked();
-    let joined = if current.trim().is_empty() { hint } else { format!("{} {hint}", current.trim_end()) };
-    set_line(joined);
-  };
-  let empty = move || frame().trim().is_empty() && flow.draft.with(|text| text.trim().is_empty());
   view! { <div class="thought-buffer-body">
       <section class="thought-buffer-step thought-buffer-complete">
           <h3>"내 생각 정리"</h3>
-          <p class="thought-buffer-hint">"고른 답으로 뼈대를 만들었어요. 왜 그렇게 생각하는지는 내 말로 한 줄만 써 주세요."</p>
+          <p class="thought-buffer-hint">{move || if ai_mode() {
+              "AI가 고른 답으로 초안을 썼어요. 내 말로 고친 뒤 다듬기를 누르면 AI가 다시 써요."
+          } else {
+              "고른 답으로 뼈대를 만들었어요. 왜냐하면 뒤를 한 줄만 써 주세요."
+          }}</p>
           <ol class="thought-buffer-trail">
               <li><span>"1 쟁점"</span><strong>{trail_one}</strong></li>
               <li><span>"2 생각 확장"</span><strong>{trail_two}</strong></li>
               <li><span>"3 입장 구체화"</span><strong>{trail_three}</strong></li>
           </ol>
-          <div class="thought-own-preview" aria-label="게시될 문장 미리보기">
-              <span class="thought-own-frame">{frame}</span>
-              {move || { let line = flow.draft.get(); (!line.trim().is_empty()).then(|| view! { <>
-                  <span class="thought-own-frame">" 왜냐하면 "</span><strong class="thought-own-words">{line.trim().to_owned()}</strong>
-              </> }) }}
-          </div>
-          <label class="thought-buffer-field thought-own-field">
-              <span class="thought-own-question">{move || flow.why_question.get()}</span>
-              <span class="thought-own-prefix">"왜냐하면"</span>
-              <textarea node_ref=input_ref maxlength=move || budget.get().to_string() placeholder="____" prop:value=flow.draft.get_untracked()
-                  on:input=move |event| {
-                      let typed = event_target_value(&event);
-                      let fitted = fit_line(&typed, budget.get_untracked());
-                      if fitted != typed { if let Some(el) = input_ref.get_untracked() { el.set_value(&fitted); } }
-                      flow.draft.set(fitted);
-                      flow.polished.set(None);
-                      flow.polish_note.set(String::new());
-                  }></textarea>
-              <small class="thought-buffer-count-text">{move || format!("한 단어도 괜찮아요. 비워 둬도 올릴 수 있어요. · {} / {}", flow.draft.get().chars().count(), budget.get())}</small>
-          </label>
-          <div class="thought-own-hints" role="group" aria-label="생각을 여는 단어">
-              {move || flow.why_hints.get().into_iter().map(|hint| {
-                  let label = hint.clone();
-                  view! { <button type="button" class="thought-chip" on:click=move |_| add_hint(hint.clone())>{label}</button> }
-              }).collect_view()}
-          </div>
+          {move || if ai_mode() {
+              view! { <label class="thought-buffer-field thought-own-field">
+                  <span>"AI 초안 "<small>"눌러서 수정"</small></span>
+                  <textarea maxlength=MAX_TEXT.to_string() placeholder="정리 초안" prop:value=move || flow.draft.get()
+                      on:input=move |event| flow.draft.set(event_target_value(&event))></textarea>
+                  <small class="thought-buffer-count-text">{move || format!("{} / {}", flow.draft.get().chars().count(), MAX_TEXT)}</small>
+              </label> }.into_any()
+          } else {
+              view! { <>
+                  <div class="thought-own-preview" aria-label="게시될 문장 미리보기">
+                      <span class="thought-own-frame">{frame}</span>
+                      {move || { let line = flow.draft.get(); (!line.trim().is_empty()).then(|| view! { <>
+                          <span class="thought-own-frame">" 왜냐하면 "</span><strong class="thought-own-words">{line.trim().to_owned()}</strong>
+                      </> }) }}
+                  </div>
+                  <label class="thought-buffer-field thought-own-field">
+                      <span class="thought-own-prefix">"왜냐하면"</span>
+                      <textarea maxlength=move || budget.get().to_string() placeholder="____" prop:value=move || flow.draft.get()
+                          on:input=move |event| {
+                              let typed = event_target_value(&event);
+                              flow.draft.set(fit_line(&typed, budget.get_untracked()));
+                          }></textarea>
+                      <small class="thought-buffer-count-text">{move || format!("한 단어도 괜찮아요. 비워 둬도 올릴 수 있어요. · {} / {}", flow.draft.get().chars().count(), budget.get())}</small>
+                  </label>
+              </> }.into_any()
+          }}
+          {move || (flow.loading.get() && flow.note.get().is_empty()).then(|| view! { <p class="thought-buffer-hint" role="status">"AI 초안을 쓰는 중…"</p> })}
           <div class="thought-own-polish">
-              <button type="button" class="text-button" disabled=move || flow.loading.get() || flow.draft.with(|text| text.trim().is_empty())
-                  on:click=move |_| polish.run(())>{move || if flow.loading.get() { "다듬는 중…" } else { "다듬기 (선택) · 맞춤법과 연결만" }}</button>
-              {move || flow.polished.get().map(|proposal| {
-                  let original = flow.draft.get_untracked();
-                  let marks = polish_marks(&original, &proposal);
-                  let accept = proposal.clone();
-                  view! { <div class="thought-own-proposal" role="status">
-                      <p>{marks.into_iter().map(|(word, changed)| if changed { view! { <mark>{word}</mark>" " }.into_any() } else { view! { {word}" " }.into_any() }).collect_view()}</p>
-                      <div class="thought-own-proposal-actions">
-                          <button type="button" class="text-button" on:click=move |_| set_line(accept.clone())>"이대로 쓰기"</button>
-                          <button type="button" class="text-button" on:click=move |_| flow.polished.set(None)>"원래대로"</button>
-                      </div>
-                  </div> }
-              })}
-              {move || (!flow.polish_note.get().is_empty()).then(|| view! { <p class="thought-buffer-hint" role="status">{flow.polish_note.get()}</p> })}
+              <button type="button" class="text-button" disabled=move || flow.loading.get() || empty()
+                  on:click=move |_| refine.run(())>{move || if flow.loading.get() { "초안 다시 쓰는 중…" } else { "다듬기 · AI가 초안을 다시 써요" }}</button>
+              {move || (!flow.note.get().is_empty()).then(|| view! { <p class="thought-buffer-hint" role="status">{flow.note.get()}</p> })}
           </div>
           {private_note_public()}
           {move || (!flow.error.get().is_empty()).then(|| view! { <p class="form-error" role="alert">{flow.error.get()}</p> })}
@@ -1141,11 +1183,16 @@ fn apply_fixture(
       flow.step2_text.set("정답을 맞혔는지뿐 아니라, 왜 그 답을 골랐는지 설명하는 과정을 평가해야 할 것 같아요.".into());
       flow.step3_keywords.set(vec!["근거 설명".into()]);
       flow.step3_text.set("정보가 맞는지 판단하고, 자기 말로 근거를 설명하는 능력이요.".into());
-      flow.draft.set("정답만 외우면 AI가 틀려도 알아채지 못하니까요".into());
+      flow.draft_mode.set(DraftMode::Ai);
+      flow.draft.set(
+        "저는 지식 시험의 의미가 달라져야 한다고 봅니다. 정답만 외우기보다 왜 그 답을 골랐는지 설명하는 과정을 평가해야 한다고 생각합니다."
+          .into(),
+      );
     },
     F::FromComment => {
       flow.step1.set(Some(step1));
       flow.step.set(4);
+      flow.draft_mode.set(DraftMode::Skeleton);
       flow.draft.set("저는 이동 편의가 중요하다고 생각해요.".into());
     },
   }
@@ -1155,10 +1202,11 @@ fn apply_fixture(
 mod tests {
   use {
     super::{
-      MAX_KEYWORDS, MAX_TEXT, UNSURE, UNSURE_STEP1, IssueLookupTarget, build_answers_with_clues, because_prefill, compose, fit_line, line_budget, polish_marks, skeleton,
-      issue_lookup_target, step2_summary, toggle_keyword,
+      MAX_KEYWORDS, MAX_TEXT, UNSURE, UNSURE_STEP1, IssueLookupTarget, ai_draft, build_answers_with_clues,
+      because_prefill, compose, draft_lines, fit_line, line_budget, skeleton, issue_lookup_target, step2_summary,
+      toggle_keyword,
     },
-    crate::types::ThoughtAnswer,
+    crate::types::{ThoughtAnswer, ThoughtDraftResponse},
   };
 
   fn strings(items: &[&str]) -> Vec<String> {
@@ -1237,11 +1285,33 @@ mod tests {
   }
 
   #[test]
-  fn polish_marks_only_words_the_user_did_not_write() {
-    assert_eq!(
-      polish_marks("감독관 이 너무 적어서", "감독관이 너무 적어서"),
-      vec![("감독관이".to_owned(), true), ("너무".to_owned(), false), ("적어서".to_owned(), false)]
-    );
+  fn draft_lines_carry_every_answer_and_the_edited_draft() {
+    let step1 = ThoughtAnswer { kind: "choice".into(), value: "지식 시험의 의미".into() };
+    let answers = build_answers_with_clues(&step1, &strings(&["사고 과정"]), " 이유 ", None, &strings(&["근거 설명"]), "", None).unwrap();
+    let lines = draft_lines(&answers, None);
+    assert_eq!(lines.len(), 3);
+    assert_eq!(lines[0].a, "지식 시험의 의미");
+    assert_eq!(lines[1].a, "사고 과정 · 이유");
+    assert_eq!(lines[2].a, "근거 설명");
+    // 다듬기 sends the user's current draft as the fourth line, which is the
+    // endpoint's maximum (prism-api `validateThoughtDraftRequest`).
+    let refined = draft_lines(&answers, Some(" 내가 고친 초안 "));
+    assert_eq!(refined.len(), 4);
+    assert_eq!(refined[3].a, "내가 고친 초안");
+    assert!(refined[3].q.contains("초안"));
+    assert_eq!(draft_lines(&answers, Some("   ")).len(), 3, "a blank edit adds no line");
+  }
+
+  #[test]
+  fn ai_draft_keeps_the_text_only_when_the_endpoint_really_wrote_it() {
+    let real = ThoughtDraftResponse { draft: "  저는 시험이 공정해야 한다고 봅니다.  ".into(), fallback: false };
+    assert_eq!(ai_draft(&real).as_deref(), Some("저는 시험이 공정해야 한다고 봅니다."));
+    let fallback = ThoughtDraftResponse { draft: "저는 답을 이어 붙인 글입니다.".into(), fallback: true };
+    assert_eq!(ai_draft(&fallback), None, "a fallback draft keeps the sheet's own text");
+    let blank = ThoughtDraftResponse { draft: "   ".into(), fallback: false };
+    assert_eq!(ai_draft(&blank), None);
+    let long = ThoughtDraftResponse { draft: "가".repeat(MAX_TEXT + 100), fallback: false };
+    assert_eq!(ai_draft(&long).map(|text| text.chars().count()), Some(MAX_TEXT));
   }
 
   #[test]

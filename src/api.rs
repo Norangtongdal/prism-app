@@ -159,25 +159,14 @@ pub async fn thought_next(
   request("POST", "/v1/ai/thought-next", Some(token), Some(payload)).await
 }
 
-/// AI draft of the v2 thought from the answers only (`POST /v1/ai/thought-draft`).
+/// AI draft of the v2 thought from the answers (`POST /v1/ai/thought-draft`).
+/// The completion step and 다듬기 send the answers as `lines`, plus the user's
+/// current draft when they rewrite it (DEC-261208-ai-draft-refine).
 pub async fn thought_draft(
   payload: &crate::types::BoothDraftRequest,
   token: &str,
 ) -> Result<crate::types::ThoughtDraftResponse, String> {
   request("POST", "/v1/ai/thought-draft", Some(token), Some(payload)).await
-}
-
-/// The "왜냐하면" question and hint words (`POST /v1/ai/thought-why`).
-pub async fn thought_why(
-  payload: &crate::types::ThoughtDraftRequest,
-  token: &str,
-) -> Result<crate::types::ThoughtWhyResponse, String> {
-  request("POST", "/v1/ai/thought-why", Some(token), Some(payload)).await
-}
-
-/// Optional 다듬기 of the user's own line (`POST /v1/ai/thought-polish`).
-pub async fn thought_polish(text: &str, token: &str) -> Result<crate::types::ThoughtPolishResponse, String> {
-  request("POST", "/v1/ai/thought-polish", Some(token), Some(&serde_json::json!({ "text": text }))).await
 }
 
 /// Saves a v2 thought privately (`POST /v1/me/thoughts`).

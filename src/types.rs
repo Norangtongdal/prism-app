@@ -320,11 +320,6 @@ pub struct ThoughtNextResponse {
 }
 
 #[derive(Clone, Debug, Serialize)]
-pub struct ThoughtDraftRequest {
-  pub answers: ThoughtFlowAnswers,
-}
-
-#[derive(Clone, Debug, Serialize)]
 pub struct BoothDraftRequest {
   pub answers: ThoughtFlowAnswers,
   pub issue_id: i64,
@@ -339,26 +334,7 @@ pub struct DraftAnswerLine {
   pub a: String,
 }
 
-/// `POST /v1/ai/thought-why`: one question and three hint words for "왜냐하면".
-#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
-pub struct ThoughtWhyResponse {
-  pub question: String,
-  pub hints:    Vec<String>,
-  #[serde(default)]
-  pub fallback: bool,
-}
-
-/// `POST /v1/ai/thought-polish`: spelling/connectives only; `changed` is false
-/// when the server kept the original.
-#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
-pub struct ThoughtPolishResponse {
-  pub text:     String,
-  pub changed:  bool,
-  /// True when the server could not polish (budget, provider, rejected output).
-  #[serde(default)]
-  pub fallback: bool,
-}
-
+/// `POST /v1/ai/thought-draft`: the AI draft of a v2 thought.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct ThoughtDraftResponse {
   pub draft:    String,
