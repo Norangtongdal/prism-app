@@ -15,7 +15,6 @@ pub(super) struct ViewState {
   pub screen:              RwSignal<Screen>,
   pub token:               Option<RwSignal<Option<String>>>,
   pub leave_to:            Option<RwSignal<Option<Screen>>>,
-  pub selected:            Option<RwSignal<Option<crate::types::Article>>>,
   pub comments:            RwSignal<CommentsState>,
   pub issue_header:        RwSignal<Option<crate::types::IssueHeader>>,
   pub save_control:        crate::screens::issue_tabs::IssueSaveControl,
@@ -82,7 +81,6 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
     screen,
     token,
     leave_to,
-    selected,
     comments,
     issue_header,
     save_control,
@@ -152,9 +150,12 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                 view! { <span></span> }.into_any()
             } else if let Some(header) = issue_header.get() {
                 view! { <crate::components::issue_header::IssueHeaderView header=header/> }.into_any()
-            } else { selected.and_then(|state| state.get().map(|article| view! {
-                <header class="comments-issue-header"><p class="eyebrow">{article.category}</p><h1>{article.title}</h1></header>
-            }.into_any())).unwrap_or_else(|| view! { <span></span> }.into_any()) }}
+            } else {
+                // Only the resolved issue has a header. The selected article's own
+                // title used to stand in here, which showed the original article
+                // headline on every tab switch until the issue lookup answered.
+                view! { <span></span> }.into_any()
+            }}
             {move || if in_thread() {
                 view! { <header class="comments-replies-header">
                     <button type="button" aria-label="댓글 목록으로" on:click=move |_| { thread_root.set(None); back_from_replies.run(()); }>"‹"</button>

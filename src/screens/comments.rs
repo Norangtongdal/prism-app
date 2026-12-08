@@ -573,7 +573,6 @@ pub fn Comments(
       screen,
       token,
       leave_to,
-      selected,
       comments,
       issue_header,
       save_control,
