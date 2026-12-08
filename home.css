@@ -34,7 +34,8 @@
 .home-issue-meta-right { display: flex; align-items: center; gap: 4px; }
 .home-issue-time { color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); white-space: nowrap; }
 /* MVP 4-6 entry: the source count is plain meta text that opens the sources sheet (Figma 8010:156). */
-.home-source-count { display: inline; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.home-source-count { display: inline; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.home-source-count:hover { transform: none; filter: none; }
 .home-reason-trigger { display: grid; width: 24px; height: 24px; min-width: 24px; min-height: 24px; place-items: center; padding: 0; border-radius: 50%; background: transparent; }
 .home-reason-trigger img { width: 16px; height: 16px; filter: none; }
 .home-issue-open { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; width: 100%; min-height: 0; justify-items: stretch; gap: 4px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--prism-color-text-strong); text-align: left; }
@@ -132,5 +133,7 @@
 .thought-buffer-sheet .thought-buffer-step footer { display: grid; gap: 8px; }
 .thought-buffer-sheet .thought-buffer-step footer .prism-button { width: 100%; white-space: normal; }
 
-/* Figma 8010:156: a 76px representative photo at the card right; text wraps beside it. */
-.home-issue-thumb { float: right; width: 76px; height: 76px; object-fit: cover; border-radius: 12px; margin: 0 0 8px 12px; }
+/* Home card photo (2026-12 design): a full-width 3:1 banner (360x120 artwork) between
+   the category/meta row and the title; 8px above (card gap) and 8px below
+   (4px open-button gap + 4px margin). Cards without a photo show none. */
+.home-issue-thumb { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; margin: 0 0 4px; object-fit: cover; border-radius: 12px; background: var(--prism-color-bg-subtle, #f2f2f3); }
