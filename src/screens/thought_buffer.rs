@@ -133,7 +133,7 @@ fn setup_from(issue: &Issue) -> Setup {
   }
 }
 
-/// Keyword toggle for step 2 and 3: at most three choices, and "아직 모르겠어요"
+/// Keyword toggle for step 3: at most three choices, and "아직 모르겠어요"
 /// is exclusive (it clears the other keywords).
 fn toggle_keyword(current: &[String], value: &str) -> Vec<String> {
   if value == UNSURE {
@@ -146,6 +146,18 @@ fn toggle_keyword(current: &[String], value: &str) -> Vec<String> {
     next.push(value.to_owned());
   }
   next
+}
+
+/// Step-2 keyword pick: one choice at most, like the booth stage-2 card. Tapping
+/// the picked keyword clears it and picking another replaces it, so two step-2
+/// keywords can never be on at once (DEC-261208-step2-single-keyword). The step-2
+/// keyword only selects which step-3 question to ask — prism-api `authoredNext`
+/// reads the first match — so a second one would change nothing.
+fn pick_one(current: &[String], value: &str) -> Vec<String> {
+  match current.iter().position(|item| item == value) {
+    Some(_) => Vec::new(),
+    None => vec![value.to_owned()],
+  }
 }
 
 /// Builds the v2 answers. `None` until step 2 and step 3 each hold something
@@ -872,7 +884,7 @@ fn step_two(flow: Flow, next: Callback<()>) -> AnyView {
           let pick = keyword.clone();
           let selected: Arc<dyn Fn() -> bool + Send + Sync> = Arc::new(move || flow.step2_keywords.with(|items| items.contains(&check)));
           let on_pick: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
-            let next_keywords = toggle_keyword(&flow.step2_keywords.get_untracked(), &pick);
+            let next_keywords = pick_one(&flow.step2_keywords.get_untracked(), &pick);
             if !next_keywords.iter().any(|item| item == UNSURE) {
               flow.step2_clue.set(None);
             }
@@ -885,7 +897,10 @@ fn step_two(flow: Flow, next: Callback<()>) -> AnyView {
   };
   let unsure_selected: Arc<dyn Fn() -> bool + Send + Sync> = Arc::new(move || flow.step2_keywords.with(|items| items.iter().any(|item| item == UNSURE)));
   let unsure_pick: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
-    let next_keywords = toggle_keyword(&flow.step2_keywords.get_untracked(), UNSURE);
+    let next_keywords = pick_one(&flow.step2_keywords.get_untracked(), UNSURE);
+    if !next_keywords.iter().any(|item| item == UNSURE) {
+      flow.step2_clue.set(None);
+    }
     flow.step2_keywords.set(next_keywords);
   });
   let clue_section = move || {
@@ -1209,8 +1224,8 @@ mod tests {
   use {
     super::{
       MAX_KEYWORDS, MAX_TEXT, UNSURE, UNSURE_STEP1, IssueLookupTarget, ai_draft, build_answers_with_clues,
-      because_prefill, compose, draft_lines, fit_line, line_budget, skeleton, issue_lookup_target, step2_summary,
-      toggle_keyword,
+      because_prefill, compose, draft_lines, fit_line, line_budget, pick_one, skeleton, issue_lookup_target,
+      step2_summary, toggle_keyword,
     },
     crate::types::{ThoughtAnswer, ThoughtDraftResponse},
   };
@@ -1225,6 +1240,21 @@ mod tests {
     assert_eq!(issue_lookup_target(Some(8171), Some(42)), Some(IssueLookupTarget::Issue(8171)));
     assert_eq!(issue_lookup_target(None, Some(42)), Some(IssueLookupTarget::Article(42)));
     assert_eq!(issue_lookup_target(None, None), None);
+  }
+
+  #[test]
+  fn step2_picks_one_keyword_at_a_time() {
+    // The user's report (2026-12-08): step 2 let two keyword chips be on at once.
+    assert_eq!(pick_one(&[], "사고 과정"), strings(&["사고 과정"]));
+    assert_eq!(pick_one(&strings(&["사고 과정"]), "지식 활용"), strings(&["지식 활용"]), "a new pick replaces the old one");
+    assert_eq!(pick_one(&strings(&["사고 과정"]), "사고 과정"), Vec::<String>::new(), "the same pick toggles off");
+    assert_eq!(pick_one(&strings(&["사고 과정"]), UNSURE), strings(&[UNSURE]));
+    assert_eq!(pick_one(&strings(&[UNSURE]), "사고 과정"), strings(&["사고 과정"]));
+    assert_eq!(pick_one(&strings(&[UNSURE]), UNSURE), Vec::<String>::new());
+    // Whatever the path, step 2 never holds two keywords.
+    for next in [pick_one(&strings(&["a"]), "b"), pick_one(&strings(&[UNSURE]), "b"), pick_one(&[], "b")] {
+      assert!(next.len() <= 1);
+    }
   }
 
   #[test]
