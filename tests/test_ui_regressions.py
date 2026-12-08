@@ -299,14 +299,28 @@ class MvpAnonymousIdentityTest(unittest.TestCase):
 
     def test_ai_comment_draft_failure_keeps_the_composer_usable(self):
         api = read("src/api.rs")
+        app = read("src/app.rs")
+        buffer = read("src/screens/thought_buffer.rs")
+        comments = read("src/screens/comments.rs")
         # DEC-261124-thought-v2-edit-7d1b (ff3e69e) replaced the standalone AI
         # comment-draft request with the thought sheet's "이 정리로 댓글 초안
         # 쓰기" hand-off, so the composer no longer calls that endpoint.
-        self.assertNotIn("\"/v1/ai/comment-draft\"", api)
-        buffer = read("src/screens/thought_buffer.rs")
-        self.assertIn("comment_draft.set(Some(draft));", buffer)
-        comments = read("src/screens/comments.rs")
-        self.assertIn("pending_comment_draft", comments)
+        self.assertNotIn('"/v1/ai/comment-draft"', api + app + buffer + comments)
+
+        # D-10 and D-12 verify the visible draft, no automatic post, and the
+        # fallback on AI failure. This guard checks the wiring across remounts.
+        start = "let hand_off = Callback::new(move |()| {"
+        self.assertIn(start, buffer)
+        hand_off = buffer.split(start, 1)[1].split("\n  });", 1)[0]
+        self.assertIn("comment_draft.set(Some(super::comments_state::framed_draft(random_frame_index(), &draft)));", hand_off)
+        self.assertIn("screen.set(Screen::Comments);", hand_off)
+        self.assertNotIn("api::", hand_off)
+        self.assertIn("comment_draft=pending_comment_draft", app)
+        self.assertIn("if let Some(draft) = pending_comment_draft.get()", app)
+        self.assertIn("comments_composer.set(draft);", app)
+        self.assertIn("pending_comment_draft.set(None);", app)
+        self.assertIn("composer_draft=comments_composer", app)
+        self.assertIn("let composer_text = composer_draft.unwrap_or(composer_text);", comments)
 
 
 class MvpHiddenEntryPointTest(unittest.TestCase):
