@@ -144,18 +144,27 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .splash .splash-slogan { margin: 0; line-height: 20px; text-align: center; }
 .onboard-screen { display: flex; flex: 1; flex-direction: column; min-height: 100svh; background: white; padding-top: env(safe-area-inset-top); overflow: hidden; }
 .onboard-screen.is-subtle { background: var(--prism-brand-subtle); }
-.onboard-topbar { display: flex; justify-content: flex-end; padding: 4px 8px; }
+/* Figma Top bar 8066:16719: 48px tall, close icon centered at x=365. The 44px
+   hit area keeps that center with 2px/6px padding. */
+.onboard-topbar { display: flex; flex: none; justify-content: flex-end; height: 48px; padding: 2px 6px; }
 .icon-button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 10px; border-radius: 50%; background: transparent; }
 .icon-button img { width: 22px; height: 22px; }
 /* Booth icon button `bt-icon-btn` 44x44 (booth.css:146). */
 .onboard-topbar .onboard-close { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 8px; }
 .onboard-topbar .icon-button img { width: 24px; height: 24px; }
-.onboard-copy { display: flex; flex-direction: column; gap: 12px; padding: 24px 20px 0; }
-/* O1: booth renders this screen, so 24/32/700 stays; ink matches the app nickname heading. */
-.onboard-title { font-size: 24px; font-weight: var(--prism-font-weight-bold); line-height: 32px; color: var(--prism-color-text-primary); letter-spacing: normal; }
-/* Booth body `bt-t15`: 15/24 regular (booth.css:35). */
-.onboard-body { margin: 0; color: var(--prism-muted); font-size: var(--prism-font-body-15); font-weight: var(--prism-font-weight-regular); line-height: var(--prism-line-body-15-regular); }
-.onboard-illustration { position: relative; flex: 1; min-height: 280px; overflow: hidden; }
+.onboard-copy { display: flex; flex: none; flex-direction: column; gap: 12px; padding: 24px 20px 0; }
+/* Figma 8066:16723 Prism/Display/24-Bold, color/text/strong. */
+.onboard-title { font-size: 24px; font-weight: var(--prism-font-weight-bold); line-height: 32px; color: var(--prism-color-text-strong); letter-spacing: normal; }
+/* Figma 8066:16724 Prism/Body/15-Medium (15/20), color/text/secondary. */
+.onboard-body { margin: 0; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-15); font-weight: var(--prism-font-weight-medium); line-height: 20px; }
+/* The Figma Illustration frame is 393x500 between the copy and the actions.
+   `.onboard-stage` keeps that frame at its design size and scales it as one
+   piece by min(width/393, height/500) of the free space (tan(atan2()) turns
+   the length ratio into a number), centered. Every device then shows the same
+   composition at the same share of the screen instead of a fixed-px layout
+   that drifts on taller or narrower screens. */
+.onboard-illustration { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; container-type: size; }
+.onboard-stage { position: absolute; left: 50%; top: 50%; width: 393px; height: 500px; --onboard-scale: min(tan(atan2(100cqw, 393px)), tan(atan2(100cqh, 500px))); transform: translate(-50%, -50%) scale(var(--onboard-scale)); transform-origin: 50% 50%; }
 .onboard-character, .onboard-bubble, .onboard-bubble-dot, .onboard-chips, .onboard-note { position: absolute; }
 .onboard-character.is-faded { opacity: .25; }
 .onboard-character.is-mirrored { transform: scaleX(-1); }
@@ -172,7 +181,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .onboard-reason-body img { width: 18px; height: 18px; }
 .onboard-reason-line { height: 7px; border-radius: 3.5px; background: #f2f2f3; }
 .onboard-reason-tail { position: absolute; left: 38px; top: 63px; width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 12px solid #fff; }
-.onboard-chips { display: flex; gap: 8px; }
+.onboard-chips { display: flex; gap: 8px; width: max-content; left: 50%; transform: translateX(-50%); }
 /* Figma SelectChip (8010:49 etc.): label Prism/Body/14-Medium for every state; unselected stroke 1px, selected 1.5px. */
 /* Booth pill chip `bt-chip`: 14/20 500, 8px 16px, 1px border (booth.css:102). */
 .select-chip { display: inline-flex; gap: 3px; padding: 8px 16px; border-radius: 999px; background: white; border: 1px solid var(--prism-color-border-default); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); }
@@ -183,15 +192,15 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .select-chip img { width: 14px; height: 14px; }
 /* Figma 1:256 SelectChip: full-opacity onboarding chips only, so the shared
    interests-screen .select-chip stays unchanged. */
-.onboard-chips .select-chip { gap: 4px; padding: 8px 16px; border: 1px solid #dadada; background: #fff; color: #262626; font-size: 14px; font-weight: var(--prism-font-weight-medium); line-height: 20px; box-shadow: 0 4px 20px rgba(0,0,0,.08); opacity: 1; }
-.onboard-chips .select-chip.is-selected, .onboard-chips .select-chip.is-highlighted { padding: 7.5px 15.5px; border: 1.5px solid var(--prism-brand); background: var(--prism-brand-subtle); color: var(--prism-brand); box-shadow: 0 4px 20px rgba(0,0,0,.08); }
+.onboard-chips .select-chip { gap: 4px; padding: 8px 16px; border: 1px solid #dadada; background: #fff; color: #262626; font-size: 14px; font-weight: var(--prism-font-weight-medium); line-height: 20px; box-shadow: 0 4px 10px rgba(0,0,0,.08); opacity: 1; }
+.onboard-chips .select-chip.is-selected, .onboard-chips .select-chip.is-highlighted { padding: 7.5px 15.5px; border: 1.5px solid var(--prism-brand); background: var(--prism-brand-subtle); color: var(--prism-brand); box-shadow: 0 4px 10px rgba(0,0,0,.08); }
 .onboard-chips .select-chip img { width: 16px; height: 16px; filter: brightness(0) invert(41.6%) sepia(74.2%) saturate(447.6%) hue-rotate(194.9deg) brightness(102.2%) contrast(118.4%); }
 .onboard-note { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 16px; background: #fff; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,.08); transform-origin: 50% 50%; }
 .onboard-note-head { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: var(--prism-font-weight-medium); line-height: 18px; color: var(--prism-brand); }
 .onboard-note-head img { width: 17.58px; height: 17.58px; filter: brightness(0) invert(41.6%) sepia(74.2%) saturate(447.6%) hue-rotate(194.9deg) brightness(102.2%) contrast(118.4%); }
 .onboard-note-line { height: 6px; border-radius: 3px; background: #f2f2f3; }
-/* Booth bottom CTA `bt-bottom-cta`: gap 8, 12px 20px (booth.css:67). */
-.onboard-actions { display: grid; justify-items: center; gap: 8px; padding: 12px 20px calc(env(safe-area-inset-bottom) + 8px); }
+/* Figma Bottom actions 8066:16738: indicator then button, gap 24, 16px 20px 8px. */
+.onboard-actions { display: grid; flex: none; justify-items: center; gap: 24px; padding: 16px 20px calc(env(safe-area-inset-bottom) + 8px); }
 .page-indicator { display: flex; gap: 8px; align-items: center; }
 .page-dot { width: 8px; height: 8px; border-radius: 999px; background: #dadada; }
 .page-dot.is-active { width: 20px; background: var(--prism-brand); }
