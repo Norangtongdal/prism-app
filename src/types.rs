@@ -69,6 +69,14 @@ pub struct Article {
   pub ai_generated:  bool,
   #[serde(default)]
   pub summary_model: Option<String>,
+  /// Representative photo for the item (prism-api `articles.image_url` or a
+  /// related-item snapshot); rendered as the related-card thumbnail when present.
+  #[serde(default)]
+  pub image_url:     Option<String>,
+  /// Video page URL (prism-api `articles.video_url`, migration 0031): its
+  /// presence marks the related item as a video.
+  #[serde(default)]
+  pub video_url:     Option<String>,
 }
 
 /// Structured report generated from the 10%-sentence-removed copy

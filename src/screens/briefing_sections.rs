@@ -108,11 +108,21 @@ fn render_related(items: Vec<Article>) -> AnyView {
   view! { <section class="related" aria-labelledby="briefing-related-title">
       <h2 id="briefing-related-title">"관련 기사·영상"</h2>
       <ul class="related-list">{items.into_iter().map(|article| {
-          let href = safe_source(&article.url);
-          let meta = format!("기사 · {}", article.provider);
+          // A video item (prism-api `video_url`, migration 0031) links to its video
+          // page and renders with the play icon and a `영상` meta line; article items
+          // keep the file-text icon and link to the article (2026-12-08 feedback).
+          let href = safe_source(article.video_url.as_deref().unwrap_or(&article.url));
+          let (icon, kind) = if article.video_url.is_some() {
+              ("public/brand/icons/play.svg", "영상")
+          } else {
+              ("public/brand/icons/file-text.svg", "기사")
+          };
+          let meta = format!("{} · {}", kind, article.provider);
+          let thumbnail = article.image_url.clone();
           view! { <li class="related-card">{href.map(|url| view! {
               <a href=url target="_blank" rel="noopener noreferrer">
-                  <img class="related-icon" src="public/brand/icons/file-text.svg" alt=""/>
+                  {thumbnail.map(|src| view! { <img class="related-thumb" src=src alt=""/> })}
+                  <img class="related-icon" src=icon alt=""/>
                   <span class="related-body"><strong>{article.title.clone()}</strong><span class="related-meta">{meta}</span></span>
                   <img class="related-open" src="public/brand/icons/external-link.svg" alt=""/>
               </a>

@@ -149,6 +149,9 @@ pub fn Briefing(
             summary:       Some("다른 도시의 정책 사례를 다룹니다.".into()),
             ai_generated:  false,
             summary_model: None,
+            // Exercises the related-card thumbnail path in the debug frame.
+            image_url:     Some("public/brand/images/briefing-hero.png".into()),
+            video_url:     None,
           }];
         });
       }

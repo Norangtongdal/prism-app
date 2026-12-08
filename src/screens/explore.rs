@@ -124,6 +124,8 @@ pub fn Explore(
             summary:       Some("요약 A".to_string()),
             ai_generated:  true,
             summary_model: Some("debug-fixture".to_string()),
+            image_url:     None,
+            video_url:     None,
           },
           Article {
             id:            2,
@@ -135,6 +137,8 @@ pub fn Explore(
             summary:       Some("요약 B".to_string()),
             ai_generated:  true,
             summary_model: Some("debug-fixture".to_string()),
+            image_url:     None,
+            video_url:     None,
           },
         ]);
         loading.set(false);

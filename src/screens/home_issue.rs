@@ -224,6 +224,8 @@ mod tests {
       summary: None,
       ai_generated: false,
       summary_model: None,
+      image_url: None,
+      video_url: None,
     }
   }
 

@@ -323,6 +323,8 @@ fn saved_fixture(fixture: crate::debug::ActivityFixture) -> Option<Load<Vec<Acti
     summary:       Some("대기질 개선과 교통 영향을 함께 살펴봅니다.".into()),
     ai_generated:  true,
     summary_model: Some("debug".into()),
+    image_url:     None,
+    video_url:     None,
   };
   let issue = Issue {
     updates: Vec::new(),
@@ -382,6 +384,8 @@ mod tests {
           summary: None,
           ai_generated: false,
           summary_model: None,
+          image_url: None,
+          video_url: None,
         }],
         briefing: None,
       },

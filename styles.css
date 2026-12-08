@@ -415,6 +415,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .related-body { display: grid; gap: 4px; min-width: 0; flex: 1; }
 /* Booth related_card source `bt-t12 bt-c-sec` (issue.rs:124). */
 .related-meta { font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); color: var(--prism-color-text-secondary); }
+/* Related-card thumbnail (2026-12-08 feedback): the item photo when one is stored with the
+   related article. The 8px local radius follows the .impact-box local-radius precedent. */
+.related-thumb { width: 56px; height: 56px; flex: none; border-radius: 8px; object-fit: cover; }
 .briefing-cta-caption { margin: 0 0 8px; text-align: center; font-size: 13px; color: var(--prism-color-text-secondary); }
 .briefing-cta-bar .primary.cta img { width: 18px; height: 18px; margin-right: 6px; vertical-align: -4px; filter: brightness(0) invert(1); }
 .briefing-sheet-overlay { position: fixed; inset: 0; background: var(--prism-color-bg-overlay); display: flex; align-items: flex-end; z-index: 50; }
