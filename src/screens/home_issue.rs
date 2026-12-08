@@ -14,6 +14,25 @@ use {
 /// one). An issue without articles cannot open a detail screen.
 pub fn navigation_target_article(issue: &Issue) -> Option<Article> { issue.articles.first().cloned() }
 
+/// 카드 대표 사진 매핑표: 프로덕션 팀 이슈 id → 앱에 번들된 사진 경로.
+/// 순서가 아니라 id로 묶어 두어 앞뒤에 이슈가 추가돼도 다른 카드의 사진이
+/// 밀리지 않는다. 표에 없는 이슈는 API가 준 `image_url`로 폴백한다.
+const ISSUE_PHOTOS: &[(i64, &str)] = &[
+  (10049, "public/issue-photos/tuition.jpg"),
+  (10050, "public/issue-photos/hacking.jpg"),
+  (10051, "public/issue-photos/ai-glasses.jpg"),
+];
+
+/// 카드에 그릴 대표 사진. 매핑표에 있는 id는 표의 경로를 쓰고(API `image_url`
+/// 보다 우선), 표에 없는 이슈는 기존처럼 `image_url`을 그대로 쓴다.
+fn card_image(issue: &Issue) -> Option<String> {
+  ISSUE_PHOTOS
+    .iter()
+    .find(|(id, _)| *id == issue.id)
+    .map(|(_, path)| (*path).to_owned())
+    .or_else(|| issue.image_url.clone())
+}
+
 #[component]
 pub fn HomeIssueCard(
   context: HomeContext,
@@ -88,7 +107,7 @@ pub fn HomeIssueCard(
     .filter(|interest| context.state.interests.get().contains(interest));
   let show_reason = matched_interest.is_some();
   let title = issue.title.clone();
-  let image = issue.image_url.clone();
+  let image = card_image(&issue);
   let category = issue.category.clone();
   let reference_time = if is_saved {
     (js_sys::Date::now() / 1000.0) as i64
@@ -190,7 +209,7 @@ pub fn HomeIssueCard(
 #[cfg(test)]
 mod tests {
   use {
-    super::navigation_target_article,
+    super::{card_image, navigation_target_article},
     crate::types::{Article, Issue},
   };
 
@@ -227,6 +246,14 @@ mod tests {
     }
   }
 
+  fn issue_with(id: i64, image_url: Option<&str>) -> Issue {
+    Issue {
+      id,
+      image_url: image_url.map(str::to_owned),
+      ..issue(Vec::new())
+    }
+  }
+
   #[test]
   fn navigation_target_uses_the_first_article() {
     let target = navigation_target_article(&issue(vec![article(901), article(902)]));
@@ -236,5 +263,35 @@ mod tests {
   #[test]
   fn navigation_target_is_none_without_articles() {
     assert!(navigation_target_article(&issue(Vec::new())).is_none());
+  }
+
+  #[test]
+  fn card_image_prefers_the_id_mapping_over_image_url() {
+    // 표에 있는 id는 image_url이 없든, 다른 URL이든 표의 번들 사진이 이긴다.
+    assert_eq!(
+      card_image(&issue_with(10049, None)).as_deref(),
+      Some("public/issue-photos/tuition.jpg")
+    );
+    assert_eq!(
+      card_image(&issue_with(10050, Some("https://example.com/other.jpg"))).as_deref(),
+      Some("public/issue-photos/hacking.jpg")
+    );
+    assert_eq!(
+      card_image(&issue_with(10051, Some("https://example.com/other.jpg"))).as_deref(),
+      Some("public/issue-photos/ai-glasses.jpg")
+    );
+  }
+
+  #[test]
+  fn card_image_falls_back_to_image_url_for_unmapped_ids() {
+    assert_eq!(
+      card_image(&issue_with(101, Some("https://wprism.bdev.io/photo.jpg"))).as_deref(),
+      Some("https://wprism.bdev.io/photo.jpg")
+    );
+  }
+
+  #[test]
+  fn card_image_is_none_without_mapping_or_image_url() {
+    assert_eq!(card_image(&issue_with(101, None)), None);
   }
 }
