@@ -46,6 +46,7 @@ struct MapViewSignals {
   retry:              RwSignal<u32>,
   selected_article:   RwSignal<Option<crate::types::Article>>,
   token:              RwSignal<Option<String>>,
+  issue_id:           RwSignal<Option<i64>>,
   selected_group:     RwSignal<Option<String>>,
   common:             RwSignal<bool>,
   pair_a:             RwSignal<Option<String>>,
@@ -226,6 +227,7 @@ fn fixture_view(
       retry: RwSignal::new(0),
       selected_article: RwSignal::new(None),
       token: RwSignal::new(None),
+      issue_id: RwSignal::new(None),
       selected_group,
       common: RwSignal::new(common),
       pair_a,
@@ -295,6 +297,11 @@ pub(super) fn ring_diameter(percent: u32) -> u16 {
 pub(super) const SLOT_CENTERS: [(f32, f32); 5] = [(85.0, 90.0), (275.0, 95.0), (80.0, 270.0), (280.0, 265.0), (180.0, 330.0)];
 /// Centre of the issue bubble in the frame (8010:5523).
 pub(super) const ISSUE_CENTER: (f32, f32) = (178.0, 195.0);
+/// Issue 10051 is the AI 부정행위 briefing. Its centre bubble carries a short
+/// two-line label instead of the long issue title (booth precedent:
+/// `booth/content.rs` `MAP_CENTER_LABEL`); newer issues keep their title.
+const AI_CHEATING_ISSUE_ID: i64 = 10051;
+const AI_CHEATING_CENTER_LABEL: &str = "AI 부정\n행위";
 
 pub(super) fn slot_center(rank: usize) -> (f32, f32) {
   SLOT_CENTERS[rank.min(SLOT_CENTERS.len() - 1)]
@@ -526,6 +533,7 @@ pub fn OpinionMap(
       retry,
       selected_article: selected,
       token,
+      issue_id,
       selected_group,
       common,
       pair_a,
@@ -570,6 +578,7 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
     retry,
     selected_article,
     token,
+    issue_id,
     selected_group,
     common,
     pair_a,
@@ -694,8 +703,17 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                                     on_select=Callback::new(move |()| on_bubble.run(clicked.clone()))/> }
                             }).collect_view()
                         }}
-                        <MapBubble props=MapBubbleData { label:issue_title.clone(), value:None, diameter:120, state:MapBubbleState::Issue,
-                            center:Some(ISSUE_CENTER) } on_select=Callback::new(|()| {})/>
+                        // The AI 부정행위 issue keeps a short centre label; every other
+                        // issue still shows its title (booth `MAP_CENTER_LABEL` precedent).
+                        {move || {
+                            let label = if issue_id.get() == Some(AI_CHEATING_ISSUE_ID) {
+                                AI_CHEATING_CENTER_LABEL.to_owned()
+                            } else {
+                                issue_title.clone()
+                            };
+                            view! { <MapBubble props=MapBubbleData { label, value:None, diameter:120, state:MapBubbleState::Issue, center:Some(ISSUE_CENTER) }
+                                on_select=Callback::new(|()| {})/> }
+                        }}
                     </div>
                     <p class="map-caption">"버블 크기는 댓글 비중이에요. 눌러서 왜 그렇게 생각하는지 살펴보세요."</p>
                     // DEC-261202-common-ground: shared points across groups, always with their evidence.

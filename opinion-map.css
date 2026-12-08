@@ -29,8 +29,10 @@
 .map-bubbles .map-bubble:nth-child(5) { order:6; }
 .map-bubbles .map-bubble { max-width:44vw; max-height:44vw; padding:0 6px; }
 .map-bubbles .map-bubble.is-issue { order:3; width:120px!important; max-width:120px; height:120px!important; flex:0 0 auto; margin-inline:calc(50% - 60px); white-space:pre-line; background:var(--prism-color-surface); border:1px solid var(--prism-color-border-default); }
-/* Booth issue bubble label `bt-t12m bt-c-sec` (issue.rs:473): 12/18 500 secondary. */
-.map-bubbles .map-bubble.is-issue .map-bubble-label { font-size:var(--prism-font-caption-12); font-weight:var(--prism-font-weight-medium); line-height:var(--prism-line-caption-12); color:var(--prism-color-text-secondary); }
+/* Booth issue bubble label `bt-t12m bt-c-sec` (issue.rs:473): 12/18 500 secondary.
+   The centre label is a fixed two-line stack (booth `MAP_CENTER_LABEL`), so it stays
+   centred in the circle and only breaks inside the word when it cannot fit. */
+.map-bubbles .map-bubble.is-issue .map-bubble-label { text-align:center; word-break:keep-all; font-size:var(--prism-font-caption-12); font-weight:var(--prism-font-weight-medium); line-height:var(--prism-line-caption-12); color:var(--prism-color-text-secondary); }
 /* Booth bubble name `bt-n` 12/18 500 (booth.css:220); weight comes from components.css. */
 .map-bubbles .map-bubble-label { overflow-wrap:anywhere; font-size:var(--prism-font-caption-12); line-height:var(--prism-line-caption-12); color:var(--prism-color-text-primary); }
 .map-bubbles .map-bubble-value { color:var(--prism-color-brand); font-size:var(--prism-font-title-18); font-weight:var(--prism-font-weight-bold); line-height:var(--prism-line-title-18); }
