@@ -715,8 +715,9 @@ class OnboardingAndSearchTest(unittest.TestCase):
         styles = read("styles.css")
         self.assertIn("font-weight: var(--prism-font-weight-bold)", rule(styles, ".onboard-title"))
         body = rule(styles, ".onboard-body")
-        self.assertIn("font-weight: var(--prism-font-weight-regular)", body)
-        self.assertIn("line-height: var(--prism-line-body-15-regular)", body)
+        # Figma 8066:16724: Prism/Body/15-Medium (15/20).
+        self.assertIn("font-weight: var(--prism-font-weight-medium)", body)
+        self.assertIn("line-height: 20px", body)
 
     def test_onboard_bubbles_use_the_figma_soft_shadow(self):
         self.assertIn("box-shadow: 0 0 5px rgba(0, 0, 0, 0.25)", read("styles.css"))
@@ -1051,8 +1052,10 @@ class Batch11AuthDocParityTest(unittest.TestCase):
 
     def test_onboarding_and_document(self):
         s = read("styles.css"); a = read("auth.css")
-        self.assertIn("color: var(--prism-color-text-primary)", rule(s, ".onboard-title"))
-        self.assertIn("gap: 8px", rule(s, ".onboard-actions"))
+        # Figma 8066:16716 (revised onboarding): title uses text/strong and the
+        # page indicator sits 24px above the button.
+        self.assertIn("color: var(--prism-color-text-strong)", rule(s, ".onboard-title"))
+        self.assertIn("gap: 24px", rule(s, ".onboard-actions"))
         self.assertIn("width: 44px", rule(s, ".onboard-topbar .onboard-close"))
         self.assertIn("line-height: var(--prism-line-title-16)", rule(s, ".document-topbar h1"))
         self.assertIn("line-height: var(--prism-line-body-15-medium)", rule(s, ".document-body h2"))
