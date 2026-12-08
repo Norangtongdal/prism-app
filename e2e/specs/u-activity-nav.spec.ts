@@ -1,5 +1,6 @@
-// 하단 메뉴 '내 활동' (U-01 … U-04). The activity area (저장한 이슈 · 내 댓글 · 생각 기록) opens from the
-// bottom nav; 생각 기록 reaches the v2 editor for a real saved record.
+// 하단 메뉴 '내 활동' (U-01 … U-04). The activity area (내 댓글 · 생각 기록; 저장한 이슈 is off
+// since DEC-261208-saved-issues-off-9f3a) opens from the bottom nav at 내 댓글; 생각 기록 reaches
+// the v2 editor for a real saved record.
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { FIXTURE, openIssueFromHome, signUp, thoughtToComplete } from "./support";
@@ -35,10 +36,13 @@ test.describe("U 하단 메뉴 내 활동", () => {
     expect(labels).toEqual(["피드", "내 활동", "설정"]);
   });
 
-  test("U-02 내 활동 탭 → 저장한 이슈(기본 탭)가 열리고 내 활동 항목이 선택 표시", async ({ page }) => {
+  test("U-02 내 활동 탭 → 내 댓글이 열리고 내 활동 항목이 선택 표시", async ({ page }) => {
     await signUp(page);
     await nav(page).getByRole("button", { name: "내 활동", exact: true }).click();
-    await expect(activityTabs(page).getByRole("tab", { name: "저장한 이슈" })).toHaveAttribute("aria-selected", "true");
+    await expect(activityTabs(page).getByRole("tab", { name: "내 댓글" })).toHaveAttribute("aria-selected", "true");
+    // 저장한 이슈 is off (DEC-261208-saved-issues-off-9f3a): no tab and no list behind the nav entry.
+    await expect(activityTabs(page).getByRole("tab", { name: "저장한 이슈" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "내 활동" })).toBeVisible();
     await expect(nav(page).getByRole("button", { name: "내 활동", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(nav(page).getByRole("button", { name: "피드", exact: true })).toHaveAttribute("aria-current", "false");
   });

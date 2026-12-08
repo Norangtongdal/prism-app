@@ -1,6 +1,7 @@
 //! MVP bottom navigation: 피드 · 내 활동 · 설정. 내 활동 opens the activity area
-//! at 저장한 이슈 (the first tab of the activity strip), and stays selected on
-//! every activity sub-screen (저장한 이슈, 내 댓글, 생각 기록).
+//! at 내 댓글 (저장한 이슈 is off since 2026-12-08, so it is no longer a nav
+//! destination) and stays selected on every activity sub-screen (내 댓글,
+//! 생각 기록).
 //!
 //! This is the single bottom navigation for every in-app screen. Home renders
 //! it inside its shell; the app shell renders it for all other screens. The
@@ -36,7 +37,7 @@ pub fn BottomNav(screen: RwSignal<Screen>, on_navigate: Callback<Screen>) -> imp
               class:is-selected=activity_selected
               aria-label="내 활동"
               aria-current=move || if activity_selected() { "page" } else { "false" }
-              on:click=move |_| on_navigate.run(Screen::Saved)
+              on:click=move |_| on_navigate.run(Screen::ActivityComments)
           >
               <img src="public/brand/icons/notebook-pen.svg" alt=""/><span>"내 활동"</span>
           </button>

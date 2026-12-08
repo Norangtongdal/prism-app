@@ -48,6 +48,13 @@ pub fn restore_saved(items: &mut Vec<ActivitySavedIssue>, item: ActivitySavedIss
   items.insert(position, item);
 }
 
+/// Saved issues are off (user decision 2026-12-08: the bottom nav no longer
+/// offers them). The list, its release flow and its fixtures stay in this file so
+/// the feature can come back without rewriting them; a visit only shows the
+/// notice and the activity strip's remaining tabs. Flipping this to `true` is the
+/// whole revival.
+fn saved_issues_active() -> bool { false }
+
 #[component]
 pub fn Saved(
   screen: RwSignal<Screen>,
@@ -55,7 +62,15 @@ pub fn Saved(
   selected: RwSignal<Option<crate::types::Article>>,
   positions: RwSignal<[i32; 3]>,
   home_context: HomeContext,
-) -> impl IntoView {
+) -> AnyView {
+  if !saved_issues_active() {
+    return view! { <section class="page activity">
+        <h1>"내 활동"</h1>
+        <ActivityTabs screen=screen current=Screen::Saved/>
+        <EmptyState title="저장한 이슈는 지금 사용할 수 없어요" message="내 댓글과 생각 기록은 그대로 볼 수 있어요" action_label="내 댓글 보기"
+            on_action=move |()| screen.set(Screen::ActivityComments)/>
+    </section> }.into_any();
+  }
   let _ = selected;
   #[cfg(debug_assertions)]
   let fixture = crate::debug::frame_from_query().and_then(crate::debug::DebugFrame::activity_fixture);
@@ -280,6 +295,7 @@ pub fn Saved(
           }.into_any() }}
       </> }.into_any() }}
   </section> }
+  .into_any()
 }
 
 #[cfg(debug_assertions)]
