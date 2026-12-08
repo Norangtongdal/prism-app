@@ -135,7 +135,7 @@ pub fn HomeIssueCard(
                   </div>
               </div>
               <button type="button" class="home-issue-open" disabled=!navigable on:click=move |_| on_open.run(())>
-                  // Figma 8010:156: the representative photo sits at the card's right; cards without one show none.
+                  // The representative photo is a full-width 3:1 banner above the title; cards without one show none.
                   {image.map(|src| view! { <img class="home-issue-thumb" src=src alt="" loading="lazy"/> })}
                   <strong class="home-issue-title">{title}</strong>
                   {summary.map(|text| view! {

@@ -114,7 +114,8 @@ fn issue(sample: SampleIssue) -> Issue {
   };
   Issue {
     updates: Vec::new(),
-    image_url: None,
+    // Figma IssuePost 1 and 3 carry a photo; reuse the bundled sample image.
+    image_url: matches!(sample.id, 101 | 103).then(|| "public/brand/images/briefing-hero.png".to_owned()),
     change_note: None,
     id: sample.id,
     title: sample.title.into(),
