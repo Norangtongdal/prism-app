@@ -35,6 +35,10 @@ const REFINE_FALLBACK_NOTE: &str = "지금은 AI가 초안을 다시 쓰지 못�
 /// Step-1 question for cached briefings without `thought_start` (the v1 copy).
 const LEGACY_STEP1_QUESTION: &str = "이 이슈에서 가장 중요하게 보는 점은 무엇인가요?";
 
+/// A random 0-based index into the five comment sentence frames, so consecutive
+/// hand-offs do not open the comment draft the same way.
+fn random_frame_index() -> usize { (js_sys::Math::random() * 5.0) as usize % 5 }
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum IssueLookupTarget {
   Issue(i64),
@@ -666,10 +670,12 @@ pub fn ThoughtBuffer(
     });
   });
 
-  // 이 정리로 댓글 초안 쓰기: the composer opens with the edited draft.
+  // 이 정리로 댓글 초안 쓰기: the composer opens with the edited draft, opened by
+  // one of the five sentence frames picked at random (부스 예비 문장틀 ①~⑤). Only
+  // the comment draft is framed; 비공개로 기록하기 keeps the plain draft.
   let hand_off = Callback::new(move |()| {
     let Some(draft) = flow.composed().filter(|text| !text.trim().is_empty()) else { return };
-    comment_draft.set(Some(draft));
+    comment_draft.set(Some(super::comments_state::framed_draft(random_frame_index(), &draft)));
     open.set(false);
     screen.set(Screen::Comments);
   });

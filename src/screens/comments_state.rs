@@ -298,6 +298,32 @@ pub(super) fn question_from_suggestions(data: &serde_json::Value, excluding: Opt
     .to_owned()
 }
 
+/// The five sentence frames a handed-off comment draft opens with — the booth's
+/// 예비 문장틀 ①~⑤, ported to the comments domain. The draft body still comes from
+/// the thought-draft endpoint; a random frame only varies how the opinion opens.
+const COMMENT_FRAMES: [&str; 5] = [
+  "이 이슈는 한쪽으로 정리하기 어려운 문제라고 봐요.",
+  "저는 이 부분에서 가장 먼저 사람이 떠올랐어요.",
+  "제가 보기엔 기준부터 분명히 해야 하는 문제예요.",
+  "지금 단계에서 중요한 건 서두르지 않는 거라고 생각해요.",
+  "숫자보다 실제로 겪는 사람 이야기가 먼저라고 느꼈어요.",
+];
+
+/// The frame at `index`; out-of-range wraps so a bad seed cannot panic.
+pub(super) fn comment_frame(index: usize) -> &'static str { COMMENT_FRAMES[index % COMMENT_FRAMES.len()] }
+
+/// The hand-off draft with frame `index` in front, clamped to the composer limit
+/// so the applied text stays postable before the user edits it.
+pub(super) fn framed_draft(index: usize, draft: &str) -> String {
+  let body = draft.trim();
+  let framed = if body.is_empty() {
+    comment_frame(index).to_owned()
+  } else {
+    format!("{} {body}", comment_frame(index))
+  };
+  framed.chars().take(crate::components::comments::MAX_COMMENT_LENGTH).collect()
+}
+
 pub(super) fn load_comments(context: LoadContext) -> leptos::prelude::Callback<()> {
   use leptos::{prelude::Callback, task::spawn_local};
   Callback::new(move |()| {
@@ -446,7 +472,7 @@ pub(super) fn navigation_callbacks(context: NavigationContext) -> NavigationCall
 
 #[cfg(test)]
 mod tests {
-  use {super::question_from_suggestions, serde_json::json};
+  use {super::{comment_frame, framed_draft, question_from_suggestions}, serde_json::json};
 
   #[test]
   fn question_reads_the_first_api_question_and_ignores_other_fields() {
@@ -490,5 +516,23 @@ mod tests {
       ),
       ""
     );
+  }
+
+  #[test]
+  fn the_five_sentence_frames_are_distinct_and_wrap_out_of_range() {
+    let frames: Vec<&str> = (0..5).map(comment_frame).collect();
+    let unique: std::collections::HashSet<&&str> = frames.iter().collect();
+    assert_eq!(unique.len(), 5);
+    assert_eq!(comment_frame(5), frames[0]);
+    assert_eq!(comment_frame(9), frames[4]);
+  }
+
+  #[test]
+  fn framed_draft_keeps_the_generated_body_after_the_frame() {
+    assert_eq!(framed_draft(0, "  "), comment_frame(0));
+    let framed = framed_draft(2, "  고른 답으로 쓴 초안이에요.  ");
+    assert!(framed.starts_with(comment_frame(2)));
+    assert!(framed.ends_with("고른 답으로 쓴 초안이에요."));
+    assert!(!framed.contains("  "));
   }
 }
