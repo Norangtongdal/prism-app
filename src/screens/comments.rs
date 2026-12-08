@@ -25,7 +25,11 @@ pub fn Comments(
   #[prop(optional)] cluster_filter: Option<RwSignal<Option<String>>>,
   #[prop(optional)] thought_buffer_open: Option<RwSignal<bool>>,
   #[prop(optional)] initial_reply_id: Option<RwSignal<Option<i64>>>,
-  #[prop(optional)] pending_comment_draft: Option<RwSignal<Option<String>>>,
+  /// App-owned composer draft text and applied-draft notice. The hand-off and the
+  /// leave guard are session state, so the text survives a Comments remount;
+  /// without the props (fixtures, standalone mounts) the local signals are used.
+  #[prop(optional)] composer_draft: Option<RwSignal<String>>,
+  #[prop(optional)] applied_draft_notice: Option<RwSignal<String>>,
   #[prop(optional)] saved: Option<RwSignal<super::home::SavedState>>,
 ) -> impl IntoView {
   // Keeps the sticky input bar above the iOS keyboard (DEC-261119-sticky-entry-9c3d).
@@ -72,6 +76,8 @@ pub fn Comments(
     profile_data,
     profile_author_id,
   } = CommentsUiState::new();
+  let composer_text = composer_draft.unwrap_or(composer_text);
+  let draft_notice = applied_draft_notice.unwrap_or(draft_notice);
   if cluster_filter
     .and_then(|filter| filter.get_untracked())
     .is_some()
@@ -155,17 +161,6 @@ pub fn Comments(
     generation,
     question: suggestion_question,
     lookup: load_issue,
-  });
-  Effect::new(move |_| {
-    if let Some(draft) = pending_comment_draft.and_then(|state| state.get()) {
-      composer_text.set(draft);
-      // Figma 8010:558: the applied draft is announced above the composer and
-      // the user is invited to edit it before posting.
-      draft_notice.set("생각 정리로 초안을 만들었어요. 자유롭게 고쳐 주세요".into());
-      if let Some(state) = pending_comment_draft {
-        state.set(None);
-      }
-    }
   });
   Effect::new(move |_| {
     let _ = selected.and_then(|state| state.get());

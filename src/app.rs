@@ -141,6 +141,22 @@ pub fn App() -> impl IntoView {
   let m01_open = RwSignal::new(false);
   let m01_saved_notice = RwSignal::new(false);
   let pending_comment_draft = RwSignal::new(None::<String>);
+  // The composer draft and the applied-draft notice are session state: a tab
+  // switch remounts Comments, and the hand-off may land while it is not mounted,
+  // so App owns the text and applies the hand-off once, above the screen that
+  // displays it. `comments_draft_dirty` (the leave guard) is derived from the
+  // same text inside Comments.
+  let comments_composer = RwSignal::new(String::new());
+  let comments_draft_notice = RwSignal::new(String::new());
+  Effect::new(move |_| {
+    if let Some(draft) = pending_comment_draft.get() {
+      comments_composer.set(draft);
+      // Figma 8010:558: the applied draft is announced above the composer and
+      // the user is invited to edit it before posting.
+      comments_draft_notice.set("생각 정리로 초안을 만들었어요. 자유롭게 고쳐 주세요".into());
+      pending_comment_draft.set(None);
+    }
+  });
   let activity_reply_target = RwSignal::new(None::<i64>);
   let activity_scroll = RwSignal::new([0_i32; 3]);
   let account_email = RwSignal::new(String::new());
@@ -531,7 +547,7 @@ pub fn App() -> impl IntoView {
               Screen::Document(kind) => view! { <Document screen=screen kind=kind/> }.into_any(),
                Screen::Saved => view! { <Saved screen=screen token=token selected=selected positions=activity_scroll home_context=HomeContext { screen, token, nickname, selected_article:selected, selected_issue, category, sort:home_sort, interest_return_to, state:home_state }/> }.into_any(),
                Screen::ActivityComments => view! { <crate::screens::activity_comments::ActivityComments screen=screen token=token selected=selected selected_issue=selected_issue reply_target=activity_reply_target positions=activity_scroll/> }.into_any(),
-               Screen::Comments => view! { <crate::screens::comments::Comments screen=screen token=token selected=selected selected_issue=selected_issue draft_dirty=comments_draft_dirty leave_to=comments_leave_destination thought_draft=thought_draft cluster_filter=opinion_group_filter thought_buffer_open=m01_open initial_reply_id=activity_reply_target pending_comment_draft=pending_comment_draft saved=home_state.saved/> }.into_any(),
+               Screen::Comments => view! { <crate::screens::comments::Comments screen=screen token=token selected=selected selected_issue=selected_issue draft_dirty=comments_draft_dirty leave_to=comments_leave_destination thought_draft=thought_draft cluster_filter=opinion_group_filter thought_buffer_open=m01_open initial_reply_id=activity_reply_target composer_draft=comments_composer applied_draft_notice=comments_draft_notice saved=home_state.saved/> }.into_any(),
                 Screen::OpinionMap => view! { <crate::screens::opinion_map::OpinionMap screen=screen token=token selected=selected group_filter=opinion_group_filter saved=home_state.saved/> }.into_any(),
                Screen::Thoughts => view! { <Records screen=screen token=token selected=selected selected_issue=selected_issue thoughts=true dirty=comments_draft_dirty leave_to=comments_leave_destination positions=activity_scroll/> }.into_any(),
                Screen::Settings => view! { <Settings state=settings_state nickname=nickname interest_return_to=interest_return_to logout=logout_context/> }.into_any(),
