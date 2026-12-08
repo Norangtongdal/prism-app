@@ -383,6 +383,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .briefing-question-text { margin: 0; font-size: var(--prism-font-body-16); line-height: var(--prism-line-body-16); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); }
 .briefing-situation { margin: 12px 20px; }
 .page.briefing .briefing-situation h2 { margin: 0 0 8px; font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-brand); }
+/* AI marker beside the 30초 상황 정리 heading (2026-12-08 feedback), shown only while the
+   items are AI-generated facts. Shape language follows the .briefing-category pill. */
+.briefing-ai-badge { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: var(--prism-radius-full); background: var(--prism-color-brand-subtle); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-brand); }
 /* Booth numbered situation list `bt-facts-list`: 22px indent, 16px item gap, `bt-t15` 15/24
    (`bt-facts-list` booth.css:111-113, issue.rs:47-49). */
 .briefing-situation-list { margin: 0; padding-left: 22px; list-style: decimal; }

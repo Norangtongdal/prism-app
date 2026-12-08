@@ -18,6 +18,10 @@ use {
 pub fn BriefingSections(content: BriefingContent, retry: Callback<()>) -> impl IntoView {
   let question = content.question.clone().filter(|text| !text.trim().is_empty());
   let lines = content.situation_lines();
+  // The AI marker belongs to the generated facts only: when an older cached
+  // briefing has no `facts`, the numbered items are the team-written body
+  // fallback and carry no AI claim (2026-12-08 feedback).
+  let has_facts = !content.facts.is_empty();
   let impacts = content.impacts.clone();
   let related = content.related.clone();
   let related_error = content.related_error.clone();
@@ -31,7 +35,9 @@ pub fn BriefingSections(content: BriefingContent, retry: Callback<()>) -> impl I
 
       {(!lines.is_empty()).then(|| view! {
           <section class="briefing-situation" aria-labelledby="briefing-situation-title">
-              <h2 id="briefing-situation-title">"30초 상황 정리"</h2>
+              <h2 id="briefing-situation-title">"30초 상황 정리"
+                  {has_facts.then(|| view! { <span class="briefing-ai-badge">"AI"</span> })}
+              </h2>
               <ol class="briefing-situation-list">
                   {lines.into_iter().map(|line| view! { <li>{line}</li> }).collect_view()}
               </ol>
