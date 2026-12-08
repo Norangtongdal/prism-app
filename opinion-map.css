@@ -134,10 +134,14 @@
 /* MVP 6-9 (Figma 8010:5684): the shortage state leads with the character. */
 .map-shortage-character { display: block; width: 120px; height: auto; margin: 0 auto 16px; }
 
-/* DEC-261202-common-ground */
-.map-common-ground { margin: 16px 0 0; padding: 16px; border-radius: 16px; background: var(--prism-color-brand-subtle, #dcebff); }
-.map-common-ground h3 { margin: 0 0 8px; font-size: 15px; font-weight: 700; }
-.map-common-ground ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
-.map-common-ground-point { margin: 0; font-size: 15px; line-height: 1.5; font-weight: 600; }
-.map-common-ground-evidence { margin: 2px 0 0; font-size: 12px; color: var(--prism-color-text-secondary, #73717c); }
-.map-common-ground-empty { margin: 0; font-size: 14px; color: var(--prism-color-text-secondary, #73717c); }
+/* DEC-261202-common-ground: shared points across groups, always with their evidence.
+   One calm card under the map: sheet-label heading (12 brand), 14/20 points with a
+   brand dot, evidence at 12 secondary — all design tokens, no ad-hoc px/hex. */
+.map-common-ground { display:grid; gap:10px; margin:4px 0 0; padding:16px; border-radius:var(--prism-radius-lg); background:var(--prism-color-brand-subtle); }
+.map-common-ground h3 { margin:0; color:var(--prism-color-brand); font-size:var(--prism-font-caption-12); line-height:var(--prism-line-caption-12); font-weight:var(--prism-font-weight-bold); }
+.map-common-ground ul { display:grid; gap:10px; margin:0; padding:0; list-style:none; }
+.map-common-ground li { position:relative; padding-left:14px; }
+.map-common-ground li::before { position:absolute; top:7px; left:0; width:6px; height:6px; border-radius:50%; background:var(--prism-color-brand); content:""; }
+.map-common-ground-point { margin:0; color:var(--prism-color-text-primary); font-size:var(--prism-font-body-14); line-height:var(--prism-line-body-14); font-weight:var(--prism-font-weight-medium); }
+.map-common-ground-evidence { margin:2px 0 0; color:var(--prism-color-text-secondary); font-size:var(--prism-font-caption-12); line-height:var(--prism-line-caption-12); }
+.map-common-ground-empty { margin:0; color:var(--prism-color-text-secondary); font-size:var(--prism-font-body-14); line-height:var(--prism-line-body-14); }
