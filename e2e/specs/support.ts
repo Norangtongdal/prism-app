@@ -71,6 +71,8 @@ export async function apiComment(request: APIRequestContext, token: string, arti
 
 // 내 생각 정리 v2 (DEC-261124-thought-v2-3f8a): drive the adaptive sheet from step 1 to the completion step.
 // Options come from the seeded issue 91201 `thought_start` and the E2E mock's deterministic step 2/3 output.
+// The completion step renders at once and the AI draft replaces the skeleton form when `thought-draft`
+// answers (DEC-261208-ai-draft-refine), so this stops at the shared `.thought-own-field` textarea.
 export async function thoughtToComplete(page: Page, text = "E2E 이유 입력") {
   const sheet = page.getByRole("dialog", { name: "내 생각 정리" });
   await sheet.getByRole("button", { name: "생활 방식 변화", exact: true }).click();
@@ -82,6 +84,17 @@ export async function thoughtToComplete(page: Page, text = "E2E 이유 입력") 
   await expect(sheet.getByRole("button", { name: "필요한 기준", exact: true })).toBeVisible({ timeout: 15_000 });
   await sheet.getByRole("button", { name: "필요한 기준", exact: true }).click();
   await sheet.getByRole("button", { name: "정리 보기", exact: true }).click();
-  // DEC-261202-own-words-draft: the completion step is the skeleton plus the "왜냐하면" line.
-  await expect(sheet.locator(".thought-own-field")).toBeVisible({ timeout: 15_000 });
+  const draft = sheet.locator(".thought-own-field textarea");
+  await expect(draft).toBeVisible({ timeout: 15_000 });
+  return draft;
+}
+
+// The AI draft replaced the skeleton form: the hint switches to the AI copy and the textarea holds it.
+// A test that fails `thought-draft` on purpose must not call this.
+export async function aiDraftReady(page: Page) {
+  const sheet = page.getByRole("dialog", { name: "내 생각 정리" });
+  await expect(sheet.getByText("AI가 고른 답으로 초안을 썼어요", { exact: false })).toBeVisible({ timeout: 15_000 });
+  const draft = sheet.locator(".thought-own-field textarea");
+  await expect(draft).not.toHaveValue("");
+  return draft;
 }

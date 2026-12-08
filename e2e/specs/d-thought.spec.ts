@@ -1,9 +1,11 @@
 // QA 1순위 · D 생각 버퍼 (D-01 … D-17). Source: Prism MVP QA 테스트 케이스 (Nov 10).
-// The sheet is the v2 adaptive flow (Figma M01 v2). Cases that asserted the old fixed three steps are
-// adjusted per DEC-261124-thought-v2-3f8a and say so in their comments.
+// The sheet is the v2 adaptive flow (Figma M01 v2) whose completion step is an AI draft, with the
+// skeleton + "왜냐하면" form only as the failure path (DEC-261124-thought-v2-3f8a, DEC-261208-ai-draft-refine).
+// The hand-off opens the comment composer with one of five random sentence frames in front of the draft
+// (DEC-261208-comment-frame), so the assertions check structure and content, not one fixed opening.
 import type { Page, Route } from "@playwright/test";
 import { expect, test, isolateContext } from "./fixtures";
-import { FIXTURE, API, openIssueFromHome, signUp, thoughtToComplete } from "./support";
+import { FIXTURE, API, openIssueFromHome, signUp, thoughtToComplete, aiDraftReady } from "./support";
 
 const buffer = (page: Page) => page.getByRole("dialog", { name: "내 생각 정리" });
 const composer = (page: Page) => page.locator("#composer-textarea");
@@ -113,14 +115,21 @@ test.describe("D 생각 버퍼", () => {
     await expect(buffer(page)).toHaveCount(0);
   });
 
-  test("D-10 완료 '이 정리로 댓글 초안 쓰기' → 댓글 탭, 입력창에 정리 초안, 아직 게시 안 됨", async ({ page }) => {
-    // Adjusted per DEC-261124-thought-v2-3f8a: the handoff carries the edited draft; no status banner is shown.
+  test("D-10 완료 '이 정리로 댓글 초안 쓰기' → 댓글 탭, 입력창에 초안, 아직 게시 안 됨", async ({ page }) => {
+    // DEC-261208-ai-draft-refine: the draft is the AI text. DEC-261208-comment-frame: the hand-off puts
+    // one of five random frames in front of it, so the composer ends with the draft and starts with a frame.
     await signUp(page);
     await openBufferFromBriefing(page);
     await thoughtToComplete(page);
+    const draft = await aiDraftReady(page);
+    const draftText = await draft.inputValue();
     await button(page, "이 정리로 댓글 초안 쓰기").click();
     await expect(page.getByRole("navigation", { name: "이슈 메뉴" }).getByRole("button", { name: "댓글" })).toHaveAttribute("aria-current", "page");
     await expect(composer(page)).not.toHaveValue("");
+    const applied = await composer(page).inputValue();
+    expect(applied.endsWith(draftText), "the frame is prepended to the draft, not trimmed").toBe(true);
+    expect(applied.length, "a sentence frame opens the draft").toBeGreaterThan(draftText.length);
+    await expect(page.getByText("생각 정리로 초안을 만들었어요", { exact: false })).toBeVisible();
     await expect(page.getByText("의견을 남겼어요")).toHaveCount(0);
   });
 
@@ -135,16 +144,20 @@ test.describe("D 생각 버퍼", () => {
     await expect(page.getByText(edited)).toBeVisible({ timeout: 15_000 });
   });
 
-  test("D-12 '왜냐하면' 질문 실패 → 기본 질문, 뼈대는 내 답변, 직접 쓴 글은 그대로, 오류 없이 계속", async ({ page }) => {
-    // Adjusted per DEC-261202-own-words-draft: no AI draft; only the "왜냐하면" prompt uses AI.
+  test("D-12 초안 생성 실패 → 뼈대 양식·왜냐하면 한 줄 유지, 내가 쓴 글 그대로, 오류 없이 계속", async ({ page }) => {
+    // DEC-261208-ai-draft-refine: a failed `thought-draft` keeps the skeleton tree and the user's own
+    // "왜냐하면" line (the DEC-261202-own-words-draft form), and the hand-off still carries that draft.
     await signUp(page);
-    await page.route("**/v1/ai/thought-why", (route: Route) => route.fulfill({ status: 500, json: { error: "provider" } }));
+    await page.route("**/v1/ai/thought-draft", (route: Route) => route.fulfill({ status: 500, json: { error: "provider" } }));
     await openBufferFromBriefing(page);
     await thoughtToComplete(page, "D12 폴백 이유");
+    await expect(buffer(page).getByText("지금은 AI가 초안을 쓰지 못했어요", { exact: false })).toBeVisible({ timeout: 15_000 });
     await expect(buffer(page).locator(".thought-own-preview")).toContainText("「생활 방식 변화」");
     await expect(buffer(page).locator(".thought-own-field textarea")).toHaveValue("D12 폴백 이유");
-    await expect(buffer(page).getByText("왜 그렇게 생각하게 됐나요?")).toBeVisible();
+    await expect(buffer(page).locator(".thought-own-prefix")).toHaveText("왜냐하면");
     await expect(buffer(page).getByRole("alert")).toHaveCount(0);
+    await button(page, "이 정리로 댓글 초안 쓰기").click();
+    expect(await composer(page).inputValue()).toContain("「생활 방식 변화」");
   });
 
   test("D-13 답변 완료 후 다른 기기 같은 이슈 → 내 답변이 어디에도 노출되지 않음", async ({ page, browser }) => {
@@ -201,13 +214,16 @@ test.describe("D 생각 버퍼", () => {
 
   test("D-17 (DEC-261124-thought-v2-3f8a) 예전 캐시 브리핑(thought_start 없음) → 1단계 기본 질문, 직접 입력으로 진행", async ({ page }) => {
     await signUp(page);
-    // Remove thought_start from the list payload, as an older cached briefing would.
-    await page.route("**/v1/issues?**", async (route: Route) => {
+    // Remove thought_start from both the list payload and the issue the sheet loads
+    // (`GET /v1/issues/{id}`), as an older cached briefing would.
+    await page.route("**/v1/issues**", async (route: Route) => {
       const response = await route.fetch();
       const body = await response.json();
-      for (const item of body.items ?? []) {
-        if (item.briefing) delete item.briefing.thought_start;
-      }
+      const strip = (issue: { briefing?: { thought_start?: unknown } } | undefined) => {
+        if (issue?.briefing) delete issue.briefing.thought_start;
+      };
+      for (const item of body.items ?? []) strip(item);
+      strip(body);
       await route.fulfill({ response, json: body });
     });
     await openBufferFromBriefing(page);
