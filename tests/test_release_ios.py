@@ -16,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import release_android as ra  # noqa: E402
 import release_ios  # noqa: E402
 import release_journal as rj  # noqa: E402
 import release_workers as rw  # noqa: E402
@@ -44,6 +45,14 @@ def make_repo(base: Path) -> Path:
     old_build.mkdir(parents=True)
     (old_build / "old-marker.txt").write_text("previous build\n", encoding="utf-8")
     shutil.copy(ROOT / "wrangler.jsonc", root / "wrangler.jsonc")
+    # Fake Android/Java toolchain for preflight (the runner fakes every call).
+    sdk = base / "sdk"
+    for rel in ("build-tools/37.0.0/aapt2", "build-tools/37.0.0/apksigner", "ndk/27.2.12479018/ndk-build"):
+        path = sdk / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("", encoding="utf-8")
+    java = base / "java"
+    (java / "bin").mkdir(parents=True)
     api = root.parent / "prism-api"
     api.mkdir()
     (api / "wrangler.jsonc").write_text(
@@ -95,6 +104,8 @@ class FakeRunner:
         self.auth_code = 0
         self.worker_failure = None
         self.worker_calls = []
+        self.android_code = 0
+        self.android_badging = None
 
     def __call__(self, argv, cwd, env, log, timeout):
         self.calls.append((list(argv), env))
@@ -111,6 +122,20 @@ class FakeRunner:
             return xc.Result(0, " M a\n?? b\n")
         if Path(argv[0]).name == "wrangler" and argv[1] == "whoami":
             return xc.Result(self.auth_code, "authenticated\n")
+        if argv[:4] == ["cargo", "tauri", "android", "build"]:
+            if self.android_code:
+                return xc.Result(self.android_code, "android failed\n")
+            apk = self.root / ra.APK_REL / "universal/debug/app-universal-debug.apk"
+            apk.parent.mkdir(parents=True, exist_ok=True)
+            apk.write_bytes(b"fake-apk")
+            return xc.Result(0, "android built\n")
+        if Path(argv[0]).name == "aapt2":
+            if self.android_badging is not None:
+                return xc.Result(0, self.android_badging)
+            version = config(self.root)["version"]
+            return xc.Result(0, f"package: name='com.norangtongdal.prism' versionCode='6006' versionName='{version}'\n")
+        if Path(argv[0]).name == "apksigner":
+            return xc.Result(0, "V2 Signer: certificate DN: C=US, O=Android, CN=Android Debug\n")
         if argv[0] == "trunk":
             return xc.Result(1 if self.worker_failure == "web_build" else 0, "fake build\n")
         if Path(argv[0]).name == "wrangler" and argv[1] == "deploy":
@@ -165,7 +190,12 @@ class ReleaseTestCase(unittest.TestCase):
 
     def release(self, part="patch", dry_run=False):
         self.clock += timedelta(seconds=1)
-        deps = release_ios.Deps(self.runner, self.lines.append, lambda tool: f"/fake/{tool}", self.clock)
+        env = {
+            "JAVA_HOME": str(self.root.parent / "java"),
+            "ANDROID_HOME": str(self.root.parent / "sdk"),
+            "NDK_HOME": str(self.root.parent / "sdk/ndk/27.2.12479018"),
+        }
+        deps = release_ios.Deps(self.runner, self.lines.append, lambda tool: f"/fake/{tool}", self.clock, env)
         return release_ios.release(self.root, part, dry_run, deps)
 
     def journal(self):
@@ -190,6 +220,24 @@ class ReleaseFlowTest(ReleaseTestCase):
         self.assertIn(release_ios.DONE_NOTE, "\n".join(self.lines))
         moved = rj.latest_run(self.root) / "previous-build/old-marker.txt"
         self.assertTrue(moved.is_file())
+        self.assertEqual(self.journal().state, "upload_succeeded")
+        self.assertIn("android", self.journal().data)
+        apk = self.root / self.journal().data["android"]["path"]
+        self.assertTrue(apk.is_file())
+        self.assertIn("Android APK:", "\n".join(self.lines))
+
+    def test_android_failure_rolls_back_before_upload(self):
+        old = self.versions()
+        self.runner.android_code = 1
+        code = self.release("patch")
+        self.assertEqual(code, release_ios.EXIT_FAIL, self.lines)
+        self.assertEqual(self.versions(), old)
+        self.assertEqual(self.journal().state, "restored")
+        self.assertNotIn("android", self.journal().data)
+        uploads = [argv for argv in (call[0] for call in self.runner.calls)
+                   if argv[:2] == ["xcodebuild", "-exportArchive"]]
+        # Only the local export ran; the TestFlight upload never started.
+        self.assertEqual(len(uploads), 1)
 
     def test_patch_from_fixture_values(self):
         self.assertEqual(self.release("patch", dry_run=True), 0)
@@ -200,6 +248,7 @@ class ReleaseFlowTest(ReleaseTestCase):
         self.assertIn(f"{build} -> {int(build) + 1}", text)
         self.assertIn(release_ios.PREFLIGHT_LIMIT_NOTE, self.lines)
         self.assertIn("trunk build --release", "\n".join(self.lines))
+        self.assertIn("Android debug APK", "\n".join(self.lines))
         self.assertIn("prism-web", "\n".join(self.lines))
         self.assertIn(
             f"LATEST_APP_VERSION={release_ios.app_version.next_version(version, 'patch')}",

@@ -43,6 +43,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bump_app_version as app_version  # noqa: E402
 import bump_ios_build_number as build_number  # noqa: E402
 import release_fs as fs  # noqa: E402
+import release_android as ra  # noqa: E402
 import release_journal as rj  # noqa: E402
 import release_restore as rr  # noqa: E402
 import release_workers as rw  # noqa: E402
@@ -142,9 +143,11 @@ def check_signing(root: Path, runner: xc.Runner) -> int:
 
 
 def preflight(root: Path, part: str, runner: xc.Runner,
-              which: Callable[[str], Optional[str]], dry_run: bool = False) -> dict:
+              which: Callable[[str], Optional[str]], dry_run: bool = False,
+              env: Optional[dict] = None) -> dict:
     """Validate everything before any write; return the release plan."""
     missing = [tool for tool in REQUIRED_TOOLS if which(tool) is None]
+    android_tools = ra.locate(env)
     if missing:
         raise rj.ReleaseError("필요한 도구가 PATH에 없습니다: " + ", ".join(missing))
     worker_plan = rw.preflight(root, runner, which)
@@ -170,6 +173,7 @@ def preflight(root: Path, part: str, runner: xc.Runner,
         "old_version": old_version, "new_version": new_version,
         "old_build": old_build, "new_build": new_build,
         "workers": worker_plan,
+        "android_tools": android_tools,
     }
 
 
@@ -178,6 +182,7 @@ def print_plan(plan: dict, git: dict, out: Out) -> None:
     out(f"git HEAD: {git['head']}, 커밋 안 된 변경: {git['dirty_count']}개 (그대로 빌드, git은 건드리지 않음)")
     out(f"app version: {plan['old_version']} -> {plan['new_version']}")
     out(f"iOS build number: {plan['old_build']} -> {plan['new_build']}")
+    out("Android debug APK (aarch64, debug signing): build before the TestFlight upload")
     out("TestFlight 업로드 성공 후 Worker 배포 계획:")
     out("  1. trunk build --release (prism-app)")
     out("  2. wrangler deploy --config wrangler.jsonc (prism-web, wprism.bdev.io)")
@@ -190,7 +195,7 @@ def print_plan(plan: dict, git: dict, out: Out) -> None:
 
 
 def build_and_verify(root: Path, journal: rj.Journal, plan: dict,
-                     runner: xc.Runner, out: Out) -> Path:
+                     runner: xc.Runner, out: Out, android_tools: ra.Tools) -> Path:
     """Steps 5-9: everything reversible. Returns the verified archive."""
     version, build = plan["new_version"], plan["new_build"]
     rj.take_snapshot(root, journal)
@@ -206,13 +211,17 @@ def build_and_verify(root: Path, journal: rj.Journal, plan: dict,
     ipa = xc.export_ipa(archive, journal.run_dir, runner)
     xc.verify_ipa(ipa, version, build)
     rj.record_expected(root, journal, "exported", ipa=str(ipa))
+    out("Android debug APK 빌드 중 (cargo tauri android build) ...")
+    android = ra.build(root, journal.run_dir, version, build, android_tools, runner)
+    out(f"Android APK: {root / android['path']}")
+    rj.record_expected(root, journal, "android_built", android=android)
     return archive
 
 
 def run_release(root: Path, journal: rj.Journal, plan: dict,
-                runner: xc.Runner, out: Out) -> int:
+                runner: xc.Runner, out: Out, android_tools: ra.Tools) -> int:
     try:
-        archive = build_and_verify(root, journal, plan, runner, out)
+        archive = build_and_verify(root, journal, plan, runner, out, android_tools)
     except BaseException as error:  # includes KeyboardInterrupt
         failed = rr.rollback(root, journal)
         reason = "중단됨 (Ctrl-C)" if isinstance(error, KeyboardInterrupt) else fs.sanitize(str(error))
@@ -245,6 +254,8 @@ def run_release(root: Path, journal: rj.Journal, plan: dict,
             out(f"실행 기록: {journal.run_dir}")
             return EXIT_WORKER_DEPLOY_FAIL
         out("웹 Worker와 prism-api 버전 공지를 모두 배포했습니다.")
+    if "android" in journal.data:
+        out(f"Android APK: {root / journal.data['android']['path']}")
     out(f"실행 기록: {journal.run_dir}")
     return code
 
@@ -256,6 +267,7 @@ class Deps(NamedTuple):
     out: Out = print
     which: Callable[[str], Optional[str]] = shutil.which
     now: Optional[datetime] = None
+    env: Optional[dict] = None
 
 
 def release(root: Path, part: str, dry_run: bool, deps: Optional[Deps] = None) -> int:
@@ -263,7 +275,8 @@ def release(root: Path, part: str, dry_run: bool, deps: Optional[Deps] = None) -
     runner, out = deps.runner, deps.out
     with release_lock(root, dry_run):
         rr.recover_previous(root, out, dry_run)
-        plan = preflight(root, part, runner, deps.which, dry_run)
+        plan = preflight(root, part, runner, deps.which, dry_run, deps.env)
+        android_tools = plan.pop("android_tools")
         git = git_state(root, runner)
         print_plan(plan, git, out)
         if dry_run:
@@ -272,7 +285,7 @@ def release(root: Path, part: str, dry_run: bool, deps: Optional[Deps] = None) -
         run_dir = rj.create_run_dir(root, part, deps.now or datetime.now(timezone.utc))
         journal = rj.Journal(run_dir, {})
         journal.update("preflight", started=run_dir.name, git=git, plan=plan)
-        return run_release(root, journal, plan, runner, out)
+        return run_release(root, journal, plan, runner, out, android_tools)
 
 
 def main(argv: Optional[List[str]] = None) -> int:

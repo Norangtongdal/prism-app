@@ -7,7 +7,8 @@ rewrite, logs, and export results.
 
 Journal states, in order::
 
-    preflight -> snapshotted -> bumped -> built -> exported -> upload_started
+    preflight -> snapshotted -> bumped -> built -> exported -> android_built
+      -> upload_started
       -> upload_succeeded | upload_failed | upload_uncertain
          | upload_rejected_duplicate | restored | restore_failed
 
@@ -52,11 +53,11 @@ MAX_SNAPSHOT_BYTES = 16 << 20
 REQUIRED_RELS = tuple(dict.fromkeys(VERSION_RELS + BUILD_RELS + (PBXPROJ_REL,)))
 ALLOWED_RELS = frozenset(str(rel) for rel in REQUIRED_RELS + OPTIONAL_PLIST_RELS)
 STATES = (
-    "preflight", "snapshotted", "bumped", "built", "exported", "upload_started",
+    "preflight", "snapshotted", "bumped", "built", "exported", "android_built", "upload_started",
     "upload_succeeded", "upload_failed", "upload_uncertain",
     "upload_rejected_duplicate", "restored", "restore_failed",
 )
-REVERSIBLE_STATES = ("snapshotted", "bumped", "built", "exported")
+REVERSIBLE_STATES = ("snapshotted", "bumped", "built", "exported", "android_built")
 BUILD_MOVES = (None, "none", "pending", "done")
 RUN_NAME_RE = re.compile(r"^\d{8}T\d{12}Z-(major|minor|patch)(-\d{2})?$")
 HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
