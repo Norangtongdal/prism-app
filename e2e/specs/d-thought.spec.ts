@@ -47,12 +47,12 @@ test.describe("D 생각 버퍼", () => {
     await expect(buffer(page).getByText("답변은 나만 볼 수 있어요")).toBeVisible();
   });
 
-  test("D-04 칩 선택 / '직접 입력' 입력 / '아직 잘 모르겠어요' 선택 → 모두 '다음' 활성", async ({ page }) => {
+  test("D-04 칩 선택 / '그 밖에 떠오른 생각' 입력 / '아직 잘 모르겠어요' 선택 → 모두 '다음' 활성", async ({ page }) => {
     // Adjusted per DEC-261124-thought-v2-3f8a: the step-1 unsure choice is "아직 잘 모르겠어요" (was "아직 모르겠어요").
     await signUp(page);
     await openBufferFromBriefing(page);
-    await button(page, "직접 입력").click();
-    await buffer(page).getByPlaceholder("중요하게 보는 점을 적어 주세요").fill("주차 공간");
+    await button(page, "그 밖에 떠오른 생각").click();
+    await buffer(page).getByPlaceholder("떠오른 생각을 자유롭게 적어 주세요.").fill("주차 공간");
     await expect(button(page, "다음")).toBeEnabled();
     await button(page, "아직 잘 모르겠어요").click();
     await expect(button(page, "다음")).toBeEnabled();
@@ -204,7 +204,7 @@ test.describe("D 생각 버퍼", () => {
     await expect(button(page, "중요한 영향")).toBeVisible();
   });
 
-  test("D-17 (DEC-261124-thought-v2-3f8a) 예전 캐시 브리핑(thought_start 없음) → 1단계 기본 질문, 직접 입력으로 진행", async ({ page }) => {
+  test("D-17 (DEC-261124-thought-v2-3f8a) 예전 캐시 브리핑(thought_start 없음) → 1단계 기본 질문, 그 밖에 떠오른 생각으로 진행", async ({ page }) => {
     await signUp(page);
     // Remove thought_start from both the list payload and the issue the sheet loads
     // (`GET /v1/issues/{id}`), as an older cached briefing would.
@@ -221,8 +221,8 @@ test.describe("D 생각 버퍼", () => {
     await openBufferFromBriefing(page);
     await expect(buffer(page).getByRole("heading", { name: "이 이슈에서 가장 중요하게 보는 점은 무엇인가요?" })).toBeVisible();
     await expect(button(page, "생활 방식 변화")).toHaveCount(0);
-    await button(page, "직접 입력").click();
-    await buffer(page).getByPlaceholder("중요하게 보는 점을 적어 주세요").fill("예전 캐시 입력");
+    await button(page, "그 밖에 떠오른 생각").click();
+    await buffer(page).getByPlaceholder("떠오른 생각을 자유롭게 적어 주세요.").fill("예전 캐시 입력");
     await button(page, "다음").click();
     await expect(button(page, "영향받는 사람")).toBeVisible({ timeout: 15_000 });
   });

@@ -34,6 +34,10 @@ const DRAFT_FALLBACK_NOTE: &str =
 /// Shown when 다듬기 could not rewrite the draft; the user's own text stays.
 #[allow(dead_code)]
 const REFINE_FALLBACK_NOTE: &str = "지금은 AI가 초안을 다시 쓰지 못했어요. 지금 글 그대로 써도 괜찮아요.";
+/// Step-1 extra chip and its input, copied from the showcase screen wording.
+const STEP1_OTHER_LABEL: &str = crate::booth::content::STAGE1_OTHER;
+const STEP1_OTHER_PLACEHOLDER: &str = "떠오른 생각을 자유롭게 적어 주세요.";
+
 /// Step-1 question for cached briefings without `thought_start` (the v1 copy).
 const LEGACY_STEP1_QUESTION: &str = "이 이슈에서 가장 중요하게 보는 점은 무엇인가요?";
 
@@ -923,9 +927,9 @@ fn step_one(flow: Flow, setup: Setup, next: Callback<()>, skip: Callback<()>) ->
               <button type="button" class=move || if flow.step1_custom_mode.get() { "thought-chip is-custom is-selected" } else { "thought-chip is-custom" }
                   aria-pressed=move || flow.step1_custom_mode.get().to_string()
                   on:click=move |_| custom_pick()>
-                  <img class="thought-chip-plus" src="public/brand/icons/plus.svg" alt=""/>"직접 입력"</button>
+                  <img class="thought-chip-plus" src="public/brand/icons/plus.svg" alt=""/>{STEP1_OTHER_LABEL}</button>
           </div>
-          {move || flow.step1_custom_mode.get().then(|| view! { <input type="text" maxlength="80" placeholder="중요하게 보는 점을 적어 주세요"
+          {move || flow.step1_custom_mode.get().then(|| view! { <input type="text" maxlength="80" placeholder=STEP1_OTHER_PLACEHOLDER
               prop:value=move || flow.step1_custom.get()
               on:input=move |event| {
                   let value = event_target_value(&event);
