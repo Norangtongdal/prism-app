@@ -12,9 +12,9 @@ use {
   crate::{
     api,
     types::{
-      Article, BoothDraftRequest, DraftAnswerLine, Issue, Screen, ThoughtAnswer, ThoughtDraftResponse,
-      ThoughtFlowAnswers, ThoughtFlowV2, ThoughtNextAnswers, ThoughtNextRequest, ThoughtNextResponse,
-      ThoughtStep2Answer, ThoughtStep3Answer, ThoughtV2Payload,
+      Article, BoothDraftRequest, BriefingThoughtStartClue, DraftAnswerLine, Issue, Screen, ThoughtAnswer,
+      ThoughtAnswerWithClue, ThoughtDraftResponse, ThoughtFlowAnswers, ThoughtFlowV2, ThoughtNextAnswers,
+      ThoughtNextRequest, ThoughtNextResponse, ThoughtStep2Answer, ThoughtStep3Answer, ThoughtV2Payload,
     },
   },
   leptos::{prelude::*, task::spawn_local},
@@ -28,15 +28,18 @@ pub(crate) const UNSURE_STEP1: &str = "아직 잘 모르겠어요";
 const MAX_KEYWORDS: usize = 3;
 const MAX_TEXT: usize = 500;
 /// Shown when the first draft could not be written; the skeleton form stays.
+#[allow(dead_code)]
 const DRAFT_FALLBACK_NOTE: &str =
   "지금은 AI가 초안을 쓰지 못했어요. 고른 답으로 뼈대를 만들었으니 왜냐하면 뒤를 한 줄만 써 주세요.";
 /// Shown when 다듬기 could not rewrite the draft; the user's own text stays.
+#[allow(dead_code)]
 const REFINE_FALLBACK_NOTE: &str = "지금은 AI가 초안을 다시 쓰지 못했어요. 지금 글 그대로 써도 괜찮아요.";
 /// Step-1 question for cached briefings without `thought_start` (the v1 copy).
 const LEGACY_STEP1_QUESTION: &str = "이 이슈에서 가장 중요하게 보는 점은 무엇인가요?";
 
 /// A random 0-based index into the five comment sentence frames, so consecutive
 /// hand-offs do not open the comment draft the same way.
+#[allow(dead_code)]
 fn random_frame_index() -> usize { (js_sys::Math::random() * 5.0) as usize % 5 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -57,6 +60,8 @@ fn fallback_step2() -> Options {
     question: "선택한 쟁점에서 무엇을 더 생각해 보고 싶나요?".into(),
     keywords: vec!["중요한 영향".into(), "기대되는 점".into(), "걱정되는 점".into()],
     clues: vec!["관련 기술 살펴보기".into(), "현재 기준 알아보기".into(), "다른 사례 찾아보기".into()],
+    description: None,
+    clue_description: None,
   }
 }
 
@@ -66,6 +71,8 @@ fn fallback_step3() -> Options {
     question: "그 점을 판단하려면 무엇이 더 필요할까요?".into(),
     keywords: vec!["판단할 기준".into(), "확인하고 싶은 자료".into(), "더 들어볼 목소리".into()],
     clues: vec!["실제 사례와 통계".into(), "당사자들의 이야기".into(), "다른 나라의 사례".into()],
+    description: None,
+    clue_description: None,
   }
 }
 
@@ -75,6 +82,8 @@ struct Options {
   question: String,
   keywords: Vec<String>,
   clues:    Vec<String>,
+  description:      Option<String>,
+  clue_description: Option<String>,
 }
 
 impl Options {
@@ -87,6 +96,8 @@ impl Options {
       question: response.question,
       keywords: response.keywords,
       clues:    response.clues,
+      description: response.description,
+      clue_description: response.clue_description,
     })
   }
 }
@@ -97,6 +108,8 @@ struct Setup {
   issue_id: i64,
   question: String,
   options:  Vec<String>,
+  /// Step-1 clues shown under "아직 잘 모르겠어요" (authored flows).
+  clues:    Vec<BriefingThoughtStartClue>,
   /// Cached briefing without `thought_start`: the choices are briefing keywords sent as `custom` answers.
   legacy:   bool,
 }
@@ -107,6 +120,7 @@ fn setup_from(issue: &Issue) -> Setup {
       issue_id: issue.id,
       question: start.question,
       options:  start.issues,
+      clues:    start.clues,
       legacy:   false,
     },
     None => {
@@ -127,6 +141,7 @@ fn setup_from(issue: &Issue) -> Setup {
           keywords
         })
         .unwrap_or_default(),
+      clues:    Vec::new(),
       legacy:   true,
       }
     },
@@ -198,6 +213,7 @@ pub(crate) fn build_answers_with_clues(
 
 /// The frame sentence built from the chosen answers only (no AI,
 /// DEC-261202-own-words-draft). The user's own reason follows "왜냐하면".
+#[allow(dead_code)]
 pub(crate) fn skeleton(answers: &ThoughtFlowAnswers) -> String {
   let quote = |items: &[&str]| items.iter().map(|item| format!("「{item}」")).collect::<Vec<_>>().join(", ");
   let mut out: Vec<String> = Vec::new();
@@ -229,6 +245,7 @@ pub(crate) fn skeleton(answers: &ThoughtFlowAnswers) -> String {
 }
 
 /// Skeleton plus the user's own reason; an empty reason posts the skeleton alone.
+#[allow(dead_code)]
 pub(crate) fn compose(skeleton: &str, because: &str) -> String {
   let because = because.trim();
   let text = if because.is_empty() {
@@ -240,17 +257,21 @@ pub(crate) fn compose(skeleton: &str, because: &str) -> String {
   text.chars().take(MAX_TEXT).collect()
 }
 
+#[allow(dead_code)]
 const BECAUSE_JOIN: &str = " 왜냐하면 ";
 
 /// Characters left for the user's own line so skeleton + " 왜냐하면 " + line
 /// (+ a closing period) fits the 500-character draft without silent cutting.
+#[allow(dead_code)]
 pub(crate) fn line_budget(skeleton: &str) -> usize {
   MAX_TEXT.saturating_sub(skeleton.chars().count() + BECAUSE_JOIN.chars().count() + 1)
 }
 
+#[allow(dead_code)]
 pub(crate) fn fit_line(line: &str, budget: usize) -> String { line.chars().take(budget).collect() }
 
 /// Free text the user already typed in steps 2–3 seeds the "왜냐하면" blank.
+#[allow(dead_code)]
 pub(crate) fn because_prefill(step2_text: &str, step3_text: &str) -> String {
   [step2_text.trim(), step3_text.trim()].into_iter().filter(|text| !text.is_empty()).collect::<Vec<_>>().join(" ")
 }
@@ -258,6 +279,7 @@ pub(crate) fn because_prefill(step2_text: &str, step3_text: &str) -> String {
 /// The answer lines the draft endpoint reads (`lines`, at most four), plus the
 /// user's current draft when 다듬기 rewrites it. Sending the answers as lines
 /// keeps every keyword, clue and free-text answer the user gave.
+#[allow(dead_code)]
 pub(crate) fn draft_lines(answers: &ThoughtFlowAnswers, edited: Option<&str>) -> Vec<DraftAnswerLine> {
   let mut lines = vec![
     DraftAnswerLine { q: "1단계 쟁점".into(), a: answers.step1.value.trim().to_owned() },
@@ -280,6 +302,7 @@ pub(crate) fn draft_lines(answers: &ThoughtFlowAnswers, edited: Option<&str>) ->
 /// The draft to show, or `None` when the endpoint answered with its own
 /// fallback (budget cap, provider failure, rejected output) and the sheet must
 /// keep the text it already has.
+#[allow(dead_code)]
 pub(crate) fn ai_draft(response: &ThoughtDraftResponse) -> Option<String> {
   let text = response.draft.trim();
   (!response.fallback && !text.is_empty()).then(|| text.chars().take(MAX_TEXT).collect())
@@ -310,6 +333,7 @@ async fn next_options(request: ThoughtNextRequest, token: Option<String>, fallba
 /// The AI draft for these answers, or `None` when signed out, the call fails,
 /// or the server answers with its fallback. `edited` is the user's current
 /// draft, sent along so 다듬기 rewrites their own words instead of ignoring them.
+#[allow(dead_code)]
 async fn request_draft(
   answers: &ThoughtFlowAnswers,
   issue_id: i64,
@@ -322,6 +346,7 @@ async fn request_draft(
     issue_id,
     issue_title: None,
     lines: draft_lines(answers, edited),
+    form: None,
   };
   match api::thought_draft(&request, &token).await {
     Ok(response) => ai_draft(&response),
@@ -340,6 +365,7 @@ enum BufferState {
 /// Which completion step is shown: the AI draft, or the skeleton form used
 /// when the draft could not be written (signed out, provider, budget, fallback).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[allow(dead_code)]
 enum DraftMode {
   Ai,
   Skeleton,
@@ -355,6 +381,9 @@ struct Flow {
   step1:             RwSignal<Option<ThoughtAnswer>>,
   step1_custom_mode: RwSignal<bool>,
   step1_custom:      RwSignal<String>,
+  step1_clue:        RwSignal<Option<u8>>,
+  step1_desc:        RwSignal<Option<String>>,
+  step2_clue_desc:   RwSignal<Option<String>>,
   step2_keywords:    RwSignal<Vec<String>>,
   step2_text:        RwSignal<String>,
   step2_clue:        RwSignal<Option<String>>,
@@ -366,8 +395,11 @@ struct Flow {
   /// The completion text: the AI draft the user edits, or the "왜냐하면" line
   /// in the fallback form (the skeleton is derived from the answers).
   draft:             RwSignal<String>,
-  /// The completion form the sheet shows; see [`DraftMode`].
-  draft_mode:        RwSignal<DraftMode>,
+  draft_initial:     RwSignal<String>,
+  draft_source:      RwSignal<Option<String>>,
+  draft_form:        RwSignal<Option<u8>>,
+  /// True while the form's AI draft is in flight (the 6-second window).
+  drafting:          RwSignal<bool>,
   /// The 다듬기 or fallback message under the draft.
   note:              RwSignal<String>,
   /// True while a question or the draft is being prepared; disables the advance buttons.
@@ -386,6 +418,9 @@ impl Flow {
       step1:             RwSignal::new(None),
       step1_custom_mode: RwSignal::new(false),
       step1_custom:      RwSignal::new(String::new()),
+      step1_clue:        RwSignal::new(None),
+      step1_desc:        RwSignal::new(None),
+      step2_clue_desc:   RwSignal::new(None),
       step2_keywords:    RwSignal::new(Vec::new()),
       step2_text:        RwSignal::new(String::new()),
       step2_clue:        RwSignal::new(None),
@@ -395,7 +430,10 @@ impl Flow {
       step3_clue:        RwSignal::new(None),
       step3_options:     RwSignal::new(None),
       draft:             RwSignal::new(String::new()),
-      draft_mode:        RwSignal::new(DraftMode::Skeleton),
+      draft_initial:     RwSignal::new(String::new()),
+      draft_source:      RwSignal::new(None),
+      draft_form:        RwSignal::new(None),
+      drafting:          RwSignal::new(false),
       note:              RwSignal::new(String::new()),
       loading:           RwSignal::new(false),
       error:             RwSignal::new(String::new()),
@@ -412,6 +450,9 @@ impl Flow {
     self.step1.set(None);
     self.step1_custom_mode.set(false);
     self.step1_custom.set(String::new());
+    self.step1_clue.set(None);
+    self.step1_desc.set(None);
+    self.step2_clue_desc.set(None);
     self.step2_keywords.set(Vec::new());
     self.step2_text.set(String::new());
     self.step2_clue.set(None);
@@ -421,7 +462,10 @@ impl Flow {
     self.step3_clue.set(None);
     self.step3_options.set(None);
     self.draft.set(String::new());
-    self.draft_mode.set(DraftMode::Skeleton);
+    self.draft_initial.set(String::new());
+    self.draft_source.set(None);
+    self.draft_form.set(None);
+    self.drafting.set(false);
     self.note.set(String::new());
     self.loading.set(false);
     self.error.set(String::new());
@@ -452,14 +496,11 @@ impl Flow {
     )
   }
 
-  /// The text that is posted or saved: the AI draft as the user edited it, or
-  /// the skeleton plus the user's own reason in the fallback form.
+  /// The draft as the user edited it (template or AI); posted as-is.
   fn composed(self) -> Option<String> {
-    let answers = self.answers()?;
-    Some(match self.draft_mode.get_untracked() {
-      DraftMode::Ai => self.draft.get_untracked().trim().chars().take(MAX_TEXT).collect(),
-      DraftMode::Skeleton => compose(&skeleton(&answers), &self.draft.get_untracked()),
-    })
+    self.answers()?;
+    let text = self.draft.get_untracked().trim().chars().take(MAX_TEXT).collect::<String>();
+    (!text.is_empty()).then_some(text)
   }
 
   fn has_step1_answer(self) -> bool {
@@ -492,6 +533,7 @@ pub fn ThoughtBuffer(
   screen: RwSignal<Screen>,
   comment_draft: RwSignal<Option<String>>,
   saved_notice: RwSignal<bool>,
+  thought_saved: RwSignal<Option<i64>>,
 ) -> impl IntoView {
   let flow = Flow::new();
   let retry = RwSignal::new(0_u32);
@@ -559,8 +601,17 @@ pub fn ThoughtBuffer(
     });
   }
 
-  // Spec 4-9: 건너뛰기 on step 1 records nothing and goes straight to the comment input.
+  // 건너뛰기: save mode=skipped (the operator funnel counts it) and go to the
+  // comment input without reopening the sheet.
   let skip = Callback::new(move |()| {
+    if let (Some(setup), Some(auth)) = (flow.setup.get_untracked(), token.get_untracked()) {
+      spawn_local(async move {
+        if api::skip_thought(setup.issue_id, &auth).await.is_err() {
+          leptos::logging::warn!("skipped thought was not stored");
+        }
+      });
+    }
+    crate::events::log(Screen::Briefing, "skip", "");
     flow.step1.set(None);
     flow.step1_custom_mode.set(false);
     open.set(false);
@@ -577,14 +628,22 @@ pub fn ThoughtBuffer(
     flow.error.set(String::new());
     let run = flow.generation.get_untracked();
     let auth = token.get_untracked();
+    let step1_clue = if step1.value == UNSURE_STEP1 { flow.step1_clue.get_untracked() } else { None };
+    crate::events::log(Screen::Briefing, "s1", format!("{}{}", step1.value, step1_clue.map_or_else(String::new, |clue| format!(":단서{clue}"))));
     let request = ThoughtNextRequest {
       issue_id: setup.issue_id,
       step:     2,
-      answers:  ThoughtNextAnswers { step1, step2: None },
+      answers:  ThoughtNextAnswers {
+        step1: ThoughtAnswerWithClue { kind: step1.kind.clone(), value: step1.value.clone(), clue: step1_clue },
+        step2: None,
+      },
     };
     spawn_local(async move {
       let options = next_options(request, auth, fallback_step2()).await;
       if flow.generation.get_untracked() == run {
+        if flow.step1_desc.get_untracked().is_none() {
+          flow.step1_desc.set(options.description.clone());
+        }
         flow.step2_options.set(Some(options));
         flow.loading.set(false);
       }
@@ -596,6 +655,8 @@ pub fn ThoughtBuffer(
     let Some(setup) = flow.setup.get_untracked() else { return };
     let Some(step1) = flow.step1.get_untracked() else { return };
     flow.step.set(3);
+    let picked = flow.step2_keywords.get_untracked().join(",");
+    crate::events::log(Screen::Briefing, "s2", picked);
     flow.step3_options.set(None);
     flow.loading.set(true);
     flow.error.set(String::new());
@@ -605,125 +666,134 @@ pub fn ThoughtBuffer(
       issue_id: setup.issue_id,
       step:     3,
       answers:  ThoughtNextAnswers {
-        step1,
+        step1: ThoughtAnswerWithClue::from(&step1),
         step2: Some(flow.step2_answer()),
       },
     };
     spawn_local(async move {
       let options = next_options(request, auth, fallback_step3()).await;
       if flow.generation.get_untracked() == run {
+        flow.step2_clue_desc.set(options.clue_description.clone());
         flow.step3_options.set(Some(options));
         flow.loading.set(false);
       }
     });
   });
 
-  // 정리 보기: the AI writes the whole draft from the answers
-  // (DEC-261208-ai-draft-refine). The skeleton form is shown at once, so a slow
-  // or failed draft never blocks the sheet; the AI text replaces it on arrival.
-  let make_draft = Callback::new(move |()| {
+  // 정리 보기 / 다시 만들기: pick an allowed form, show that form's template at
+  // once, and let the AI replace it within the 6-second window. A late answer
+  // after the window never overwrites the template the user already saw.
+  let generate = Callback::new(move |avoid: Option<u8>| {
     let Some(setup) = flow.setup.get_untracked() else { return };
     let Some(answers) = flow.answers() else { return };
-    flow.error.set(String::new());
-    flow.note.set(String::new());
-    flow.draft_mode.set(DraftMode::Skeleton);
-    let budget = line_budget(&skeleton(&answers));
-    let initial = fit_line(&because_prefill(&flow.step2_text.get_untracked(), &flow.step3_text.get_untracked()), budget);
-    flow.draft.set(initial.clone());
+    crate::events::log(Screen::Briefing, "s3", flow.step3_keywords.get_untracked().join(","));
+    let form = crate::thought_forms::pick_form(&answers, avoid);
+    let template = crate::thought_forms::template_draft(&answers, form);
     flow.step.set(4);
-    flow.loading.set(true);
-    let run = flow.generation.get_untracked();
-    let auth = token.get_untracked();
-    spawn_local(async move {
-      let draft = request_draft(&answers, setup.issue_id, None, auth).await;
-      if flow.generation.get_untracked() != run {
-        return;
-      }
-      flow.loading.set(false);
-      match draft {
-        // The user typed their own reason while the draft was in flight: that
-        // text is theirs, so the late AI draft never replaces it.
-        Some(_) if flow.draft.get_untracked() != initial => {},
-        Some(text) => {
-          flow.draft.set(text);
-          flow.draft_mode.set(DraftMode::Ai);
-        },
-        None => flow.note.set(DRAFT_FALLBACK_NOTE.into()),
-      }
-    });
-  });
-
-  // 다듬기: rewrite the whole draft at once from the answers and the current
-  // edits, and put the new AI draft in place. When the rewrite fails the user's
-  // text stays as it is.
-  let refine = Callback::new(move |()| {
-    let Some(setup) = flow.setup.get_untracked() else { return };
-    let Some(answers) = flow.answers() else { return };
-    let edited = (flow.draft_mode.get_untracked() == DraftMode::Ai)
-      .then(|| flow.draft.get_untracked().trim().to_owned())
-      .filter(|text| !text.is_empty());
-    flow.loading.set(true);
+    flow.draft.set(template.clone());
+    flow.draft_initial.set(template.clone());
+    flow.draft_source.set(Some("template".into()));
+    flow.draft_form.set(Some(form));
+    crate::events::log(Screen::Briefing, "draft", format!("template:{form}"));
+    flow.drafting.set(true);
     flow.note.set(String::new());
+    flow.error.set(String::new());
     let run = flow.generation.get_untracked();
     let auth = token.get_untracked();
+    let drafting = flow.drafting;
+    let generation = flow.generation;
+    if let Some(window) = web_sys::window() {
+      let timeout = wasm_bindgen::closure::Closure::once(move || {
+        if generation.get_untracked() == run { drafting.set(false); }
+      });
+      let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(
+        wasm_bindgen::JsCast::unchecked_ref(timeout.as_ref()), 6000);
+      timeout.forget();
+    }
     spawn_local(async move {
-      let draft = request_draft(&answers, setup.issue_id, edited.as_deref(), auth).await;
-      if flow.generation.get_untracked() != run {
+      let Some(auth) = auth else {
+        if flow.generation.get_untracked() == run { flow.drafting.set(false); }
         return;
-      }
-      flow.loading.set(false);
-      match draft {
-        Some(text) => {
-          flow.draft.set(text);
-          flow.draft_mode.set(DraftMode::Ai);
+      };
+      let request = BoothDraftRequest {
+        answers: answers.clone(),
+        issue_id: setup.issue_id,
+        issue_title: None,
+        lines: draft_lines(&answers, None),
+        form: Some(form),
+      };
+      match api::thought_draft(&request, &auth).await {
+        Ok(response) if !response.fallback && !response.draft.trim().is_empty() => {
+          if flow.generation.get_untracked() != run { return; }
+          // Only replace the untouched template and only inside the 6s window.
+          if flow.drafting.get_untracked() && flow.draft.get_untracked() == template {
+            let text: String = response.draft.trim().chars().take(MAX_TEXT).collect();
+            flow.draft.set(text.clone());
+            flow.draft_initial.set(text);
+            flow.draft_source.set(Some("ai".into()));
+            if let Some(form) = response.form { flow.draft_form.set(Some(form)); }
+            crate::events::log(Screen::Briefing, "draft", format!("ai:{}", flow.draft_form.get_untracked().unwrap_or(form)));
+          }
+          flow.drafting.set(false);
         },
-        None => flow.note.set(REFINE_FALLBACK_NOTE.into()),
+        _ => {
+          if flow.generation.get_untracked() == run { flow.drafting.set(false); }
+        },
       }
     });
   });
 
-  // 이 정리로 댓글 초안 쓰기: the composer opens with the edited draft, opened by
-  // one of the five sentence frames picked at random (부스 예비 문장틀 ①~⑤). Only
-  // the comment draft is framed; 비공개로 기록하기 keeps the plain draft.
-  let hand_off = Callback::new(move |()| {
-    let Some(draft) = flow.composed().filter(|text| !text.trim().is_empty()) else { return };
-    comment_draft.set(Some(super::comments_state::framed_draft(random_frame_index(), &draft)));
-    open.set(false);
-    screen.set(Screen::Comments);
-  });
-
-  // 비공개로 기록하기: saves the v2 answers and the edited draft privately.
-  let save_private = Callback::new(move |()| {
+  // Save the record with the chosen mode and draft provenance, then continue to
+  // the comment step (comment_draft) or the opinion map (private).
+  let save = move |mode: &'static str| {
     let Some(setup) = flow.setup.get_untracked() else { return };
     let Some(auth) = token.get_untracked() else {
       flow.error.set("지금은 기록을 저장할 수 없어요. 잠시 뒤 다시 시도해 주세요.".into());
       return;
     };
     let Some(answers) = flow.answers() else { return };
-    let draft = flow.composed().unwrap_or_default().trim().to_owned();
-    if draft.is_empty() {
-      return;
-    }
+    let Some(draft) = flow.composed() else { return };
     let payload = ThoughtV2Payload {
-      issue_id:   setup.issue_id,
-      thought_v2: ThoughtFlowV2 { answers, draft },
+      issue_id:      setup.issue_id,
+      thought_v2:    ThoughtFlowV2 { answers, draft: draft.clone() },
+      mode:          Some(mode.to_owned()),
+      draft_initial: Some(flow.draft_initial.get_untracked().trim().to_owned()),
+      draft_final:   Some(draft.clone()),
+      draft_source:  flow.draft_source.get_untracked(),
+      draft_form:    flow.draft_form.get_untracked(),
     };
     flow.loading.set(true);
     flow.error.set(String::new());
+    let run = flow.generation.get_untracked();
     spawn_local(async move {
       match api::create_thought_v2(&payload, &auth).await {
         Ok(_) => {
           flow.loading.set(false);
-          open.set(false);
-          saved_notice.set(true);
+          thought_saved.set(Some(setup.issue_id));
+          crate::events::log(Screen::Briefing, "mode", mode);
+          if mode == "comment_draft" {
+            // The draft is handed over as-is (no sentence frame).
+            comment_draft.set(Some(draft));
+            open.set(false);
+            screen.set(Screen::Comments);
+          } else {
+            open.set(false);
+            screen.set(Screen::OpinionMap);
+          }
         },
         Err(message) => {
-          flow.loading.set(false);
-          flow.error.set(message);
+          if flow.generation.get_untracked() == run {
+            flow.loading.set(false);
+            flow.error.set(message);
+          }
         },
       }
     });
-  });
+  };
+  let hand_off = Callback::new(move |()| save("comment_draft"));
+  let save_private = Callback::new(move |()| save("private"));
+
+  let make_draft = Callback::new(move |()| generate.run(None));
 
   // Spec 4-8 / 9-3: closing with an answer asks before discarding it; an empty sheet closes at once.
   let leave_confirm = RwSignal::new(false);
@@ -766,7 +836,7 @@ pub fn ThoughtBuffer(
                                   1 => step_one(flow, setup.clone(), go_two, skip).into_any(),
                                   2 => step_two(flow, go_three).into_any(),
                                   3 => step_three(flow, make_draft).into_any(),
-                                  _ => step_complete(flow, hand_off, save_private, refine).into_any(),
+                                  _ => step_complete(flow, hand_off, save_private, generate).into_any(),
                               }}
                           </> }.into_any(),
                       }
@@ -823,6 +893,8 @@ fn step_one(flow: Flow, setup: Setup, next: Callback<()>, skip: Callback<()>) ->
       let on_pick: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
         flow.step1.set(Some(ThoughtAnswer { kind: kind.into(), value: pick.clone() }));
         flow.step1_custom_mode.set(false);
+        flow.step1_clue.set(None);
+        flow.step1_desc.set(None);
       });
       chip(value, selected, on_pick, false)
     })
@@ -836,6 +908,8 @@ fn step_one(flow: Flow, setup: Setup, next: Callback<()>, skip: Callback<()>) ->
   });
   let custom_pick: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
     flow.step1_custom_mode.set(true);
+    flow.step1_clue.set(None);
+    flow.step1_desc.set(None);
     let typed = flow.step1_custom.get_untracked();
     flow.step1.set((!typed.trim().is_empty()).then(|| ThoughtAnswer { kind: "custom".into(), value: typed }));
   });
@@ -858,6 +932,26 @@ fn step_one(flow: Flow, setup: Setup, next: Callback<()>, skip: Callback<()>) ->
                   flow.step1_custom.set(value.clone());
                   flow.step1.set(Some(ThoughtAnswer { kind: "custom".into(), value }));
               }/> })}
+          {move || {
+              let unsure = flow.step1.with(|answer| answer.as_ref().is_some_and(|picked| picked.value == UNSURE_STEP1));
+              (unsure && !setup.clues.is_empty()).then(|| {
+                  let clues = setup.clues.clone();
+                  view! { <div class="thought-buffer-clues">
+                      <h4>"어떤 내용을 조금 더 살펴볼까요?"</h4>
+                      <div class="thought-buffer-chips">{clues.into_iter().enumerate().map(|(index, clue)| {
+                          let selected: Arc<dyn Fn() -> bool + Send + Sync> = Arc::new(move || flow.step1_clue.get() == Some(index as u8));
+                          let label = clue.label.clone();
+                          let desc = clue.desc.clone();
+                          let on_pick: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
+                              let already = flow.step1_clue.get_untracked() == Some(index as u8);
+                              flow.step1_clue.set(if already { None } else { Some(index as u8) });
+                              flow.step1_desc.set(if already { None } else { desc.clone() });
+                          });
+                          chip(label, selected, on_pick, false)
+                      }).collect_view()}</div>
+                  </div> }
+              })
+          }}
           {private_note()}
           {move || (!flow.error.get().is_empty()).then(|| view! { <p class="form-error" role="alert">{flow.error.get()}</p> })}
       </section>
@@ -916,6 +1010,7 @@ fn step_two(flow: Flow, next: Callback<()>) -> AnyView {
               let on_pick: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
                 let already = flow.step2_clue.get_untracked().as_deref() == Some(pick.as_str());
                 flow.step2_clue.set(if already { None } else { Some(pick.clone()) });
+                flow.step2_clue_desc.set(None);
               });
               chip(clue, selected, on_pick, false)
           }).collect_view()}</div>
@@ -924,7 +1019,8 @@ fn step_two(flow: Flow, next: Callback<()>) -> AnyView {
   };
   view! { <div class="thought-buffer-body">
       <section class="thought-buffer-step">
-          <div class="thought-buffer-context"><span>"내가 고른 쟁점"</span><strong>{chosen_value}</strong></div>
+          <div class="thought-buffer-context"><span>"내가 고른 쟁점"</span><strong>{chosen_value}</strong>
+              {move || flow.step1_desc.get().map(|desc| view! { <p class="thought-buffer-quote">{desc}</p> })}</div>
           {move || match flow.step2_options.get() {
               Some(options) => view! { <h3>{options.question}</h3> }.into_any(),
               None => view! { <h3 class="thought-buffer-pending" role="status">"다음 질문 준비 중…"</h3> }.into_any(),
@@ -1014,6 +1110,8 @@ fn step_three(flow: Flow, next: Callback<()>) -> AnyView {
           <div class="thought-buffer-context">
               <span>"앞선 답변"</span>
               <strong>{move || format!("{} → {}", flow.step1.with(|answer| answer.as_ref().map(|picked| picked.value.clone()).unwrap_or_default()), context())}</strong>
+              {move || flow.step1_desc.get().map(|desc| view! { <p class="thought-buffer-quote">{desc}</p> })}
+              {move || flow.step2_clue_desc.get().map(|desc| view! { <p class="thought-buffer-quote">{desc}</p> })}
               {move || (!quoted().is_empty()).then(|| view! { <p class="thought-buffer-quote">{format!("“{}”", quoted())}</p> })}
           </div>
           {move || match flow.step3_options.get() {
@@ -1045,7 +1143,7 @@ fn step_three(flow: Flow, next: Callback<()>) -> AnyView {
   .into_any()
 }
 
-fn step_complete(flow: Flow, hand_off: Callback<()>, save_private: Callback<()>, refine: Callback<()>) -> AnyView {
+fn step_complete(flow: Flow, hand_off: Callback<()>, save_private: Callback<()>, generate: Callback<Option<u8>>) -> AnyView {
   let trail_one = move || flow.step1.with(|answer| answer.as_ref().map(|picked| picked.value.clone()).unwrap_or_default());
   let trail_two = move || {
     let clue = flow.step2_clue.get();
@@ -1057,73 +1155,44 @@ fn step_complete(flow: Flow, hand_off: Callback<()>, save_private: Callback<()>,
     let clue = flow.step3_clue.get();
     step2_summary(&keywords, clue.as_deref(), &text)
   };
-  let frame = move || {
-    let _ = (flow.step1.get(), flow.step2_keywords.get(), flow.step3_keywords.get());
-    flow.answers().map(|answers| skeleton(&answers)).unwrap_or_default()
-  };
-  let budget = Memo::new(move |_| line_budget(&frame()));
-  let ai_mode = move || flow.draft_mode.get() == DraftMode::Ai;
-  let empty = move || match flow.draft_mode.get() {
-    DraftMode::Ai => flow.draft.with(|text| text.trim().is_empty()),
-    DraftMode::Skeleton => frame().trim().is_empty() && flow.draft.with(|text| text.trim().is_empty()),
-  };
+  let empty = move || flow.draft.with(|text| text.trim().is_empty());
+  let form_name = move || flow.draft_form.get().map(|form| crate::thought_forms::form_rule(form).0).unwrap_or("정리 초안");
+  let again = Callback::new(move |()| {
+    let avoid = flow.draft_form.get_untracked();
+    generate.run(avoid);
+  });
   view! { <div class="thought-buffer-body">
       <section class="thought-buffer-step thought-buffer-complete">
-          <h3>"내 생각 정리"</h3>
-          <p class="thought-buffer-hint">{move || if ai_mode() {
-              "AI가 고른 답으로 초안을 썼어요. 내 말로 고친 뒤 다듬기를 누르면 AI가 다시 써요."
-          } else {
-              "고른 답으로 뼈대를 만들었어요. 왜냐하면 뒤를 한 줄만 써 주세요."
-          }}</p>
+          <h3>"내 생각 정리 초안"</h3>
+          <p class="thought-buffer-hint">"내가 답한 내용만 이어 붙였어요. 자유롭게 고친 뒤 쓸 곳을 골라 주세요."</p>
           <ol class="thought-buffer-trail">
               <li><span>"1 쟁점"</span><strong>{trail_one}</strong></li>
               <li><span>"2 생각 확장"</span><strong>{trail_two}</strong></li>
               <li><span>"3 입장 구체화"</span><strong>{trail_three}</strong></li>
           </ol>
-          {move || if ai_mode() {
-              view! { <label class="thought-buffer-field thought-own-field">
-                  <span>"AI 초안 "<small>"눌러서 수정"</small></span>
-                  <textarea maxlength=MAX_TEXT.to_string() placeholder="정리 초안" prop:value=move || flow.draft.get()
-                      on:input=move |event| flow.draft.set(event_target_value(&event))></textarea>
-                  <small class="thought-buffer-count-text">{move || format!("{} / {}", flow.draft.get().chars().count(), MAX_TEXT)}</small>
-              </label> }.into_any()
-          } else {
-              view! { <>
-                  <div class="thought-own-preview" aria-label="게시될 문장 미리보기">
-                      <span class="thought-own-frame">{frame}</span>
-                      {move || { let line = flow.draft.get(); (!line.trim().is_empty()).then(|| view! { <>
-                          <span class="thought-own-frame">" 왜냐하면 "</span><strong class="thought-own-words">{line.trim().to_owned()}</strong>
-                      </> }) }}
-                  </div>
-                  <label class="thought-buffer-field thought-own-field">
-                      <span class="thought-own-prefix">"왜냐하면"</span>
-                      <textarea maxlength=move || budget.get().to_string() placeholder="____" prop:value=move || flow.draft.get()
-                          on:input=move |event| {
-                              let typed = event_target_value(&event);
-                              flow.draft.set(fit_line(&typed, budget.get_untracked()));
-                          }></textarea>
-                      <small class="thought-buffer-count-text">{move || format!("한 단어도 괜찮아요. 비워 둬도 올릴 수 있어요. · {} / {}", flow.draft.get().chars().count(), budget.get())}</small>
-                  </label>
-              </> }.into_any()
-          }}
-          {move || (flow.loading.get() && flow.note.get().is_empty()).then(|| view! { <p class="thought-buffer-hint" role="status">"AI 초안을 쓰는 중…"</p> })}
-          <div class="thought-own-polish">
-              <button type="button" class="text-button" disabled=move || flow.loading.get() || empty()
-                  on:click=move |_| refine.run(())>{move || if flow.loading.get() { "초안 다시 쓰는 중…" } else { "다듬기 · AI가 초안을 다시 써요" }}</button>
-              {move || (!flow.note.get().is_empty()).then(|| view! { <p class="thought-buffer-hint" role="status">{flow.note.get()}</p> })}
+          <div class="thought-buffer-form-row">
+              <span class="thought-buffer-form-label">{move || format!("양식 · {}", form_name())}</span>
+              <button type="button" class="text-button" disabled=move || flow.drafting.get()
+                  on:click=move |_| again.run(())>{move || if flow.drafting.get() { "초안 만드는 중…" } else { "다시 만들기" }}</button>
           </div>
+          <label class="thought-buffer-field thought-own-field">
+              <span>"정리 초안"<small>"눌러서 수정"</small></span>
+              <textarea maxlength="1000" placeholder="정리 초안" prop:value=move || flow.draft.get()
+                  on:input=move |event| flow.draft.set(event_target_value(&event))></textarea>
+              <small class="thought-buffer-count-text">{move || format!("{} / 1000", flow.draft.get().chars().count())}</small>
+          </label>
+          {move || (flow.drafting.get()).then(|| view! { <p class="thought-buffer-hint" role="status">"AI 초안을 만드는 중이에요. 지금 보이는 문장틀로도 쓸 수 있어요."</p> })}
           {private_note_public()}
           {move || (!flow.error.get().is_empty()).then(|| view! { <p class="form-error" role="alert">{flow.error.get()}</p> })}
       </section>
       </div>
-      // MVP tier 3 (4-11): 기록만 저장하고 생각 버퍼를 닫아 현재 탭에 머문다(기록 보기 화면 없음).
       <footer class="thought-buffer-footer thought-buffer-footer-stack">
           <button type="button" class="prism-button prism-button--primary"
               disabled=move || empty() || flow.loading.get()
               on:click=move |_| hand_off.run(())>"이 정리로 댓글 초안 쓰기"</button>
           <button type="button" class="prism-button prism-button--secondary"
               disabled=move || empty() || flow.loading.get()
-              on:click=move |_| save_private.run(())>"비공개로 기록하기"</button>
+              on:click=move |_| save_private.run(())>"비공개로 저장하고 다음으로"</button>
       </footer>
   }
   .into_any()
@@ -1147,6 +1216,7 @@ fn apply_fixture(
     issue_id: 1,
     question: "AI 안경을 이용한 부정행위 문제에서 가장 신경 쓰이는 부분은 무엇인가요?".into(),
     options:  issues.iter().map(|item| (*item).to_owned()).collect(),
+    clues:    Vec::new(),
     legacy:   false,
   }));
   flow.state.set(BufferState::Ready);
@@ -1155,11 +1225,15 @@ fn apply_fixture(
     question: "AI가 정답을 쉽게 찾아줄 수 있다면, 앞으로 시험에서는 무엇을 중요하게 평가해야 한다고 생각하나요?".into(),
     keywords: vec!["사고 과정".into(), "지식 활용".into(), "기초 지식".into()],
     clues:    vec!["AI 안경으로 할 수 있는 일".into(), "지금의 시험 감독 방식".into(), "다른 시험의 평가 방식".into()],
+    description: None,
+    clue_description: None,
   };
   let step3_options = Options {
     question: "답을 설명하는 과정이 중요하다고 보셨네요. 그렇다면 학생들은 어떤 능력을 키워야 할까요?".into(),
     keywords: vec!["정보 검증".into(), "근거 설명".into(), "문제 정의".into()],
     clues:    vec!["공정성 기준".into(), "실행 가능성".into(), "남은 우려".into()],
+    description: None,
+    clue_description: None,
   };
   match fixture {
     F::Step1 => {
@@ -1204,7 +1278,9 @@ fn apply_fixture(
       flow.step2_text.set("정답을 맞혔는지뿐 아니라, 왜 그 답을 골랐는지 설명하는 과정을 평가해야 할 것 같아요.".into());
       flow.step3_keywords.set(vec!["근거 설명".into()]);
       flow.step3_text.set("정보가 맞는지 판단하고, 자기 말로 근거를 설명하는 능력이요.".into());
-      flow.draft_mode.set(DraftMode::Ai);
+      flow.draft_source.set(Some("ai".into()));
+      flow.draft_form.set(Some(1));
+      flow.draft_initial.set("저는 지식 시험의 의미가 달라져야 한다고 봅니다.".into());
       flow.draft.set(
         "저는 지식 시험의 의미가 달라져야 한다고 봅니다. 정답만 외우기보다 왜 그 답을 골랐는지 설명하는 과정을 평가해야 한다고 생각합니다."
           .into(),
@@ -1213,7 +1289,8 @@ fn apply_fixture(
     F::FromComment => {
       flow.step1.set(Some(step1));
       flow.step.set(4);
-      flow.draft_mode.set(DraftMode::Skeleton);
+      flow.draft_source.set(Some("template".into()));
+      flow.draft_form.set(Some(1));
       flow.draft.set("저는 이동 편의가 중요하다고 생각해요.".into());
     },
   }
@@ -1340,13 +1417,13 @@ mod tests {
 
   #[test]
   fn ai_draft_keeps_the_text_only_when_the_endpoint_really_wrote_it() {
-    let real = ThoughtDraftResponse { draft: "  저는 시험이 공정해야 한다고 봅니다.  ".into(), fallback: false };
+    let real = ThoughtDraftResponse { draft: "  저는 시험이 공정해야 한다고 봅니다.  ".into(), fallback: false, source: None, form: None };
     assert_eq!(ai_draft(&real).as_deref(), Some("저는 시험이 공정해야 한다고 봅니다."));
-    let fallback = ThoughtDraftResponse { draft: "저는 답을 이어 붙인 글입니다.".into(), fallback: true };
+    let fallback = ThoughtDraftResponse { draft: "저는 답을 이어 붙인 글입니다.".into(), fallback: true, source: None, form: None };
     assert_eq!(ai_draft(&fallback), None, "a fallback draft keeps the sheet's own text");
-    let blank = ThoughtDraftResponse { draft: "   ".into(), fallback: false };
+    let blank = ThoughtDraftResponse { draft: "   ".into(), fallback: false, source: None, form: None };
     assert_eq!(ai_draft(&blank), None);
-    let long = ThoughtDraftResponse { draft: "가".repeat(MAX_TEXT + 100), fallback: false };
+    let long = ThoughtDraftResponse { draft: "가".repeat(MAX_TEXT + 100), fallback: false, source: None, form: None };
     assert_eq!(ai_draft(&long).map(|text| text.chars().count()), Some(MAX_TEXT));
   }
 

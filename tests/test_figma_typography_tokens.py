@@ -765,7 +765,8 @@ class BriefingStructureTest(unittest.TestCase):
         source = read("src/screens/briefing_sections.rs")
         self.assertNotIn('class="unconfirmed-icon"', source)
         self.assertIn('<ol class="briefing-situation-list">', source)
-        self.assertIn("<li>{line}</li>", source)
+        self.assertIn("<strong class=\"briefing-situation-title\">{title}</strong>", source)
+        self.assertIn("<p>{body}</p>", source)
         self.assertNotIn("<ul>{items", source)
     def test_perspective_fields_use_separate_caption_labels(self):
         # 17:1643's caption labels became the three impact box headings.

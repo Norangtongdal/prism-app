@@ -3,6 +3,7 @@ mod app;
 mod booth;
 pub mod components;
 mod core;
+mod events;
 #[cfg(debug_assertions)]
 mod debug;
 mod home_feed;
@@ -10,6 +11,7 @@ mod pagination;
 mod records;
 mod screens;
 mod session;
+mod thought_forms;
 mod types;
 
 use {app::*, leptos::prelude::*};

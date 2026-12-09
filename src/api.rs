@@ -151,6 +151,20 @@ pub async fn anonymous_login(device_id: &str, nickname: &str) -> Result<String, 
   Ok(body.token)
 }
 
+/// `GET /v1/nickname/check`: availability plus up to three free suggestions
+/// (demo 2–12자). The nickname screen checks before issuing the anonymous session.
+pub async fn check_nickname(nickname: &str) -> Result<crate::types::NicknameCheck, String> {
+  let path = format!("/v1/nickname/check?nickname={}", encode_query_component(nickname));
+  request("GET", &path, None, None::<&()>).await
+}
+
+/// One batched behaviour-event post (`POST /v1/events`).
+pub async fn post_events(events: &[crate::types::AppEvent], token: &str) -> Result<(), String> {
+  let payload = crate::types::AppEventsPayload { events: events.to_vec() };
+  let _: serde_json::Value = request("POST", "/v1/events", Some(token), Some(&payload)).await?;
+  Ok(())
+}
+
 /// 내 생각 정리 v2 step 2/3 question and keyword/clue options (`POST /v1/ai/thought-next`).
 pub async fn thought_next(
   payload: &crate::types::ThoughtNextRequest,
@@ -170,6 +184,12 @@ pub async fn thought_draft(
 }
 
 /// Saves a v2 thought privately (`POST /v1/me/thoughts`).
+pub async fn skip_thought(issue_id: i64, token: &str) -> Result<(), String> {
+  let payload = crate::types::SkippedThoughtPayload { issue_id, mode: "skipped".into() };
+  let _: serde_json::Value = request("POST", "/v1/me/thoughts", Some(token), Some(&payload)).await?;
+  Ok(())
+}
+
 pub async fn create_thought_v2(
   payload: &crate::types::ThoughtV2Payload,
   token: &str,
@@ -519,11 +539,15 @@ pub async fn post_comment(
   article_id: i64,
   body: &str,
   parent_id: Option<i64>,
+  from_draft: bool,
+  draft_edited: bool,
   token: &str,
 ) -> Result<CommentPostOutcome, String> {
   let payload = crate::types::CommentPayload {
     body: body.to_owned(),
     parent_id,
+    from_draft: from_draft.then_some(true),
+    draft_edited: draft_edited.then_some(true),
   };
   let path = format!("/v1/articles/{article_id}/comments");
   let value: serde_json::Value = request("POST", &path, Some(token), Some(&payload)).await?;

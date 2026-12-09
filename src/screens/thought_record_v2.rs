@@ -259,7 +259,8 @@ pub(super) fn save_payload(issue_id: i64, saved: &ThoughtFlowV2, form: V2Form) -
     &form.step3_text.get_untracked(),
     &form.draft.get_untracked(),
   )?;
-  Ok(ThoughtV2Payload { issue_id, thought_v2 })
+  Ok(ThoughtV2Payload { issue_id, thought_v2,
+    mode: None, draft_initial: None, draft_final: None, draft_source: None, draft_form: None })
 }
 
 #[cfg(test)]

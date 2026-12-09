@@ -14,6 +14,8 @@ pub enum SettingsView {
   Recommendation,
   Nickname,
   Notices,
+  Faq,
+  AiGuide,
   Account,
   Policy,
 }
@@ -26,6 +28,8 @@ pub fn settings_title(view: SettingsView) -> &'static str {
     SettingsView::Recommendation => "추천 설정",
     SettingsView::Nickname => "공개 닉네임",
     SettingsView::Notices => "공지사항",
+    SettingsView::Faq => "자주 묻는 질문",
+    SettingsView::AiGuide => "AI 활용 안내",
     SettingsView::Account => "계정 관리",
     SettingsView::Policy => "약관·정책",
   }

@@ -119,6 +119,8 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
     tone_bypass,
     suggestion_question,
   } = state;
+  let post_card_closed = RwSignal::new(false);
+  Effect::new(move |_| { if comment_posted.get() { post_card_closed.set(false); } });
   // The 5-7 thread view is active only for the root opened by the thread entry;
   // inline 5-16 reply mode (`reply_parent_id` alone) keeps the full list.
   let in_thread = move || thread_root.get().is_some() && thread_root.get() == reply_parent_id.get();
@@ -163,13 +165,16 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                 </header> }.into_any()
             } else {
                 view! { <>
+            <crate::components::step_bar::StepBar step=3
+                on_back=Callback::new(move |()| tab_navigation.run(Screen::Home))/>
             <crate::screens::issue_tabs::IssueTabs active=Screen::Comments on_navigate=tab_navigation
-                on_back=Callback::new(move |()| tab_navigation.run(Screen::Home)) save=Some(save_control)/>
+                save=Some(save_control)/>
             {super::comments_controls::render(super::comments_controls::ControlsState {
                 sort, sort_menu_open, tone_filter, filter_sheet_open, block_count, screen,
             })}
             // Figma 8010:5404: while replying, only the reply composer shows.
             <div class=move || if reply_parent_id.get().is_some() { "comments-main-composer is-reply-active" } else { "comments-main-composer" }>
+            <crate::components::coach::Coach key="composer" text="초안을 고친 뒤 보내기를 눌러요" class="coach-composer".to_owned()/>
             <Composer
                 text=composer_text
                 error=composer_error
@@ -221,11 +226,21 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                     </div>
                 }
             })}
-            // MVP G: one shared bottom toast for every transient confirmation.
+            // Demo: after a post, a card offers the opinion map instead of a toast.
+            {move || (comment_posted.get() && !post_card_closed.get()).then(|| view! {
+                <div class="post-next-layer">
+                    <div class="post-next-dim" on:click=move |_| post_card_closed.set(true)></div>
+                    <section class="post-next-card" role="dialog" aria-label="의견을 남겼어요">
+                        <h2>"의견을 남겼어요!"</h2>
+                        <p>"다른 사람들은 어떻게 생각할까요? 내 의견이 의견 지도 어디쯤인지 확인해 보세요."</p>
+                        <button type="button" class="prism-button prism-button--primary"
+                            on:click=move |_| { post_card_closed.set(true); tab_navigation.run(Screen::OpinionMap); }>"다음: 의견 지도 보러 가기"</button>
+                    </section>
+                </div>
+            })}
+            // MVP G: one shared bottom toast for every other transient confirmation.
             {move || {
-                let (open, message) = if comment_posted.get() {
-                    (Some(comment_posted), "의견을 남겼어요")
-                } else if delete_completed.get() {
+                let (open, message) = if delete_completed.get() {
                     (Some(delete_completed), "댓글을 삭제했어요")
                 } else if report_done.get() {
                     (Some(report_done), "신고가 접수되었어요")

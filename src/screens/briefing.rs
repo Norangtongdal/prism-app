@@ -43,6 +43,8 @@ pub fn Briefing(
   selected: RwSignal<Option<Article>>,
   selected_issue: RwSignal<Option<i64>>,
   thought_buffer_open: RwSignal<bool>,
+  /// Issue id whose thought sheet was completed this session (CTA toggle).
+  thought_saved: RwSignal<Option<i64>>,
   /// The session-scoped saved-issue set shared with Home, Explore and Saved.
   saved: RwSignal<super::home::SavedState>,
   /// Set by a home card's source count (MVP tier 2, 4-6): consumed on mount.
@@ -237,6 +239,7 @@ pub fn Briefing(
                 // Older cached briefings return the screen fields as null; each block then hides itself.
                 value.question = briefing.question;
                 value.facts = briefing.facts.unwrap_or_default();
+                value.fact_titles = briefing.fact_titles.clone();
                 value.impacts = briefing.impacts.unwrap_or_default();
                 value.body = briefing.body;
                 if value.facts.is_empty() && value.body.is_empty() {
@@ -244,9 +247,11 @@ pub fn Briefing(
                     .find(|source| source.id == p.source_ref).map(|source| format!("{} · {}: {}", source.provider, p.name, p.claim))));
                 }
                 value.related = briefing.related;
+                value.related_reasons = briefing.related_reasons.clone();
               } else {
                 value.question = None;
                 value.facts.clear();
+                value.fact_titles.clear();
                 value.impacts.clear();
                 value.body.clear();
                 value.related.clear();
@@ -282,6 +287,7 @@ pub fn Briefing(
   // The MVP has no account gate: every destination is reachable without a
   // login, so navigation passes straight through.
   let gate = move |target: Screen| screen.set(target);
+
 
   let is_saved = move || {
     if is_debug {
@@ -327,23 +333,16 @@ pub fn Briefing(
   };
 
   view! { <section class="page briefing">
-        // Top bar
-        // Figma TopBar/Detail (10:228) on IA08: `Show trailing: false` — the MVP
-        // briefing top bar carries only the back affordance.
-        <header class="detail-topbar briefing-bar">
-            <button type="button" class="detail-topbar-button" aria-label="목록으로" on:click=move |_| screen.set(Screen::Home)>
-                <img src="public/brand/icons/arrow-left.svg" alt=""/>
-            </button>
-            <p class="briefing-bar-title">"이슈 브리핑"</p>
-            // HIDDEN (MVP C/D2): 이슈 저장 토글. 저장 상태·요청 배선
-            // (is_saved/save_busy/toggle_saved_issue)은 사후 삭제 패스까지 보존한다.
-            <button type="button" class="detail-topbar-button save-toggle" hidden=true aria-pressed=move || is_saved().to_string()
-                aria-label=move || if save_busy() { "처리 중" } else if is_saved() { "저장 취소" } else { "저장하기" }
-                disabled=save_busy
-                on:click=move |_| toggle_saved_issue()>
-                <img src=move || if is_saved() { "public/brand/icons/bookmark-filled.svg" } else { "public/brand/icons/bookmark.svg" } alt=""/>
-            </button>
-        </header>
+        // Demo alignment: STEP 1/4 bar replaces the Figma detail top bar.
+        <crate::components::step_bar::StepBar step=1
+            on_back=Callback::new(move |()| screen.set(Screen::Home))/>
+        // HIDDEN (MVP C/D2): 이슈 저장 토글. 저장 상태·요청 배선은 사후 삭제 패스까지 보존한다.
+        <button type="button" class="detail-topbar-button save-toggle" hidden=true aria-pressed=move || is_saved().to_string()
+            aria-label=move || if save_busy() { "처리 중" } else if is_saved() { "저장 취소" } else { "저장하기" }
+            disabled=save_busy
+            on:click=move |_| toggle_saved_issue()>
+            <img src=move || if is_saved() { "public/brand/icons/bookmark-filled.svg" } else { "public/brand/icons/bookmark.svg" } alt=""/>
+        </button>
         {move || if save_error.get().is_empty() { view! { <span></span> }.into_any() } else { view! { <p class="form-error" role="alert">{save_error.get()}</p> }.into_any() }}
 
         <Show when=move || content.get().unavailable>
@@ -421,13 +420,20 @@ pub fn Briefing(
                         retry=Callback::new(move |()| retry.update(|value| *value = value.wrapping_add(1)))
                     />
 
-                    // Bottom CTA: fixed bar; the page reserves its height so nothing hides.
-                    <div class="briefing-cta-bar">
-                        <p class="briefing-cta-caption">"이 이슈, 나는 어떻게 생각하나요?"</p>
-                        <button class="primary cta" on:click=move |_| thought_buffer_open.set(true)>
-                            <img src="public/brand/icons/lightbulb.svg" alt=""/>"내 생각 정리하기"
-                        </button>
-                    </div>
+                    // Demo CTA: once a thought record exists for this issue the
+                    // primary action moves to the comment step.
+                    {move || {
+                        let saved = content.get().issue_id.is_some_and(|id| thought_saved.get() == Some(id));
+                        view! { <div class="briefing-cta-bar">
+                            <p class="briefing-cta-caption">"이 이슈, 나는 어떻게 생각하나요?"</p>
+                            <button class="primary cta" on:click=move |_| {
+                                if saved { screen.set(Screen::Comments); } else { thought_buffer_open.set(true); }
+                            }>
+                                <img src="public/brand/icons/lightbulb.svg" alt=""/>
+                                {if saved { "다음: 댓글 남기기" } else { "다음: 내 생각 정리하기" }}
+                            </button>
+                        </div> }
+                    }}
                 </> }.into_any()
             }}
         </Show>

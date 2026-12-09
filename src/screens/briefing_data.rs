@@ -17,10 +17,13 @@ pub(super) struct BriefingContent {
   /// 30초 상황 정리 numbered items from the API `facts` (event, spread, response);
   /// empty means "use the body fallback".
   pub(super) facts:            Vec<String>,
+  /// Optional short heading per fact (①②③ subtitles).
+  pub(super) fact_titles:      Vec<String>,
   pub(super) body:             Vec<String>,
   /// 영향 rows; empty hides the 누구에게 어떤 영향이 있을까요? card.
   pub(super) impacts:          Vec<BriefingImpact>,
   pub(super) related:          Vec<Article>,
+  pub(super) related_reasons:  Vec<crate::types::RelatedReason>,
   pub(super) sources_sheet_open: bool,
   pub(super) unavailable:      bool,
   pub(super) briefing_missing: bool,
@@ -44,9 +47,11 @@ impl Default for BriefingContent {
       comment_count:     None,
       question:          None,
       facts:             Vec::new(),
+      fact_titles:       Vec::new(),
       body:              Vec::new(),
       impacts:           Vec::new(),
       related:           Vec::new(),
+      related_reasons:   Vec::new(),
       sources_sheet_open: false,
       unavailable:       false,
       briefing_missing: false,
@@ -63,6 +68,24 @@ impl Default for BriefingContent {
 impl BriefingContent {
   /// 30초 상황 정리 numbered items. Older cached briefings have no `facts`, so the
   /// first two body items stand in (DEC-261124-briefing-redesign-4a1c).
+  /// ①②③ subtitles paired with their body. The API fact title is used when
+  /// present; otherwise the circled number alone heads the sentence.
+  pub(super) fn situation_items(&self) -> Vec<(String, String)> {
+    let circles = ["①", "②", "③", "④", "⑤"];
+    if self.facts.is_empty() {
+      return self.body.iter().take(2).enumerate()
+        .map(|(index, body)| (circles[index].to_owned(), body.clone())).collect();
+    }
+    self.facts.iter().enumerate().map(|(index, body)| {
+      let circle = circles.get(index).copied().unwrap_or("·");
+      let title = self.fact_titles.get(index).map(|title| title.trim())
+        .filter(|title| !title.is_empty())
+        .map(|title| if title.starts_with(['①','②','③','④','⑤']) { title.to_owned() } else { format!("{circle} {title}") })
+        .unwrap_or_else(|| circle.to_owned());
+      (title, body.clone())
+    }).collect()
+  }
+
   pub(super) fn situation_lines(&self) -> Vec<String> {
     if self.facts.is_empty() {
       self.body.iter().take(2).cloned().collect()
@@ -85,6 +108,7 @@ fn sample_content() -> BriefingContent {
     source_count:     4,
     comment_count:    Some(12),
     question:         Some("주말 통행 제한, 누구의 이동이 가장 먼저 달라질까요?".into()),
+    fact_titles:      vec!["무슨 일이 있었나".into(), "어디까지 번졌나".into(), "지금 어떤 대응 중인가".into()],
     facts:            vec![
       "지자체가 주말 도심 차량 통행 제한을 검토한다고 밝혔어요.".into(),
       "인근 지자체로도 논의가 번지고 있어요.".into(),

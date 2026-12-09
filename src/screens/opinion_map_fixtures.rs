@@ -141,6 +141,9 @@ pub(super) fn response(fixture: Fixture) -> OpinionMapResponse {
       road_group.my_comment = comments.iter().find(|comment| comment.id == 9).cloned();
     }
   }
+  let intersections = if insufficient { Vec::new() } else {
+    vec![crate::types::OpinionMapPairRef { group_a: groups[0].name.clone(), group_b: groups[1].name.clone() }]
+  };
   OpinionMapResponse {
     state: if insufficient {
       "insufficient"
@@ -169,5 +172,6 @@ pub(super) fn response(fixture: Fixture) -> OpinionMapResponse {
         group_count:   3,
       }]
     },
+    intersections,
   }
 }

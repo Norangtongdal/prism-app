@@ -97,7 +97,7 @@ pub fn ThoughtSheet() -> impl IntoView {
     let issue_title = ctx.issue.with_untracked(|i| i.as_ref().and_then(|r| r.as_ref().ok()).map(|i| i.title.clone()));
     match (flow::api_answers(&a), flow::resolve(&a), ctx.token()) {
       (Some(answers), Some(r), Some(token)) => spawn_local(async move {
-        let request = BoothDraftRequest { answers, issue_id: ctx.issue_id, issue_title, lines: flow::draft_lines(&r) };
+        let request = BoothDraftRequest { answers, issue_id: ctx.issue_id, issue_title, lines: flow::draft_lines(&r), form: None };
         match api::thought_draft(&request, &token).await {
           Ok(r) if !r.fallback && !r.draft.trim().is_empty() => settle(r.draft, "ai"),
           _ => settle(fallback, "template"),
@@ -116,7 +116,8 @@ pub fn ThoughtSheet() -> impl IntoView {
     let draft: String = draft.chars().take(500).collect();
     saving.set(true);
     error.set(String::new());
-    let payload = ThoughtV2Payload { issue_id: ctx.issue_id, thought_v2: ThoughtFlowV2 { answers, draft: draft.clone() } };
+    let payload = ThoughtV2Payload { issue_id: ctx.issue_id, thought_v2: ThoughtFlowV2 { answers, draft: draft.clone() },
+      mode: None, draft_initial: None, draft_final: None, draft_source: None, draft_form: None };
     spawn_local(async move {
       match api::create_thought_v2(&payload, &token).await {
         Ok(_) => {

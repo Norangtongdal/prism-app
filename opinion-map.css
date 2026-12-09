@@ -145,3 +145,16 @@
 .map-common-ground-point { margin:0; color:var(--prism-color-text-primary); font-size:var(--prism-font-body-14); line-height:var(--prism-line-body-14); font-weight:var(--prism-font-weight-medium); }
 .map-common-ground-evidence { margin:2px 0 0; color:var(--prism-color-text-secondary); font-size:var(--prism-font-caption-12); line-height:var(--prism-line-caption-12); }
 .map-common-ground-empty { margin:0; color:var(--prism-color-text-secondary); font-size:var(--prism-font-body-14); line-height:var(--prism-line-body-14); }
+
+/* Demo alignment: cross toggle above the map, dashed lines, my ring/tag. */
+.map-summary { margin: 0 0 10px; font-weight: 600; }
+.map-cross-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0 10px; font-size: 14px; font-weight: 600; }
+.map-cross-toggle-row input[type="checkbox"] { width: 44px; height: 24px; appearance: none; background: #d9deea; border-radius: 999px; position: relative; transition: background .2s; }
+.map-cross-toggle-row input[type="checkbox"]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.map-cross-toggle-row input[type="checkbox"]:checked { background: var(--brand, #3358ff); }
+.map-cross-toggle-row input[type="checkbox"]:checked::after { transform: translateX(20px); }
+.map-cross-lines { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.map-cross-lines line { stroke: var(--brand, #3358ff); stroke-width: 1.5; stroke-dasharray: 5 5; opacity: .75; }
+.map-cross-lines line.faint { opacity: .2; }
+.map-my-ring { position: absolute; border: 2px solid var(--brand, #3358ff); border-radius: 50%; pointer-events: none; z-index: 1; }
+.map-my-tag { position: absolute; transform: translate(-50%, 2px); background: var(--brand, #3358ff); color: #fff; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; z-index: 2; white-space: nowrap; }

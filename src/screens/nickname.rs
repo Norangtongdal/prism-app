@@ -31,6 +31,7 @@ pub fn Nickname(
   });
   let pending = RwSignal::new(false);
   let error = RwSignal::new(String::new());
+  let suggestions = RwSignal::new(Vec::<String>::new());
   let valid = move || core::valid_nickname(&value.get()).is_some();
   // The name the server rejected as taken. Submitting stays blocked until the
   // value changes (spec 1-3: the error sits under the input and progress is held).
@@ -44,7 +45,20 @@ pub fn Nickname(
     };
     pending.set(true);
     error.set(String::new());
+    suggestions.set(Vec::new());
     spawn_local(async move {
+      // Demo: check availability first so a taken nickname can offer three
+      // alternatives before any session is issued.
+      match api::check_nickname(&nickname).await {
+        Ok(check) if !check.available => {
+          error.set(if check.error.is_empty() { api::NICKNAME_TAKEN_MESSAGE.into() } else { check.error });
+          suggestions.set(check.suggestions);
+          pending.set(false);
+          return;
+        },
+        Ok(_) => {},
+        Err(_) => {},
+      }
       let device_id = match session::load_device_id().await {
         Ok(Some(id)) => id,
         Ok(None) => {
@@ -115,6 +129,22 @@ pub fn Nickname(
               </div>
               <Show when=move || !error.get().is_empty()>
                   <p class="form-error" role="alert">{move || error.get()}</p>
+              </Show>
+              <Show when=move || !suggestions.get().is_empty()>
+                  <div class="nickname-suggestions" role="group" aria-label="추천 닉네임">
+                      <p class="nickname-suggestion-label">"이런 닉네임은 어때요?"</p>
+                      <div class="nickname-suggestion-chips">
+                          {move || suggestions.get().into_iter().map(|suggestion| {
+                              let pick = suggestion.clone();
+                              view! { <button type="button" class="thought-chip"
+                                  on:click=move |_| {
+                                      value.set(pick.clone());
+                                      error.set(String::new());
+                                      suggestions.set(Vec::new());
+                                  }>{suggestion}</button> }
+                          }).collect_view()}
+                      </div>
+                  </div>
               </Show>
           </main>
           <footer class="nickname-actions">

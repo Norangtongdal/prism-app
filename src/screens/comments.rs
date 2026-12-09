@@ -30,6 +30,7 @@ pub fn Comments(
   /// without the props (fixtures, standalone mounts) the local signals are used.
   #[prop(optional)] composer_draft: Option<RwSignal<String>>,
   #[prop(optional)] applied_draft_notice: Option<RwSignal<String>>,
+  #[prop(optional)] draft_origin: Option<RwSignal<Option<String>>>,
   #[prop(optional)] saved: Option<RwSignal<super::home::SavedState>>,
 ) -> impl IntoView {
   // Keeps the sticky input bar above the iOS keyboard (DEC-261119-sticky-entry-9c3d).
@@ -78,6 +79,7 @@ pub fn Comments(
   } = CommentsUiState::new();
   let composer_text = composer_draft.unwrap_or(composer_text);
   let draft_notice = applied_draft_notice.unwrap_or(draft_notice);
+  let draft_origin = draft_origin.unwrap_or_else(|| RwSignal::new(None));
   if cluster_filter
     .and_then(|filter| filter.get_untracked())
     .is_some()
@@ -162,6 +164,27 @@ pub fn Comments(
     question: suggestion_question,
     lookup: load_issue,
   });
+  // Demo: refresh the comment list every ten seconds while the tab is open,
+  // skipping while the user is typing in the composer.
+  {
+    let alive = RwSignal::new(true);
+    on_cleanup(move || alive.set(false));
+    if let Some(window) = web_sys::window() {
+      let load = load_comments;
+      let window_for_timer = window.clone();
+      let timer = wasm_bindgen::closure::Closure::<dyn FnMut()>::new(move || {
+        if !alive.get_untracked() || screen.get_untracked() != Screen::Comments { return; }
+        let typing = window_for_timer
+          .document()
+          .and_then(|document| document.active_element())
+          .is_some_and(|element| element.tag_name() == "TEXTAREA");
+        if !typing { load.run(()); }
+      });
+      let _ = window.set_interval_with_callback_and_timeout_and_arguments_0(
+        wasm_bindgen::JsCast::unchecked_ref(timer.as_ref()), 10_000);
+      timer.forget();
+    }
+  }
   Effect::new(move |_| {
     let _ = selected.and_then(|state| state.get());
     let _ = selected_issue.and_then(|state| state.get());
@@ -216,7 +239,10 @@ pub fn Comments(
           }
         }
       }
-      let result = api::post_comment(article_id, &body, None, &tok).await;
+      let origin = draft_origin.get_untracked();
+      let from_draft = origin.is_some();
+      let draft_edited = origin.as_ref().is_some_and(|draft| draft.trim() != body.trim());
+      let result = api::post_comment(article_id, &body, None, from_draft, draft_edited, &tok).await;
       posting.set(false);
       if generation.get_untracked() != run {
         return;
@@ -226,7 +252,10 @@ pub fn Comments(
         // single) mean success; the list is re-fetched below, which
         // stays the single source of truth for both shapes.
         Ok(api::CommentPostOutcome::Refreshed | api::CommentPostOutcome::Created) => {
+          crate::events::log(Screen::Comments, "send", body.chars().count().to_string());
           composer_text.set(String::new());
+          draft_origin.set(None);
+          draft_notice.set(String::new());
           sort.set(CommentSort::Newest);
           comment_posted.set(true);
           if let Some(element) = web_sys::window()
@@ -271,7 +300,7 @@ pub fn Comments(
     reply_error.set(String::new());
     reply_retryable.set(false);
     spawn_local(async move {
-      let result = api::post_comment(article_id, &body, Some(parent), &tok).await;
+      let result = api::post_comment(article_id, &body, Some(parent), false, false, &tok).await;
       posting.set(false);
       if generation.get_untracked() != run {
         return;

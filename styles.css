@@ -534,3 +534,40 @@ main.container:has(.page.activity, .page.settings) > .brand { display: none; }
 .briefing-change-note { display: grid; gap: 4px; margin-top: 12px; }
 .briefing-change-note span { color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-12); }
 .briefing-change-note p { margin: 0; font-size: var(--prism-font-body-15); }
+
+/* ── Demo alignment (2026-12-10) ─────────────────────────────── */
+.demo-stepbar { position: sticky; top: 0; z-index: 21; background: var(--surface, #fff); padding: 8px 16px 0; }
+.demo-stepbar-row { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; }
+.demo-stepbar-back { border: 0; background: transparent; padding: 4px; }
+.demo-stepbar-back img { width: 24px; height: 24px; }
+.demo-stepbar-pill { background: var(--brand-weak, #eef3ff); color: var(--brand, #3358ff); border-radius: 999px; padding: 4px 10px; font-weight: 700; font-size: 11px; }
+.demo-stepbar-label { color: var(--text-secondary, #5b6475); font-size: 13px; }
+.demo-stepbar-progress { display: flex; gap: 4px; }
+.demo-stepbar-progress i { flex: 1; height: 3px; border-radius: 2px; background: #e6e9f2; }
+.demo-stepbar-progress i.on { background: var(--brand, #3358ff); }
+
+.demo-coach { position: absolute; z-index: 30; max-width: 210px; }
+.demo-coach-bubble { display: block; background: var(--text-strong, #1d2433); color: #fff; border-radius: 12px; padding: 8px 12px; font-size: 12px; line-height: 1.4; }
+
+.nickname-suggestions { margin-top: 12px; }
+.nickname-suggestion-label { font-size: 13px; color: var(--text-secondary, #5b6475); margin-bottom: 6px; }
+.nickname-suggestion-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.briefing-situation-title { display: block; margin-bottom: 4px; font-size: 15px; }
+.briefing-confirm-note { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; padding: 12px; background: var(--surface-weak, #f5f7fb); border-radius: 12px; font-size: 13px; }
+.briefing-confirm-note img { width: 20px; height: 20px; }
+.briefing-confirm-note strong { display: block; margin-bottom: 2px; }
+.related-kind { color: var(--brand, #3358ff); font-size: 12px; margin-right: 6px; }
+.related-reason { display: block; color: var(--text-secondary, #5b6475); font-size: 12px; margin-top: 2px; }
+.related-card.is-primary { border-color: var(--brand, #3358ff); }
+
+.post-next-layer { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; }
+.post-next-dim { position: absolute; inset: 0; background: rgba(15, 20, 35, .45); }
+.post-next-card { position: relative; width: min(320px, calc(100% - 40px)); background: #fff; border-radius: 16px; padding: 20px; display: grid; gap: 10px; }
+.post-next-card h2 { margin: 0; font-size: 20px; }
+.post-next-card p { margin: 0; color: var(--text-secondary, #5b6475); font-size: 14px; line-height: 1.5; }
+
+.settings-faq { display: grid; gap: 14px; margin: 0; }
+.settings-faq-item dt { font-weight: 700; margin-bottom: 4px; }
+.settings-faq-item dd { margin: 0; color: var(--text-secondary, #5b6475); line-height: 1.5; }
+.settings-item--danger .settings-label { color: #d64545; }

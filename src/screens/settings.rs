@@ -20,7 +20,8 @@ use {
     api,
     components::settings::{SettingsToggleData, SettingsToggleItem},
     records::{Load, thought_date},
-    screens::states::{EmptyState, ErrorState, InlineAlert, SkeletonList},
+    screens::states::{ConfirmDialog, EmptyState, ErrorState, InlineAlert, SkeletonList},
+    session,
     types::{DocKind, Screen},
   },
   leptos::{prelude::*, task::spawn_local},
@@ -177,6 +178,34 @@ pub fn Settings(
 
   // MVP D6: 약관·정책 opens the three static documents. Each document renders
   // its own title, pending-review notice, effective date and clauses.
+  // Demo copy: 자주 묻는 질문 and AI 활용 안내 (D/public/content.js).
+  let faq_view = move || {
+    const FAQ: [(&str, &str); 5] = [
+      ("의견 지도는 어떻게 만들어지나요?", "이 이슈에 달린 공개 댓글을 AI가 주장과 이유별로 묶어 보여 줘요. 전체 여론이 아니라 댓글 기준이에요."),
+      ("공통 교차점은 무엇인가요?", "입장이 다른 두 묶음이 같은 조건이나 가치를 중요하게 볼 때, 그 공통점과 의견이 갈리는 지점을 함께 보여 줘요."),
+      ("생각 기록은 다른 사람이 볼 수 있나요?", "아니요. 내 생각 정리 답변과 초안은 나만 볼 수 있어요. 댓글로 올린 내용만 다른 사람에게 보여요."),
+      ("정리 초안은 AI가 마음대로 쓰나요?", "아니요. 내가 고르거나 쓴 내용만 이어 붙여요. '다시 만들기'를 누르면 다른 문장 양식으로 바꿔 줘요."),
+      ("저장한 이슈는 어디서 보나요?", "아래 메뉴의 '내 활동' → '저장한 이슈'에서 볼 수 있어요."),
+    ];
+    view! { <SubHeader title=settings_title(SettingsView::Faq) on_back=back/>
+      <div class="settings-body"><dl class="settings-faq">{FAQ.into_iter().map(|(question, answer)| view! {
+        <div class="settings-faq-item"><dt>{question}</dt><dd>{answer}</dd></div>
+      }).collect_view()}</dl></div> }.into_any()
+  };
+
+  let ai_view = move || {
+    view! { <SubHeader title=settings_title(SettingsView::AiGuide) on_back=back/>
+      <div class="settings-body">
+        <p class="settings-description">"Prism은 AI를 활용한 서비스예요. AI는 판정하지 않고, 내가 고르고 쓴 내용과 다른 사람의 댓글을 정리하는 일만 해요."</p>
+        <dl class="settings-faq">
+          <div class="settings-faq-item"><dt>"정리 초안"</dt><dd>"내 생각 정리에서 고르거나 쓴 내용만 이어서 초안을 만들어요. 새 의견, 사실, 숫자를 덧붙이지 않고 찬반 결론도 새로 만들지 않아요."</dd></div>
+          <div class="settings-faq-item"><dt>"의견 지도"</dt><dd>"댓글을 이유가 비슷한 것끼리 묶어요. 묶음 이름은 중립적인 말로 짓고 옳고 그름을 판정하지 않아요. 댓글에 없는 내용은 쓰지 않아요."</dd></div>
+          <div class="settings-faq-item"><dt>"공통 교차점"</dt><dd>"서로 다른 묶음이 같은 조건이나 가치를 말할 때만 보여 줘요. 억지로 공통점을 만들지 않아요."</dd></div>
+          <div class="settings-faq-item"><dt>"사용 모델"</dt><dd>"Anthropic Claude. AI가 느리거나 실패하면 정해 둔 문장틀로 초안을 만들어요."</dd></div>
+        </dl>
+      </div> }.into_any()
+  };
+
   let policy_view = move || {
     view! {
       <SubHeader title=settings_title(SettingsView::Policy) on_back=back/>
@@ -197,6 +226,7 @@ pub fn Settings(
     .into_any()
   };
 
+  let reset_open = RwSignal::new(false);
   // MVP G (8-14): the latest version is fetched once per visit; any failure
   // leaves it empty and the row shows the current app version only.
   let latest_version = state.latest_version;
@@ -236,8 +266,16 @@ pub fn Settings(
           <span class="settings-copy"><span class="settings-label">"공지사항"</span></span>
           <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
         </button></li>
+        <li><button type="button" class="settings-item" on:click=move |_| go(SettingsView::Faq)>
+          <span class="settings-copy"><span class="settings-label">"자주 묻는 질문"</span></span>
+          <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
+        </button></li>
+        <li><button type="button" class="settings-item" on:click=move |_| go(SettingsView::AiGuide)>
+          <span class="settings-copy"><span class="settings-label">"AI 활용 안내"</span></span>
+          <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
+        </button></li>
         <li><button type="button" class="settings-item" on:click=move |_| go(SettingsView::Policy)>
-          <span class="settings-copy"><span class="settings-label">"약관·정책"</span></span>
+          <span class="settings-copy"><span class="settings-label">"약관 및 정책"</span></span>
           <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
         </button></li>
         // 문의하기: the external link comes from the single `SUPPORT_URL` config point in
@@ -263,6 +301,11 @@ pub fn Settings(
           </span>
           <span class="settings-version">{APP_VERSION}</span>
         </div></li>
+        <li class="settings-section-gap" aria-hidden="true"></li>
+        <li><button type="button" class="settings-item settings-item--danger" on:click=move |_| reset_open.set(true)>
+          <span class="settings-copy"><span class="settings-label">"처음부터 다시 하기"</span>
+            <span class="settings-description">"이 기기의 참여 기록을 지우고 처음 화면으로 가요"</span></span>
+        </button></li>
       </ul>
     }.into_any()
   };
@@ -274,6 +317,8 @@ pub fn Settings(
       SettingsView::Recommendation => recommendation_view(),
       SettingsView::Nickname => nickname_view(),
       SettingsView::Notices => notices_view(),
+      SettingsView::Faq => faq_view(),
+      SettingsView::AiGuide => ai_view(),
       SettingsView::Account => account_view(),
       SettingsView::Policy => policy_view(),
     }}
@@ -281,5 +326,19 @@ pub fn Settings(
     {move || if state.error.get().is_empty() || nickname_sheet.get() { view! { <span></span> }.into_any() } else { view! { <InlineAlert message=state.error.get()/> }.into_any() }}
     {move || if state.toast.get().is_empty() { view! { <span></span> }.into_any() } else { view! { <div class="toast" role="status">{state.toast.get()}<button type="button" on:click=move |_| state.toast.set(String::new())>"닫기"</button></div> }.into_any() }}
     {super::settings_nickname::nickname_sheet(state, nickname)}
+    <ConfirmDialog open=Signal::derive(move || reset_open.get()) id="settings-reset"
+        title="처음부터 다시 할까요?" message="이 기기에 저장된 닉네임, 저장한 이슈 진행 상황이 지워져요. 이미 남긴 댓글은 그대로 남아요."
+        confirm_label="다시 하기" cancel_label="취소"
+        on_confirm=Callback::new(move |()| {
+          reset_open.set(false);
+          session::clear_local_identity();
+          let token = state.token;
+          token.set(None);
+          nickname.set(None);
+          spawn_local(async move { let _ = session::delete(None).await; });
+          session::advance_generation();
+          state.screen.set(Screen::Splash);
+        })
+        on_cancel=Callback::new(move |()| reset_open.set(false))/>
   </section> }
 }

@@ -265,9 +265,11 @@ pub(super) fn ring_center(index: usize, count: usize) -> (f32, f32) {
 }
 
 // Figma 8010:5497 bubble sizes, measured from get_figma_data (diameter in px at a share, min 72).
+#[allow(dead_code)]
 const DIAMETER_POINTS: [(u32, f32); 5] = [(8, 72.0), (13, 92.0), (21, 112.0), (25, 126.0), (33, 150.0)];
 
 /// Bubble diameter for a share, piecewise-linear through the measured Figma sizes and clamped at both ends.
+#[allow(dead_code)]
 pub(super) fn bubble_diameter(percent: u32) -> u16 {
   let first = DIAMETER_POINTS[0];
   let last = DIAMETER_POINTS[DIAMETER_POINTS.len() - 1];
@@ -289,11 +291,13 @@ pub(super) fn bubble_diameter(percent: u32) -> u16 {
 }
 
 /// Ring fallback (more than five groups): capped so six bundles still fit on the ring.
+#[allow(dead_code)]
 pub(super) fn ring_diameter(percent: u32) -> u16 {
   bubble_diameter(percent).min(114)
 }
 
 /// Figma 8010:5497 slot centres by share rank (rank 0 = largest), from the frame's bubble positions.
+#[allow(dead_code)]
 pub(super) const SLOT_CENTERS: [(f32, f32); 5] = [(85.0, 90.0), (275.0, 95.0), (80.0, 270.0), (280.0, 265.0), (180.0, 330.0)];
 /// Centre of the issue bubble in the frame (8010:5523).
 pub(super) const ISSUE_CENTER: (f32, f32) = (178.0, 195.0);
@@ -303,11 +307,13 @@ pub(super) const ISSUE_CENTER: (f32, f32) = (178.0, 195.0);
 const AI_CHEATING_ISSUE_ID: i64 = 10051;
 const AI_CHEATING_CENTER_LABEL: &str = "AI 부정\n행위";
 
+#[allow(dead_code)]
 pub(super) fn slot_center(rank: usize) -> (f32, f32) {
   SLOT_CENTERS[rank.min(SLOT_CENTERS.len() - 1)]
 }
 
 /// Share rank of each group (0 = largest share; ties go to the earlier group), so the largest bubble takes slot 0.
+#[allow(dead_code)]
 pub(super) fn share_ranks(percents: &[u32]) -> Vec<usize> {
   percents
     .iter()
@@ -497,6 +503,7 @@ pub fn OpinionMap(
         load_pair.run((first, group.name, 1));
       }
     } else {
+      crate::events::log(Screen::OpinionMap, "group", group.name.clone());
       selected_group.set(Some(group.id));
     }
   });
@@ -510,6 +517,29 @@ pub fn OpinionMap(
     }
     screen.set(target);
   });
+  // Demo refresh: poll every 3 seconds while the map is being built and every
+  // 15 seconds once a ready map is on screen.
+  {
+    let alive = RwSignal::new(true);
+    on_cleanup(move || alive.set(false));
+    if let Some(window) = web_sys::window() {
+      let alive_for_timer = alive;
+      let mut ticks = 0u8;
+      let timer = wasm_bindgen::closure::Closure::<dyn FnMut()>::new(move || {
+        if !alive_for_timer.get_untracked() { return; }
+        let ready = matches!(map.get_untracked(), MapState::Ready(_));
+        if ready {
+          ticks = ticks.saturating_add(1);
+          if ticks < 5 { return; }
+        }
+        ticks = 0;
+        retry.update(|value| *value = value.wrapping_add(1));
+      });
+      let _ = window.set_interval_with_callback_and_timeout_and_arguments_0(
+        wasm_bindgen::JsCast::unchecked_ref(timer.as_ref()), 3_000);
+      timer.forget();
+    }
+  }
   let save_control = crate::screens::issue_tabs::IssueSaveControl {
     saved,
     issue_id,
@@ -627,8 +657,9 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
         } else {
             view! { <header class="opinion-issue-header"><p class="eyebrow">"이슈"</p><h1>{selected_article.get().map(|item| item.title).unwrap_or_default()}</h1></header> }.into_any()
         }}
-        <crate::screens::issue_tabs::IssueTabs active=Screen::OpinionMap on_navigate=on_navigate
-            on_back=Callback::new(move |()| on_navigate.run(Screen::Home)) save=save_control/>
+        <crate::components::step_bar::StepBar step=4
+            on_back=Callback::new(move |()| on_navigate.run(Screen::Home))/>
+        <crate::screens::issue_tabs::IssueTabs active=Screen::OpinionMap on_navigate=on_navigate save=save_control/>
         {move || match map.get() {
             MapState::Loading => view! { <>
                 // Figma 8010:1028: 로딩 상태도 같은 원형 배치의 회색 버블로 보여 준다.
@@ -682,36 +713,85 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                 <button type="button" on:click=move |_| retry.update(|n| *n = n.wrapping_add(1))>"다시 시도"</button></section> }.into_any(),
             MapState::Ready(data) => {
                 let count = data.public_comment_count;
-                let updated = data.header.updated_at;
                 // MVP F: the centre bubble is the issue itself.
                 let issue_title = data.header.title.clone();
                 let data_groups = data.groups.clone();
                 let common_ground = data.common_ground.clone();
+                let data_intersections = data.intersections.clone();
+                let summary_text = match data_groups.iter().find(|group| group.mine) {
+                    Some(group) => format!("내 의견은 ‘{}’ 묶음에 들어갔어요", group.name),
+                    None => format!("이 이슈 댓글 {count}개를 이유별로 묶었어요"),
+                };
+                // Demo physics layout (booth flow) instead of the fixed Figma ring.
+                let shares: Vec<f64> = data_groups.iter().map(|group| f64::from(group.percent)).collect();
+                let nodes = crate::booth::flow::layout_bubbles(&shares, f64::from(CANVAS_W), f64::from(CANVAS_H));
+                let positions: Vec<(String, f32, f32, f32)> = data_groups.iter().zip(nodes.iter())
+                    .map(|(group, node)| (group.name.clone(), (node.x - node.d / 2.0) as f32, (node.y - node.d / 2.0) as f32, node.d as f32))
+                    .collect();
+                let line_positions = positions.clone();
+                let line_intersections = data_intersections.clone();
+                let first_pair = data_intersections.first().cloned();
                 view! { <>
-                    <div class="map-title-row"><h2>{format!("이 이슈 댓글 {}개를 이유별로 묶었어요", count)}</h2>
+                    <div class="map-title-row"><p class="map-summary">{summary_text}</p>
                         <button type="button" class="map-help-button" aria-label="지도 읽는 법" on:click=move |_| help_open.set(true)>"ⓘ"</button></div>
-                    // MVP tier 2 (6-4): '공통 교차점 보기' → 버블 두 개 선택 → 비교 시트.
-                    // The switch now sits in the bubble detail sheet (and the comparison
-                    // result sheet), so the map keeps no row of its own.
+                    // Demo: the 공통 교차점 switch is always above the map.
+                    <div class="map-cross-toggle-row">
+                        <span>"공통 교차점 보기"</span>
+                        <input type="checkbox" role="switch" aria-label="공통 교차점 보기" prop:checked=move || common.get()
+                            on:change=move |event| {
+                                let on = event_target_checked(&event);
+                                crate::events::log(Screen::OpinionMap, "cross", if on { "on" } else { "off" });
+                                common.set(on);
+                                pair_a.set(None);
+                                pair_b.set(None);
+                                intersection.set(None);
+                                if on {
+                                    if let Some(pair) = first_pair.clone() {
+                                        pair_a.set(Some(pair.group_a.clone()));
+                                        pair_b.set(Some(pair.group_b.clone()));
+                                        load_pair.run((pair.group_a, pair.group_b, 1));
+                                    }
+                                }
+                            }/>
+                    </div>
                     <div class="map-bubbles is-ring" aria-label="댓글 의견 묶음">
+                        // Dashed lines between genuinely intersecting bundles.
+                        {move || common.get().then(|| view! {
+                            <svg class="map-cross-lines" viewBox=format!("0 0 {CANVAS_W} {CANVAS_H}") aria-hidden="true">
+                                {line_intersections.iter().filter_map(|pair| {
+                                    let a = line_positions.iter().find(|item| item.0 == pair.group_a)?;
+                                    let b = line_positions.iter().find(|item| item.0 == pair.group_b)?;
+                                    let active = pair_a.get().as_deref() == Some(pair.group_a.as_str()) && pair_b.get().as_deref() == Some(pair.group_b.as_str());
+                                    let faint = pair_a.get().is_some() && !active;
+                                    Some(view! {
+                                        <line x1=a.1 + a.3 / 2.0 y1=a.2 + a.3 / 2.0 x2=b.1 + b.3 / 2.0 y2=b.2 + b.3 / 2.0
+                                            class=if faint { "faint" } else { "" }/>
+                                    })
+                                }).collect_view()}
+                            </svg>
+                        })}
                         {{
-                            let total = data_groups.len();
-                let ranks = share_ranks(&data_groups.iter().map(|group| group.percent).collect::<Vec<_>>());
                             data_groups.into_iter().enumerate().map(|(index, group)| {
                                 let selected = selected_group.get() == Some(group.id.clone());
                                 let pair_selected = pair_a.get().as_deref() == Some(group.name.as_str()) || pair_b.get().as_deref() == Some(group.name.as_str());
-                                let state = if pair_selected || selected { MapBubbleState::Selected } else if common.get() && (pair_a.get().is_some() || pair_b.get().is_some()) { MapBubbleState::Dim } else { MapBubbleState::Default };
-                                // Up to five groups use the frame's slots; more fall back to the ring.
-                                let slotted = total <= SLOT_CENTERS.len();
-                                let diameter = if slotted { bubble_diameter(group.percent) } else { ring_diameter(group.percent) };
-                                let center = Some(if slotted { slot_center(ranks[index]) } else { ring_center(index, total) });
+                                let in_cross = data_intersections.iter().any(|pair| pair.group_a == group.name || pair.group_b == group.name);
+                                let state = if pair_selected || selected { MapBubbleState::Selected }
+                                    else if common.get() && (pair_a.get().is_some() || pair_b.get().is_some() || !in_cross) { MapBubbleState::Dim }
+                                    else { MapBubbleState::Default };
+                                let (_, x, y, d) = positions.get(index).cloned().unwrap_or((String::new(), 0.0, 0.0, 96.0));
+                                let center = Some((x, y));
+                                let ring = (x, y, d);
                                 let clicked = group.clone();
-                                view! { <MapBubble props=MapBubbleData { label:group.name.clone(), value:Some(format!("{}%", group.percent)), diameter, state, center }
-                                    on_select=Callback::new(move |()| on_bubble.run(clicked.clone()))/> }
+                                view! { <>
+                                    <MapBubble props=MapBubbleData { label:group.name.clone(), value:Some(format!("{}%", group.percent)), diameter:d as u16, state, center }
+                                        on_select=Callback::new(move |()| on_bubble.run(clicked.clone()))/>
+                                    {group.mine.then(|| view! {
+                                        <span class="map-my-ring" style=format!("left:{:.1}px;top:{:.1}px;width:{:.1}px;height:{:.1}px", ring.0 - 5.0, ring.1 - 5.0, ring.2 + 10.0, ring.2 + 10.0) aria-hidden="true"></span>
+                                        <span class="map-my-tag" style=format!("left:{:.1}px;top:{:.1}px", ring.0 + ring.2 / 2.0, ring.1 + ring.2)>"내 의견"</span>
+                                    })}
+                                </> }
                             }).collect_view()
                         }}
-                        // The AI 부정행위 issue keeps a short centre label; every other
-                        // issue still shows its title (booth `MAP_CENTER_LABEL` precedent).
                         {move || {
                             let label = if issue_id.get() == Some(AI_CHEATING_ISSUE_ID) {
                                 AI_CHEATING_CENTER_LABEL.to_owned()
@@ -722,6 +802,7 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                                 on_select=Callback::new(|()| {})/> }
                         }}
                     </div>
+                    <crate::components::coach::Coach key="mapBubble" text="버블을 눌러 이유를 살펴보세요" class="coach-map".to_owned()/>
                     <p class="map-caption">"버블 크기는 댓글 비중이에요. 눌러서 왜 그렇게 생각하는지 살펴보세요."</p>
                     // DEC-261202-common-ground: shared points across groups, always with their evidence.
                     <section class="map-common-ground" aria-labelledby="map-common-ground-title">
@@ -760,7 +841,9 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                             {move || intersection.get().filter(|item| !item.none).map(|_| view! { <p>"다른 버블을 누르면 비교할 묶음이 바뀌어요"</p> })}
                         </section> }.into_any()
                     } else { view! { <span></span> }.into_any() }}
-                    <p class="map-footer">{format!("이 이슈 댓글 {}개 기준 · 전체 여론이 아니에요 · {} 업데이트", count, crate::components::issue_header::issue_update_label(updated))}</p>
+                    <p class="map-footer">{format!("댓글 {count}개 기준 · 전체 여론이 아니에요")}</p>
+                    <div class="bottom-cta"><button type="button" class="prism-button prism-button--primary"
+                        on:click=move |_| on_navigate.run(Screen::Home)>"다른 이슈 보러 가기"</button></div>
                 </> }.into_any()
             }
         }}

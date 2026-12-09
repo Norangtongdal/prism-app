@@ -301,6 +301,7 @@ pub(super) fn question_from_suggestions(data: &serde_json::Value, excluding: Opt
 /// The five sentence frames a handed-off comment draft opens with — the booth's
 /// 예비 문장틀 ①~⑤, ported to the comments domain. The draft body still comes from
 /// the thought-draft endpoint; a random frame only varies how the opinion opens.
+#[allow(dead_code)]
 const COMMENT_FRAMES: [&str; 5] = [
   "이 이슈는 한쪽으로 정리하기 어려운 문제라고 봐요.",
   "저는 이 부분에서 가장 먼저 사람이 떠올랐어요.",
@@ -310,10 +311,12 @@ const COMMENT_FRAMES: [&str; 5] = [
 ];
 
 /// The frame at `index`; out-of-range wraps so a bad seed cannot panic.
+#[allow(dead_code)]
 pub(super) fn comment_frame(index: usize) -> &'static str { COMMENT_FRAMES[index % COMMENT_FRAMES.len()] }
 
 /// The hand-off draft with frame `index` in front, clamped to the composer limit
 /// so the applied text stays postable before the user edits it.
+#[allow(dead_code)]
 pub(super) fn framed_draft(index: usize, draft: &str) -> String {
   let body = draft.trim();
   let framed = if body.is_empty() {

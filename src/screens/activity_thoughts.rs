@@ -489,8 +489,11 @@ pub fn ThoughtsActivity(
             let preview = record.q2_text.clone().unwrap_or_else(|| record.body.clone());
             let edited = record.updated_at > record.created_at;
             let date = thought_date(if edited { record.updated_at } else { record.created_at });
+            let draft = record.mode == "comment_draft";
             view! { <li><button type="button" class="activity-thought-item" on:click=move |_| detail.set(Some(open_record.clone()))>
-                <span class="badge-private">"비공개"</span><strong>{record.title}</strong><p>{preview}</p>
+                <span class=if draft { "badge-private is-brand" } else { "badge-private" }>
+                    {if draft { "댓글 초안으로 씀" } else { "비공개" }}
+                </span><strong>{record.title}</strong><p>{preview}</p>
                 <time>{if edited { format!("{date} · 수정됨") } else { date }}</time>
             </button></li> }
         }).collect_view()}</ul> }.into_any(),
@@ -503,7 +506,10 @@ pub fn ThoughtsActivity(
         let read_only = !editing.get();
         view! { <section class="thought-record-detail">
             <header><button type="button" class="text-button" on:click=move |_| { if editing.get() { navigate.run(Screen::Thoughts); } else { detail.set(None); } }>"‹ 목록"</button>
-                <h2>{if editing.get() { "생각 기록 수정" } else { "생각 기록" }}</h2><span class="badge-private">"비공개"</span></header>
+                <h2>{if editing.get() { "생각 기록 수정" } else { "생각 기록" }}</h2>
+                <span class=if record.mode == "comment_draft" { "badge-private is-brand" } else { "badge-private" }>
+                    {if record.mode == "comment_draft" { "댓글 초안으로 씀" } else { "비공개" }}
+                </span></header>
             <article class="thought-linked-issue"><span>"연결된 이슈"</span><strong>{record.title.clone()}</strong>
                 <button type="button" class="text-button" on:click=move |_| open_issue(issue.clone())>"이슈 다시 보기"</button></article>
             {if read_only { view! { <>
@@ -563,6 +569,9 @@ fn thought_fixture(fixture: crate::debug::ActivityFixture) -> Option<ThoughtReco
       q1_options: Vec::new(),
       q3_options: Vec::new(),
       is_private: true,
+      mode: "private".into(),
+      draft_source: Some("ai".into()),
+      draft_form: Some(2),
       thought_v2: Some(crate::types::ThoughtFlowV2 {
         answers: crate::types::ThoughtFlowAnswers {
           step1: ThoughtAnswer { kind: "choice".into(), value: "생활 방식 변화".into() },
@@ -597,6 +606,9 @@ fn thought_fixture(fixture: crate::debug::ActivityFixture) -> Option<ThoughtReco
     q1_options: vec!["이동 편의".into(), "대기질 개선".into(), "지역 상권".into()],
     q3_options: vec!["상권 위축".into(), "주변 도로 혼잡".into()],
     is_private: true,
+    mode: String::new(),
+    draft_source: None,
+    draft_form: None,
     thought_v2: None,
   })
 }

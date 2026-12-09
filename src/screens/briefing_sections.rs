@@ -24,6 +24,8 @@ pub fn BriefingSections(content: BriefingContent, retry: Callback<()>) -> impl I
   let has_facts = !content.facts.is_empty();
   let impacts = content.impacts.clone();
   let related = content.related.clone();
+  let related_reasons = content.related_reasons.clone();
+  let situation_items = content.situation_items();
   let related_error = content.related_error.clone();
   view! { <>
       {question.map(|question| view! {
@@ -39,12 +41,22 @@ pub fn BriefingSections(content: BriefingContent, retry: Callback<()>) -> impl I
                   {has_facts.then(|| view! { <span class="briefing-ai-badge">"AI"</span> })}
               </h2>
               <ol class="briefing-situation-list">
-                  {lines.into_iter().map(|line| view! { <li>{line}</li> }).collect_view()}
+                  {situation_items.into_iter().map(|(title, body)| view! { <li>
+                      {(!title.is_empty()).then(|| view! { <strong class="briefing-situation-title">{title}</strong> })}
+                      <p>{body}</p>
+                  </li> }).collect_view()}
               </ol>
           </section>
       })}
 
       {(!impacts.is_empty()).then(|| render_impacts(impacts))}
+      {(!lines.is_empty()).then(|| view! {
+          <div class="briefing-confirm-note">
+              <img src="public/brand/icons/circle-check.svg" alt=""/>
+              <div><strong>"확인된 사실과 의심을 구분해요"</strong>
+                  <p>"브리핑에 적힌 확인된 내용만으로 판단하고, 확인되지 않은 의심은 따로 표시했어요."</p></div>
+          </div>
+      })}
 
       {if content.related_loading {
           view! { <p role="status">"관련 기사·영상을 찾고 있어요."</p> }.into_any()
@@ -55,7 +67,7 @@ pub fn BriefingSections(content: BriefingContent, retry: Callback<()>) -> impl I
                   on_retry=move |()| retry.run(())/>
           </section> }.into_any()
       } else if related.is_empty() { view! { <section class="related"><h2>"관련 기사·영상"</h2><p>"현재 보여드릴 관련 콘텐츠가 없어요."</p></section> }.into_any() }
-      else { render_related(related) }}
+      else { render_related(related, related_reasons) }}
   </> }
 }
 
@@ -70,10 +82,11 @@ fn render_impacts(impacts: Vec<BriefingImpact>) -> AnyView {
     .enumerate()
     .map(|(index, impact)| {
       let label = impact.situation.clone();
+      let log_label = label.clone();
       view! { <button type="button" class="impact-chip"
           class:is-selected=move || selected.get() == index
           aria-pressed=move || (selected.get() == index).to_string()
-          on:click=move |_| selected.set(index)>{label}</button> }
+          on:click=move |_| { crate::events::log(crate::types::Screen::Briefing, "chip", log_label.clone()); selected.set(index); }>{label}</button> }
     })
     .collect_view();
   let detail = move || {
@@ -96,18 +109,19 @@ fn render_impacts(impacts: Vec<BriefingImpact>) -> AnyView {
       </> })
   };
   view! { <section class="briefing-impact" aria-labelledby="briefing-impact-title">
-      <h2 id="briefing-impact-title">"누구에게 어떤 영향이 있을까요?"</h2>
+      <h2 id="briefing-impact-title">"나와는 어떤 관련이 있을까요?"</h2>
       <p class="briefing-impact-sub">"궁금한 사람을 골라 보세요."</p>
       <div class="impact-chips" role="group" aria-label="궁금한 사람">{chips}</div>
       <div class="impact-detail">{detail}</div>
+      <crate::components::coach::Coach key="brChip" text="다른 사람도 눌러서 비교해 보세요" class="coach-br-chip".to_owned()/>
   </section> }
   .into_any()
 }
 
-fn render_related(items: Vec<Article>) -> AnyView {
+fn render_related(items: Vec<Article>, reasons: Vec<crate::types::RelatedReason>) -> AnyView {
   view! { <section class="related" aria-labelledby="briefing-related-title">
       <h2 id="briefing-related-title">"관련 기사·영상"</h2>
-      <ul class="related-list">{items.into_iter().map(|article| {
+      <ul class="related-list">{items.into_iter().enumerate().map(|(index, article)| {
           // A video item (prism-api `video_url`, migration 0031) links to its video
           // page and renders with the play icon and a `영상` meta line; article items
           // keep the file-text icon and link to the article (2026-12-08 feedback).
@@ -118,12 +132,17 @@ fn render_related(items: Vec<Article>) -> AnyView {
               ("public/brand/icons/file-text.svg", "기사")
           };
           let meta = format!("{} · {}", kind, article.provider);
+          let reason = reasons.iter().find(|item| item.id == article.id).map(|item| item.reason.clone());
           let thumbnail = article.image_url.clone();
-          view! { <li class="related-card">{href.map(|url| view! {
+          let primary = index == 0;
+          view! { <li class=if primary { "related-card is-primary" } else { "related-card" }>{href.map(|url| view! {
               <a href=url target="_blank" rel="noopener noreferrer">
                   {thumbnail.map(|src| view! { <img class="related-thumb" src=src alt=""/> })}
                   <img class="related-icon" src=icon alt=""/>
-                  <span class="related-body"><strong>{article.title.clone()}</strong><span class="related-meta">{meta}</span></span>
+                  <span class="related-body"><strong class="related-kind">{kind}</strong><strong>{article.title.clone()}</strong>
+                      <span class="related-meta">{meta}</span>
+                      {reason.map(|reason| view! { <span class="related-reason">{reason}</span> })}
+                  </span>
                   <img class="related-open" src="public/brand/icons/external-link.svg" alt=""/>
               </a>
           })}</li> }

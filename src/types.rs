@@ -188,9 +188,19 @@ pub struct RelatedReason {
 
 /// The pre-generated step-1 question and its four issue options.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct BriefingThoughtStartClue {
+  pub label: String,
+  #[serde(default)]
+  pub desc:  Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct BriefingThoughtStart {
   pub question: String,
   pub issues:   Vec<String>,
+  /// Step-1 "아직 잘 모르겠어요" clues (authored flows only); empty on AI issues.
+  #[serde(default)]
+  pub clues:    Vec<BriefingThoughtStartClue>,
 }
 
 /// One 영향 row: how an issue may touch one group of people (for example 수험생).
@@ -266,6 +276,22 @@ pub struct ThoughtAnswer {
   pub value: String,
 }
 
+/// Step-1 answer sent to `thought-next`, with the optional clue index that
+/// routes an "아직 잘 모르겠어요" answer (prism-api `answers.step1.clue`).
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub struct ThoughtAnswerWithClue {
+  pub kind:  String,
+  pub value: String,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub clue:  Option<u8>,
+}
+
+impl From<&ThoughtAnswer> for ThoughtAnswerWithClue {
+  fn from(answer: &ThoughtAnswer) -> Self {
+    Self { kind: answer.kind.clone(), value: answer.value.clone(), clue: None }
+  }
+}
+
 /// Step-2 answer. `clue` is always sent (null unless the "아직 모르겠어요" keyword is chosen).
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub struct ThoughtStep2Answer {
@@ -299,14 +325,32 @@ pub struct ThoughtFlowV2 {
 
 /// `POST /v1/me/thoughts` and `PATCH /v1/me/thoughts/:id` body for a v2 thought.
 #[derive(Clone, Debug, Serialize)]
+pub struct SkippedThoughtPayload {
+  pub issue_id: i64,
+  pub mode:     String,
+}
+
+#[derive(Clone, Debug, Serialize)]
 pub struct ThoughtV2Payload {
   pub issue_id:   i64,
   pub thought_v2: ThoughtFlowV2,
+  /// Demo alignment: how the user finished the sheet. The API stores it beside
+  /// the v2 record so 내 활동 can show the badge.
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub mode:          Option<String>,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub draft_initial: Option<String>,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub draft_final:   Option<String>,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub draft_source:  Option<String>,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub draft_form:    Option<u8>,
 }
 
 #[derive(Clone, Debug, Serialize)]
 pub struct ThoughtNextAnswers {
-  pub step1: ThoughtAnswer,
+  pub step1: ThoughtAnswerWithClue,
   #[serde(skip_serializing_if = "Option::is_none")]
   pub step2: Option<ThoughtStep2Answer>,
 }
@@ -325,6 +369,12 @@ pub struct ThoughtNextResponse {
   pub keywords: Vec<String>,
   pub clues:    Vec<String>,
   pub fallback: bool,
+  /// Step-1 clue context shown in the step 2/3 box (authored flows).
+  #[serde(default)]
+  pub description:       Option<String>,
+  /// Chosen step-2 clue context shown in the step 3 box (authored flows).
+  #[serde(default)]
+  pub clue_description:  Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -334,6 +384,9 @@ pub struct BoothDraftRequest {
   #[serde(skip_serializing_if = "Option::is_none")]
   pub issue_title: Option<String>,
   pub lines: Vec<DraftAnswerLine>,
+  /// One of the five demo draft forms; the server resolves it and returns the same form.
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub form: Option<u8>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -347,6 +400,10 @@ pub struct DraftAnswerLine {
 pub struct ThoughtDraftResponse {
   pub draft:    String,
   pub fallback: bool,
+  #[serde(default)]
+  pub source:   Option<String>,
+  #[serde(default)]
+  pub form:     Option<u8>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -376,7 +433,38 @@ pub struct ThoughtRecord {
   /// 내 생각 정리 v2 answers and draft; `null` for legacy thoughts.
   #[serde(default)]
   pub thought_v2: Option<ThoughtFlowV2>,
+  /// Demo alignment: comment_draft|private|skipped and the draft snapshots.
+  #[serde(default)]
+  pub mode: String,
+  #[serde(default)]
+  pub draft_source: Option<String>,
+  #[serde(default)]
+  pub draft_form: Option<u8>,
   pub is_private: bool,
+}
+
+/// `GET /v1/nickname/check` result (demo 2–12자 + suggestions).
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct NicknameCheck {
+  pub available: bool,
+  #[serde(default)]
+  pub error: String,
+  #[serde(default)]
+  pub suggestions: Vec<String>,
+}
+
+/// One normal-app behaviour event (`POST /v1/events`).
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub struct AppEvent {
+  pub article: String,
+  pub step:    String,
+  pub action:  String,
+  pub value:   String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct AppEventsPayload {
+  pub events: Vec<AppEvent>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
@@ -465,6 +553,15 @@ pub struct OpinionMapResponse {
   /// (DEC-261202-common-ground); empty on older servers or when none is found.
   #[serde(default)]
   pub common_ground:        Vec<OpinionCommonGround>,
+  /// Pairs that genuinely intersect, so the map can open the first one.
+  #[serde(default)]
+  pub intersections:        Vec<OpinionMapPairRef>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct OpinionMapPairRef {
+  pub group_a: String,
+  pub group_b: String,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
@@ -574,6 +671,10 @@ pub struct CommentPayload {
   pub body:      String,
   #[serde(skip_serializing_if = "Option::is_none")]
   pub parent_id: Option<i64>,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub from_draft: Option<bool>,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub draft_edited: Option<bool>,
 }
 
 /// Returns summary text only when the API marks it as generated and supplies

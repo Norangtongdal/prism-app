@@ -309,12 +309,12 @@ class MvpAnonymousIdentityTest(unittest.TestCase):
 
         # D-10 and D-12 verify the visible draft, no automatic post, and the
         # fallback on AI failure. This guard checks the wiring across remounts.
-        start = "let hand_off = Callback::new(move |()| {"
+        start = "let save = move |mode: &'static str| {"
         self.assertIn(start, buffer)
-        hand_off = buffer.split(start, 1)[1].split("\n  });", 1)[0]
-        self.assertIn("comment_draft.set(Some(super::comments_state::framed_draft(random_frame_index(), &draft)));", hand_off)
+        hand_off = buffer.split(start, 1)[1].split("\n  };", 1)[0]
+        self.assertIn("comment_draft.set(Some(draft));", hand_off)
         self.assertIn("screen.set(Screen::Comments);", hand_off)
-        self.assertNotIn("api::", hand_off)
+        self.assertIn("api::create_thought_v2", hand_off)
         self.assertIn("comment_draft=pending_comment_draft", app)
         self.assertIn("if let Some(draft) = pending_comment_draft.get()", app)
         self.assertIn("comments_composer.set(draft);", app)

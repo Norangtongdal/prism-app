@@ -197,7 +197,7 @@ pub fn Comments() -> impl IntoView {
     sending.set(true);
     send_error.set(String::new());
     spawn_local(async move {
-      match api::post_comment(anchor, &body, None, &token).await {
+      match api::post_comment(anchor, &body, None, false, false, &token).await {
         Ok(_) => {
           let edited = composer.from_draft && body != composer.draft_text.trim();
           ctx.log("comment", "post", if composer.from_draft { if edited { "draft_edited" } else { "draft" } } else { "own" });

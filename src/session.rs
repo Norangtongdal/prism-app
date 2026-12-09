@@ -235,6 +235,25 @@ pub fn reestablish_in_background(
   });
 }
 
+/// Local-only reset for 설정 → 처음부터 다시 하기: clears the device nickname,
+/// anonymous device key, consent marker, onboarding marker and coach tips.
+/// Server comments and saved issues stay untouched.
+pub fn clear_local_identity() {
+  let Some(storage) = local_storage() else { return };
+  for key in [NICKNAME_KEY, DEVICE_KEY, CONSENT_KEY, "prism-onboarded"] {
+    let _ = storage.remove_item(key);
+  }
+  if let Ok(length) = storage.length() {
+    let mut tips = Vec::new();
+    for index in 0..length {
+      if let Ok(Some(key)) = storage.key(index) {
+        if key.starts_with("prism-tip-") { tips.push(key); }
+      }
+    }
+    for key in tips { let _ = storage.remove_item(&key); }
+  }
+}
+
 #[cfg(test)]
 mod tests {
   use super::{advance_generation, encode_base64url, generation};
@@ -255,3 +274,4 @@ mod tests {
     assert_eq!(encode_base64url(&[0xff, 0xff, 0xff]), "____");
   }
 }
+

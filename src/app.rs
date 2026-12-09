@@ -140,6 +140,9 @@ pub fn App() -> impl IntoView {
   #[cfg(not(debug_assertions))]
   let m01_open = RwSignal::new(false);
   let m01_saved_notice = RwSignal::new(false);
+  // The issue whose thought sheet was completed in this session. The briefing
+  // CTA then offers the comment step instead of reopening the sheet.
+  let thought_saved = RwSignal::new(None::<i64>);
   let pending_comment_draft = RwSignal::new(None::<String>);
   // The composer draft and the applied-draft notice are session state: a tab
   // switch remounts Comments, and the hand-off may land while it is not mounted,
@@ -148,8 +151,11 @@ pub fn App() -> impl IntoView {
   // same text inside Comments.
   let comments_composer = RwSignal::new(String::new());
   let comments_draft_notice = RwSignal::new(String::new());
+  // The draft the composer started from; fromDraft/draftEdited are derived from it.
+  let comments_draft_origin = RwSignal::new(None::<String>);
   Effect::new(move |_| {
     if let Some(draft) = pending_comment_draft.get() {
+      comments_draft_origin.set(Some(draft.clone()));
       comments_composer.set(draft);
       // Figma 8010:558: the applied draft is announced above the composer and
       // the user is invited to edit it before posting.
@@ -451,6 +457,14 @@ pub fn App() -> impl IntoView {
   });
 
   crate::home_feed::connect(screen, token, category, home_sort, home_state);
+  crate::events::start(token);
+  Effect::new(move |_| {
+    let page = screen.get();
+    let article = selected.get().map(|item| item.id);
+    crate::events::set_article(article);
+    crate::events::log(page, "enter", "");
+    crate::events::flush_current();
+  });
 
   // One logout context backs both the header control and the Settings entry, so
   // both trigger the same server revoke and share one pending/error/epoch — a
@@ -534,7 +548,7 @@ pub fn App() -> impl IntoView {
                         search_epoch=request_epoch token=token home_state=home_state/>
               }.into_any(),
               Screen::Issues => view! { <Issues screen=screen/> }.into_any(),
-              Screen::Briefing => view! { <Briefing screen=screen token=token selected=selected selected_issue=selected_issue thought_buffer_open=m01_open saved=home_state.saved sources_intent=home_state.sources_intent/> }.into_any(),
+              Screen::Briefing => view! { <Briefing screen=screen token=token selected=selected selected_issue=selected_issue thought_buffer_open=m01_open thought_saved=thought_saved saved=home_state.saved sources_intent=home_state.sources_intent/> }.into_any(),
               Screen::Comments | Screen::OpinionMap if selected.with(|article| article.is_none()) && selected_issue.get().is_some() => {
                   let id = selected_issue.get_untracked().expect("issue route matched a selected id");
                   view! { <IssueTabEntry id=id selected=selected screen=screen/> }.into_any()
@@ -547,7 +561,7 @@ pub fn App() -> impl IntoView {
               Screen::Document(kind) => view! { <Document screen=screen kind=kind/> }.into_any(),
                Screen::Saved => view! { <Saved screen=screen token=token selected=selected positions=activity_scroll home_context=HomeContext { screen, token, nickname, selected_article:selected, selected_issue, category, sort:home_sort, interest_return_to, state:home_state }/> }.into_any(),
                Screen::ActivityComments => view! { <crate::screens::activity_comments::ActivityComments screen=screen token=token selected=selected selected_issue=selected_issue reply_target=activity_reply_target positions=activity_scroll/> }.into_any(),
-               Screen::Comments => view! { <crate::screens::comments::Comments screen=screen token=token selected=selected selected_issue=selected_issue draft_dirty=comments_draft_dirty leave_to=comments_leave_destination thought_draft=thought_draft cluster_filter=opinion_group_filter thought_buffer_open=m01_open initial_reply_id=activity_reply_target composer_draft=comments_composer applied_draft_notice=comments_draft_notice saved=home_state.saved/> }.into_any(),
+               Screen::Comments => view! { <crate::screens::comments::Comments screen=screen token=token selected=selected selected_issue=selected_issue draft_dirty=comments_draft_dirty leave_to=comments_leave_destination thought_draft=thought_draft cluster_filter=opinion_group_filter thought_buffer_open=m01_open initial_reply_id=activity_reply_target composer_draft=comments_composer applied_draft_notice=comments_draft_notice draft_origin=comments_draft_origin saved=home_state.saved/> }.into_any(),
                 Screen::OpinionMap => view! { <crate::screens::opinion_map::OpinionMap screen=screen token=token selected=selected group_filter=opinion_group_filter saved=home_state.saved/> }.into_any(),
                Screen::Thoughts => view! { <Records screen=screen token=token selected=selected selected_issue=selected_issue thoughts=true dirty=comments_draft_dirty leave_to=comments_leave_destination positions=activity_scroll/> }.into_any(),
                Screen::Settings => view! { <Settings state=settings_state nickname=nickname interest_return_to=interest_return_to logout=logout_context/> }.into_any(),
@@ -555,7 +569,7 @@ pub fn App() -> impl IntoView {
               Screen::Rewards => view! { <Mock screen=screen title="보상"/> }.into_any(),
           }}
           <crate::screens::thought_buffer::ThoughtBuffer open=m01_open token=token selected=selected selected_issue=selected_issue screen=screen
-              comment_draft=pending_comment_draft saved_notice=m01_saved_notice/>
+              comment_draft=pending_comment_draft saved_notice=m01_saved_notice thought_saved=thought_saved/>
           {move || if !matches!(screen.get(), Screen::Splash | Screen::Onboarding(_) | Screen::Nickname | Screen::Terms) {
               view! {
                   <crate::components::bottom_nav::BottomNav
