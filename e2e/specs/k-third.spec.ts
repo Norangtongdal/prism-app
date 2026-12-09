@@ -48,7 +48,7 @@ test.describe("K 3·4순위", () => {
     await expect(composer(page)).toBeFocused();
   });
 
-  test("K-07 설정 → 프로필 줄 → 새 닉네임(2~10자) → 저장 → 토스트, 프로필 줄 갱신", async ({ page }) => {
+  test("K-07 설정 → 프로필 줄 → 새 닉네임(2~12자) → 저장 → 토스트, 프로필 줄 갱신", async ({ page }) => {
     await signUp(page);
     await page.locator(".home-nav-item", { hasText: "설정" }).click();
     await page.locator(".settings-profile").click();

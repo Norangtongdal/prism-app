@@ -1,6 +1,6 @@
 //! Public nickname save for Settings 8-6 (MVP). Lives beside the other
 //! Settings requests; the write slot and the nickname signals are shell-owned
-//! by [`SettingsState`] (DEC-020), and the bounds are the shared 2–10 contract.
+//! by [`SettingsState`] (DEC-020), and the bounds are the shared 2–12 contract.
 use {
   super::{
     settings_logic::{NICKNAME_MAX, NICKNAME_MIN, nickname_candidate},
@@ -29,7 +29,7 @@ pub fn nickname_sheet(state: SettingsState, shared_nickname: RwSignal<Option<Str
             autocomplete="nickname" aria-label="공개 닉네임"
             prop:value=move || state.nickname_input.get()
             on:input=move |event| { state.nickname_input.set(event_target_value(&event)); state.error.set(String::new()); }/>
-          <span class="settings-description">{format!("{NICKNAME_MIN}~{NICKNAME_MAX}자로 입력해 주세요. 계정 이메일은 자동으로 공개되지 않아요.")}</span>
+          <span class="settings-description">{format!("{NICKNAME_MIN}~{NICKNAME_MAX}자로 입력해 주세요. 이미 남긴 댓글은 이전 닉네임 그대로 보여요.")}</span>
         </label>
         {move || if state.error.get().is_empty() { view! { <span></span> }.into_any() } else { view! { <InlineAlert message=state.error.get()/> }.into_any() }}
         <button type="button" class="prism-button prism-button--primary"

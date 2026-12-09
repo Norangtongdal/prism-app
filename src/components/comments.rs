@@ -1,7 +1,7 @@
 //! Comment and activity presentation components from final Figma Comments.
 use {super::feedback::ReactionChip, leptos::prelude::*};
 
-pub const MAX_COMMENT_LENGTH: usize = 1000;
+pub const MAX_COMMENT_LENGTH: usize = 500;
 
 /// Validate and trim comment body.
 pub fn validate_body(raw: &str) -> Result<String, &'static str> {
@@ -11,7 +11,7 @@ pub fn validate_body(raw: &str) -> Result<String, &'static str> {
   }
   match body.chars().count() {
     0 => Err("내용을 입력해 주세요."),
-    n if n > MAX_COMMENT_LENGTH => Err("내용은 1000자 이하로 입력해 주세요."),
+    n if n > MAX_COMMENT_LENGTH => Err("내용은 500자 이하로 입력해 주세요."),
     _ => Ok(body.to_owned()),
   }
 }

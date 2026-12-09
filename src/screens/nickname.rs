@@ -103,15 +103,15 @@ pub fn Nickname(
               <div class="nickname-field">
                   <label>
                       <span class="visually-hidden">"닉네임"</span>
-                      <input type="text" inputmode="text" autocomplete="nickname" maxlength="10"
-                          placeholder="닉네임 입력"
+                      <input type="text" inputmode="text" autocomplete="nickname" maxlength="12"
+                          placeholder="닉네임 (2~12자)"
                           prop:value=move || value.get()
                           on:input=move |ev| {
                               value.set(event_target_value(&ev));
                               error.set(String::new());
                           }/>
                   </label>
-                  <p class="nickname-count">{move || format!("2~10자 · {}/10", value.get().trim().chars().count())}</p>
+                  <p class="nickname-count">{move || format!("2~12자 · {}/12", value.get().trim().chars().count())}</p>
               </div>
               <Show when=move || !error.get().is_empty()>
                   <p class="form-error" role="alert">{move || error.get()}</p>

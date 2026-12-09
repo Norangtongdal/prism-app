@@ -7,5 +7,5 @@ pub const MOCK_TERMS: [(&str, bool, bool); 4] = [
   ("[필수] 서비스 이용약관 동의", true, true),
   ("[필수] 개인정보 수집·이용 동의", true, true),
   ("[필수] 만 14세 이상이에요", true, false),
-  ("[필수] 베타 댓글 수집·활용 동의", true, true),
+  ("[필수] 댓글 공개·AI 분석 이용 동의", true, true),
 ];

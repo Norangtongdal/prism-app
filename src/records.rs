@@ -30,7 +30,7 @@ pub fn ActivityTabs(
     on:click=move |_| if let Some(callback) = navigation { callback.run(target); } else { screen.set(target); }>{label}</button> }
   };
   view! { <div class="activity-tabs" role="tablist" aria-label="내 활동">
-      {tab(Screen::ActivityComments, "내 댓글")}{tab(Screen::Thoughts, "생각 기록")}
+      {tab(Screen::Saved, "저장한 이슈")}{tab(Screen::ActivityComments, "내 댓글")}{tab(Screen::Thoughts, "생각 기록")}
   </div> }
 }
 

@@ -76,16 +76,16 @@ pub fn completion_in_session(owner_generation: u32, current_generation: u32) -> 
   owner_generation == current_generation
 }
 
-/// Minimum public-nickname length in Unicode code points (MVP: 2–10, mirrors
+/// Minimum public-nickname length in Unicode code points (demo: 2–12, mirrors
 /// the API).
 /// 문의하기 external link (Figma 8010:1063). The single config point: set it to the
 /// 카카오톡 채널 or 폼즈 URL once the user provides it. `None` keeps the row disabled.
 pub const SUPPORT_URL: Option<&str> = None;
 
 pub const NICKNAME_MIN: usize = 2;
-/// Maximum public-nickname length in Unicode code points (MVP: 2–10, mirrors
+/// Maximum public-nickname length in Unicode code points (demo: 2–12, mirrors
 /// the API).
-pub const NICKNAME_MAX: usize = 10;
+pub const NICKNAME_MAX: usize = 12;
 
 /// Control and invisible-formatting code points the server also rejects. Bidi
 /// overrides and zero-width/invisible marks let one name render as another, so
@@ -108,7 +108,7 @@ fn is_disallowed_nickname_char(ch: char) -> bool {
 }
 
 /// The trimmed value a save may send, or `None` when it would be rejected by
-/// the server anyway: outside 2–10 code points after trimming, or carrying a
+/// the server anyway: outside 2–12 code points after trimming, or carrying a
 /// control or invisible-format character. The server re-validates regardless, so
 /// this is a convenience pre-check, not the trust boundary.
 pub fn nickname_candidate(input: &str) -> Option<String> {

@@ -133,8 +133,8 @@ pub fn ActivityComments(
       return;
     };
     let text = editing_body.get_untracked().trim().to_owned();
-    if text.is_empty() || text.chars().count() > 1000 {
-      error.set("내용은 1~1000자로 입력해 주세요.".into());
+    if text.is_empty() || text.chars().count() > 500 {
+      error.set("내용은 1~500자로 입력해 주세요.".into());
       return;
     }
     pending.set(true);

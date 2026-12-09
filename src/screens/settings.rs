@@ -220,7 +220,7 @@ pub fn Settings(
       <header class="settings-header"><h1>"설정"</h1></header>
       <ul class="settings-list">
         // Figma 8010:1063 MVP 설정(간소화): 닉네임 · 약관·정책 · 문의하기 · 버전 정보.
-        // MVP tier 3 (8-6): 닉네임 행 → 설정 위 시트에서 2~10자 수정 후 저장.
+        // MVP tier 3 (8-6): 닉네임 행 → 설정 위 시트에서 2~12자 수정 후 저장.
         <li class="settings-profile-row"><button type="button" class="settings-item settings-profile" on:click=move |_| open_nickname_sheet()>
           <span class="settings-avatar" aria-hidden="true"></span>
           <span class="settings-copy"><span class="settings-label">{move || match state.profile.get() {

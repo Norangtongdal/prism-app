@@ -14,7 +14,7 @@ export const FIXTURE = {
 
 let sequence = 0;
 
-// Nicknames are 2–10 characters and unique per run (the API enforces uniqueness).
+// Nicknames are 2–12 characters and unique per run (the API enforces uniqueness).
 export function nickname(prefix = "테"): string {
   // Random suffix: parallel workers can produce the same timestamp, so a counter alone is not unique.
   const random = Math.random().toString(36).slice(2, 7);

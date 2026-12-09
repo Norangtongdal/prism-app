@@ -48,12 +48,11 @@ pub fn restore_saved(items: &mut Vec<ActivitySavedIssue>, item: ActivitySavedIss
   items.insert(position, item);
 }
 
-/// Saved issues are off (user decision 2026-12-08: the bottom nav no longer
-/// offers them). The list, its release flow and its fixtures stay in this file so
-/// the feature can come back without rewriting them; a visit only shows the
-/// notice and the activity strip's remaining tabs. Flipping this to `true` is the
-/// whole revival.
-fn saved_issues_active() -> bool { false }
+/// Saved issues are back for the demo alignment (2026-12-10, supersedes the
+/// 2026-12-08 off decision): the activity strip and the bottom nav offer
+/// 저장한 이슈 again. The list, its release flow and its fixtures stayed in this
+/// file unchanged, so this flag is the whole revival.
+fn saved_issues_active() -> bool { true }
 
 #[component]
 pub fn Saved(

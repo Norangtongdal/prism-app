@@ -25,7 +25,7 @@ class BottomNavTest(unittest.TestCase):
         nav = read("src/components/bottom_nav.rs")
         # DEC-261124 bottom-nav decision (2026-11-24, user decision): 피드 ·
         # 내 활동 · 설정; 내 활동 opens 저장한 이슈.
-        for label in ("피드", "내 활동", "설정"):
+        for label in ("홈", "내 활동", "설정"):
             with self.subTest(label=label):
                 self.assertIn(label, nav)
         for removed in ("검색",):
@@ -251,7 +251,7 @@ class ArticleRewriteDisplayTest(unittest.TestCase):
 
 class MvpAnonymousIdentityTest(unittest.TestCase):
     """Pin the MVP pivot contracts: 로그인 없음 · 닉네임만 입력, the one-time
-    consent marker, and the 닉네임 2–10자 rule mirrored in core and Settings."""
+    consent marker, and the 닉네임 2–12자 rule mirrored in core and Settings."""
 
     def test_splash_routes_onboarding_nickname_consent_then_home(self):
         core = read("src/core.rs")
@@ -267,22 +267,22 @@ class MvpAnonymousIdentityTest(unittest.TestCase):
         self.assertIn("pub const AFTER_ONBOARDING: Screen = Screen::Nickname;", onboarding)
         self.assertIn("ONBOARDED_KEY: &str = \"prism-onboarded\"", onboarding)
 
-    def test_consent_screen_drops_marketing_and_adds_beta_comments(self):
+    def test_consent_screen_drops_marketing_and_adds_public_comment_consent(self):
         data = read("src/screens/account_data.rs")
         terms = read("src/screens/terms.rs")
         self.assertNotIn("마케팅", data)
-        self.assertIn("베타 댓글 수집·활용", data)
+        self.assertIn("댓글 공개·AI 분석", data)
         # The consent marker is device-local and has no server record.
         self.assertIn("session::store_consent()", terms)
         self.assertIn("CONSENT_KEY: &str = \"prism-consented\"", read("src/session.rs"))
 
-    def test_nickname_is_two_through_ten_code_points_in_app_and_settings(self):
+    def test_nickname_is_two_through_twelve_code_points_in_app_and_settings(self):
         core = read("src/core.rs")
         logic = read("src/screens/settings_logic.rs")
         self.assertIn("pub fn valid_nickname", core)
-        self.assertIn("(2..=10).contains(&trimmed.chars().count())", core)
+        self.assertIn("(2..=12).contains(&trimmed.chars().count())", core)
         self.assertIn("pub const NICKNAME_MIN: usize = 2;", logic)
-        self.assertIn("pub const NICKNAME_MAX: usize = 10;", logic)
+        self.assertIn("pub const NICKNAME_MAX: usize = 12;", logic)
 
     def test_device_identity_uses_the_keychain_and_the_anonymous_route(self):
         session = read("src/session.rs")

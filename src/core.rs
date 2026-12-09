@@ -116,12 +116,12 @@ pub fn issue_was_updated_within(updated_at: i64, snapshot_at: i64, seconds: i64)
   age >= 0 && age <= seconds
 }
 
-/// MVP nickname contract shared with the API: 2–10 code points after trimming,
-/// with no control or invisible format characters. ZWJ/ZWNJ stay allowed because
-/// joined emoji and several scripts require them.
+/// Nickname contract shared with the API (demo 2026-12-10): 2–12 code points
+/// after trimming, with no control or invisible format characters. ZWJ/ZWNJ stay
+/// allowed because joined emoji and several scripts require them.
 pub fn valid_nickname(value: &str) -> Option<&str> {
   let trimmed = value.trim();
-  if !(2..=10).contains(&trimmed.chars().count()) {
+  if !(2..=12).contains(&trimmed.chars().count()) {
     return None;
   }
   let disallowed = trimmed
@@ -203,12 +203,12 @@ mod tests {
   }
 
   #[test]
-  fn nickname_is_trimmed_and_bounded_to_two_through_ten_code_points() {
+  fn nickname_is_trimmed_and_bounded_to_two_through_twelve_code_points() {
     assert_eq!(valid_nickname("  별빛  "), Some("별빛"));
-    let ten = "가".repeat(10);
-    assert_eq!(valid_nickname(&ten), Some(ten.as_str()));
-    let eleven = "가".repeat(11);
-    assert_eq!(valid_nickname(&eleven), None);
+    let twelve = "가".repeat(12);
+    assert_eq!(valid_nickname(&twelve), Some(twelve.as_str()));
+    let thirteen = "가".repeat(13);
+    assert_eq!(valid_nickname(&thirteen), None);
     assert_eq!(valid_nickname("가"), None);
     assert_eq!(valid_nickname("   "), None);
     assert_eq!(valid_nickname(""), None);
