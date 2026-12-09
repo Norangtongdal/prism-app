@@ -212,7 +212,7 @@ pub fn IssueTabs(
       {on_back.map(|back| view! {
           <header class="detail-topbar">
               <button type="button" class="detail-topbar-button" aria-label="목록으로" on:click=move |_| back.run(())>
-                  <img src="public/brand/icons/arrow-left.svg" alt=""/>
+                  <img src="public/brand/demo/arrow-left.svg" alt=""/>
               </button>
               {save.map(|control| view! { <SaveButton control=control/> })}
           </header>

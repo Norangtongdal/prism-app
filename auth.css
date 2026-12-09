@@ -26,7 +26,7 @@
   padding: 8px 20px;
 }
 
-.start-logo img { width: 102px; height: 31px; object-fit: contain; }
+.start-logo .demo-lockup { width: 102px; height: 31px; }
 .start-copy { display: grid; flex: 1; align-content: center; justify-items: center; gap: 16px; padding: 0 32px; text-align: center; }
 .start-copy h1, .login-heading h1, .terms-body h1, .interests-body h1 { margin: 0; font-size: var(--prism-font-display-24); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-display-24); letter-spacing: 0; }
 .start-copy h1, .start-copy p, .login-heading p, .terms-body h1, .interests-body h1 { white-space: pre-line; }
@@ -87,7 +87,7 @@
 /* MVP 닉네임 입력 (Figma 8010:101): 로고 헤더 48px, 중앙 정렬 본문,
    160px 캐릭터, 채워진 입력 필드, 하단 고정 CTA. */
 .nickname-topbar { display: flex; height: 48px; flex: none; align-items: center; padding: 8px 20px; }
-.nickname-topbar img { width: 102px; height: 31px; object-fit: contain; }
+.nickname-topbar .demo-lockup { width: 102px; height: 31px; }
 .nickname-body { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 0 24px; text-align: center; }
 .nickname-character { width: 160px; height: 160px; flex: none; object-fit: contain; }
 .nickname-body h1 { margin: 0; color: var(--prism-color-text-primary); font-size: var(--prism-font-display-24); font-weight: var(--prism-font-weight-bold); line-height: 32px; letter-spacing: 0; }

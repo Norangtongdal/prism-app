@@ -11,7 +11,7 @@ pub fn StepBar(step: u8, on_back: Callback<()>) -> impl IntoView {
       <div class="demo-stepbar">
           <div class="demo-stepbar-row">
               <button type="button" class="demo-stepbar-back" aria-label="홈으로" on:click=move |_| on_back.run(())>
-                  <img src="public/brand/icons/arrow-left.svg" alt=""/>
+                  <img src="public/brand/demo/arrow-left.svg" alt=""/>
               </button>
               <span class="demo-stepbar-pill">{format!("STEP {step}/4")}</span>
               <span class="demo-stepbar-label">{STEP_LABELS[usize::from(step)]}</span>

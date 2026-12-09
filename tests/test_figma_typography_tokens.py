@@ -530,8 +530,8 @@ class ComposerBarTest(unittest.TestCase):
 
     def test_composer_row_wraps_field_thought_and_send(self):
         self.assertIn('class="composer-row"', self.source)
-        self.assertIn("public/brand/icons/lightbulb.svg", self.source)
-        self.assertIn("public/brand/icons/send.svg", self.source)
+        self.assertIn("public/brand/demo/lightbulb-sm.svg", self.source)
+        self.assertIn("public/brand/demo/send.svg", self.source)
         self.assertIn('class="composer-spinner" role="status"', self.source)
         self.assertIn('aria-label=if is_reply { "답글 등록" } else { "댓글 등록" }', self.source)
 

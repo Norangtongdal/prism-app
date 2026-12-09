@@ -786,7 +786,7 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                                     <MapBubble props=MapBubbleData { label:group.name.clone(), value:Some(format!("{}%", group.percent)), diameter:d as u16, state, center }
                                         on_select=Callback::new(move |()| on_bubble.run(clicked.clone()))/>
                                     {group.mine.then(|| view! {
-                                        <span class="map-my-ring" style=format!("left:{:.1}px;top:{:.1}px;width:{:.1}px;height:{:.1}px", ring.0 - 5.0, ring.1 - 5.0, ring.2 + 10.0, ring.2 + 10.0) aria-hidden="true"></span>
+                                        <img class="map-my-ring" src="public/brand/demo/my-ring.png" alt="" style=format!("left:{:.1}px;top:{:.1}px;width:{:.1}px;height:{:.1}px", ring.0 - 5.0, ring.1 - 5.0, ring.2 + 10.0, ring.2 + 10.0)/>
                                         <span class="map-my-tag" style=format!("left:{:.1}px;top:{:.1}px", ring.0 + ring.2 / 2.0, ring.1 + ring.2)>"내 의견"</span>
                                     })}
                                 </> }
@@ -802,7 +802,7 @@ fn render_page(state: MapViewSignals, actions: MapActions) -> AnyView {
                                 on_select=Callback::new(|()| {})/> }
                         }}
                     </div>
-                    <crate::components::coach::Coach key="mapBubble" text="버블을 눌러 이유를 살펴보세요" class="coach-map".to_owned()/>
+                    <crate::components::coach::Coach key="mapBubble" text="버블을 눌러 이유를 살펴보세요" class="coach-map".to_owned() pointer="up".to_owned()/>
                     <p class="map-caption">"버블 크기는 댓글 비중이에요. 눌러서 왜 그렇게 생각하는지 살펴보세요."</p>
                     // DEC-261202-common-ground: shared points across groups, always with their evidence.
                     <section class="map-common-ground" aria-labelledby="map-common-ground-title">

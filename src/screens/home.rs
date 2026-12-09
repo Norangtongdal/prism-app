@@ -330,7 +330,7 @@ pub fn Home(context: HomeContext) -> impl IntoView {
               }>
               <div class="home-statusbar-space" aria-hidden="true"></div>
               <header class="home-topbar">
-                  <img class="home-logo" src="public/brand/prism-lockup.png" alt="Prism"/>
+                  <crate::components::brand::PrismLogo class="home-logo".to_owned()/>
                   // HIDDEN (MVP D2): 알림 벨. 알림 동작은 Figma 메모 확정 전까지
                   // 범위 밖이므로 진입점만 숨기고 마크업은 보존한다.
                   <button type="button" class="home-bell" hidden=true aria-label="알림 동작 확인 필요" aria-disabled="true">
@@ -351,7 +351,7 @@ pub fn Home(context: HomeContext) -> impl IntoView {
                       context.state.pagination.set(Pagination::default());
                       context.state.refresh.update(|value| *value = value.wrapping_add(1));
                   }>
-                  <img src="public/brand/icons/arrow-left.svg" alt=""/>
+                  <img src="public/brand/demo/arrow-left.svg" alt=""/>
                   <span>{format!("새 이슈 {}개", context.state.new_issue_count.get())}</span>
               </button> }.into_any()
           } else { view! { <span></span> }.into_any() }}
@@ -363,7 +363,7 @@ pub fn Home(context: HomeContext) -> impl IntoView {
 fn Greeting(context: HomeContext) -> impl IntoView {
   view! {
       <div class="home-greeting">
-          <img src="public/brand/character-wave.png" class="home-character" alt=""/>
+          <img src="public/brand/demo/ob/char-wave.webp" class="home-character" alt=""/>
           <div class="home-greeting-copy">
               {move || match context.nickname.get() {
                   Some(name) if !name.trim().is_empty() => view! { <>

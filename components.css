@@ -8,7 +8,7 @@
 
 .reply-card { padding: 12px 20px 12px 52px; }
 .comment-header, .comment-footer, .activity-header { display: flex; align-items: center; gap: var(--prism-space-8); }
-.comment-avatar { display: grid; width: 32px; height: 32px; flex: none; place-items: center; border-radius: 50%; background: var(--prism-color-disabled) url("public/brand/icons/user-round.svg") center / 20px no-repeat; color: transparent; font-size: 0; }
+.comment-avatar { display: grid; width: 32px; height: 32px; flex: none; place-items: center; border-radius: 50%; background: var(--prism-color-disabled) url("public/brand/demo/person.svg") center / 20px no-repeat; color: transparent; font-size: 0; }
 /* Figma ClusterTag 4044:502: 6px brand dot + Caption/11 label. */
 .comment-cluster { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; border-radius: var(--prism-radius-full); background: var(--prism-color-surface-subtle); color: var(--prism-color-text-secondary); font-size: var(--prism-font-caption-11); width: fit-content; }
 .comment-cluster::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: var(--prism-radius-full); background: var(--prism-color-brand); }
@@ -111,7 +111,7 @@
 .settings-profile { min-height: 96px; padding: 16px 16px 24px 20px; gap: 14px; }
 .settings-profile .settings-label { font-size: var(--prism-font-title-18); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-18); }
 .settings-profile .settings-description { font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }
-.settings-avatar { width: 56px; height: 56px; flex: none; border-radius: 28px; background: var(--prism-color-border-default) url("public/brand/icons/user-round.svg") center / 28px no-repeat; }
+.settings-avatar { width: 56px; height: 56px; flex: none; border-radius: 28px; background: var(--prism-color-border-default) url("public/brand/demo/person.svg") center / 28px no-repeat; }
 .settings-section-gap { height: 10px; background: var(--prism-color-bg-subtle); }
 /* Booth section label `bt-t12m` 12/18 500 (booth.css:31). */
 .settings-section-label { padding: 24px 20px 4px; color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); font-weight: var(--prism-font-weight-medium); }

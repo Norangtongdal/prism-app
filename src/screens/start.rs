@@ -13,7 +13,7 @@ pub fn Start(screen: RwSignal<Screen>) -> impl IntoView {
   view! {
       <section class="auth-screen start-screen" aria-labelledby="start-title">
           <header class="start-logo">
-              <img src="public/brand/prism-lockup.png" alt="Prism"/>
+              <crate::components::brand::PrismLogo class="start-logo-mark".to_owned()/>
           </header>
           <div class="start-copy">
               <h1 id="start-title">"오늘의 뉴스를 여러 관점으로,\n내 생각까지 정리해요"</h1>

@@ -531,7 +531,7 @@ pub fn App() -> impl IntoView {
           _ => "container",
       }>
           <Show when=move || !matches!(screen.get(), Screen::Splash | Screen::Onboarding(_) | Screen::Nickname | Screen::Terms | Screen::Home)>
-              <header class="brand"><img src="public/brand/prism-lockup.png" class="brand-lockup" alt="Prism"/></header>
+              <header class="brand"><crate::components::brand::PrismLogo class="brand-lockup".to_owned()/></header>
           </Show>
           {move || match screen.get() {
               Screen::Splash => view! { <Splash/> }.into_any(),

@@ -49,7 +49,12 @@ html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
   min-height: 44px;
 }
 
-.brand-lockup { width: 112px; height: 34px; flex-shrink: 0; object-fit: contain; }
+.brand-lockup { width: 102px; height: 31px; flex-shrink: 0; }
+/* Demo lockup: 30px burst symbol + the wordmark cropped to hide its triangle. */
+.demo-lockup { display: flex; align-items: center; gap: 4px; width: 102px; height: 31px; flex-shrink: 0; }
+.demo-lockup-sym { width: 30px; height: 30px; object-fit: contain; flex: none; }
+.demo-lockup-wm { position: relative; width: 68px; height: 31px; overflow: hidden; }
+.demo-lockup-wm img { position: absolute; height: 101.44%; left: -35.29%; top: -0.72%; width: 135.29%; max-width: none; }
 .session-controls { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 0; max-width: calc(100% - 122px); }
 /* Colours from booth `bt-btn-secondary` (surface, 1px border-default, text ink — booth.css:62).
    The compact 44px / 14-20 / radius-12 size is an app-only header/account control (logout.rs:121
@@ -139,7 +144,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 /* The launch journey uses the entire viewport rather than the feed shell. */
 .container.immersive { padding: 0; max-width: 540px; overflow: hidden; }
 .immersive .splash { min-height: 100svh; margin: 0; padding: 0 20px 15px; }
-.splash-wordmark { width: 176.8px; height: 80.6px; filter: brightness(0) invert(1); }
+.splash-wordmark { display: block; width: 176.8px; height: 80.6px; background: #fff; -webkit-mask: url(/public/brand/demo/logo-onbrand-mask.png) no-repeat center / contain; mask: url(/public/brand/demo/logo-onbrand-mask.png) no-repeat center / contain; }
+.home-logo.demo-lockup, .nickname-logo.demo-lockup { width: 102px; height: 31px; }
+.start-logo .demo-lockup { width: 102px; height: 31px; }
 .splash-slogan { font-size: 15px; font-weight: 500; }
 .splash .splash-slogan { margin: 0; line-height: 20px; text-align: center; }
 .onboard-screen { display: flex; flex: 1; flex-direction: column; min-height: 100svh; background: white; padding-top: env(safe-area-inset-top); overflow: hidden; }
@@ -166,21 +173,24 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .onboard-illustration { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; container-type: size; }
 .onboard-stage { position: absolute; left: 50%; top: 50%; width: 393px; height: 500px; --onboard-scale: min(tan(atan2(100cqw, 393px)), tan(atan2(100cqh, 500px))); transform: translate(-50%, -50%) scale(var(--onboard-scale)); transform-origin: 50% 50%; }
 .onboard-character, .onboard-bubble, .onboard-bubble-dot, .onboard-chips, .onboard-note { position: absolute; }
+.onboard-character { object-fit: contain; }
 .onboard-character.is-faded { opacity: .25; }
 .onboard-character.is-mirrored { transform: scaleX(-1); }
-.onboard-bubble, .onboard-bubble-dot { display: grid; place-items: center; border-radius: 50%; background: white; box-shadow: 0 0 5px rgba(0, 0, 0, 0.25); }
+.onboard-bubble { display: grid; place-items: center; border-radius: 50%; background: white; box-shadow: 0 0 5px rgba(0, 0, 0, 0.25); }
+.onboard-bubble-dot { object-fit: contain; }
 .onboard-bubble img { width: 48%; height: 48%; }
 /* Figma 1:256 bubble icons are brand #6478ff over shared #262626-free vectors;
    `brightness(0)` forces black, then this chain resolves to #6478ff. */
-.onboard-step-1 .onboard-bubble img { filter: brightness(0) invert(41.6%) sepia(74.2%) saturate(447.6%) hue-rotate(194.9deg) brightness(102.2%) contrast(118.4%); }
+
 .onboard-step-1 .onboard-bubble.is-users-round img { width: 30px; height: 30px; }
 .onboard-step-1 .onboard-bubble.is-cpu img { width: 24px; height: 24px; }
-.onboard-step-3 .onboard-bubble.is-lightbulb img { width: 24px; height: 24px; filter: brightness(0) invert(41.6%) sepia(74.2%) saturate(447.6%) hue-rotate(194.9deg) brightness(102.2%) contrast(118.4%); }
+.onboard-step-3 .onboard-bubble.is-lightbulb img { width: 24px; height: 24px; }
 .onboard-reason { position: absolute; width: 92px; height: 77px; transform-origin: 50% 50%; }
-.onboard-reason-body { display: flex; flex-direction: column; gap: 6px; width: 92px; height: 64px; padding: 10px 12px; border-radius: 14px; background: #fff; box-shadow: 0 4px 20px rgba(0,0,0,.08); }
+.onboard-reason-body { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; gap: 6px; width: 92px; height: 64px; padding: 10px 12px; }
+.onboard-reason-shape { position: absolute; left: -20px; top: -16px; width: 132px; height: 116px; max-width: none; }
 .onboard-reason-body img { width: 18px; height: 18px; }
 .onboard-reason-line { height: 7px; border-radius: 3.5px; background: #f2f2f3; }
-.onboard-reason-tail { position: absolute; left: 38px; top: 63px; width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 12px solid #fff; }
+
 .onboard-chips { display: flex; gap: 8px; width: max-content; left: 50%; transform: translateX(-50%); }
 /* Figma SelectChip (8010:49 etc.): label Prism/Body/14-Medium for every state; unselected stroke 1px, selected 1.5px. */
 /* Booth pill chip `bt-chip`: 14/20 500, 8px 16px, 1px border (booth.css:102). */
@@ -194,10 +204,10 @@ button:disabled { opacity: .5; cursor: not-allowed; }
    interests-screen .select-chip stays unchanged. */
 .onboard-chips .select-chip { gap: 4px; padding: 8px 16px; border: 1px solid #dadada; background: #fff; color: #262626; font-size: 14px; font-weight: var(--prism-font-weight-medium); line-height: 20px; box-shadow: 0 4px 10px rgba(0,0,0,.08); opacity: 1; }
 .onboard-chips .select-chip.is-selected, .onboard-chips .select-chip.is-highlighted { padding: 7.5px 15.5px; border: 1.5px solid var(--prism-brand); background: var(--prism-brand-subtle); color: var(--prism-brand); box-shadow: 0 4px 10px rgba(0,0,0,.08); }
-.onboard-chips .select-chip img { width: 16px; height: 16px; filter: brightness(0) invert(41.6%) sepia(74.2%) saturate(447.6%) hue-rotate(194.9deg) brightness(102.2%) contrast(118.4%); }
+.onboard-chips .select-chip img { width: 16px; height: 16px; }
 .onboard-note { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 16px; background: #fff; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,.08); transform-origin: 50% 50%; }
 .onboard-note-head { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: var(--prism-font-weight-medium); line-height: 18px; color: var(--prism-brand); }
-.onboard-note-head img { width: 17.58px; height: 17.58px; filter: brightness(0) invert(41.6%) sepia(74.2%) saturate(447.6%) hue-rotate(194.9deg) brightness(102.2%) contrast(118.4%); }
+.onboard-note-head img { width: 17.58px; height: 17.58px; }
 .onboard-note-line { height: 6px; border-radius: 3px; background: #f2f2f3; }
 /* Figma Bottom actions 8066:16738: indicator then button, gap 24, 16px 20px 8px. */
 .onboard-actions { display: grid; flex: none; justify-items: center; gap: 24px; padding: 16px 20px calc(env(safe-area-inset-bottom) + 8px); }
@@ -271,6 +281,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .state-view { display: grid; justify-items: center; gap: 10px; padding: 40px 20px; text-align: center; }
 /* Figma EmptyState illustration instance (14:633) is 110×130; keep character art intact. */
 .state-character { width: 110px; height: 130px; object-fit: contain; }
+.state-character.is-empty { width: 104px; height: 104px; }
 .state-spinner { width: 32px; height: 32px; object-fit: contain; animation: prism-spin 1s linear infinite; }
 .state-title { margin: 0; font-size: 16px; font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); }
 /* Booth empty copy `bt-empty` 14/20 tertiary (booth.css:126). */
@@ -548,12 +559,15 @@ main.container:has(.page.activity, .page.settings) > .brand { display: none; }
 
 .demo-coach { position: absolute; z-index: 30; max-width: 210px; }
 .demo-coach-bubble { display: block; background: var(--text-strong, #1d2433); color: #fff; border-radius: 12px; padding: 8px 12px; font-size: 12px; line-height: 1.4; }
+.demo-coach-pointer { display: block; width: 28px; height: 16px; margin: 0 auto; object-fit: contain; }
 
 .nickname-suggestions { margin-top: 12px; }
 .nickname-suggestion-label { font-size: 13px; color: var(--text-secondary, #5b6475); margin-bottom: 6px; }
 .nickname-suggestion-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .briefing-situation-title { display: block; margin-bottom: 4px; font-size: 15px; }
+.briefing-situation-list { list-style: none; padding-left: 0; margin: 0; display: grid; gap: 12px; }
+.briefing-situation-list p { margin: 4px 0 0; }
 .briefing-confirm-note { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; padding: 12px; background: var(--surface-weak, #f5f7fb); border-radius: 12px; font-size: 13px; }
 .briefing-confirm-note img { width: 20px; height: 20px; }
 .briefing-confirm-note strong { display: block; margin-bottom: 2px; }

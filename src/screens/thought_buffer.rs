@@ -815,7 +815,7 @@ pub fn ThoughtBuffer(
               <section class="thought-buffer-sheet" role="dialog" aria-modal="true" aria-label="내 생각 정리" on:click=|event| event.stop_propagation()>
                   <div class="thought-buffer-handle" aria-hidden="true"></div>
                   <header class="thought-buffer-header">
-                      <h2><img class="thought-buffer-mark" src="public/brand/icons/lightbulb.svg" alt=""/>"내 생각 정리"</h2>
+                      <h2><img class="thought-buffer-mark" src="public/brand/demo/lightbulb.svg" alt=""/>"내 생각 정리"</h2>
                       <button type="button" aria-label="닫기" on:click=move |_| request_close.run(())>"×"</button>
                   </header>
                   {move || match flow.state.get() {
@@ -871,13 +871,13 @@ fn chip(label: String, selected: Arc<dyn Fn() -> bool + Send + Sync>, on_pick: A
       class=move || if class_state() { format!("{base} is-selected") } else { base.to_owned() }
       aria-pressed=move || pressed_state().to_string()
       on:click=move |_| on_pick()>
-      {move || icon_state().then(|| view! { <img class="thought-chip-check" src="public/brand/icons/check.svg" alt=""/> })}
+      {move || icon_state().then(|| view! { <img class="thought-chip-check" src="public/brand/demo/check-brand.svg" alt=""/> })}
       {label}</button> }
   .into_any()
 }
 
 fn private_note() -> impl IntoView {
-  view! { <p class="thought-buffer-private"><img src="public/brand/icons/lock-keyhole.svg" alt=""/>"답변은 나만 볼 수 있어요"</p> }
+  view! { <p class="thought-buffer-private"><img src="public/brand/demo/lock.svg" alt=""/>"답변은 나만 볼 수 있어요"</p> }
 }
 
 fn step_one(flow: Flow, setup: Setup, next: Callback<()>, skip: Callback<()>) -> AnyView {
@@ -927,7 +927,7 @@ fn step_one(flow: Flow, setup: Setup, next: Callback<()>, skip: Callback<()>) ->
               <button type="button" class=move || if flow.step1_custom_mode.get() { "thought-chip is-custom is-selected" } else { "thought-chip is-custom" }
                   aria-pressed=move || flow.step1_custom_mode.get().to_string()
                   on:click=move |_| custom_pick()>
-                  <img class="thought-chip-plus" src="public/brand/icons/plus.svg" alt=""/>{STEP1_OTHER_LABEL}</button>
+                  <img class="thought-chip-plus" src="public/brand/demo/plus-brand.svg" alt=""/>{STEP1_OTHER_LABEL}</button>
           </div>
           {move || flow.step1_custom_mode.get().then(|| view! { <input type="text" maxlength="80" placeholder=STEP1_OTHER_PLACEHOLDER
               prop:value=move || flow.step1_custom.get()
@@ -1203,7 +1203,7 @@ fn step_complete(flow: Flow, hand_off: Callback<()>, save_private: Callback<()>,
 }
 
 fn private_note_public() -> impl IntoView {
-  view! { <p class="thought-buffer-private"><img src="public/brand/icons/lock-keyhole.svg" alt=""/>"게시 여부는 내가 직접 정해요"</p> }
+  view! { <p class="thought-buffer-private"><img src="public/brand/demo/lock.svg" alt=""/>"게시 여부는 내가 직접 정해요"</p> }
 }
 
 /// Debug frames (Figma 01–06) load fixed content without the network.

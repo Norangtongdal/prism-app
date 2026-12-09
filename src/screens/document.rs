@@ -106,7 +106,7 @@ pub fn Document(screen: RwSignal<Screen>, kind: DocKind) -> impl IntoView {
               // one opened from Settings returns to Settings.
               <button type="button" class="auth-back" aria-label="뒤로 가기"
                   on:click=move |_| screen.set(if crate::session::consent_recorded() { Screen::Settings } else { Screen::Terms })>
-                  <img src="public/brand/icons/arrow-left.svg" alt=""/>
+                  <img src="public/brand/demo/arrow-left.svg" alt=""/>
               </button>
               <h1 id="document-title">{kind.title()}</h1>
           </header>

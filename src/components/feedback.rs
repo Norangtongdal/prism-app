@@ -25,7 +25,7 @@ pub fn ReactionChip(
       <button type="button" class="reaction-chip" hidden=true
           aria-label=accessible aria-pressed=selected on:click=move |_| on_toggle.run(())>
           <span class=if selected { "reaction-pill is-selected" } else { "reaction-pill" }>
-              <img src=if selected { "public/brand/icons/lightbulb-filled.svg" } else { "public/brand/icons/lightbulb.svg" } alt=""/>
+              <img src=if selected { "public/brand/icons/lightbulb-filled.svg" } else { "public/brand/demo/lightbulb.svg" } alt=""/>
               {(!label.is_empty()).then(|| view! { <span>{label}</span> })}
           </span>
       </button>

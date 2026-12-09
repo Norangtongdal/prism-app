@@ -98,7 +98,7 @@ pub fn EmptyState(
   });
   view! {
       <div class="state-view state-empty">
-          <img class="state-character" src="public/brand/character-pout.png" alt=""/>
+          <img class="state-character is-empty" src="public/brand/demo/ob/char-confident.webp" alt=""/>
           <h2 class="state-title">{title}</h2>
           <p class="state-message">{message}</p>
           {action}

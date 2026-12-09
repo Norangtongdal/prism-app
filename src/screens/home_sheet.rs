@@ -88,7 +88,7 @@ pub(super) fn CategorySheet(context: HomeContext, #[prop(optional)] all_categori
                            context.screen.set(crate::types::Screen::Login);
                        }
                    }>
-                       <img src="public/brand/icons/plus.svg" alt=""/><span>"내 관심 분야 추가"</span>
+                       <img src="public/brand/demo/plus-brand.svg" alt=""/><span>"내 관심 분야 추가"</span>
                    </button>
                </> })}
           </SheetFrame>
@@ -149,7 +149,7 @@ fn RecommendationSheet(context: HomeContext) -> impl IntoView {
                           context.state.reason_issue.set(None);
                           context.screen.set(crate::types::Screen::Interests);
                       }>
-                          <span>"추천 설정 바꾸기"</span><img src="public/brand/icons/chevron-right.svg" alt=""/>
+                          <span>"추천 설정 바꾸기"</span><img src="public/brand/demo/chevron-right.svg" alt=""/>
                       </button>
                   </> }
               })}

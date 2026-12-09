@@ -23,8 +23,6 @@ pub const STEP_COUNT: u8 = 3;
 pub const AFTER_ONBOARDING: Screen = Screen::Nickname;
 /// Minimum horizontal pointer travel treated as a page swipe.
 const SWIPE_THRESHOLD_PX: i32 = 48;
-const ICONS: &str = "public/brand/icons";
-const BRAND: &str = "public/brand";
 
 /// Out-of-range steps are clamped so every `Screen::Onboarding(n)` renders.
 pub fn clamp_step(step: u8) -> u8 { step.clamp(1, STEP_COUNT) }
@@ -90,7 +88,7 @@ fn finish(screen: RwSignal<Screen>) {
 pub fn Splash() -> impl IntoView {
   view! {
       <section class="splash" role="status" aria-label="Prism 시작 중">
-          <img class="splash-wordmark" src=format!("{BRAND}/prism-wordmark.png") alt="Prism"/>
+          <span class="splash-wordmark" role="img" aria-label="Prism"></span>
           <p class="splash-slogan">{TAGLINE}</p>
       </section>
   }
@@ -139,7 +137,7 @@ pub fn Onboarding(screen: RwSignal<Screen>, step: u8) -> impl IntoView {
           <div class="onboard-topbar">
               <button type="button" class="icon-button onboard-close" aria-label="건너뛰기"
                   on:click=move |_| finish(screen)>
-                  <img src=format!("{ICONS}/x.svg") alt=""/>
+                  <img src="public/brand/demo/x.svg" alt=""/>
               </button>
           </div>
           <div class="onboard-copy">
@@ -186,7 +184,7 @@ fn place(left: u16, top: u16, size: u16) -> String { format!("left:{left}px;top:
 
 /// A Figma `speech bubble` reason card: an 18px icon over two grey placeholder
 /// lines, white body with a downward tail. The revised art carries no text.
-fn reason(icon: &'static str, left: f32, top: f32, rotation: f32) -> impl IntoView {
+fn reason(shape: &'static str, icon: &'static str, left: f32, top: f32, rotation: f32) -> impl IntoView {
   let style = if rotation == 0.0 {
     format!("left:{left}px;top:{top}px")
   } else {
@@ -194,12 +192,12 @@ fn reason(icon: &'static str, left: f32, top: f32, rotation: f32) -> impl IntoVi
   };
   view! {
       <span class="onboard-reason" style=style>
+          <img class="onboard-reason-shape" src=format!("public/brand/demo/ob/{shape}.svg") alt=""/>
           <span class="onboard-reason-body">
-              <img src=format!("{ICONS}/{icon}.svg") alt=""/>
+              <img src=format!("public/brand/demo/ob/{icon}.svg") alt=""/>
               <span class="onboard-reason-line" style="width:64px"></span>
               <span class="onboard-reason-line" style="width:44px"></span>
           </span>
-          <span class="onboard-reason-tail"></span>
       </span>
   }
 }
@@ -207,22 +205,22 @@ fn reason(icon: &'static str, left: f32, top: f32, rotation: f32) -> impl IntoVi
 fn bubble(icon: &'static str, left: u16, top: u16, size: u16) -> impl IntoView {
   view! {
       <span class=format!("onboard-bubble is-{icon}") style=format!("{};height:{size}px", place(left, top, size))>
-          <img src=format!("{ICONS}/{icon}.svg") alt=""/>
+          <img src=format!("public/brand/demo/ob/{icon}.svg") alt=""/>
       </span>
   }
 }
 
-fn dot(left: u16, top: u16, size: u16) -> impl IntoView {
-  view! { <span class="onboard-bubble-dot" style=format!("{};height:{size}px", place(left, top, size))></span> }
+fn dot(file: &'static str, left: u16, top: u16, size: u16) -> impl IntoView {
+  view! { <img class="onboard-bubble-dot" src=format!("public/brand/demo/ob/{file}.svg") alt="" style=format!("{};height:{size}px", place(left, top, size))/> }
 }
 
-fn character(name: &'static str, position: (u16, u16), size: (f32, f32), extra: &'static str) -> impl IntoView {
+fn character(file: &'static str, position: (u16, u16), size: (f32, f32), extra: &'static str) -> impl IntoView {
   let style = format!(
     "left:{}px;top:{}px;width:{}px;height:{}px",
     position.0, position.1, size.0, size.1
   );
   view! {
-      <img class=format!("onboard-character {extra}") src=format!("{BRAND}/character-{name}.png")
+      <img class=format!("onboard-character {extra}") src=format!("public/brand/demo/{file}")
           alt="" style=style/>
   }
 }
@@ -230,16 +228,16 @@ fn character(name: &'static str, position: (u16, u16), size: (f32, f32), extra: 
 fn illustration(step: u8) -> AnyView {
   match clamp_step(step) {
     1 => view! {
-        {character("goggles-confident", (153, 162), (210.0, 262.5), "")}
-        {dot(135, 248, 10)}
-        {dot(107, 218, 16)}
-        {bubble(super::interests_logic::icon_name(CATEGORIES[0]), 102, 106, 68)}
-        {bubble(super::interests_logic::icon_name(CATEGORIES[1]), 58, 156, 56)}
+        {character("ob/char-confident.webp", (153, 162), (210.0, 262.5), "")}
+        {dot("dot10", 135, 248, 10)}
+        {dot("dot16", 107, 218, 16)}
+        {bubble("globe", 102, 106, 68)}
+        {bubble("leaf", 58, 156, 56)}
         // Figma centers the chip row (left: 50%); the app's category count
         // differs from the frame's four chips, so center instead of a fixed left.
         <div class="onboard-chips is-decorative" style="top:448px">
-            <span class="select-chip is-decorative is-highlighted"><img src=format!("{ICONS}/check.svg") alt=""/>{CATEGORIES[0]}</span>
-            <span class="select-chip is-decorative is-highlighted"><img src=format!("{ICONS}/check.svg") alt=""/>{CATEGORIES[1]}</span>
+            <span class="select-chip is-decorative is-highlighted"><img src="public/brand/demo/ob/check.svg" alt=""/>{CATEGORIES[0]}</span>
+            <span class="select-chip is-decorative is-highlighted"><img src="public/brand/demo/ob/check.svg" alt=""/>{CATEGORIES[1]}</span>
             <span class="select-chip is-decorative">{CATEGORIES[2]}</span>
         </div>
     }
@@ -247,26 +245,26 @@ fn illustration(step: u8) -> AnyView {
     // Several different reasons (사람/환경/경제) as icon-plus-placeholder cards,
     // not an O/X split: the opinion map groups comments by reason.
     2 => view! {
-        {character("goggles-stand", (5, 167), (170.0, 212.5), "is-faded")}
-        {character("goggles-stand", (223, 167), (170.0, 212.5), "is-faded is-mirrored")}
-        {character("goggles-hug", (92, 273), (210.0, 210.0), "")}
-        {reason("users-round", 45.7723, 317.9804, -6.0)}
-        {reason("leaf", 151.0, 196.0, 0.0)}
-        {reason("chart-no-axes-combined", 251.7234, 317.5974, 6.0)}
+        {character("ob/char-stand.webp", (5, 167), (170.0, 212.5), "is-faded")}
+        {character("ob/char-stand.webp", (223, 167), (170.0, 212.5), "is-faded is-mirrored")}
+        {character("ob/char-hug.webp", (92, 273), (210.0, 210.0), "")}
+        {reason("bubble-l", "users", 45.7723, 317.9804, -6.0)}
+        {reason("bubble-c", "leaf2", 151.0, 196.0, 0.0)}
+        {reason("bubble-r", "chart", 251.7234, 317.5974, 6.0)}
     }
     .into_any(),
     _ => view! {
-        {character("goggles-thinking", (143, 264), (230.0, 230.0), "")}
+        {character("ob/char-thinking.webp", (143, 264), (230.0, 230.0), "")}
         <div class="onboard-note" style="left:36.1885px;top:137.5985px;width:150px;height:88px;transform:rotate(-6deg)">
             <span class="onboard-note-head">
-                <img src=format!("{ICONS}/notebook-pen.svg") alt=""/>"내 생각"
+                <img src="public/brand/demo/ob/notebook.svg" alt=""/>"내 생각"
             </span>
             <span class="onboard-note-line" style="width:118px"></span>
             <span class="onboard-note-line" style="width:96px"></span>
             <span class="onboard-note-line" style="width:70px"></span>
         </div>
-        {dot(285, 228, 20)}
-        {dot(265, 254, 10)}
+        {dot("dot20", 285, 228, 20)}
+        {dot("dot10b", 265, 254, 10)}
         {bubble("lightbulb", 275, 160, 52)}
     }
     .into_any(),

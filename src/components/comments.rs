@@ -127,7 +127,6 @@ pub fn CommentCard(
   } else {
     "comment-card"
   };
-  let author_initial = props.author.chars().next().unwrap_or('•');
   let author_id = props.author_id;
   let author = props.author.clone();
   let show_static_author = props.mine || author_id.is_none() || on_profile.is_none();
@@ -136,7 +135,7 @@ pub fn CommentCard(
       view! {
           <button type="button" class="comment-profile-link" aria-label=format!("{} 프로필 보기", author.clone())
               on:click=move |_| callback.run(id)>
-              <span class="comment-avatar" aria-hidden="true">{author_initial.to_string()}</span>
+              <span class="comment-avatar" aria-hidden="true"></span>
               <strong>{author.clone()}</strong>
           </button>
       }
@@ -145,7 +144,7 @@ pub fn CommentCard(
     None
   };
   let static_author = show_static_author.then(|| view! {
-        <><span class="comment-avatar" aria-hidden="true">{author_initial.to_string()}</span><strong>{props.author.clone()}</strong></>
+        <><span class="comment-avatar" aria-hidden="true"></span><strong>{props.author.clone()}</strong></>
     });
   let reply_label = if props.reply_count == 0 {
     "답글".to_owned()
@@ -171,7 +170,7 @@ pub fn CommentCard(
                 {static_author}
                 {props.mine.then(|| view! { <span class="comment-mine">"내 댓글"</span> })}
                 <time class="comment-time">{if props.editing { "수정 중".to_owned() } else if let Some(edited_at) = props.edited_at { format!("{} · 수정됨", format_time(edited_at)) } else { props.time.clone() }}</time>
-                <button type="button" class="comment-more" aria-label="댓글 메뉴" on:click=move |_| on_more.run(())>"⋯"</button>
+                <button type="button" class="comment-more" aria-label="댓글 메뉴" on:click=move |_| on_more.run(())><img src="public/brand/demo/ellipsis.svg" alt=""/></button>
             </header>
             {props.toned.then(|| view! {
                 <div class="comment-toned-banner">
@@ -244,7 +243,7 @@ pub fn ReplyCard(
                 <strong>{props.author}</strong>
                 {props.mine.then(|| view! { <span class="comment-mine">"내 답글"</span> })}
                 <time class="comment-time">{props.time}</time>
-                <button type="button" class="comment-more" aria-label="답글 메뉴" on:click=move |_| on_more.run(())>"⋯"</button>
+                <button type="button" class="comment-more" aria-label="답글 메뉴" on:click=move |_| on_more.run(())><img src="public/brand/demo/ellipsis.svg" alt=""/></button>
             </header>
             <p class="comment-body">{body_views(&props.body).into_iter().collect_view()}</p>
             <footer class="comment-footer">
@@ -286,7 +285,7 @@ pub fn ActivityCard(
                   {props.issue_title}" ›"
               </button>
               <time class="comment-time">{props.time}</time>
-              <button type="button" class="comment-more" aria-label="활동 메뉴" on:click=move |_| on_more.run(())>"⋯"</button>
+              <button type="button" class="comment-more" aria-label="활동 메뉴" on:click=move |_| on_more.run(())><img src="public/brand/demo/ellipsis.svg" alt=""/></button>
           </header>
           <button type="button" class="activity-comment-body" on:click=move |_| on_open_comment.run(())>
               {body_views(&props.body).into_iter().collect_view()}

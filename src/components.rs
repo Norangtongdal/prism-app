@@ -2,6 +2,7 @@
 use leptos::prelude::*;
 
 pub mod bottom_nav;
+pub mod brand;
 pub mod coach;
 pub mod comments;
 pub mod feedback;

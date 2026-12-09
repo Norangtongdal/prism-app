@@ -175,7 +175,7 @@ pub(super) fn render_comment(comment: Comment, context: ThreadContext) -> AnyVie
                     <button type="button" class="more-replies"
                         on:click=move |_| open_thread.run(comment_id)>
                         {format!("답글 {}개 더 보기", c.reply_count.saturating_sub(INLINE_REPLY_LIMIT as u32))}
-                        <img src="public/brand/icons/chevron-right.svg" alt=""/>
+                        <img src="public/brand/demo/chevron-right.svg" alt=""/>
                     </button>
                 }
             })}

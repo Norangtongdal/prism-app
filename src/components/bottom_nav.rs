@@ -28,7 +28,7 @@ pub fn BottomNav(screen: RwSignal<Screen>, on_navigate: Callback<Screen>) -> imp
               aria-current=move || if home_selected() { "page" } else { "false" }
               on:click=move |_| on_navigate.run(Screen::Home)
           >
-              <img src="public/brand/icons/house-filled.svg" alt=""/><span>"홈"</span>
+              <img src=move || format!("public/brand/demo/nav/home-{}.svg", if home_selected() { "on" } else { "off" }) alt=""/>{move || home_selected().then(|| view! { <span>"홈"</span> })}
           </button>
           <button
               type="button"
@@ -38,7 +38,7 @@ pub fn BottomNav(screen: RwSignal<Screen>, on_navigate: Callback<Screen>) -> imp
               aria-current=move || if activity_selected() { "page" } else { "false" }
               on:click=move |_| on_navigate.run(Screen::Saved)
           >
-              <img src="public/brand/icons/notebook-pen.svg" alt=""/><span>"내 활동"</span>
+              <img src=move || format!("public/brand/demo/nav/activity-{}.svg", if activity_selected() { "on" } else { "off" }) alt=""/>{move || activity_selected().then(|| view! { <span>"내 활동"</span> })}
           </button>
           <button
               type="button"
@@ -48,7 +48,7 @@ pub fn BottomNav(screen: RwSignal<Screen>, on_navigate: Callback<Screen>) -> imp
               aria-current=move || if settings_selected() { "page" } else { "false" }
               on:click=move |_| on_navigate.run(Screen::Settings)
           >
-              <img src="public/brand/icons/settings.svg" alt=""/><span>"설정"</span>
+              <img src=move || format!("public/brand/demo/nav/settings-{}.svg", if settings_selected() { "on" } else { "off" }) alt=""/>{move || settings_selected().then(|| view! { <span>"설정"</span> })}
           </button>
       </nav>
   }

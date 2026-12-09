@@ -61,7 +61,7 @@ pub fn Terms(screen: RwSignal<Screen>, checked: RwSignal<[bool; MOCK_TERMS.len()
               {document_for(index).map(|kind| view! {
                   <button type="button" class="agreement-detail" aria-label=format!("{} 보기", kind.title())
                       on:click=move |_| screen.set(Screen::Document(kind))>
-                      <img src="public/brand/icons/chevron-right.svg" alt=""/>
+                      <img src="public/brand/demo/chevron-right.svg" alt=""/>
                   </button>
               })}
               </li>

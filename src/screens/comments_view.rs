@@ -234,7 +234,8 @@ pub(super) fn view(state: ViewState, actions: ViewActions) -> AnyView {
                         <h2>"의견을 남겼어요!"</h2>
                         <p>"다른 사람들은 어떻게 생각할까요? 내 의견이 의견 지도 어디쯤인지 확인해 보세요."</p>
                         <button type="button" class="prism-button prism-button--primary"
-                            on:click=move |_| { post_card_closed.set(true); tab_navigation.run(Screen::OpinionMap); }>"다음: 의견 지도 보러 가기"</button>
+                            on:click=move |_| { post_card_closed.set(true); tab_navigation.run(Screen::OpinionMap); }>
+                            "다음: 의견 지도 보러 가기"<img src="public/brand/demo/chevron-right-brand.svg" alt=""/></button>
                     </section>
                 </div>
             })}

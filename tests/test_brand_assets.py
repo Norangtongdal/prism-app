@@ -38,12 +38,11 @@ class BrandAssetsTest(unittest.TestCase):
     def test_start_logo_url_matches_trunk_copy_dir_output(self):
         start = (ROOT / "src/screens/start.rs").read_text(encoding="utf-8")
         html = (ROOT / "index.html").read_text(encoding="utf-8")
-        match = re.search(r'<img src="([^"]+)" alt="Prism"', start)
-        self.assertIsNotNone(match)
+        self.assertIn("PrismLogo", start)
         self.assertIn('href="public"', html)
-        image_url = match.group(1).removeprefix("/")
-        self.assertEqual(image_url, "public/brand/prism-lockup.png")
-        self.assertTrue((ROOT / image_url).is_file())
+        # The demo lockup is the burst symbol plus the wordmark under public/.
+        for name in ("logo-symbol.png", "logo-wordmark.png"):
+            self.assertTrue((BRAND / "demo" / name).is_file(), name)
         self.assertFalse((ROOT / "brand/prism-lockup.png").exists())
 
     def test_exported_assets_are_present_and_safe(self):

@@ -123,7 +123,7 @@ fn InterestGrid(choices: RwSignal<Vec<String>>, saving: RwSignal<bool>) -> impl 
 pub(crate) fn AuthTopBar(on_back: impl Fn(leptos::ev::MouseEvent) + 'static) -> impl IntoView {
   view! { <header class="auth-topbar">
       <button type="button" class="auth-back" aria-label="뒤로 가기" on:click=on_back>
-          <img src="public/brand/icons/arrow-left.svg" alt=""/>
+          <img src="public/brand/demo/arrow-left.svg" alt=""/>
       </button>
       <span></span>
   </header> }

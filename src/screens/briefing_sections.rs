@@ -52,7 +52,7 @@ pub fn BriefingSections(content: BriefingContent, retry: Callback<()>) -> impl I
       {(!impacts.is_empty()).then(|| render_impacts(impacts))}
       {(!lines.is_empty()).then(|| view! {
           <div class="briefing-confirm-note">
-              <img src="public/brand/icons/circle-check.svg" alt=""/>
+              <img src="public/brand/demo/circle-check.svg" alt=""/>
               <div><strong>"확인된 사실과 의심을 구분해요"</strong>
                   <p>"브리핑에 적힌 확인된 내용만으로 판단하고, 확인되지 않은 의심은 따로 표시했어요."</p></div>
           </div>
@@ -143,7 +143,7 @@ fn render_related(items: Vec<Article>, reasons: Vec<crate::types::RelatedReason>
                       <span class="related-meta">{meta}</span>
                       {reason.map(|reason| view! { <span class="related-reason">{reason}</span> })}
                   </span>
-                  <img class="related-open" src="public/brand/icons/external-link.svg" alt=""/>
+                  <img class="related-open" src="public/brand/demo/external-link.svg" alt=""/>
               </a>
           })}</li> }
       }).collect_view()}</ul>

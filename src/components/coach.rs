@@ -23,6 +23,8 @@ pub fn Coach(
   key: &'static str,
   text: &'static str,
   #[prop(optional, into)] class: Option<String>,
+  /// "up" puts the demo tip pointer above the bubble; otherwise below.
+  #[prop(optional, into)] pointer: Option<String>,
 ) -> impl IntoView {
   let visible = RwSignal::new(!seen(key));
   Effect::new(move |_| {
@@ -41,7 +43,9 @@ pub fn Coach(
       <Show when=move || visible.get()>
           <div class=class.clone().map_or_else(|| "demo-coach".to_owned(), |extra| format!("demo-coach {extra}"))
               role="status" on:click=move |_| visible.set(false)>
+              {(pointer.as_deref() == Some("up")).then(|| view! { <img class="demo-coach-pointer" src="public/brand/demo/tip-pointer-up.svg" alt=""/> })}
               <span class="demo-coach-bubble">{text}</span>
+              {(pointer.as_deref() != Some("up")).then(|| view! { <img class="demo-coach-pointer" src="public/brand/demo/tip-pointer.svg" alt=""/> })}
           </div>
       </Show>
   }

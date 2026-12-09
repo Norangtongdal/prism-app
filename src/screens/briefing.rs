@@ -373,7 +373,7 @@ pub fn Briefing(
                         <h1 class="briefing-title">{c.title.clone()}</h1>
                         <button type="button" class="briefing-sources-link" on:click=move |_| sources_sheet.set(true)>
                             {format!("출처 {}", c.source_count)}
-                            <span aria-hidden="true">"›"</span>
+                            <img src="public/brand/demo/chevron-right-sm.svg" alt=""/>
                         </button>
                     </header>
                 }
@@ -429,7 +429,7 @@ pub fn Briefing(
                             <button class="primary cta" on:click=move |_| {
                                 if saved { screen.set(Screen::Comments); } else { thought_buffer_open.set(true); }
                             }>
-                                <img src="public/brand/icons/lightbulb.svg" alt=""/>
+                                <img src="public/brand/demo/lightbulb.svg" alt=""/>
                                 {if saved { "다음: 댓글 남기기" } else { "다음: 내 생각 정리하기" }}
                             </button>
                         </div> }
@@ -460,7 +460,7 @@ pub fn Briefing(
                             view! { <li id=target_id>
                                 <strong>{source.provider}</strong><span>{source.title}</span>
                                 <time class="briefing-source-time">{crate::components::issue_header::source_time_label(&source.published_at)}</time>
-                                {href.map(|url| view! { <a href=url target="_blank" rel="noopener noreferrer" aria-label="기사 보기"><img src="public/brand/icons/external-link.svg" alt=""/></a> })}
+                                {href.map(|url| view! { <a href=url target="_blank" rel="noopener noreferrer" aria-label="기사 보기"><img src="public/brand/demo/external-link.svg" alt=""/></a> })}
                             </li> }
                         }).collect_view()}</ul>
                         <h3 class="briefing-update-title">"업데이트"</h3>

@@ -33,7 +33,7 @@ pub fn SettingsItem(props: SettingsItemData, on_click: impl Fn(leptos::ev::Mouse
               {props.description.map(|text| view! { <span class="settings-description">{text}</span> })}
           </span>
           {props.value.map(|text| view! { <span class="settings-value">{text}</span> })}
-          {props.show_chevron.then(|| view! { <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/> })}
+          {props.show_chevron.then(|| view! { <img class="settings-chevron" src="public/brand/demo/chevron-right.svg" alt=""/> })}
       </button>
   }
 }

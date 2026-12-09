@@ -80,7 +80,7 @@ pub fn Settings(
           let user_id = user.user_id;
           let remove = user.clone();
           view! { <li class="blocked-row">
-            <span class="blocked-avatar" aria-hidden="true"><img src="public/brand/icons/user-round.svg" alt=""/></span>
+            <span class="blocked-avatar" aria-hidden="true"><img src="public/brand/demo/person.svg" alt=""/></span>
             <span class="blocked-copy">
               <strong>{user.nickname.clone()}</strong>
               <span class="blocked-date">{blocked_on_label(&thought_date(user.created_at))}</span>
@@ -218,7 +218,7 @@ pub fn Settings(
           <li><button type="button" class="settings-item settings-item--plain"
             on:click=move |_| state.screen.set(Screen::Document(kind))>
             <span class="settings-copy"><span class="settings-label">{label}</span></span>
-            <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
+            <img class="settings-chevron" src="public/brand/demo/chevron-right.svg" alt=""/>
           </button></li>
         }).collect_view()}
       </ul>
@@ -258,32 +258,32 @@ pub fn Settings(
               _ => "닉네임".to_owned(),
             }}</span>
             <span class="settings-description">"닉네임으로 참여 중"</span></span>
-          <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
+          <img class="settings-chevron" src="public/brand/demo/chevron-right.svg" alt=""/>
         </button></li>
         <li class="settings-section-gap" aria-hidden="true"></li>
         // DEC-261124-settings-notices-row-b3e9: the notices row is the fifth row (spec said four).
         <li><button type="button" class="settings-item" on:click=move |_| go(SettingsView::Notices)>
           <span class="settings-copy"><span class="settings-label">"공지사항"</span></span>
-          <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
+          <img class="settings-chevron" src="public/brand/demo/chevron-right.svg" alt=""/>
         </button></li>
         <li><button type="button" class="settings-item" on:click=move |_| go(SettingsView::Faq)>
           <span class="settings-copy"><span class="settings-label">"자주 묻는 질문"</span></span>
-          <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
+          <img class="settings-chevron" src="public/brand/demo/chevron-right.svg" alt=""/>
         </button></li>
         <li><button type="button" class="settings-item" on:click=move |_| go(SettingsView::AiGuide)>
           <span class="settings-copy"><span class="settings-label">"AI 활용 안내"</span></span>
-          <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
+          <img class="settings-chevron" src="public/brand/demo/chevron-right.svg" alt=""/>
         </button></li>
         <li><button type="button" class="settings-item" on:click=move |_| go(SettingsView::Policy)>
           <span class="settings-copy"><span class="settings-label">"약관 및 정책"</span></span>
-          <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
+          <img class="settings-chevron" src="public/brand/demo/chevron-right.svg" alt=""/>
         </button></li>
         // 문의하기: the external link comes from the single `SUPPORT_URL` config point in
         // settings_logic.rs. While it is unset the row stays disabled (user decision: "나중에").
         {match SUPPORT_URL {
           Some(url) => view! { <li><a class="settings-item" href=url target="_blank" rel="noopener noreferrer">
             <span class="settings-copy"><span class="settings-label">"문의하기 (카카오톡 채널)"</span></span>
-            <img class="settings-chevron" src="public/brand/icons/chevron-right.svg" alt=""/>
+            <img class="settings-chevron" src="public/brand/demo/chevron-right.svg" alt=""/>
           </a></li> }.into_any(),
           None => view! { <li><button type="button" class="settings-item" disabled
             aria-disabled="true" title="문의하기 준비 중">

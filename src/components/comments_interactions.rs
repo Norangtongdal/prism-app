@@ -122,7 +122,7 @@ pub fn Composer(
                       <p class="composer-draft-notice" role="status">
                           <span>{message}</span>
                           <button type="button" class="composer-draft-dismiss" aria-label="안내 닫기"
-                              on:click=move |_| hint.set(String::new())>"닫기"</button>
+                              on:click=move |_| hint.set(String::new())><img src="public/brand/demo/x-brand.svg" alt=""/></button>
                       </p>
                   })
               }}
@@ -153,7 +153,7 @@ pub fn Composer(
                   }></textarea>
                   {on_thought.map(|callback| view! { <button type="button" class="composer-thought" aria-label="내 생각 정리" on:click=move |_| callback.run(())>
                       <span class="composer-thought-pill">
-                          <img src="public/brand/icons/lightbulb.svg" alt=""/>
+                          <img src="public/brand/demo/lightbulb-sm.svg" alt=""/>
                       </span>
                   </button> })}
                   {move || if posting.get() {
@@ -162,7 +162,7 @@ pub fn Composer(
                       view! { <button type="submit" disabled=text.get().trim().is_empty() || is_link_only(&text.get()) || (is_reply && !has_reply_content(&text.get()))
                           class="composer-send" aria-label=if is_reply { "답글 등록" } else { "댓글 등록" }>
                           <span class="composer-send-pill">
-                              <img src="public/brand/icons/send.svg" alt=""/>
+                              <img src="public/brand/demo/send.svg" alt=""/>
                           </span>
                       </button> }.into_any()
                   }}

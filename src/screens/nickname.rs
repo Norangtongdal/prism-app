@@ -108,10 +108,10 @@ pub fn Nickname(
       <section class="auth-screen nickname-screen" aria-labelledby="nickname-title">
           // Figma 8010:101: 상단은 뒤로가기 없이 Prism 락업 로고(8px 20px, 48px).
           <header class="nickname-topbar">
-              <img src="public/brand/prism-lockup.png" alt="Prism"/>
+              <crate::components::brand::PrismLogo class="nickname-logo".to_owned()/>
           </header>
           <main class="nickname-body">
-              <img class="nickname-character" src="public/brand/character-wave.png" alt=""/>
+              <img class="nickname-character" src="public/brand/demo/ob/char-wave.webp" alt=""/>
               <h1 id="nickname-title">"Prism에서 쓸"<br/>"닉네임을 정해 주세요"</h1>
               <p class="nickname-description">"로그인 없이 닉네임만으로 참여해요"<br/>"댓글과 의견 지도에 이 이름이 보여요"</p>
               <div class="nickname-field">
