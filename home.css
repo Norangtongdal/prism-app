@@ -136,4 +136,4 @@
 /* Home card photo (2026-12 design): a full-width 3:1 banner (360x120 artwork) between
    the category/meta row and the title; 8px above (card gap) and 8px below
    (4px open-button gap + 4px margin). Cards without a photo show none. */
-.home-issue-thumb { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; margin: 0 0 4px; object-fit: cover; border-radius: 12px; background: var(--prism-color-bg-subtle, #f2f2f3); }
+.home-issue-thumb { display: block; width: 100%; height: auto; aspect-ratio: 3.4 / 1; margin: 0 0 4px; object-fit: cover; border-radius: 12px; background: var(--prism-color-bg-subtle, #f2f2f3); }

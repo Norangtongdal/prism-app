@@ -91,15 +91,19 @@ test.describe("C 브리핑", () => {
     await expect(page.locator(".briefing-question")).toBeVisible();
   });
 
-  test("C-08 대표 사진은 브리핑에서 뺀다: 사진 요청이 실패해도 사진 자리·오류 문구 없음", async ({ page }) => {
-    // Adjusted per DEC-261124-briefing-redesign-4a1c: the representative photo is removed from the briefing screen
-    // (mockup 시안 그대로). Original TC expected a photo error with a retry; no photo area is rendered now.
+  test("C-08 대표 사진은 브리핑 본문 첫 블록이며 3:1이다", async ({ page }) => {
+    // Demo web wins: the issue image is the first child of the briefing body,
+    // above 오늘의 질문, at 3:1 with the shared radius.
     await signUp(page);
     await page.route("https://img1.daumcdn.net/**", async (route: Route) => route.abort("failed"));
     await openIssueFromHome(page, FIXTURE.photoIssue.title, "브리핑");
     await expect(page.getByText("30초 상황 정리")).toBeVisible();
+    const photo = page.locator(".briefing-body > .br-photo");
+    await expect(photo).toBeVisible();
+    await expect(photo.locator("img")).toBeVisible();
+    expect(await photo.evaluate(el => getComputedStyle(el).aspectRatio)).toBe("3 / 1");
+    expect(await page.locator(".briefing-body > *").first().evaluate(el => el.classList.contains("br-photo"))).toBe(true);
     await expect(page.getByText("대표 사진을 불러오지 못했어요")).toHaveCount(0);
-    await expect(page.locator(".briefing-hero, img[src*='img1.daumcdn.net']")).toHaveCount(0);
   });
 
   test("C-09 삭제·비공개된 이슈 링크 → '이 이슈를 볼 수 없어요' → 목록으로 돌아가기 → 홈", async ({ page }) => {

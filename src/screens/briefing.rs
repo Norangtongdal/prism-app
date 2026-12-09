@@ -221,6 +221,7 @@ pub fn Briefing(
               article.as_ref().map(|item| item.id)
             };
             let had_briefing = issue.briefing.is_some();
+            let image = super::home_issue::card_image(&issue);
             update_history.set(issue.updates.clone());
             change_note.set(issue.change_note.clone());
             content.update(|value| {
@@ -235,6 +236,7 @@ pub fn Briefing(
               value.updated_at = crate::components::issue_header::issue_update_label(issue.updated_at);
               value.sources = issue.articles.clone();
               value.comment_count = Some(issue.comment_count);
+              value.image = image.clone();
               if let Some(briefing) = issue.briefing {
                 // Older cached briefings return the screen fields as null; each block then hides itself.
                 value.question = briefing.question;

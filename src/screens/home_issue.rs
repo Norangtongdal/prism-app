@@ -25,7 +25,7 @@ const ISSUE_PHOTOS: &[(i64, &str)] = &[
 
 /// 카드에 그릴 대표 사진. 매핑표에 있는 id는 표의 경로를 쓰고(API `image_url`
 /// 보다 우선), 표에 없는 이슈는 기존처럼 `image_url`을 그대로 쓴다.
-fn card_image(issue: &Issue) -> Option<String> {
+pub(super) fn card_image(issue: &Issue) -> Option<String> {
   ISSUE_PHOTOS
     .iter()
     .find(|(id, _)| *id == issue.id)

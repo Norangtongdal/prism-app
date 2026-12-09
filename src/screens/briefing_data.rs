@@ -14,6 +14,8 @@ pub(super) struct BriefingContent {
   pub(super) comment_count:    Option<u32>,
   /// 오늘의 질문. `None` when the cached briefing predates the field.
   pub(super) question:         Option<String>,
+  /// Issue representative photo shown first, above 오늘의 질문 (demo .br-photo).
+  pub(super) image:            Option<String>,
   /// 30초 상황 정리 numbered items from the API `facts` (event, spread, response);
   /// empty means "use the body fallback".
   pub(super) facts:            Vec<String>,
@@ -46,6 +48,7 @@ impl Default for BriefingContent {
       source_count:      1,
       comment_count:     None,
       question:          None,
+      image:             None,
       facts:             Vec::new(),
       fact_titles:       Vec::new(),
       body:              Vec::new(),
@@ -109,6 +112,7 @@ fn sample_content() -> BriefingContent {
     comment_count:    Some(12),
     question:         Some("주말 통행 제한, 누구의 이동이 가장 먼저 달라질까요?".into()),
     fact_titles:      vec!["무슨 일이 있었나".into(), "어디까지 번졌나".into(), "지금 어떤 대응 중인가".into()],
+    image:            Some("public/brand/images/briefing-hero.png".into()),
     facts:            vec![
       "지자체가 주말 도심 차량 통행 제한을 검토한다고 밝혔어요.".into(),
       "인근 지자체로도 논의가 번지고 있어요.".into(),
@@ -216,6 +220,7 @@ pub(super) fn debug_content() -> Option<BriefingContent> {
 pub(super) fn from_article(article: &Article) -> BriefingContent {
   BriefingContent {
     issue_id:         None,
+    image:            article.image_url.clone(),
     title:            article.title.clone(),
     category:         article.category.clone(),
     provider:         article.provider.clone(),

@@ -405,6 +405,13 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 /* Booth question `bt-t16b`: 16/24 700 (issue.rs:44, booth.css:37). */
 .briefing-question-text { margin: 0; font-size: 15px; line-height: 23px; font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); }
 .briefing-situation { margin: 12px 20px; }
+/* Demo briefing body: photo first, 32px gap, 20px gutter (styles.css .br-body). */
+.briefing-body { display: flex; flex-direction: column; gap: 32px; padding: 20px 20px 32px; }
+.briefing-body > .briefing-question, .briefing-body > .briefing-situation,
+.briefing-body > .briefing-impact, .briefing-body > .related,
+.briefing-body > .briefing-confirm-note { margin: 0; }
+.br-photo { aspect-ratio: 3 / 1; margin-bottom: -16px; border-radius: var(--prism-radius-lg); overflow: hidden; background: var(--prism-color-bg-subtle); }
+.br-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* Booth section heading `bt-t16b` 16/24 700 (booth.css:37, issue.rs:46). */
 .page.briefing .briefing-situation h2 { margin: 0 0 8px; font-size: var(--prism-font-title-16); line-height: var(--prism-line-title-16); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); }
 /* AI marker beside the 30초 상황 정리 heading (2026-12-08 feedback), shown only while the

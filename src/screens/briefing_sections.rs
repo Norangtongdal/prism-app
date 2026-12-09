@@ -27,7 +27,10 @@ pub fn BriefingSections(content: BriefingContent, retry: Callback<()>) -> impl I
   let related_reasons = content.related_reasons.clone();
   let situation_items = content.situation_items();
   let related_error = content.related_error.clone();
-  view! { <>
+  view! { <div class="briefing-body">
+      {content.image.clone().map(|src| view! {
+          <div class="br-photo"><img src=src alt="" loading="lazy"/></div>
+      })}
       {question.map(|question| view! {
           <section class="briefing-question" aria-labelledby="briefing-question-label">
               <p id="briefing-question-label" class="briefing-question-label">"오늘의 질문"</p>
@@ -68,7 +71,7 @@ pub fn BriefingSections(content: BriefingContent, retry: Callback<()>) -> impl I
           </section> }.into_any()
       } else if related.is_empty() { view! { <section class="related"><h2>"관련 기사·영상"</h2><p>"현재 보여드릴 관련 콘텐츠가 없어요."</p></section> }.into_any() }
       else { render_related(related, related_reasons) }}
-  </> }
+  </div> }
 }
 
 /// The 영향 card. The selected chip is local state and starts on the first
