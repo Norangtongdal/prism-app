@@ -133,10 +133,8 @@ test.describe("H 2순위", () => {
     await signUp(page);
     await openIssueFromHome(page, FIXTURE.mapIssue.title, "의견 지도");
     // The toggle row appears once a bubble is selected (Figma 8010:977), then 6-4 compares two bubbles.
-    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(0).click();
-    await page.getByRole("switch").click();
-    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(0).click();
-    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(1).click();
+    // Demo alignment: the 공통 교차점 switch sits above the map and opens the first pair.
+    await page.locator(".map-cross-toggle-row input").check();
     await expect(page.getByRole("dialog", { name: "공통 교차점" })).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText("함께 중요하게 보는 점")).toBeVisible();
     await expect(page.getByText("의견이 갈리는 지점")).toBeVisible();
@@ -160,10 +158,8 @@ test.describe("H 2순위", () => {
         common_points: points.slice((current - 1) * 2, current * 2), divergence: "갈리는 점", page: current, pages: 3, none: false } });
     });
     await openIssueFromHome(page, FIXTURE.mapIssue.title, "의견 지도");
-    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(0).click();
-    await page.getByRole("switch").click();
-    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(0).click();
-    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(1).click();
+    // Demo alignment: the 공통 교차점 switch sits above the map and opens the first pair.
+    await page.locator(".map-cross-toggle-row input").check();
     const sheet = page.getByRole("dialog", { name: "공통 교차점" });
     const pager = sheet.locator(".map-pager");
     await expect(sheet.getByText("공통 1", { exact: true })).toBeVisible({ timeout: 10_000 });
@@ -184,10 +180,8 @@ test.describe("H 2순위", () => {
       route.fulfill({ json: { group_a: "공공성", group_b: "실행성", common_points: [], divergence: "", page: 1, pages: 1, none: true } }),
     );
     await openIssueFromHome(page, FIXTURE.mapIssue.title, "의견 지도");
-    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(0).click();
-    await page.getByRole("switch").click();
-    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(0).click();
-    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(1).click();
+    // Demo alignment: the 공통 교차점 switch sits above the map and opens the first pair.
+    await page.locator(".map-cross-toggle-row input").check();
     await expect(page.getByText("공통점을 아직 찾지 못했어요")).toBeVisible({ timeout: 10_000 });
   });
 
@@ -207,10 +201,8 @@ test.describe("H 2순위", () => {
     );
     await signUp(page);
     await openIssueFromHome(page, FIXTURE.mapIssue.title, "의견 지도");
-    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(0).click();
-    await page.getByRole("switch").click();
-    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(0).click();
-    await page.locator(".map-bubbles[aria-label='댓글 의견 묶음'] button").nth(1).click();
+    // Demo alignment: the 공통 교차점 switch sits above the map and opens the first pair.
+    await page.locator(".map-cross-toggle-row input").check();
     const sheet = page.getByRole("dialog", { name: "공통 교차점" });
     await expect(sheet).toBeVisible({ timeout: 10_000 });
     // Wait for the mocked body, not just the header shell, before measuring.

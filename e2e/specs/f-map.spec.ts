@@ -79,7 +79,8 @@ test.describe("F 의견 지도", () => {
     await signUp(page);
     await openMap(page);
     await expect(page.getByText("전체 여론이 아니에요")).toBeVisible();
-    await expect(page.getByRole("switch")).toHaveCount(0);
+    // Demo alignment: the 공통 교차점 switch is always above the map.
+    await expect(page.getByRole("switch")).toHaveCount(1);
     await expect(page.getByRole("button", { name: "지도 읽는 법" })).toBeVisible();
   });
 
@@ -125,7 +126,7 @@ test.describe("F 의견 지도", () => {
     await expect(bubbles(page).first()).toBeVisible();
   });
 
-  test("F-07 버블 탭 → 반 높이 시트: 딤이 헤더·탭을 덮고 '공통 교차점 보기' 행만 위에 남는다", async ({ page }) => {
+  test("F-07 버블 탭 → 반 높이 시트: 딤이 헤더·탭·지도 스위치를 덮는다", async ({ page }) => {
     await signUp(page);
     await openMap(page);
     await bubbles(page).first().click();
@@ -138,10 +139,10 @@ test.describe("F 의견 지도", () => {
     expect(tab!.y).toBeGreaterThanOrEqual(0);
     // The tab bar really sits under the dim, not just visually nearby.
     expect(await hit(page, tab!.x + tab!.width / 2, tab!.y + tab!.height / 2, ".map-detail-dim")).toBe(true);
-    const toggle = await page.getByRole("switch").boundingBox();
+    const toggle = await page.getByRole("switch").first().boundingBox();
     expect(toggle).not.toBeNull();
-    // The toggle row is lifted above the dim, so it stays bright and tappable.
-    expect(await hit(page, toggle!.x + toggle!.width / 2, toggle!.y + toggle!.height / 2, ".map-common-toggle-row")).toBe(true);
+    // The switch now lives above the map, so the sheet's dim covers it.
+    expect(await hit(page, toggle!.x + toggle!.width / 2, toggle!.y + toggle!.height / 2, ".map-detail-dim")).toBe(true);
     await expect(sheet(page).getByText("핵심 주장")).toBeVisible();
     await expect(sheet(page).getByText("주요 이유")).toBeVisible();
     await expect(sheet(page).getByRole("button", { name: "분류 수정 요청" })).toHaveCount(0);

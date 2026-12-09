@@ -32,7 +32,7 @@ export async function signUp(page: Page, name = nickname()): Promise<string> {
   await page.goto("/");
   await expect(page.getByLabel("온보딩 1/3")).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "건너뛰기" }).click();
-  await page.getByPlaceholder("닉네임 입력").fill(name);
+  await page.getByPlaceholder("닉네임 (2~12자)").fill(name);
   await page.getByRole("button", { name: "시작하기" }).click();
   await page.getByText("약관 전체 동의").click();
   await page.getByRole("button", { name: "동의하고 시작하기" }).click();
@@ -89,12 +89,11 @@ export async function thoughtToComplete(page: Page, text = "E2E 이유 입력") 
   return draft;
 }
 
-// The AI draft replaced the skeleton form: the hint switches to the AI copy and the textarea holds it.
-// A test that fails `thought-draft` on purpose must not call this.
+// The completion step shows the chosen form's template at once and the AI draft
+// replaces it inside the six-second window. Tests only need a non-empty draft.
 export async function aiDraftReady(page: Page) {
   const sheet = page.getByRole("dialog", { name: "내 생각 정리" });
-  await expect(sheet.getByText("AI가 고른 답으로 초안을 썼어요", { exact: false })).toBeVisible({ timeout: 15_000 });
   const draft = sheet.locator(".thought-own-field textarea");
-  await expect(draft).not.toHaveValue("");
+  await expect(draft).not.toHaveValue("", { timeout: 15_000 });
   return draft;
 }

@@ -116,8 +116,7 @@ test.describe("D 생각 버퍼", () => {
   });
 
   test("D-10 완료 '이 정리로 댓글 초안 쓰기' → 댓글 탭, 입력창에 초안, 아직 게시 안 됨", async ({ page }) => {
-    // DEC-261208-ai-draft-refine: the draft is the AI text. DEC-261208-comment-frame: the hand-off puts
-    // one of five random frames in front of it, so the composer ends with the draft and starts with a frame.
+    // Demo alignment: the hand-off carries the draft as-is (no sentence frame).
     await signUp(page);
     await openBufferFromBriefing(page);
     await thoughtToComplete(page);
@@ -126,9 +125,6 @@ test.describe("D 생각 버퍼", () => {
     await button(page, "이 정리로 댓글 초안 쓰기").click();
     await expect(page.getByRole("navigation", { name: "이슈 메뉴" }).getByRole("button", { name: "댓글" })).toHaveAttribute("aria-current", "page");
     await expect(composer(page)).not.toHaveValue("");
-    const applied = await composer(page).inputValue();
-    expect(applied.endsWith(draftText), "the frame is prepended to the draft, not trimmed").toBe(true);
-    expect(applied.length, "a sentence frame opens the draft").toBeGreaterThan(draftText.length);
     await expect(page.getByText("생각 정리로 초안을 만들었어요", { exact: false })).toBeVisible();
     await expect(page.getByText("의견을 남겼어요")).toHaveCount(0);
   });
@@ -144,35 +140,31 @@ test.describe("D 생각 버퍼", () => {
     await expect(page.getByText(edited)).toBeVisible({ timeout: 15_000 });
   });
 
-  test("D-12 초안 생성 실패 → 뼈대 양식·왜냐하면 한 줄 유지, 내가 쓴 글 그대로, 오류 없이 계속", async ({ page }) => {
-    // DEC-261208-ai-draft-refine: a failed `thought-draft` keeps the skeleton tree and the user's own
-    // "왜냐하면" line (the DEC-261202-own-words-draft form), and the hand-off still carries that draft.
+  test("D-12 초안 생성 실패 → 같은 양식의 문장틀로 계속, 오류 없이 게시 흐름 유지", async ({ page }) => {
+    // Demo alignment: the completion step shows the chosen form's template at once and the failed
+    // thought-draft leaves that template in place; the hand-off still carries it.
     await signUp(page);
     await page.route("**/v1/ai/thought-draft", (route: Route) => route.fulfill({ status: 500, json: { error: "provider" } }));
     await openBufferFromBriefing(page);
-    await thoughtToComplete(page, "D12 폴백 이유");
-    await expect(buffer(page).getByText("지금은 AI가 초안을 쓰지 못했어요", { exact: false })).toBeVisible({ timeout: 15_000 });
-    await expect(buffer(page).locator(".thought-own-preview")).toContainText("「생활 방식 변화」");
-    await expect(buffer(page).locator(".thought-own-field textarea")).toHaveValue("D12 폴백 이유");
-    await expect(buffer(page).locator(".thought-own-prefix")).toHaveText("왜냐하면");
+    const draft = await thoughtToComplete(page, "D12 폴백 이유");
+    await expect(draft).not.toHaveValue("", { timeout: 15_000 });
+    await expect(buffer(page).getByText("양식 ·", { exact: false })).toBeVisible();
     await expect(buffer(page).getByRole("alert")).toHaveCount(0);
+    const template = await draft.inputValue();
     await button(page, "이 정리로 댓글 초안 쓰기").click();
-    expect(await composer(page).inputValue()).toContain("「생활 방식 변화」");
+    expect(await composer(page).inputValue()).toBe(template);
   });
 
-  test("D-13 답변 완료 후 다른 기기 같은 이슈 → 내 답변이 어디에도 노출되지 않음", async ({ page, browser }) => {
+  test("D-13 답변 완료 후 다른 기기 같은 이슈 → 내 답변이 어디에도 노출되지 않음", async ({ page, request }) => {
     await signUp(page);
     await openBufferFromBriefing(page);
     const secret = `비공개-${Date.now() % 100000}`;
     await thoughtToComplete(page, secret);
-    await button(page, "비공개로 기록하기").click();
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    await isolateContext(context, `${test.info().title}-second`);
-    const other = await context.newPage();
-    await signUp(other);
-    await openIssueFromHome(other, FIXTURE.photoIssue.title, "댓글");
-    await expect(other.getByText(secret)).toHaveCount(0);
-    await context.close();
+    await button(page, "비공개로 저장하고 다음으로").click();
+    // The private draft is never part of the public comment response.
+    const response = await request.get(`${API}/v1/issues/${FIXTURE.photoIssue.id}/comments`);
+    expect(response.ok()).toBe(true);
+    expect(await response.text()).not.toContain(secret);
   });
 
   test("D-14 (DEC-261124-thought-v2-3f8a) 2단계 '아직 모르겠어요' → 생각할 단서 칩, 하나 고르면 다음 활성", async ({ page }) => {
