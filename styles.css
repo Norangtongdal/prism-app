@@ -374,15 +374,18 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .page.briefing .briefing-header { display: flex; align-items: center; gap: 8px; margin: 0 20px; padding: 16px 0 12px; }
 .page.briefing .briefing-category { flex: none; padding: 4px 10px; border-radius: var(--prism-radius-full); background: var(--prism-color-surface-subtle); font-size: var(--prism-font-caption-12); color: var(--prism-color-text-secondary); }
 .page.briefing .briefing-title { flex: 1; min-width: 0; margin: 0; font-size: 20px; line-height: 1.3; font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); overflow-wrap: anywhere; }
-.page.briefing .briefing-sources-link { flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 36px; padding: 0; border: 0; background: none; font-size: var(--prism-font-caption-12); color: var(--prism-color-brand); }
+/* Booth sources button `bt-sources-btn`: `bt-t12 bt-c-sec` 12/18 secondary (booth.css:30,97, ui.rs:60-61). */
+.page.briefing .briefing-sources-link { flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 36px; padding: 0; border: 0; background: none; font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); color: var(--prism-color-text-secondary); }
 /* Booth question card `bt-today-q` (booth.css:109): brand-subtle, 16px 20px 20px. */
 .briefing-question { margin: 12px 20px; padding: 16px 20px 20px; border-radius: var(--prism-radius-lg); background: var(--prism-color-brand-subtle); }
 /* Booth label `bt-t12m bt-c-brand`: 12/18 500 (issue.rs:44). */
-.briefing-question-label { margin: 0 0 6px; font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); font-weight: var(--prism-font-weight-medium); color: var(--prism-color-brand); }
+/* Booth question card stacks label and text on an 8px gap (`bt-today-q` booth.css:109). */
+.briefing-question-label { margin: 0 0 8px; font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); font-weight: var(--prism-font-weight-medium); color: var(--prism-color-brand); }
 /* Booth question `bt-t16b`: 16/24 700 (issue.rs:44, booth.css:37). */
 .briefing-question-text { margin: 0; font-size: var(--prism-font-body-16); line-height: var(--prism-line-body-16); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); }
 .briefing-situation { margin: 12px 20px; }
-.page.briefing .briefing-situation h2 { margin: 0 0 8px; font-size: var(--prism-font-caption-12); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-brand); }
+/* Booth section heading `bt-t16b` 16/24 700 (booth.css:37, issue.rs:46). */
+.page.briefing .briefing-situation h2 { margin: 0 0 8px; font-size: var(--prism-font-title-16); line-height: var(--prism-line-title-16); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); }
 /* AI marker beside the 30초 상황 정리 heading (2026-12-08 feedback), shown only while the
    items are AI-generated facts. Shape language follows the .briefing-category pill. */
 .briefing-ai-badge { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: var(--prism-radius-full); background: var(--prism-color-brand-subtle); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-brand); }
@@ -393,15 +396,21 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .briefing-situation-list li:last-child { margin-bottom: 0; }
 /* Booth impact card `bt-impact-card`: 16px padding (booth.css:116). */
 .briefing-impact { margin: 12px 20px; padding: 16px; border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-lg); }
-.page.briefing .briefing-impact h2 { margin: 0; font-size: 17px; font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); }
-.briefing-impact-sub { margin: 4px 0 12px; font-size: var(--prism-font-caption-12); color: var(--prism-color-text-secondary); }
+/* Booth section heading `bt-t16b` 16/24 700 (booth.css:37, issue.rs:59). */
+.page.briefing .briefing-impact h2 { margin: 0; font-size: var(--prism-font-title-16); line-height: var(--prism-line-title-16); font-weight: var(--prism-font-weight-bold); color: var(--prism-color-text-primary); }
+/* Booth sub copy `bt-t12 bt-c-sec` 12/18 secondary (booth.css:30, issue.rs:61). */
+.briefing-impact-sub { margin: 4px 0 12px; font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); color: var(--prism-color-text-secondary); }
 .impact-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.impact-chip { min-height: 36px; padding: 0 14px; border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-full); background: #fff; font-size: 14px; color: var(--prism-color-text-secondary); }
-.impact-chip.is-selected { border-color: var(--prism-color-brand); color: var(--prism-color-brand); font-weight: var(--prism-font-weight-bold); }
+/* Booth pill chip `bt-chip`: 14/20 500, 8px 16px, 1px border-default (booth.css:102). */
+.impact-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 8px 16px; border: 1px solid var(--prism-color-border-default); border-radius: var(--prism-radius-full); background: var(--prism-color-surface); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); font-weight: var(--prism-font-weight-medium); color: var(--prism-color-text-primary); }
+/* Booth selected chip `bt-chip.sel`: brand-subtle fill, 1.5px brand border, 7.5px 15.5px (booth.css:103). */
+.impact-chip.is-selected { padding: 7.5px 15.5px; border: 1.5px solid var(--prism-color-brand); background: var(--prism-color-brand-subtle); color: var(--prism-color-brand); font-weight: var(--prism-font-weight-medium); }
 .impact-detail { display: grid; gap: 8px; margin-top: 14px; }
 .impact-box { padding: 12px 14px; border-radius: 12px; }
-.impact-box h3 { margin: 0 0 4px; font-size: 13px; font-weight: var(--prism-font-weight-bold); }
-.impact-box p { margin: 0; font-size: 14px; line-height: 1.5; }
+/* Booth impact label `bt-t12m bt-lb` 12/18 500 (booth.css:31, issue.rs:77). */
+.impact-box h3 { margin: 0 0 4px; font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); font-weight: var(--prism-font-weight-medium); }
+/* Booth impact body `bt-t14` 14/20 (booth.css:33, issue.rs:77). */
+.impact-box p { margin: 0; font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); }
 /* Tints are local: the design tokens have no success/warning pair. */
 .impact-change { background: #e8f7ee; color: #1d6b3a; }
 .impact-worry { background: #fff1e6; color: #a4511a; }
@@ -418,7 +427,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 /* Related-card thumbnail (2026-12-08 feedback): the item photo when one is stored with the
    related article. The 8px local radius follows the .impact-box local-radius precedent. */
 .related-thumb { width: 56px; height: 56px; flex: none; border-radius: 8px; object-fit: cover; }
-.briefing-cta-caption { margin: 0 0 8px; text-align: center; font-size: 13px; color: var(--prism-color-text-secondary); }
+/* Booth CTA caption `bt-t12 bt-c-ter` 12/18 tertiary (booth.css:30,41, issue.rs:107). */
+.briefing-cta-caption { margin: 0 0 8px; text-align: center; font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); color: var(--prism-color-text-tertiary); }
 .briefing-cta-bar .primary.cta img { width: 18px; height: 18px; margin-right: 6px; vertical-align: -4px; filter: brightness(0) invert(1); }
 .briefing-sheet-overlay { position: fixed; inset: 0; background: var(--prism-color-bg-overlay); display: flex; align-items: flex-end; z-index: 50; }
 /* The shared chrome is full-bleed (it supplies the 20/8px insets itself), so the

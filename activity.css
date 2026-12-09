@@ -66,19 +66,25 @@
 .thought-buffer-pending { color:var(--prism-color-text-tertiary); }
 .thought-buffer-context { display:flex; flex-direction:column; gap:4px; padding:12px 14px; border-radius:12px; background:var(--prism-color-brand-subtle); }
 .thought-buffer-context span { color:var(--prism-color-brand); font-size:var(--prism-font-caption-12); font-weight:var(--prism-font-weight-medium); }
-.thought-buffer-context strong { color:var(--prism-color-text-primary); font-size:13px; font-weight:var(--prism-font-weight-medium); }
+/* Booth context value `bt-v` 13/20 500 (booth.css:158, thought.rs:50-51). */
+.thought-buffer-context strong { color:var(--prism-color-text-primary); font-size:13px; line-height:20px; font-weight:var(--prism-font-weight-medium); }
 .thought-buffer-quote { margin:4px 0 0; color:var(--prism-color-text-secondary); font-size:var(--prism-font-caption-12); line-height:18px; }
-.thought-buffer-clues { display:flex; flex-direction:column; gap:8px; padding:14px; border-radius:var(--prism-radius-lg); background:var(--prism-color-brand-subtle); }
-.thought-buffer-clues h4 { margin:0; font-size:var(--prism-font-body-14); font-weight:var(--prism-font-weight-bold); }
+/* Booth clue box `bt-clue-box`: brand-subtle, radius lg, 16px padding, 4px gap (booth.css:162). */
+.thought-buffer-clues { display:flex; flex-direction:column; gap:4px; padding:16px; border-radius:var(--prism-radius-lg); background:var(--prism-color-brand-subtle); }
+/* Booth clue title `bt-t15m` 15/22 500 (booth.css:36, thought.rs:34). */
+.thought-buffer-clues h4 { margin:0; font-size:var(--prism-font-body-15); line-height:var(--prism-line-body-15-medium); font-weight:var(--prism-font-weight-medium); }
 .thought-buffer-clues .thought-buffer-hint { margin:0; }
-.thought-buffer-clues .thought-buffer-chips { margin-top:4px; }
+/* Booth clue chips sit 8px under the hint (`.bt-clue-box .bt-chips` booth.css:163). */
+.thought-buffer-clues .thought-buffer-chips { margin-top:8px; }
 .thought-buffer-chips { display:flex; flex-wrap:wrap; gap:8px; }
-.thought-chip { display:inline-flex; align-items:center; gap:6px; min-height:40px; border:1px solid #dadada; border-radius:var(--prism-radius-full); padding:0 14px; background:var(--prism-color-surface); color:var(--prism-color-text-primary); font-size:var(--prism-font-body-14); }
+/* Booth pill chip `bt-chip`: 14/20 500, 8px 16px, 1px border-default (booth.css:102); min-height 40 keeps the app's larger target. */
+.thought-chip { display:inline-flex; align-items:center; gap:4px; min-height:40px; border:1px solid var(--prism-color-border-default); border-radius:var(--prism-radius-full); padding:8px 16px; background:var(--prism-color-surface); color:var(--prism-color-text-primary); font-size:var(--prism-font-body-14); line-height:var(--prism-line-body-14); font-weight:var(--prism-font-weight-medium); }
 .thought-chip.is-custom { border-style:dashed; border-color:var(--prism-color-brand); color:var(--prism-color-brand); }
 .thought-chip-check, .thought-chip-plus { width:16px; height:16px; filter:none; }
 /* v2 editor: saved keywords and clue are shown, not editable. */
 .thought-chip-static { pointer-events:none; cursor:default; }
-.thought-chip.is-selected { border:1.5px solid var(--prism-color-brand); background:#dcebff; color:var(--prism-color-brand); font-weight:var(--prism-font-weight-medium); }
+/* Booth selected chip `bt-chip.sel`: 1.5px brand border with 7.5px 15.5px padding (booth.css:103). */
+.thought-chip.is-selected { padding:7.5px 15.5px; border:1.5px solid var(--prism-color-brand); background:var(--prism-color-brand-subtle); color:var(--prism-color-brand); font-weight:var(--prism-font-weight-medium); }
 .thought-buffer-field { display:flex; flex-direction:column; gap:8px; }
 .thought-buffer-field > span { font-size:var(--prism-font-body-14); font-weight:var(--prism-font-weight-medium); }
 .thought-buffer-field > span small { color:var(--prism-color-text-tertiary); font-size:var(--prism-font-caption-12); font-weight:var(--prism-font-weight-regular); }
