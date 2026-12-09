@@ -1,226 +1,460 @@
 # Prism
 
-Prism is an iOS-oriented Tauri 2 + Leptos application. Screens are split into components under `src/screens/` and use the sibling `../prism-api` where available. Phase 1 implements the final Figma start/login journey. Phase 2 Home is implemented from Figma section `4091:13920`; its member cursor, guest device timestamp, all-issue count, update timing, and recommendation contract are in `.agents/DECISION.md` DEC-012. Phase 3 Search is implemented from Figma section `4091:13925` and reuses the Home IssuePost card. Phase 4 Briefing is implemented from Figma section `4091:13928` (IA08–10, M04 sources sheet). Phase 5 Comments is implemented from Figma section `4091:13932` with 38 debug fixtures and live API-backed flows. Phase 6 Opinion Map is implemented from `4091:13946`; frame maps and remaining gaps are recorded below and in `.agents/TODO.md`. The 2026-12-10 demo alignment changed the bottom-nav labels, re-enabled 저장한 이슈, widened nicknames to 2–12자, renamed the fourth consent item to `[필수] 댓글 공개·AI 분석 이용 동의`, and capped comments at 500자 (DEC-261210-demo-web-align-app-6d2b). Sections 07–09 remain follow-up work. MVP 2~4순위(DEC-261119-mvp-tier2-4-7c2e) re-exposes the reply flow (inline oldest-first two, 답글 더 보기, reply mode), the 6-4 common-intersection toggle, the 4-6 sources sheet from the home card source count and briefing header, private thought save (4-11), the 8-6 nickname sheet, and the 5-4 tone-filter toggle with `허용 범위 내 보기`. 설정 › 버전 정보 shows `최신 버전이에요`/`업데이트가 있어요` from `GET /v1/app/version`, and only the current version when that fetch fails. 문의하기 stays disabled until its URL is decided. 정렬·반응·추천 이유 entry points remain hidden (빼기 목록).
+[English](README.en.md) | 한국어
 
-Every authenticated screen shares one floating bottom nav (Figma BottomNav `9:218`): 홈·내 활동·설정 in `src/components/bottom_nav.rs`; 내 활동 opens 저장한 이슈. 저장한 이슈 is active again and is the first activity tab (demo alignment, DEC-261210-demo-web-align-app-6d2b). All empty/error state characters use the Figma EmptyState illustration instance size (110×130, `object-fit: contain`); the Home greeting keeps its 89×89 instance. On iOS, pinch zoom is locked via the viewport meta (`maximum-scale=1, user-scalable=no`) plus `touch-action: manipulation`; the trade-off is that OS-level accessibility zoom still applies. Desktop/macOS WKWebView behavior is not pinned by this policy.
+Prism은 하나의 사회 이슈를 여러 관점으로 읽고 내 생각을 정리하도록 돕는 앱이다. iOS를 주 대상으로 하는 Tauri 2 + Leptos 앱이고, 화면은 Rust로 만든 WebAssembly(CSR)로 그린다. 데이터는 같은 상위 폴더의 `../prism-api`(Cloudflare Worker)에서 받는다.
 
-## Booth mode (DEC-261202-booth-mode)
+## 둘러보기
 
-`/?issue=<id>&booth=1` opens the event booth experience for one issue instead of the app shell. The flow is:
+MVP는 로그인 없이 닉네임만으로 참여하는 구조다.
 
-1. Splash, nickname and booth consent (five required rows).
-2. 미션 안내.
-3. STEP 1–5: 브리핑, the fixed-tree 내 생각 정리 sheet, 댓글, 의견 지도 and 1분 설문.
-4. The app's Home.
+- **시작**: 스플래시(1.2초) → 온보딩(최초 1회, X로 건너뛰기) → 닉네임 → 동의 → 홈. 닉네임과 동의가 이미 기기에 있으면 재실행할 때 바로 홈으로 간다.
+- **홈**: 이슈 피드. 마지막 카드 뒤의 sentinel이 화면에 들어오면 다음 페이지를 자동으로 불러온다.
+- **이슈 상세**: 브리핑, 댓글, 의견 지도 세 탭. 주소는 `/?issue=<id>`이고, 탭은 `&tab=comments`, `&tab=map`로 연다.
+- **내 생각 정리(M01)**: 이슈마다 단계를 따라 생각을 고르고 적는다. 명시적으로 저장하기 전까지는 임시 데이터다.
+- **내 활동**: `저장한 이슈` · `내 댓글` · `생각 기록` 세 탭. 하단 메뉴의 `내 활동`은 `저장한 이슈`로 열린다.
+- **설정**: 닉네임, 공지사항, 자주 묻는 질문, AI 활용 안내, 약관 및 정책, 문의하기 (카카오톡 채널), 버전 정보, 처음부터 다시 하기.
 
-It reuses the anonymous session, issue, comment, opinion-map and v2 thought APIs. The survey answers and behaviour-event logging go to prism-api `/v1/booth/{issueId}/survey|events`. There is no gift step. Static booth content (thought tree, survey, consent text) is in `src/booth/content.rs`, styles in `booth.css`, and per-device progress in localStorage `prism-booth-v1-<issue>`.
+검색 화면(`Screen::Search`)은 구현돼 있지만 지금은 하단 메뉴에 진입점이 없다. 디버그 픽스처로는 열 수 있다.
 
-## Design source
+### 하단 메뉴
 
-[Prism 디자인_전달용 (최종본)](https://www.figma.com/design/tTZI0OhLwdCGmbT7RSi0Si) is the sole design source. The prior `kJ0dQTLBozbP1P5T2S0FQo` reference is superseded. It has three pages:
+앱 안의 모든 화면이 플로팅 하단 메뉴 하나를 같이 쓴다(Figma BottomNav `9:218`). 항목은 `홈` · `내 활동` · `설정`이고 `src/components/bottom_nav.rs`에 있다. `내 활동`은 하위 탭 어디에 있든 선택 상태를 유지한다.
 
-| Page | Figma node | Contents |
-| --- | --- | --- |
-| Handoff | `38:4393` | Handoff and implementation notes. |
-| component | `38:4392` | Foundations `10:268`, Brand & System `7:2`, Icons `6:2`, Controls `8:9`, Content `10:135`. |
-| Prism UI | `3:311` | Nine implementation sections, each based on 393×852 iPhone frames. |
+### 닉네임과 익명 세션
 
-Prism UI section map (the source of truth for subsequent implementation):
+- 목적지 판단은 `src/core.rs`의 `splash_destination(onboarded, has_nickname, consented)`가 한다.
+- `src/session.rs`가 localStorage 마커 `prism-nickname`, `prism-consented`, `prism-onboarded`와 기기 id를 관리한다. 네이티브 앱에서는 기기 id를 키체인 `device-id` 항목에 두고, 브라우저에서는 localStorage를 쓴다.
+- 닉네임은 앞뒤 공백을 자른 뒤 2~12 코드포인트여야 한다. 제어 문자와 보이지 않는 서식 문자는 거부한다. 입력 화면, 설정, `core::valid_nickname`이 같은 규칙을 쓰고 API도 같은 경계를 검증한다.
+- 닉네임을 저장하면 `POST /v1/auth/anonymous`로 익명 세션 토큰을 받아 키체인 세션에 보관한다. 같은 기기 id로 다시 호출하면 같은 계정이 돌아오므로 댓글과 기록이 유지된다. 세션이 만료되면 로그인 화면을 띄우지 않고 같은 기기로 조용히 재발급한다.
+- 로그인·회원가입·둘러보기·관심 분야 화면과 로그인 필요 팝업은 코드만 남아 있고 어떤 경로로도 도달하지 않는다. 마감 후 삭제할 대상이다.
 
-| Section | Figma node | Screen/state group |
-| --- | --- | --- |
-| 01 | `4091:13913` | 시작·로그인 (splash, onboarding, login and interests). |
-| 02 | `4091:13920` | 홈. |
-| 03 | `4091:13925` | 검색. |
-| 04 | `4091:13928` | 이슈 상세·브리핑. |
-| 05 | `4091:13932` | 이슈 상세·댓글. |
-| 06 | `4091:13946` | 이슈 상세·의견 지도. |
-| 07 | `4091:13952` | 내 활동 (saved issues, comments and thought records). |
-| 08 | `4091:13957` | 설정. |
-| 09 | `4091:13965` | 공통 팝업·다이얼로그. |
+### 동의 항목
 
-### Phase 1 debug fixtures (debug builds only)
+동의 화면에는 필수 항목 4개가 있다(`src/screens/account_data.rs`).
 
-Run `trunk serve`, then append `?prism-frame=<id>` to the local URL. The `debug` module is compiled only with Rust `debug_assertions`; release builds ignore these fixture routes. All query-selected fixtures bypass auth/session/interest API calls; normal navigation from the app start screen uses the real API.
+- `[필수] 서비스 이용약관 동의`
+- `[필수] 개인정보 수집·이용 동의`
+- `[필수] 만 14세 이상이에요`
+- `[필수] 댓글 공개·AI 분석 이용 동의`
 
-The IA02 email-only Figma view advances to an extra password-entry screen that uses the existing email/password API. The Kakao, Google, and Apple buttons are intentionally nonfunctional and only show `준비 중` (DEC-011). Terms use the existing Figma/repository labels only; no legal body copy is fabricated.
+수락은 기기에 한 번만 기록하고 서버 레코드는 만들지 않는다. 약관, 개인정보 처리방침, 오픈소스 라이선스는 앱 안의 정적 문서로 보여 주며, 아직 운영·법무 검토를 마친 문서가 아니다.
 
-### Phase 2 Home debug fixtures (debug builds only)
+### 댓글
 
-Section `4091:13920` frames are available with the same `?prism-frame=<id>` route; sample issue titles, comment/source counts, attendance streak, and sample member copy are debug-only and are absent from release WASM. Live Home uses `/v1/home`; authenticated cursors use `/v1/me/home-view`, while guests persist their timestamp locally.
+댓글과 수정 본문은 500자까지 받는다(`MAX_COMMENT_LENGTH`, `src/components/comments.rs`). 넘으면 `내용은 500자 이하로 입력해 주세요.`를 보여 준다. API도 같은 한도를 쓴다.
 
-| Figma frame | Query |
+### 설정의 버전 정보와 문의하기
+
+- `버전 정보`는 `GET /v1/app/version`의 최신 버전과 앱 버전을 비교해 `최신 버전이에요` 또는 `업데이트가 있어요`를 붙인다. 조회에 실패하면 라벨 없이 현재 버전만 보여 준다(`src/screens/settings_version.rs`).
+- `문의하기`는 URL이 정해질 때까지 비활성이다. 주소는 `src/screens/settings_logic.rs`의 `SUPPORT_URL` 한 곳에서 설정한다.
+
+### AI 재작성 기사
+
+`GET /v1/articles/:id`는 `rewrite` 객체(구조화된 보고서와 재작성 문단)나 `null`을 돌려준다. `src/types.rs`가 이를 `ArticleDetail`로 읽고, `src/screens/summaries.rs`가 기사 요약 카드 안에 접힌 섹션으로 그린다.
+
+- `AI 재작성 기사 보기` 토글(`aria-expanded`)을 처음 열 때만 상세를 요청한다.
+- 준비되면 재작성 문단과 `AI 보고서 보기` 블록(요약, 핵심, 맥락, 미확인 내용)을 보여 준다. 없으면 `AI 재작성 기사가 아직 없습니다.`를 띄우고, 요청이 실패하면 다시 시도할 수 있다.
+- 원문 제목은 그대로 쓰고 `원문 보기 ↗` 링크를 옆에 둔다. 크롤링한 원문 본문은 받지도 보여 주지도 않는다.
+
+이 카드는 지금 `src/screens/issues.rs`에서만 쓰고, `Screen::Issues`는 나중을 위해 예약된 상태다.
+
+### 카테고리
+
+앱에 보이는 카테고리는 `사회`, `과학·기술`, `교육` 세 개다(`CATEGORIES`, `src/types.rs`). API는 저장된 데이터를 위해 여덟 개 분류 전체를 유지한다.
+
+### iOS 확대 잠금
+
+iOS에서는 핀치 확대를 막는다. `index.html`의 viewport meta(`maximum-scale=1, user-scalable=no`)와 `styles.css`의 `touch-action: manipulation`을 함께 쓴다. 대신 OS의 손쉬운 사용 확대는 그대로 동작한다. 데스크톱·macOS WKWebView의 동작은 이 정책으로 고정하지 않았다.
+
+## 부스 모드
+
+`/?issue=<id>&booth=1`(또는 `booth=true`)로 열면 앱 셸 대신 행사 부스용 체험이 한 이슈를 대상으로 시작된다(`src/booth.rs`).
+
+1. 스플래시, 닉네임, 부스 동의(필수 항목 5개)
+2. 미션 안내
+3. STEP 1~5: 브리핑, 고정 트리로 된 내 생각 정리 시트, 댓글, 의견 지도, 1분 설문
+4. 앱 홈
+
+익명 세션, 이슈, 댓글, 의견 지도, v2 생각 기록 API를 그대로 쓴다. 설문 응답과 행동 이벤트 로그만 prism-api의 `/v1/booth/{issueId}/survey|events`로 보낸다. 선물 단계는 없다.
+
+| 대상 | 위치 |
 | --- | --- |
-| `13:187` member Home | `home-member` |
-| `13:422` guest Home | `home-guest` |
-| `14:802` environment selected | `home-environment` |
-| `35:3640` initial skeleton loading | `home-loading` |
-| `35:3879` load more + new issue pill | `home-more-loading` |
-| `35:3933` network error | `home-network-error` |
-| `35:4139` education category empty | `home-empty-education` |
-| `16:1673` category sheet | `home-category-sheet` |
-| `16:1739` sort dropdown | `home-sort-sheet` |
-| `19:1885` recommendation reason | `home-recommendation` |
+| 정적 콘텐츠(생각 트리, 설문, 동의 문구) | `src/booth/content.rs` |
+| 스타일 | `booth.css` |
+| 기기별 진행 상태 | localStorage `prism-booth-v1-<issue>` |
 
-### Phase 3 Search debug fixtures (debug builds only)
+## 기술 스택
 
-Section `4091:13925` frames are available with the same `?prism-frame=<id>` route; sample issue titles and search terms are debug-only and are absent from release WASM. Live Search uses `/v1/articles?q=...`; recent terms are kept in memory only.
-
-| Figma frame | Query |
+| 영역 | 사용 기술 |
 | --- | --- |
-| `15:1281` recent terms | `search-recent` |
-| `15:1381` no recent terms | `search-empty-recent` |
-| `15:1437` typing | `search-typing` |
-| `15:1505` results | `search-results` |
-| `15:1650` no results | `search-no-results` |
+| UI | Leptos 0.8 (`csr`), `wasm-bindgen`, `web-sys`, `gloo-net` |
+| 빌드·개발 서버 | Trunk (`Trunk.toml`, 포트 1420) |
+| 네이티브 셸 | Tauri 2 (`src-tauri/`), Apple 플랫폼 키체인은 `keyring` |
+| 웹 배포 | Cloudflare Workers 정적 에셋 (`wrangler.jsonc`, `prism-web`) |
+| API | `../prism-api` (TypeScript Cloudflare Worker + D1) |
+| 테스트 | `cargo test`, Python `unittest`, Playwright |
 
-### Phase 4 Briefing debug fixtures (debug builds only)
+루트 crate는 `prism-ui`, Tauri crate는 `prism`이고 둘 다 같은 workspace에 있다.
 
-Section `4091:13928` frames are available with the same `?prism-frame=<id>` route; sample issue title, summary, perspectives, and related links are debug-only and absent from release WASM. Live Briefing uses `/v1/articles/:id/perspectives`; neutral body paragraphs and unconfirmed content come from stored summaries, never the private body column (DEC-005).
+## 시작하기
 
-| Figma frame | Query |
+### 준비물
+
+- Rust와 `wasm32-unknown-unknown` 타깃
+- Trunk
+- Tauri CLI(`cargo tauri`), iOS 빌드에는 Xcode
+- Python 3 (테스트, 릴리스 스크립트)
+- API를 로컬에서 띄울 때는 Node.js와 npm (`../prism-api`)
+
+```sh
+rustup target add wasm32-unknown-unknown
+```
+
+### API 연결
+
+앱은 기본으로 배포된 API `https://prism.bdev.io`를 쓴다. 다른 서버를 쓰려면 빌드할 때 `PRISM_API_URL`을 넘긴다. 컴파일 시점 값이라 실행 중에는 바꿀 수 없다(`src/api.rs`).
+
+```sh
+PRISM_API_URL=http://127.0.0.1:8787 trunk serve
+```
+
+로컬 API는 `../prism-api`에서 띄운다. 로컬 D1 마이그레이션을 먼저 적용해야 하고, 자세한 순서는 `../prism-api/README.md`에 있다. 원격·프로덕션 마이그레이션은 별도 승인이 있어야 한다.
+
+```sh
+cd ../prism-api
+npx wrangler d1 migrations apply prism-api --local
+npx wrangler dev --port 8787
+```
+
+CSP와 CORS가 허용하는 출처는 이렇다.
+
+- 프로덕션 CSP(`src-tauri/tauri.conf.json`)의 API 출처는 `https://prism.bdev.io`뿐이다. `devCsp`는 `http://127.0.0.1:8787`도 허용한다.
+- Worker CORS 허용 목록은 `tauri://localhost`, `https://tauri.localhost`, `http://tauri.localhost`, `http://localhost:1420`이다.
+
+### 실행
+
+```sh
+trunk serve                      # 웹으로 개발 (http://localhost:1420)
+cargo tauri dev                  # 데스크톱 Tauri 셸
+cargo tauri ios dev              # iOS 시뮬레이터/기기
+```
+
+`cargo tauri dev`는 `beforeDevCommand`로 `trunk serve`를 먼저 띄운다.
+
+### 빌드
+
+```sh
+trunk build                      # 디버그 웹 빌드 → dist/
+trunk build --release            # 릴리스 웹 빌드
+cargo tauri ios build            # iOS 빌드
+```
+
+## 디버그 픽스처
+
+디버그 빌드에서는 로컬 URL 뒤에 `?prism-frame=<id>`를 붙여 Figma 프레임과 같은 화면 상태를 바로 열 수 있다.
+
+```text
+http://localhost:1420/?prism-frame=home-member
+```
+
+- `src/debug.rs`가 쿼리를 해석한다. 이 모듈과 픽스처 경로는 Rust `debug_assertions`일 때만 컴파일되므로 릴리스 빌드에서는 무시된다.
+- 픽스처의 샘플 이슈, 인물, 숫자, 문구는 디버그 전용이고 릴리스 WASM에 들어가지 않는다. 실제 데이터로 취급하지 않는다.
+- 쿼리로 고른 시작 화면 픽스처는 인증·세션·관심 분야 API 호출을 건너뛴다. 평소처럼 시작 화면에서 들어가면 실제 API를 쓴다.
+
+전체 이름 목록은 `src/debug.rs`의 `DebugFrame::parse`가 기준이다. 아래 표는 Figma 프레임과의 대응이다.
+
+### 시작·온보딩
+
+| 프레임·상태 | 쿼리 |
 | --- | --- |
-| `18:1708` collapsed perspectives | `briefing-collapsed` |
-| `18:1820` expanded perspectives | `briefing-expanded` |
-| `35:4345` loading | `briefing-loading` |
-| `35:4385` related error | `briefing-related-error` |
-| `35:4491` unavailable | `briefing-unavailable` |
-| `19:1944` + `19:1991` sources sheet | `briefing-sources-sheet` |
-
-### Phase 5 Comments fixtures and render paths (debug builds only)
-
-The 38 frame queries parse in `src/debug.rs:125-162`; screen dispatch is `src/screens/comments.rs:13-24`. Fixture-only copy/data are compiled under debug assertions. Shared live/debug empty, loading and error state components are `src/components/comments_states.rs:5-27`.
-
-| Figma frame | Fixture query | Fixture / live render path |
-| --- | --- | --- |
-| `4010:4448` | `comments-default` | `debug.rs:125`; `comments_fixture_data.rs:137-162`; `comments_fixtures.rs:65-207` |
-| `4011:4707` | `comments-hidden-expanded` | `debug.rs:126`; `comments_fixture_data.rs:7-15`; `components/comments.rs:134-151` |
-| `4011:5082` | `comments-guest` | `debug.rs:127`; `comments_fixture_data.rs:17-21`; `comments_fixtures.rs:177-202` |
-| `4011:5281` | `comments-empty` | `debug.rs:128`; `components/comments_states.rs:5-12` (also live `comments_view.rs:180-185`) |
-| `4011:5478` | `comments-loading` | `debug.rs:129`; `components/comments_states.rs:14-19` (also live `comments_view.rs:163-167`) |
-| `4011:5718` | `comments-error` | `debug.rs:130`; `comments_fixtures.rs:217-246`; shared `components/comments_states.rs:21-27` |
-| `4072:13346` | `comments-deleted-placeholder` | `debug.rs:131`; `comments_fixture_data.rs:70-79`; `components/comments.rs:111-118` |
-| `4038:10084` | `comments-url-posted` | `debug.rs:132`; `comments_fixture_data.rs:90-100`; `comments_fixture_states.rs:16` |
-| `4011:4977` | `comments-sort-menu` | `debug.rs:133`; `comments_fixture_states.rs:7`; live `comments_controls.rs:15-39` |
-| `4046:12532` | `comments-sort-diverse` | `debug.rs:134`; `comments_fixture_states.rs:8`; live fallback `comments_controls.rs:15-39` |
-| `4011:5021` | `comments-filter-sheet` | `debug.rs:135`; `comments_fixture_states.rs:9`; live `comments_controls.rs:21-62` |
-| `4015:5788` | `comments-profile` | `debug.rs:136`; `comments_fixture_data.rs:80-89`; `comments_fixture_states.rs:10` |
-| `4020:5875` | `replies-default` | `debug.rs:137`; `comments_fixture_data.rs:22-26`; `comments_fixtures.rs:21-25,86-93` |
-| `4072:13572` | `replies-original-deleted` | `debug.rs:138`; `comments_fixture_data.rs:27-32`; `components/comments.rs:111-118` |
-| `4072:13770` | `replies-unavailable` | `debug.rs:139`; `comments_fixtures.rs:10,191-197`; live `comments_view.rs:176-185` |
-| `4028:8359` | `compose-empty` | `debug.rs:140`; `comments_fixtures.rs:14-50`; `components/comments_interactions.rs:30-107` |
-| `4028:8437` | `compose-typing` | `debug.rs:141`; `comments_fixtures.rs:14-50`; `components/comments_interactions.rs:30-107` |
-| `4029:10536` | `compose-tone-suggestion` | `debug.rs:143`; `comments_fixtures.rs:14-50`; `comments_fixture_states.rs:11` |
-| `4028:8593` | `compose-suggestion-applied` | `debug.rs:144`; `comments_fixtures.rs:14-50`; `comments_fixture_states.rs:12` |
-| `4028:8677` | `compose-posting` | `debug.rs:145`; `comments_fixtures.rs:14-50`; `comments_fixture_states.rs:14` |
-| `4028:8756` | `compose-failed` | `debug.rs:146`; `comments_fixtures.rs:14-50`; `comments_fixture_states.rs:15` |
-| `4028:8843` | `compose-posted` | `debug.rs:147`; `comments_fixture_data.rs:90-100`; `comments_fixture_states.rs:16` |
-| `4028:8275` | `compose-m01-draft` | `debug.rs:148`; `comments_fixtures.rs:14-50`; live thought draft `comments_state.rs:235-241`, `records.rs:41-43,80-88` |
-| `4072:13722` | `compose-leave` | `debug.rs:149`; `comments_fixtures.rs:14-50`; `comments_fixture_states.rs:18`; live guard `comments_view_sheets.rs:70-87` |
-| `4023:7673` | `reply-empty` | `debug.rs:151`; `comments_fixtures.rs:14-50`; live reply routing `comments.rs:200-221` |
-| `4041:9711` | `menu-others` | `debug.rs:153`; `comments_fixture_states.rs:21`; live `components/comments_interactions.rs:111-141` |
-| `4041:9752` | `menu-mine` | `debug.rs:154`; `comments_fixture_states.rs:22`; live `components/comments_interactions.rs:111-141` |
-| `4041:9821` | `edit-active` | `debug.rs:155`; `comments_fixture_data.rs:54-61`; live `comments_render.rs:34-83` |
-| `4041:10105` | `edit-done` | `debug.rs:156`; `comments_fixture_data.rs:61-68`; live `components/comments.rs:130-139` |
-| `4041:10386` | `delete-confirm` | `debug.rs:157`; `comments_fixture_states.rs:24`; live `comments_view.rs:229-238` |
-| `4041:10459` | `delete-done` | `debug.rs:158`; `comments_fixture_states.rs:16`; live `comments_view.rs:135-145` |
-| `4042:11032` | `report-reasons` | `debug.rs:159`; `comments_fixture_states.rs:25-58`; live `components/comments_interactions.rs:150-195` |
-| `4042:11127` | `report-done` | `debug.rs:160`; `comments_fixture_states.rs:26`; live `comments_render.rs:26-32` |
-| `4042:11357` | `block-confirm` | `debug.rs:161`; `comments_fixture_states.rs:27`; live `comments_view.rs:240-250` |
-| `4042:11399` | `block-done` | `debug.rs:162`; `comments_fixture_states.rs:16`; live `comments.rs:165-180` |
-
-The Comments renderer column names the debug fixture path; the live path is `src/screens/comments.rs` → `src/screens/comments_state.rs` / `src/screens/comments_view.rs` and `src/api.rs`. The Error fixture retries a real API fetch. Fixture sample content remains debug-only. Migrations `0009`–`0012` are local/test-only and none has been applied remotely.
-
-Phase 5 policy gaps remain: allowed/blocked link domains, accumulated-report auto-hide thresholds, and report-result notifications are undecided. Diverse sort interleaves cached Opinion Map groups and falls back to latest when no analysis is cached. The Settings block-list route is deferred. No simulator screenshot acceptance has been run.
-
-### Phase 6 Opinion Map fixtures and render paths (debug builds only)
-
-Debug frame queries are parsed in `src/debug.rs:167-175`; `src/screens/opinion_map.rs` is the live API-backed screen. Fixture sample comments/groups are isolated in `src/screens/opinion_map_fixtures.rs` and all fixture routing is compiled only with `debug_assertions`.
-
-| Figma frame | Fixture query | Fixture data / live renderer |
-| --- | --- | --- |
-| `4045:11891` IA16 default | `map-default` | `debug.rs:167`; fixture groups `opinion_map_fixtures.rs:24-53`; map and bubbles `opinion_map.rs:221-238` |
-| `4046:12371` insufficient | `map-insufficient` | `debug.rs:168`; sample comments `opinion_map_fixtures.rs:30-44`; shortage/progress/cards `opinion_map.rs:203-213` |
-| `4046:12462` loading | `map-loading` | `debug.rs:169`; gray bubbles and loading copy `opinion_map.rs:51-60,198-201` |
-| `4045:11995` IA17 group detail | `map-group-detail` | `debug.rs:170`; half-height sheet, claim/reasons and group-filter CTA `opinion_map.rs:261-266`, `opinion_map_detail.rs:6-23` |
-| `4045:12141` IA18 common points | `map-common-yes` | `debug.rs:171`; pair data and paged intersection `opinion_map.rs:66-70,241-255` |
-| `4045:12295` IA18 no common points | `map-common-no` | `debug.rs:172`; no-common copy `opinion_map.rs:244-245` |
-| `4046:12111` M13 reading guide | `map-how-to-read` | `debug.rs:173`; help sheet `opinion_map.rs:273`, `opinion_map_detail.rs:64-78` |
-| `4046:12220` M14 correction form | `map-correction` | `debug.rs:174`; owner-only detail action and report form `opinion_map.rs:261-270`, `opinion_map_detail.rs:26-62` |
-| `4046:12320` correction toast | `map-correction-done` | `debug.rs:175`; success toast `opinion_map.rs:274` |
-
-Live groups and public counts come from the sibling API; the API contract, generation/cache rules, report-only correction behavior, and local-only migration 0013 are listed in `../prism-api/README.md` under “Opinion Map (Phase 6)”.
-
-### M01 and Activity fixtures (debug builds only)
-
-All 18 named fixtures are parsed by `src/debug.rs:176-194` and render only under `debug_assertions`. Thought draft data is transient until the explicit private save action; debug fixture people and content are not account data.
-
-| Figma frame | Fixture query | Renderer / sample data |
-| --- | --- | --- |
-| `4031:11131` M01 step 1 | `m01-step1` | `screens/thought_buffer.rs:35-47,117-135`; choices use issue perspective keywords |
-| `4031:11170` M01 step 2 | `m01-step2` | `screens/thought_buffer.rs:39-41,137-142`; 500-character reason and counter |
-| `4031:11209` M01 step 3 | `m01-step3` | `screens/thought_buffer.rs:42-43,143-156`; opposing-concern choices |
-| `4031:11248` M01 saved | `m01-saved` | `app.rs:46-52`; saved confirmation toast in `thought_buffer.rs:162-164` |
-| `4032:10494` M01 over Comments | `m01-from-comment` | `debug.rs:194`; `screens/comments.rs` fixture guard and `screens/thought_buffer.rs` overlay |
-| `31:2859` IA19 saved | `activity-saved` | `screens/saved.rs:19-32,103-116`; `HomeIssueCard` Saved=Yes/new-story state |
-| `31:2990` IA19 saved/old (no new issue update) | `activity-saved-old` (`activity-unsaved` compatibility alias) | `screens/saved.rs`; saved card without the new-story label |
-| `31:3088` saved empty | `activity-saved-empty` | `screens/saved.rs:103-107`; Figma empty action |
-| `31:3535` Activity guest | `activity-guest` | `screens/saved.rs:25-31,91-99`; login gate copy |
-| `31:3149` IA20 my comments | `activity-comments` | `screens/activity_comments.rs:158-169`; `ActivityCard` sample |
-| `31:3323` comments empty | `activity-comments-empty` | `screens/activity_comments.rs:158-169`; empty state |
-| `31:3384` IA21 thoughts | `activity-thoughts` | `screens/activity_thoughts.rs:36-58,121-135`; private record list |
-| `31:3474` thoughts empty | `activity-thoughts-empty` | `screens/activity_thoughts.rs:36-58,121-125`; empty state |
-| `32:3487` IA22 read | `thought-read` | `screens/activity_thoughts.rs:137-154`; three private answers and linked issue |
-| `32:3555` IA22 edit | `thought-edit` | `screens/activity_thoughts.rs:36-58,171-195`; selected-answer form |
-| `33:3580` custom chip edit | `thought-custom` | `screens/activity_thoughts.rs:36-58,171-195`; custom answer text fields |
-| `35:4602` saving | `thought-saving` | `screens/activity_thoughts.rs:36-58,162-168`; disabled processing state |
-| `35:4678` save failure | `thought-failed` | `screens/activity_thoughts.rs:36-58,160-168`; retained input and error copy |
-
-Activity and M01 API contracts are listed in `../prism-api/README.md` under “Activity, M01, and structured Briefing (Phase 7)”. The Briefing save action uses `/v1/issues/:id/saved`, Activity reads `/v1/me/saved-issues`, and legacy article clients continue to use `/v1/me/saved` and `/v1/me/saved/:article_id`.
-
-The Figma handoff leaves notification behavior and attendance-reward policy undecided; those controls are inert in live Home. Issue save/comment/opinion-map actions route to separate product sections/contracts and remain noninteractive from this Home implementation.
-
-| Frame/state | Query value |
-| --- | --- |
-| SP01 splash | `sp01` |
+| SP01 스플래시 | `sp01` |
 | OB01/OB02/OB03 | `ob01`, `ob02`, `ob03` |
-| IA01 start | `ia01` |
-| IA02 login default/processing/failure | `ia02`, `ia02-processing`, `ia02-failed` |
-| Extra password-entry/register steps (not Figma frames) | `login-password`, `register-password` |
-| IA02-1 terms before/all agreed | `terms-before`, `terms-all` |
-| IA03 interests none/some/all | `interests-none`, `interests-some`, `interests-all` |
+| 닉네임, 정적 문서 | `nickname`, `document` |
+| IA01 시작 | `ia01` |
+| IA02 로그인 기본/처리 중/실패 | `ia02`, `ia02-processing`, `ia02-failed` |
+| 추가 비밀번호 입력·가입 단계(Figma 프레임 아님) | `login-password`, `register-password` |
+| IA02-1 약관 동의 전/전체 동의 | `terms-before`, `terms-all` |
+| IA03 관심 분야 없음/일부/전체 | `interests-none`, `interests-some`, `interests-all` |
 
-The shared foundation is in `design-system.css`, `components.css`, and `src/components.rs` with its `src/components/` submodules. It includes semantic tokens and reusable Controls, Content, Comments, opinion-map, and settings primitives. The source defines semantic colors, Pretendard typography, spacing (`0`–`48px`), radii (`8`–`999px`), sheet/floating shadows, 20px page gutters, 44px minimum touch targets, and 52px buttons. Component mappings: Button `8:54`; InterestChip `9:52`; IssuePost `10:216`; CommentCard `4009:528`; ReplyCard `4017:692`; ReactionChip `4007:418`; SuggestBar `4030:596`; MapBubble `4044:501`; SettingsItem `4059:492`; SettingsToggleItem `4059:507`; ActivityCard `4071:13411`. User-approved Figma color fidelity takes precedence over contrast adjustments; see `.agents/DECISION.md` DEC-009 for the blanket sub-AA contrast exception. Do not treat sample names, counts, media, or links as production data.
+IA02 이메일 화면은 기존 이메일·비밀번호 API를 쓰는 추가 비밀번호 입력 화면으로 넘어간다. 이 로그인 계열 화면은 MVP에서 도달하지 않는다. 약관에는 Figma와 저장소에 있는 라벨만 쓰고 법률 본문을 지어 넣지 않았다.
 
-## Assets
+### 홈 (섹션 `4091:13920`)
 
-- `public/brand/prism-symbol.png`, `prism-wordmark.png`, `prism-lockup.png`: exported from Figma Brand & System `Logo/*` components; the symbol contains its original light raster background, not transparent vector geometry.
-- `public/brand/character-*.png` (11 poses) and `spinner.png`: exported from the same Figma components and resized for application delivery. The original Figma source is authoritative for re-export.
-- `public/brand/icons/*.svg`: 74 Figma `Icon/*` components (68 outline + 6 filled). These icons are attributed as Lucide-derived in the handoff; review [Lucide's license](https://lucide.dev/license) when distributing derivative assets. Individual SVGs retain the original component colors; apply semantic color tokens if converted to inlined icons later.
-- `public/fonts/PretendardVariable.woff2`: already bundled and loaded by `styles.css`.
-- `src-tauri/icons/*` and `src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/*`: generated at their existing sizes from the new Figma symbol, including `.ico`, `.icns`, and iOS marketing icon. The iOS icon is opaque as required.
+실제 홈은 `/v1/home`을 쓴다. 회원 커서는 `/v1/me/home-view`에 두고, 게스트는 기기에 시각을 저장한다.
 
-The exported logo is raster-backed even when Figma offers an SVG wrapper. Use a designer-provided true vector master for a resolution-independent logo; do not trace the raster and claim it is the original vector. Social brand symbols and example photo media are not bundled: their usage rights and production sources require separate confirmation.
+| Figma 프레임 | 쿼리 |
+| --- | --- |
+| `13:187` 회원 홈 | `home-member` |
+| `13:422` 게스트 홈 | `home-guest` |
+| `14:802` 환경 선택 | `home-environment` |
+| `35:3640` 첫 스켈레톤 로딩 | `home-loading` |
+| `35:3879` 더 불러오기 + 새 이슈 알림 | `home-more-loading` |
+| `35:3933` 네트워크 오류 | `home-network-error` |
+| `35:4139` 교육 카테고리 비어 있음 | `home-empty-education` |
+| `16:1673` 카테고리 시트 | `home-category-sheet` |
+| `16:1739` 정렬 드롭다운 | `home-sort-sheet` |
+| `19:1885` 추천 이유 | `home-recommendation` |
 
-## MVP identity and onboarding (1순위)
+Figma 핸드오프는 알림 동작과 출석 보상 정책을 정하지 않았다. 그래서 홈의 해당 컨트롤은 동작하지 않는다.
 
-MVP 전제는 "로그인 없음 · 닉네임만 입력"이다 (Figma `495qN4sBhMZJT9Uooy7LUf`의 `MVP 구현 기준` 페이지, DEC-261116-mvp-rework-anonymous-identity-4db0).
+### 검색 (섹션 `4091:13925`)
 
-- 흐름: 스플래시(1.2초) → 온보딩(최초 1회, X=건너뛰기) → 닉네임 → 동의 → 홈. 재실행 시 닉네임이 저장돼 있으면 곧바로 홈으로 간다.
-- `src/core.rs::splash_destination(onboarded, has_nickname, consented)`가 목적지를 정하고, `src/session.rs`가 `prism-nickname`·`prism-consented` 로컬 마커와 기기 id(키체인 `device-id`, 브라우저에서는 localStorage)를 관리한다.
-- 닉네임은 2~10 코드포인트(트림, 제어/포맷 문자 거부)이며 `core::valid_nickname`과 설정 화면 `nickname_candidate`가 같은 규칙을 쓴다. API도 같은 경계를 검증한다.
-- 앱은 닉네임 저장 시 `POST /v1/auth/anonymous`로 익명 세션 토큰을 발급받아 기존 키체인 세션에 보관한다. 같은 기기 id 재호출은 같은 계정을 돌려주므로 댓글·기록이 유지된다. 세션이 만료되면 로그인 화면 대신 같은 기기로 조용히 재발급한다.
-- 로그인·회원가입·둘러보기·관심 분야 화면과 로그인 필요 팝업은 도달 불가 상태로 코드만 남아 있다(마감 후 삭제 패스 대상). `core::require_account`는 삭제했다.
-- 동의 화면은 서비스 이용약관 / 개인정보 수집·이용 / 만 14세 / 베타 테스터 댓글 수집·활용 4개 필수 항목이며, 수락은 기기에 1회만 기록하고 서버 레코드는 만들지 않는다.
-- 설정은 닉네임 / 약관·정책 / 문의하기(URL 확정 전까지 비활성) / 버전 정보(앱 버전만)로 축소했고, 약관·개인정보·오픈소스 문서는 앱 내 정적 문서로 렌더링한다(운영·법무 검토 중 표기).
-- 하단 메뉴는 홈·설정 2개다. 홈 피드는 마지막 카드 뒤 sentinel이 보이면 다음 페이지를 자동으로 불러온다.
+실제 검색은 `/v1/articles?q=...`를 쓰고, 최근 검색어는 메모리에만 둔다.
 
-## Derived AI rewrite display
+| Figma 프레임 | 쿼리 |
+| --- | --- |
+| `15:1281` 최근 검색어 | `search-recent` |
+| `15:1381` 최근 검색어 없음 | `search-empty-recent` |
+| `15:1437` 입력 중 | `search-typing` |
+| `15:1505` 결과 | `search-results` |
+| `15:1650` 결과 없음 | `search-no-results` |
 
-`GET /v1/articles/:id` returns a `rewrite` object (structured report plus rewritten paragraphs) or `null`. `src/types.rs` decodes it as `ArticleDetail` — the flattened list-contract `Article` plus `Option<ArticleRewrite>` — and `src/screens/summaries.rs` renders it as a collapsed, lazily fetched section inside the existing article summary card. The toggle “AI 재작성 기사 보기” (`aria-expanded`) requests the article detail only on first open; the ready state shows the rewritten paragraphs under `aria-label="AI 재작성 기사"` with an “AI 보고서 보기” `details` block (summary, key points, context, unconfirmed), the empty state shows “AI 재작성 기사가 아직 없습니다.”, a failed fetch stays retryable, and the existing “원문 보기 ↗” source link is kept next to it. The original article title is used unchanged, and the crawled source body is never returned or displayed (prism-api DEC-261116-article-rewrite-pipeline-4a7e).
+### 브리핑 (섹션 `4091:13928`)
 
-## Develop and verify
+실제 브리핑은 `/v1/articles/:id/perspectives`를 쓴다. 중립 본문과 미확인 내용은 저장된 요약에서 가져오며, 비공개 원문 컬럼은 절대 쓰지 않는다.
 
-The Prism API is deployed as a TypeScript Cloudflare Worker at `https://prism.bdev.io`, backed by D1; its source and local development instructions are in `../prism-api/README.md`. App/API categories now share the final Figma contract `정치, 사회, 경제, 국제, 환경, 과학·기술, 교육, 문화` (app DEC-010, parent DEC-009). Daum `환경` and `교육` remain selectable but unmapped until a reliable permitted source is verified. Run `npx wrangler dev --port 8787` there for local API development (apply the local D1 migration first); remote/production migrations require separate explicit approval. The app defaults to the hosted HTTPS origin; compile-time `PRISM_API_URL` remains available. The production CSP permits only `https://prism.bdev.io`; Tauri `devCsp` additionally permits `http://127.0.0.1:8787`. The Worker CORS allowlist covers `tauri://localhost`, `https://tauri.localhost`, `http://tauri.localhost`, and Trunk's `http://localhost:1420`. Provider credentials are not deployed, so the feed remains empty until configured. With Rust/WebAssembly target and Trunk: `trunk serve`, `trunk build`, `cargo check --target wasm32-unknown-unknown`, `cargo test`, and `python3 -m unittest discover -s tests -v` (asset inventory, references, SVG safety and iOS icon sizes). No full UI or device acceptance test has been completed yet. Outstanding design/data gaps include cross-article comment history, thought edit/delete and replies/likes, and production editorial summary/viewpoint contracts.
+| Figma 프레임 | 쿼리 |
+| --- | --- |
+| `18:1708` 관점 접힘 | `briefing-collapsed` |
+| `35:4345` 로딩 | `briefing-loading` |
+| `35:4385` 관련 기사 오류 | `briefing-related-error` |
+| `35:4491` 볼 수 없음 | `briefing-unavailable` |
+| `19:1944` + `19:1991` 출처 시트 | `briefing-sources-sheet` |
 
-Project scope, milestones, decisions and unresolved handoff questions are tracked in `.agents/`.
+### 댓글 (섹션 `4091:13932`)
+
+화면 분기는 `src/screens/comments.rs`에서 한다. 실제 경로는 `src/screens/comments.rs` → `src/screens/comments_state.rs` / `src/screens/comments_view.rs`와 `src/api.rs`다. 빈 상태·로딩·오류 컴포넌트는 실제 화면과 픽스처가 함께 쓴다(`src/components/comments_states.rs`). 오류 픽스처의 다시 시도는 실제 API를 호출한다.
+
+| Figma 프레임 | 쿼리 |
+| --- | --- |
+| `4010:4448` | `comments-default` |
+| `4011:4707` | `comments-hidden-expanded` |
+| `4011:5082` | `comments-guest` |
+| `4011:5281` | `comments-empty` |
+| `4011:5478` | `comments-loading` |
+| `4011:5718` | `comments-error` |
+| `4072:13346` | `comments-deleted-placeholder` |
+| `4038:10084` | `comments-url-posted` |
+| `4011:4977` | `comments-sort-menu` |
+| `4046:12532` | `comments-sort-diverse` |
+| `4011:5021` | `comments-filter-sheet` |
+| `4015:5788` | `comments-profile` |
+| `4020:5875` | `replies-default` |
+| `4072:13572` | `replies-original-deleted` |
+| `4072:13770` | `replies-unavailable` |
+| `4028:8359` | `compose-empty` |
+| `4028:8437` | `compose-typing` |
+| `4029:10536` | `compose-tone-suggestion` |
+| `4028:8593` | `compose-suggestion-applied` |
+| `4028:8677` | `compose-posting` |
+| `4028:8756` | `compose-failed` |
+| `4028:8843` | `compose-posted` |
+| `4028:8275` | `compose-m01-draft` |
+| `4072:13722` | `compose-leave` |
+| `4023:7673` | `reply-empty` |
+| `4041:9711` | `menu-others` |
+| `4041:9752` | `menu-mine` |
+| `4041:9821` | `edit-active` |
+| `4041:10105` | `edit-done` |
+| `4041:10386` | `delete-confirm` |
+| `4041:10459` | `delete-done` |
+| `4042:11032` | `report-reasons` |
+| `4042:11127` | `report-done` |
+| `4042:11357` | `block-confirm` |
+| `4042:11399` | `block-done` |
+
+답글 모드 목록은 Figma 프레임 대응 없이 `reply-mode-list`로 연다.
+
+아직 정하지 않은 댓글 정책이 있다. 허용·차단 링크 도메인, 누적 신고 자동 숨김 기준, 신고 결과 알림이다. 다양한 의견순 정렬은 캐시된 의견 지도 그룹을 번갈아 섞고, 분석 캐시가 없으면 최신순으로 돌아간다.
+
+### 의견 지도 (섹션 `4091:13946`)
+
+실제 화면은 `src/screens/opinion_map.rs`, 픽스처 샘플은 `src/screens/opinion_map_fixtures.rs`에 있다. 그룹과 공개 수치는 API에서 받는다. API 계약, 생성·캐시 규칙, 신고 전용 정정 동작은 `../prism-api/README.md`의 "Opinion Map (Phase 6)"에 있다.
+
+| Figma 프레임 | 쿼리 |
+| --- | --- |
+| `4045:11891` IA16 기본 | `map-default` |
+| `4046:12371` 의견 부족 | `map-insufficient` |
+| `4046:12462` 로딩 | `map-loading` |
+| `4045:11995` IA17 그룹 상세 | `map-group-detail` |
+| `4045:12141` IA18 공통점 있음 | `map-common-yes` |
+| `4045:12295` IA18 공통점 없음 | `map-common-no` |
+| `4046:12111` M13 읽는 법 | `map-how-to-read` |
+| `4046:12220` M14 정정 요청 | `map-correction` |
+| `4046:12320` 정정 완료 토스트 | `map-correction-done` |
+
+### 내 생각 정리(M01)와 내 활동
+
+생각 초안은 명시적으로 비공개 저장하기 전까지 임시 데이터다. 픽스처 속 인물과 내용은 계정 데이터가 아니다. 관련 API 계약은 `../prism-api/README.md`의 "Activity, M01, and structured Briefing (Phase 7)"에 있다. 브리핑의 저장은 `/v1/issues/:id/saved`, 내 활동 목록은 `/v1/me/saved-issues`를 쓴다. 예전 기사 클라이언트는 `/v1/me/saved`와 `/v1/me/saved/:article_id`를 계속 쓴다.
+
+| Figma 프레임 | 쿼리 |
+| --- | --- |
+| `4031:11131` M01 1단계 | `m01-step1` |
+| `4031:11170` M01 2단계 | `m01-step2` |
+| `4031:11209` M01 3단계 | `m01-step3` |
+| `4031:11248` M01 저장 완료 | `m01-saved` |
+| `4032:10494` 댓글 위 M01 | `m01-from-comment` |
+| `31:2859` IA19 저장한 이슈 | `activity-saved` |
+| `31:2990` IA19 저장한 이슈(새 소식 없음) | `activity-saved-old` (호환 별칭 `activity-unsaved`) |
+| `31:3088` 저장한 이슈 없음 | `activity-saved-empty` |
+| `31:3535` 내 활동 게스트 | `activity-guest` |
+| `31:3149` IA20 내 댓글 | `activity-comments` |
+| `31:3323` 내 댓글 없음 | `activity-comments-empty` |
+| `31:3384` IA21 생각 기록 | `activity-thoughts` |
+| `31:3474` 생각 기록 없음 | `activity-thoughts-empty` |
+| `32:3487` IA22 읽기 | `thought-read` |
+| `32:3555` IA22 수정 | `thought-edit` |
+| `33:3580` 직접 입력 칩 수정 | `thought-custom` |
+| `35:4602` 저장 중 | `thought-saving` |
+| `35:4678` 저장 실패 | `thought-failed` |
+
+Figma 대응이 없는 추가 상태로 `m01-step2-empty`, `m01-step2-unsure`, `m01-complete`, `thought-v2-read`, `thought-v2-edit`, `settings`, `settings-nickname`이 있다.
+
+## 테스트
+
+CI(`.github/workflows/ci.yml`)는 아래 네 가지를 돌린다. 로컬에서도 같은 명령을 쓴다.
+
+```sh
+cargo test --workspace
+cargo check --target wasm32-unknown-unknown
+cargo clippy -p prism-ui --target wasm32-unknown-unknown --all-targets -- -D warnings
+python3 -m unittest discover -s tests -v
+```
+
+Linux에서 `cargo test --workspace`를 돌리려면 Tauri 2의 GTK/WebKitGTK 의존성이 필요하다. `src-tauri`가 workspace 멤버이기 때문이다. 설치 목록은 CI 파일에 있다.
+
+`tests/`의 Python 테스트는 에셋 목록과 참조, SVG 안전성, iOS 아이콘 크기, Figma 토큰, 버전·빌드 번호 증가, 릴리스 스크립트 등을 확인한다.
+
+### E2E
+
+`e2e/`에는 MVP QA 테스트 케이스를 다루는 Playwright 스위트가 있다. Trunk 웹 빌드를 로컬 prism-api E2E 서버에 붙여 돌린다.
+
+```sh
+cd e2e
+npm ci
+npm run install:browsers
+npm test
+```
+
+`e2e/playwright.config.ts`가 두 서버를 직접 띄운다. 하나는 `../../prism-api`에서 `npm run e2e:serve`(`http://127.0.0.1:8787`)이고, 다른 하나는 `PRISM_API_URL=http://127.0.0.1:8787`로 빌드한 `trunk serve`(`http://localhost:1420`)다. API 위치가 다르면 `PRISM_API_DIR`로 지정한다.
+
+`e2e/native-route-smoke.py`는 새 QA 시뮬레이터에서만 쓰는 딥링크 스모크 서버다.
+
+시뮬레이터 스크린샷 기준 검수와 기기 전체 UI 인수 테스트는 아직 하지 않았다.
+
+## 배포와 릴리스
+
+### 웹
+
+웹 빌드는 Cloudflare Worker `prism-web`의 정적 에셋으로 `wprism.bdev.io`에 나간다. 없는 경로는 SPA로 처리한다(`wrangler.jsonc`).
+
+```sh
+trunk build --release
+npx wrangler deploy --config wrangler.jsonc
+```
+
+### iOS·Android 릴리스
+
+릴리스는 상위 폴더의 `major.sh`, `minor.sh`, `patch.sh`로 한다. 셋 다 `scripts/release_ios.py`를 부른다. `--dry-run`을 주면 아무것도 쓰지 않고 계획만 보여 준다.
+
+```sh
+../patch.sh --dry-run
+../patch.sh
+```
+
+한 번 실행하면 이 순서로 진행한다.
+
+1. 앱 버전과 iOS 빌드 번호를 올린다.
+2. iOS를 아카이브하고 내보낸 뒤 검증한다.
+3. 디버그 서명 Android APK를 만든다.
+4. TestFlight에 한 번 업로드한다.
+5. 웹(`prism-web`)과 API Worker를 배포하고, API의 `LATEST_APP_VERSION`을 새 버전으로 맞춘다.
+
+업로드 시작 전에 실패하거나 Ctrl-C로 멈추면 바꾼 파일을 바이트 단위로 되돌린다. 업로드가 시작된 뒤에는 아무것도 되돌리지 않는다. 다시 실행하면 버전이 또 올라간다. 실행 기록은 `target/release-ios/` 아래에 남는다.
+
+버전은 다섯 파일이 같은 값을 가져야 한다. `Cargo.toml`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `src-tauri/gen/apple/project.yml`, `src-tauri/gen/apple/prism_iOS/Info.plist`다. 따로 올릴 때는 `scripts/bump_app_version.py`와 `scripts/bump_ios_build_number.py`를 쓴다. iOS 빌드 번호의 기준은 `tauri.conf.json`의 `bundle.iOS.bundleVersion`이다.
+
+## 프로젝트 구조
+
+| 경로 | 내용 |
+| --- | --- |
+| `src/app.rs`, `src/main.rs` | 앱 셸과 진입점 |
+| `src/screens/` | 화면 컴포넌트 |
+| `src/components.rs`, `src/components/` | 공용 컴포넌트(하단 메뉴, 댓글, 지도, 설정 항목 등) |
+| `src/booth.rs`, `src/booth/` | 부스 모드 |
+| `src/api.rs`, `src/types.rs` | API 클라이언트와 응답 타입 |
+| `src/core.rs`, `src/session.rs` | 라우팅 판단, 닉네임 규칙, 기기·세션 저장 |
+| `src/debug.rs` | 디버그 픽스처 라우팅 |
+| `*.css` | 화면별 스타일. `design-system.css`, `components.css`가 기반 |
+| `public/` | 브랜드 이미지, 아이콘, 폰트 |
+| `src-tauri/` | Tauri 셸, 키체인 명령, iOS 프로젝트(`gen/apple`) |
+| `scripts/` | 버전 증가와 릴리스 스크립트 |
+| `tests/` | Python 테스트 |
+| `e2e/` | Playwright E2E |
+
+## 디자인
+
+### Figma 원본
+
+디자인 원본은 Figma 파일 `Prism 디자인_전달용 (최종본)` 하나다. 이 저장소에는 파일 링크를 싣지 않는다. 예전 디자인 파일은 더 쓰지 않는다. MVP 범위("로그인 없음 · 닉네임만 입력")는 별도 Figma 파일의 `MVP 구현 기준` 페이지를 따른다.
+
+| 페이지 | Figma 노드 | 내용 |
+| --- | --- | --- |
+| Handoff | `38:4393` | 핸드오프와 구현 메모 |
+| component | `38:4392` | Foundations `10:268`, Brand & System `7:2`, Icons `6:2`, Controls `8:9`, Content `10:135` |
+| Prism UI | `3:311` | 구현 섹션 9개, 393×852 iPhone 프레임 기준 |
+
+Prism UI 섹션 지도는 이후 구현의 기준이다.
+
+| 섹션 | Figma 노드 | 화면·상태 묶음 |
+| --- | --- | --- |
+| 01 | `4091:13913` | 시작·로그인 (스플래시, 온보딩, 로그인, 관심 분야) |
+| 02 | `4091:13920` | 홈 |
+| 03 | `4091:13925` | 검색 |
+| 04 | `4091:13928` | 이슈 상세·브리핑 |
+| 05 | `4091:13932` | 이슈 상세·댓글 |
+| 06 | `4091:13946` | 이슈 상세·의견 지도 |
+| 07 | `4091:13952` | 내 활동 (저장한 이슈, 댓글, 생각 기록) |
+| 08 | `4091:13957` | 설정 |
+| 09 | `4091:13965` | 공통 팝업·다이얼로그 |
+
+### 디자인 시스템
+
+공통 기반은 `design-system.css`, `components.css`, `src/components.rs`와 그 하위 모듈이다. 시맨틱 색상, Pretendard 타이포그래피, 간격(`0`–`48px`), 모서리(`8`–`999px`), 시트·플로팅 그림자, 20px 페이지 여백, 최소 44px 터치 영역, 52px 버튼을 정의한다.
+
+| 컴포넌트 | Figma 노드 |
+| --- | --- |
+| Button | `8:54` |
+| InterestChip | `9:52` |
+| IssuePost | `10:216` |
+| CommentCard | `4009:528` |
+| ReplyCard | `4017:692` |
+| ReactionChip | `4007:418` |
+| SuggestBar | `4030:596` |
+| MapBubble | `4044:501` |
+| SettingsItem | `4059:492` |
+| SettingsToggleItem | `4059:507` |
+| ActivityCard | `4071:13411` |
+
+- 사용자가 승인한 Figma 색상 그대로를 대비 보정보다 우선한다. 그래서 일부 텍스트는 WCAG AA 대비 기준에 못 미친다.
+- 빈 상태와 오류 상태의 캐릭터는 Figma EmptyState 인스턴스 크기(110×130, `object-fit: contain`)를 쓴다. 홈 인사 캐릭터만 89×89다.
+- 샘플 이름, 숫자, 미디어, 링크를 실제 데이터로 쓰지 않는다.
+
+### 에셋
+
+- `public/brand/prism-symbol.png`, `prism-wordmark.png`, `prism-lockup.png`: Figma Brand & System `Logo/*`에서 내보냈다. 심볼에는 원본의 밝은 래스터 배경이 들어 있고, 투명 벡터가 아니다.
+- `public/brand/character-*.png`와 `spinner.png`: 같은 Figma 컴포넌트에서 내보내 앱용으로 크기를 줄였다. 다시 내보낼 때는 Figma 원본이 기준이다.
+- `public/brand/icons/*.svg`: Figma `Icon/*` 컴포넌트 74개(외곽선 68개, 채움 6개). 핸드오프에 Lucide 파생으로 표기돼 있으니 파생 에셋을 배포할 때 [Lucide 라이선스](https://lucide.dev/license)를 확인한다. SVG는 원래 색을 유지하므로 인라인 아이콘으로 바꾸면 시맨틱 색상 토큰을 입힌다.
+- `public/fonts/PretendardVariable.woff2`: 번들에 포함돼 있고 `styles.css`가 불러온다.
+- `src-tauri/icons/*`, `src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/*`: Figma 심볼로 기존 크기에 맞춰 만들었다. `.ico`, `.icns`, iOS 마케팅 아이콘을 포함하고, iOS 아이콘은 요구대로 불투명하다.
+
+Figma가 SVG 래퍼를 주더라도 내보낸 로고는 래스터 기반이다. 해상도와 무관한 로고가 필요하면 디자이너에게 진짜 벡터 원본을 받는다. 래스터를 따라 그린 것을 원본 벡터라고 하지 않는다. 소셜 브랜드 심볼과 예시 사진은 사용 권한과 원본 출처를 따로 확인해야 해서 번들에 넣지 않았다.
+
+## 남은 일
+
+- 섹션 07~09는 후속 작업이다.
+- 정렬·반응·추천 이유 진입점은 숨겨 두었다.
+- 설정의 차단 목록 경로는 미뤘다.
+- 이슈 간 댓글 기록, 생각 기록의 답글·좋아요, 프로덕션 편집 요약·관점 계약이 아직 없다.
+- 프로바이더 자격 증명이 배포되지 않은 환경에서는 피드가 비어 있다.
