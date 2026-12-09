@@ -35,6 +35,9 @@ pub fn Comments(
 ) -> impl IntoView {
   // Keeps the sticky input bar above the iOS keyboard (DEC-261119-sticky-entry-9c3d).
   super::comments_keyboard::track_keyboard_inset();
+  // The login return target is only read by the debug fixture mount.
+  #[cfg(not(debug_assertions))]
+  let _ = login_return_to;
   let CommentsUiState {
     comments,
     issue_header,
