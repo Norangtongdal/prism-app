@@ -5,3 +5,5 @@
 __pycache__/
 *.py[cod]
 /.bump-ios-build-number.lock
+/AGENTS.md
+/.agents/
