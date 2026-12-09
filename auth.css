@@ -45,7 +45,7 @@
 .auth-form.is-error { gap: 24px; }
 .auth-email-group { display: grid; gap: 0; }
 /* Booth input `bt-input`: 52px, 0 16px, #f6f6f8, 1.5px transparent border, 16/24 500 text-strong (booth.css:241-242, :37). */
-.auth-form input[type="email"], .auth-form input[type="password"] { width: 100%; height: 52px; min-height: 52px; margin: 0; padding: 0 16px; border: 1.5px solid transparent; border-radius: var(--prism-radius-lg); background: var(--prism-color-bg-input); color: var(--prism-color-text-strong); font-family: "Pretendard", sans-serif; font-size: var(--prism-font-body-16); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-16); }
+.auth-form input[type="email"], .auth-form input[type="password"] { width: 100%; height: 52px; min-height: 52px; margin: 0; padding: 0 16px; border: 1.5px solid transparent; border-radius: var(--prism-radius-lg); background: var(--prism-color-bg-input); color: var(--prism-color-text-strong); font-family: var(--prism-font-family); font-size: var(--prism-font-body-16); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-16); }
 .auth-form input::placeholder { color: var(--prism-color-text-tertiary); }
 .auth-form input:focus { border: 1.5px solid var(--prism-color-brand); box-shadow: none; }
 .auth-form input[aria-invalid="true"] { border: 1.5px solid var(--prism-color-danger); }
@@ -95,7 +95,7 @@
 .nickname-field { display: grid; width: 100%; gap: 8px; text-align: left; }
 .nickname-field label { display: block; }
 /* Booth input `bt-input`: bg token #f6f6f8 (booth.css:241), 1.5px transparent border. */
-.nickname-field input { width: 100%; height: 52px; min-height: 52px; margin: 0; padding: 0 16px; border: 1.5px solid transparent; border-radius: var(--prism-radius-lg); background: var(--prism-color-bg-input); color: var(--prism-color-text-strong); font-family: "Pretendard", sans-serif; font-size: var(--prism-font-body-16); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-16); }
+.nickname-field input { width: 100%; height: 52px; min-height: 52px; margin: 0; padding: 0 16px; border: 1.5px solid transparent; border-radius: var(--prism-radius-lg); background: var(--prism-color-bg-input); color: var(--prism-color-text-strong); font-family: var(--prism-font-family); font-size: var(--prism-font-body-16); font-weight: var(--prism-font-weight-medium); line-height: var(--prism-line-body-16); }
 .nickname-field input::placeholder { color: var(--prism-color-text-tertiary); }
 .nickname-field input:focus { border: 1.5px solid var(--prism-color-brand); background: var(--prism-color-surface); box-shadow: none; }
 /* Booth caption `bt-t12` (booth.css:30) 12/18 with `bt-c-ter` ink (booth.css:41). */

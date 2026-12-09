@@ -55,8 +55,8 @@ class TypeScaleTest(unittest.TestCase):
         weights = re.findall(r"--prism-font-weight-([a-z]+):\s*(\d+)", tokens)
         self.assertEqual(
             sorted(weights),
-            [("bold", "700"), ("medium", "500"), ("regular", "400")],
-            "Figma Foundations 10:268 defines only 400/500/700",
+            [("bold", "700"), ("medium", "500"), ("regular", "400"), ("semibold", "600")],
+            "Demo web adds a 600 weight for the home title and fact headings",
         )
 
     def test_no_semi_bold_remains_on_pinned_rules(self):
@@ -876,13 +876,13 @@ class BoothBriefingParityTest(unittest.TestCase):
         self.assertIn("background:var(--prism-color-brand-subtle)", card)
         self.assertIn("padding:16px20px20px", card)
 
-    def test_question_label_and_text_match_the_booth_utilities(self):
+    def test_question_label_and_text_match_the_demo_web(self):
         label = compact(rule(self.styles, ".briefing-question-label"))
         self.assertIn("line-height:var(--prism-line-caption-12)", label)
         self.assertIn("font-weight:var(--prism-font-weight-medium)", label)
         text = compact(rule(self.styles, ".briefing-question-text"))
-        self.assertIn("font-size:var(--prism-font-body-16)", text)
-        self.assertIn("line-height:var(--prism-line-body-16)", text)
+        self.assertIn("font-size:15px", text)
+        self.assertIn("line-height:23px", text)
 
     def test_impact_card_uses_the_booth_padding(self):
         self.assertIn("padding:16px", compact(rule(self.styles, ".briefing-impact")))
@@ -1032,7 +1032,7 @@ class Batch10SettingsParityTest(unittest.TestCase):
     def test_settings_rows(self):
         c = read("components.css"); s = read("styles.css")
         self.assertIn("font-size: var(--prism-font-caption-12)", rule(c, ".settings-description, .settings-value"))
-        self.assertIn("font-weight: var(--prism-font-weight-medium)", rule(c, ".settings-section-label"))
+        self.assertIn("font-weight: var(--prism-font-weight-regular)", rule(c, ".settings-section-label"))
         self.assertIn("line-height: var(--prism-line-caption-12)", rule(c, ".blocked-unblock"))
         self.assertIn("font-size: var(--prism-font-caption-11)", rule(s, ".settings-version"))
         logout = compact(rule(s, ".session-logout"))
@@ -1084,7 +1084,7 @@ class Batch12StatesParityTest(unittest.TestCase):
         view = compact(rule(s, ".state-view"))
         self.assertIn("padding:40px20px", view)
         self.assertIn("gap:10px", view)
-        self.assertIn("font-size:var(--prism-font-body-14)", compact(rule(s, ".state-message")))
+        self.assertIn("font-size:13px", compact(rule(s, ".state-message")))
         self.assertIn("line-height:var(--prism-line-body-14)", compact(rule(s, ".dialog-message")))
         card = compact(rule(s, ".ai-summary"))
         self.assertIn("border:1pxsolidvar(--prism-color-brand-subtle)", card)

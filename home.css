@@ -41,11 +41,11 @@
 .home-issue-open { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; width: 100%; min-height: 0; justify-items: stretch; gap: 4px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--prism-color-text-strong); text-align: left; }
 .home-issue-open:hover { transform: none; filter: none; }
 /* Role map: card/section title = `bt-t16b` 16/24 700 (booth.css:37). The booth has no feed; the related-card title uses `bt-t14m`. */
-.home-issue-title { color: var(--prism-color-text-strong); font-size: var(--prism-font-title-16); font-weight: var(--prism-font-weight-bold); line-height: var(--prism-line-title-16); }
+.home-issue-title { color: var(--prism-color-text-strong); font-size: 14px; font-weight: var(--prism-font-weight-bold); line-height: 26px; }
 .home-issue-summary { display: grid; gap: 2px; }
 /* Booth attribution `bt-t11 bt-c-ter` (issue.rs:520). */
 .home-summary-attribution { color: var(--prism-color-text-tertiary); font-size: var(--prism-font-caption-11); line-height: var(--prism-line-caption-11); }
-.home-issue-summary p { display: -webkit-box; overflow: hidden; margin: 0; color: var(--prism-color-text-secondary); font-size: var(--prism-font-body-14); line-height: var(--prism-line-body-14); -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.home-issue-summary p { display: -webkit-box; overflow: hidden; margin: 0; color: var(--prism-color-text-secondary); font-size: 13px; line-height: 19px; font-weight: var(--prism-font-weight-regular); -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .home-issue-actions { display: flex; min-height: 36px; align-items: center; justify-content: flex-start; gap: 16px; }
 /* Booth action label `bt-t12` 12/18 (booth.css:30). */
 .home-issue-action { display: inline-flex; min-height: 36px; align-items: center; gap: 4px; padding: 0 4px 0 0; color: var(--prism-color-text-primary); font-size: var(--prism-font-caption-12); line-height: var(--prism-line-caption-12); }

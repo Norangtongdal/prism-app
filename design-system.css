@@ -83,6 +83,7 @@
   --prism-font-weight-regular: 400;
   --prism-font-weight-medium: 500;
   --prism-font-weight-bold: 700;
+  --prism-font-weight-semibold: 600;
 
   --prism-line-display-24: 32px;
   --prism-line-title-20: 28px;
@@ -112,7 +113,7 @@
   padding: 0 var(--prism-space-20);
   border: 0;
   border-radius: var(--prism-radius-full);
-  font-family: "Pretendard", sans-serif;
+  font-family: var(--prism-font-family);
   font-size: 16px;
   font-weight: 500;
   line-height: 24px;
