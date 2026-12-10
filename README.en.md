@@ -461,4 +461,14 @@ The exported logo is raster-backed even where Figma offers an SVG wrapper. For a
 
 ## License
 
-The source code in this repository is licensed under the [Apache License 2.0](LICENSE). The copyright notice is `Copyright 2026 NorangTongDal`; the contributor list and attribution notice are in [NOTICE](NOTICE). Third-party software, fonts and icons remain under their own licenses.
+The source code in this repository is licensed under the [Apache License 2.0](LICENSE). The copyright notice is `Copyright 2026 NorangTongDal`; the contributor list and attribution notice are in [NOTICE](NOTICE). CSS and design-token files count as source code.
+
+The license covers source code only. Prism and NorangTongDal characters, logos, app icons and design assets are not covered: they are Copyright 2026 NorangTongDal, all rights reserved. They are not licensed under the Apache License 2.0, and nothing here grants the right to copy, modify or redistribute them beyond building and running this repository as distributed.
+
+- Characters: `public/brand/character-*.png`, `public/brand/demo/char-*.png`, `public/brand/demo/ob/char-*.webp`
+- Logos and app icons: `public/brand/prism-symbol.png`, `public/brand/prism-wordmark.png`, `public/brand/prism-lockup.png`, `public/brand/demo/logo-*.png`, `src-tauri/icons/*`, `src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/*`, `src-tauri/gen/android/app/src/main/res/mipmap-*/*`
+- Other design assets: the remaining files under `public/brand/`, for example `public/brand/demo/*.svg`, `public/brand/demo/nav/*`, `public/brand/demo/ob/*`, `public/brand/images/briefing-hero.png`, `public/brand/spinner.png` and `public/brand/demo/my-ring.png`.
+
+`public/brand/icons/*.svg` are Lucide-derived, so they follow [Lucide's license](https://lucide.dev/license). `public/fonts/PretendardVariable.woff2`, `public/leptos.svg`, `public/tauri.svg` and `public/issue-photos/*` follow their own licenses or separate terms, and this repository claims no rights in them.
+
+Section 6 of the Apache License 2.0 grants no rights to trade names, trademarks, service marks or product names. Having this repository does not give you the right to present "Prism" or "NorangTongDal" names or logos as your own.

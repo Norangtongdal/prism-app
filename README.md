@@ -461,4 +461,14 @@ Figma가 SVG 래퍼를 주더라도 내보낸 로고는 래스터 기반이다. 
 
 ## 라이선스
 
-이 저장소의 소스 코드는 [Apache License 2.0](LICENSE)으로 배포한다. 저작권 표기는 `Copyright 2026 NorangTongDal`이고, 기여자 목록과 고지는 [NOTICE](NOTICE)에 있다. 제3자 소프트웨어, 폰트, 아이콘은 각 권리자의 라이선스를 따른다.
+이 저장소의 소스 코드는 [Apache License 2.0](LICENSE)으로 배포한다. 저작권 표기는 `Copyright 2026 NorangTongDal`이고, 기여자 목록과 고지는 [NOTICE](NOTICE)에 있다. CSS와 디자인 토큰 파일은 소스 코드로 본다.
+
+라이선스는 소스 코드에만 적용된다. Prism과 NorangTongDal의 캐릭터, 로고, 앱 아이콘, 디자인 에셋은 이 라이선스에 들어가지 않는다. 이 에셋은 `Copyright 2026 NorangTongDal`이고 모든 권리를 보유한다. Apache License 2.0으로 배포하는 것이 아니며, 저장소를 그대로 빌드해 실행하는 것 말고는 복제·수정·재배포할 권리를 주지 않는다.
+
+- 캐릭터: `public/brand/character-*.png`, `public/brand/demo/char-*.png`, `public/brand/demo/ob/char-*.webp`
+- 로고와 앱 아이콘: `public/brand/prism-symbol.png`, `public/brand/prism-wordmark.png`, `public/brand/prism-lockup.png`, `public/brand/demo/logo-*.png`, `src-tauri/icons/*`, `src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/*`, `src-tauri/gen/android/app/src/main/res/mipmap-*/*`
+- 그 밖의 디자인 에셋: `public/brand/` 아래 나머지 파일. 예를 들어 `public/brand/demo/*.svg`, `public/brand/demo/nav/*`, `public/brand/demo/ob/*`, `public/brand/images/briefing-hero.png`, `public/brand/spinner.png`, `public/brand/demo/my-ring.png`다.
+
+`public/brand/icons/*.svg`는 Lucide 파생이라 [Lucide 라이선스](https://lucide.dev/license)를 따른다. `public/fonts/PretendardVariable.woff2`, `public/leptos.svg`, `public/tauri.svg`, `public/issue-photos/*`도 각 권리자의 라이선스나 별도 이용 조건을 따르며, 이 저장소는 그 권리를 주장하지 않는다.
+
+Apache License 2.0 6조는 상표권을 주지 않는다. 이 저장소를 받았다고 해서 "Prism"이나 "NorangTongDal" 상호·로고를 자기 것으로 표시할 권리가 생기지는 않는다.

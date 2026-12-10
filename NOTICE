@@ -3,6 +3,18 @@ Copyright 2026 NorangTongDal
 
 This product includes software developed at NorangTongDal.
 
+The Apache License 2.0 in LICENSE covers the source code of this repository only. It does not cover the Prism/NorangTongDal characters, logos, app icons or other design assets distributed with this repository:
+
+- Characters: public/brand/character-*.png, public/brand/demo/char-*.png, public/brand/demo/ob/char-*.webp
+- Logos and app icons: public/brand/prism-symbol.png, public/brand/prism-wordmark.png, public/brand/prism-lockup.png, public/brand/demo/logo-*.png, src-tauri/icons/*, src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/*, src-tauri/gen/android/app/src/main/res/mipmap-*/*
+- Other design assets: the remaining files under public/brand/ (for example public/brand/demo/*.svg, public/brand/demo/nav/*, public/brand/demo/ob/*, public/brand/images/briefing-hero.png, public/brand/spinner.png, public/brand/demo/my-ring.png)
+
+Those assets are Copyright 2026 NorangTongDal, all rights reserved. They are not licensed under the Apache License 2.0, and this repository grants no right to copy, modify or redistribute them. Building and running this repository as distributed does not give you the right to reuse the assets anywhere else.
+
+Third-party content stays under its own licenses and is not claimed here: public/brand/icons/*.svg (Lucide-derived, see https://lucide.dev/license), public/fonts/PretendardVariable.woff2, public/leptos.svg, public/tauri.svg, and public/issue-photos/* (source and rights are not documented in this repository).
+
+Section 6 of the Apache License 2.0 grants no rights to trade names, trademarks, service marks or product names, including "Prism" and "NorangTongDal".
+
 Contributors:
   yangminseo@gm.gist.ac.kr
   nayeon@rootive.org
