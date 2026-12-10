@@ -458,3 +458,7 @@ The exported logo is raster-backed even where Figma offers an SVG wrapper. For a
 - The Settings block-list route is deferred.
 - Cross-article comment history, replies/likes on thought records, and production editorial summary/viewpoint contracts are still missing.
 - Without deployed provider credentials, the feed stays empty.
+
+## License
+
+The source code in this repository is licensed under the [Apache License 2.0](LICENSE). The copyright notice is `Copyright 2026 NorangTongDal`; the contributor list and attribution notice are in [NOTICE](NOTICE). Third-party software, fonts and icons remain under their own licenses.
